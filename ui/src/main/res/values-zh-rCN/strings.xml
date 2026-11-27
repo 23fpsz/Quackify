@@ -428,6 +428,14 @@
     <string name="background">背景</string>
     <string name="based_on_what_s_in_this_playlist">基于此歌单的内容</string>
     <string name="blocked_artist_tap_to_allow">已屏蔽的艺人，点击允许</string>
+    <string name="bluetooth_audio_device">蓝牙音频设备</string>
+    <string name="bluetooth_connected">已连接</string>
+    <string name="bluetooth_connection_status">蓝牙连接状态</string>
+    <string name="bluetooth_detail_address">地址</string>
+    <string name="bluetooth_detail_channels">声道</string>
+    <string name="bluetooth_detail_connection">连接</string>
+    <string name="bluetooth_detail_format">音频格式</string>
+    <string name="bluetooth_detail_sample_rate">采样率</string>
     <string name="browse_all">浏览全部</string>
     <string name="canvas_resolution">画布分辨率</string>
     <string name="change">更改</string>
