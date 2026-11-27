@@ -697,4 +697,10 @@
     <string name="clear_listening_history_warning">此操作无法撤销。清除收听历史是永久性的，将删除此帐号的全部收听历史（包括统计数据），且无法恢复。</string>
     <string name="clear_listening_history_confirm">清除收听历史</string>
     <string name="music">音乐</string>
+    <string name="home_greeting">显示问候语</string>
+    <string name="home_greeting_subtitle">主页顶部的“早上好”一行</string>
+    <string name="home_shortcuts">主页快捷方式</string>
+    <string name="home_shortcuts_subtitle">快捷方式网格显示的最近磁贴数量</string>
+    <string name="home_shortcuts_off">关闭</string>
+    <string name="home_layout_player_controls_and_app_icon">主页布局、播放器控件和应用图标</string>
 </resources>

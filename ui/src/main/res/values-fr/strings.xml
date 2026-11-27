@@ -700,4 +700,10 @@
     <string name="clear_listening_history_warning">Cette action est irréversible. Effacer votre historique d\'écoute est définitif et supprimera tout l\'historique d\'écoute de ce compte, y compris vos statistiques. Vous ne pourrez pas le récupérer.</string>
     <string name="clear_listening_history_confirm">Effacer l\'historique</string>
     <string name="music">Musique</string>
+    <string name="home_greeting">Afficher la salutation</string>
+    <string name="home_greeting_subtitle">La ligne Bonjour en haut de l\'Accueil</string>
+    <string name="home_shortcuts">Raccourcis sur l\'Accueil</string>
+    <string name="home_shortcuts_subtitle">Nombre de vignettes récentes affichées par la grille de raccourcis</string>
+    <string name="home_shortcuts_off">Désactivé</string>
+    <string name="home_layout_player_controls_and_app_icon">Mise en page de l\'Accueil, commandes du lecteur et icône de l\'app</string>
 </resources>

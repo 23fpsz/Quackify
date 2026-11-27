@@ -76,6 +76,7 @@ internal fun ShellBottomBar(
     onBarClick: () -> Unit,
     onSkipNext: () -> Unit,
     onSkipPrevious: () -> Unit,
+    onSeekFraction: ((Float) -> Unit)? = null,
     hasTrack: Boolean = true,
     showMiniPlayer: Boolean = true,
     modifier: Modifier = Modifier,
@@ -145,6 +146,7 @@ internal fun ShellBottomBar(
                 onBarClick = onBarClick,
                 onSkipNextClick = onSkipNext,
                 onSkipPreviousClick = onSkipPrevious,
+                onSeekFraction = onSeekFraction,
                 hasTrack = hasTrack
             )
         }

@@ -96,6 +96,18 @@ private class NowPlayingWriters(
 
 @Composable
 internal fun MainActivity.rememberHomeFeedData(): ShellHomeData {
+    // Read once per data change: the store mutates on every episode stamp,
+    // and a lambda over the live prefs would re-read per card.
+    val context = applicationContext
+    val episodeProgress = remember(playHistory) {
+        val fractions = HashMap<String, Float>()
+        playHistory.map { it.item.uri }
+            .filter { it.startsWith("spotify:episode:") }
+            .forEach { uri ->
+                EpisodeProgressStore.fractionOf(context, uri)?.let { fractions[uri] = it }
+            }
+        fractions
+    }
     val quick = remember(feed, playHistory, loading) {
         val fromFeed = feed.toQuickAccess()
         when {
@@ -103,7 +115,7 @@ internal fun MainActivity.rememberHomeFeedData(): ShellHomeData {
             loading -> emptyList()
             else -> {
                 log.i("feed has no shorts section, deriving the shortcut grid from history")
-                playHistory.map { it.item }.toQuickAccessFallback()
+                playHistory.map { it.item }.toQuickAccessFallback { episodeProgress[it] }
             }
         }
     }
@@ -111,9 +123,9 @@ internal fun MainActivity.rememberHomeFeedData(): ShellHomeData {
         log.i("home quick access tiles=${quick.size}")
     }
     val shelves = remember(feed) { feed.toShelves() }
-    val historyShelves = remember(playHistory, homeArtistImages.size) {
+    val historyShelves = remember(playHistory, homeArtistImages.size, episodeProgress) {
         listOfNotNull(
-            playHistory.map { it.item }.toRecentlyPlayedShelf(),
+            playHistory.map { it.item }.toRecentlyPlayedShelf { episodeProgress[it] },
             favoriteArtistsOf(playHistory).toFavoriteArtistsShelf(homeArtistImages),
         )
     }
