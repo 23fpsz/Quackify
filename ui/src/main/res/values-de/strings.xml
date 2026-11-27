@@ -501,6 +501,7 @@
     <string name="listening_history">Hörverlauf</string>
     <string name="listening_history_lowercase">Hörverlauf</string>
     <string name="listening_streak">Hör-Serie</string>
+    <string name="local_history">Lokaler Verlauf</string>
     <string name="login_streak">Login-Serie</string>
     <string name="minutes_played">Minuten gehört</string>
     <string name="more_options">Weitere Optionen</string>
@@ -701,6 +702,8 @@
     <string name="lyrics_source_streams_desc">Die Liedtextkette pro Stream. Nutze die Pfeile zum Sortieren; die Quellen werden in dieser Reihenfolge ausprobiert.</string>
     <string name="follow">Folgen</string>
     <string name="follows_you">Folgt dir</string>
+    <string name="recently_played_empty">Was du zuletzt gehört hast, wird hier angezeigt</string>
+    <string name="recently_played_failed">Deine zuletzt gehörten Titel konnten nicht geladen werden</string>
     <string name="recently_played_artists">Zuletzt gehörte Künstler</string>
     <string name="go_to_chapter">Zu diesem Kapitel</string>
     <string name="clear_listening_history">Wiedergabeverlauf löschen</string>

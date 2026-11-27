@@ -72,6 +72,7 @@ import com.quackify.backend.model.HomeChip
 import com.quackify.backend.model.PlaylistMember
 import com.quackify.backend.model.ProfileTopContent
 import com.quackify.backend.model.ProfileTopTrack
+import com.quackify.backend.model.RecentItem
 import com.quackify.backend.model.ActivityNotification
 import com.quackify.backend.model.FriendActivityEntry
 import com.quackify.backend.model.SelfProfile
@@ -967,7 +968,12 @@ internal fun ShellHistoryPane(
     loading: Boolean,
     currentTrackTitle: String,
     isPlaying: Boolean,
-    onClearHistory: (() -> Unit)? = null
+    onClearHistory: (() -> Unit)? = null,
+    recentlyPlayed: List<RecentItem> = emptyList(),
+    recentlyPlayedLoading: Boolean = false,
+    recentlyPlayedFailed: Boolean = false,
+    onLoadRecentlyPlayed: (() -> Unit)? = null,
+    onRecentlyPlayedSelect: (RecentItem) -> Unit = {}
 ) {
     HistoryScreen(
         onBackClick = onBackClick,
@@ -981,7 +987,12 @@ internal fun ShellHistoryPane(
         loading = loading,
         currentTrackTitle = currentTrackTitle,
         isPlaying = isPlaying,
-        onClearHistory = onClearHistory
+        onClearHistory = onClearHistory,
+        recentlyPlayed = recentlyPlayed,
+        recentlyPlayedLoading = recentlyPlayedLoading,
+        recentlyPlayedFailed = recentlyPlayedFailed,
+        onLoadRecentlyPlayed = onLoadRecentlyPlayed,
+        onRecentlyPlayedSelect = onRecentlyPlayedSelect
     )
 }
 
