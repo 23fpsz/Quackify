@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="home"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_home"
+        android:shortcutShortLabel="@string/home"
+        android:shortcutLongLabel="@string/home">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="spotify:home"
+            android:targetPackage="${applicationId}"
+            android:targetClass="com.quackify.app.MainActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="search"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_search"
+        android:shortcutShortLabel="@string/search"
+        android:shortcutLongLabel="@string/search">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="spotify:search"
+            android:targetPackage="${applicationId}"
+            android:targetClass="com.quackify.app.MainActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="library"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_library"
+        android:shortcutShortLabel="@string/your_library"
+        android:shortcutLongLabel="@string/your_library">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="spotify:library"
+            android:targetPackage="${applicationId}"
+            android:targetClass="com.quackify.app.MainActivity" />
+    </shortcut>
+</shortcuts>
