@@ -28,6 +28,7 @@ android {
 
 dependencies {
     api(project(":krespot-library"))
+    implementation(project(":krespot-player"))
     api(project(":krespot-model"))
     api(project(":krespot-core"))
 
