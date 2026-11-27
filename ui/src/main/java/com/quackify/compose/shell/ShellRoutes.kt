@@ -47,6 +47,7 @@ import kotlinx.coroutines.launch
 import androidx.compose.ui.res.stringResource
 import com.quackify.compose.R
 import com.quackify.compose.components.QuackifyToastState
+import com.quackify.compose.components.ShuffleMode
 import com.quackify.compose.components.matchesCurrentContext
 
 internal class ShellRouteEnv(
@@ -295,6 +296,7 @@ internal fun ShellPlaylistRoute(
             env.playbackState?.contextUri.orEmpty(),
             env.active.playlistUri
         ),
+        shuffleMode = env.playbackState?.shuffleMode ?: ShuffleMode.OFF,
         currentContextUri = env.playbackState?.contextUri.orEmpty(),
         userDisplayName = env.userDisplayName,
         playerListener = env.playerListener,
