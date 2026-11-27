@@ -113,6 +113,7 @@ import com.quackify.compose.sheets.LyricsProviderSheet
 import com.quackify.compose.sheets.PlayerButtonsConfigSheet
 import com.quackify.compose.sheets.StreamSourcesSheet
 import com.quackify.compose.sheets.TranslationLanguageSheet
+import com.quackify.compose.settings.HomeLayoutStore
 import com.quackify.compose.settings.PlayerButtonsConfig
 import com.quackify.compose.settings.PlayerButtonsStore
 import com.quackify.backend.library.lyrics.translationLanguageName
@@ -258,6 +259,8 @@ fun SettingsScreen(
     val spDcExportFailedLabel = stringResource(R.string.sp_dc_export_failed)
     var playerButtonsConfig by remember { mutableStateOf(PlayerButtonsStore.load(context)) }
     var playerButtonsSheetOpen by remember { mutableStateOf(false) }
+    var homeGreeting by remember { mutableStateOf(HomeLayoutStore.greetingVisible(context)) }
+    var homeShortcuts by remember { mutableStateOf(HomeLayoutStore.shortcutCount(context)) }
     var category by remember { mutableStateOf<Int?>(null) }
     var spDcDialogOpen by remember { mutableStateOf(false) }
     var spDcExportWarnOpen by remember { mutableStateOf(false) }
@@ -384,7 +387,7 @@ fun SettingsScreen(
                         )
                         SettingsCategoryRow(
                             title = stringResource(R.string.personalization),
-                            description = stringResource(R.string.player_controls_and_app_icon),
+                            description = stringResource(R.string.home_layout_player_controls_and_app_icon),
                             onClick = { category = 1 }
                         )
                         SettingsCategoryRow(
@@ -641,6 +644,34 @@ fun SettingsScreen(
 
                 }
                 if (target == 1) {
+                    item {
+                        SettingsSectionHeader(title = stringResource(R.string.personalization))
+                        SettingsToggleRow(
+                            title = stringResource(R.string.home_greeting),
+                            subtitle = stringResource(R.string.home_greeting_subtitle),
+                            isChecked = homeGreeting,
+                            enabled = true,
+                            onCheckedChange = { on ->
+                                homeGreeting = on
+                                HomeLayoutStore.setGreetingVisible(context, on)
+                            }
+                        )
+                        SettingsSliderRow(
+                            title = stringResource(R.string.home_shortcuts),
+                            subtitle = stringResource(R.string.home_shortcuts_subtitle),
+                            value = homeShortcuts,
+                            maxValue = HomeLayoutStore.MAX_SHORTCUTS,
+                            valueLabel = if (homeShortcuts == 0) {
+                                stringResource(R.string.home_shortcuts_off)
+                            } else {
+                                homeShortcuts.toString()
+                            },
+                            onValueChange = { count ->
+                                homeShortcuts = count
+                                HomeLayoutStore.setShortcutCount(context, count)
+                            }
+                        )
+                    }
                     item {
                         SettingsSectionHeader(title = stringResource(R.string.player_controls))
                         Row(

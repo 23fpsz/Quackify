@@ -914,6 +914,16 @@ class MainActivity : ComponentActivity() {
                             if (uri != showUri) return@LaunchedEffect
                             showDetail = detail
                             showLoading = false
+                            // Fold the server's own remembered positions in, so
+                            // the home page's episode lines match every client.
+                            if (detail != null) {
+                                EpisodeProgressStore.absorb(
+                                    context,
+                                    detail.episodes.map { row ->
+                                        row.uri to (row.positionMs to row.durationMs)
+                                    },
+                                )
+                            }
                         }
 
                         LaunchedEffect(episodeUri, episodeFetch) {
@@ -923,6 +933,12 @@ class MainActivity : ComponentActivity() {
                             val detail = Podcasts.episode(context, uri)
                             if (uri != episodeUri) return@LaunchedEffect
                             episodeDetail = detail
+                            if (detail != null) {
+                                EpisodeProgressStore.absorb(
+                                    context,
+                                    listOf(detail.uri to (detail.positionMs to detail.durationMs)),
+                                )
+                            }
                             episodeLoading = false
                         }
 

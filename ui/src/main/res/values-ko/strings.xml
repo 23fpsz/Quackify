@@ -697,4 +697,10 @@
     <string name="clear_listening_history_warning">이 작업은 되돌릴 수 없습니다. 재생 기록을 지우면 통계를 포함하여 이 계정의 재생 기록 전체가 영구적으로 삭제되며 복구할 수 없습니다.</string>
     <string name="clear_listening_history_confirm">재생 기록 지우기</string>
     <string name="music">음악</string>
+    <string name="home_greeting">인사말 표시</string>
+    <string name="home_greeting_subtitle">홈 상단의 좋은 아침이에요 줄</string>
+    <string name="home_shortcuts">홈의 바로 가기</string>
+    <string name="home_shortcuts_subtitle">바로 가기 그리드에 표시되는 최근 타일 수</string>
+    <string name="home_shortcuts_off">꺼짐</string>
+    <string name="home_layout_player_controls_and_app_icon">홈 레이아웃, 재생 컨트롤 및 앱 아이콘</string>
 </resources>

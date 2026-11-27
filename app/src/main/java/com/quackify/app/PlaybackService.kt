@@ -441,6 +441,17 @@ class PlaybackService : MediaBrowserServiceCompat() {
                     val title = state.contextLabel.ifBlank { "Playlist" }
                     PlayStats.tallyPlaylist(applicationContext, ctxUri, title)
                 }
+                // A half-heard episode keeps its place on the home page too.
+                if (state.trackUri.startsWith("spotify:episode:")) {
+                    runCatching {
+                        EpisodeProgressStore.stamp(
+                            applicationContext,
+                            state.trackUri,
+                            progress.positionMs,
+                            progress.durationMs,
+                        )
+                    }
+                }
             }
         }
         notify(buildNotification(state))

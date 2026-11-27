@@ -709,4 +709,10 @@
     <string name="clear_listening_history_warning">Это действие нельзя отменить. Очистка истории прослушиваний необратима и удалит всю историю прослушиваний этого аккаунта, включая статистику. Восстановить её будет невозможно.</string>
     <string name="clear_listening_history_confirm">Очистить историю</string>
     <string name="music">Музыка</string>
+    <string name="home_greeting">Показывать приветствие</string>
+    <string name="home_greeting_subtitle">Строка «Доброе утро» вверху главной страницы</string>
+    <string name="home_shortcuts">Ярлыки на главной</string>
+    <string name="home_shortcuts_subtitle">Сколько недавних плиток показывает сетка ярлыков</string>
+    <string name="home_shortcuts_off">Выключено</string>
+    <string name="home_layout_player_controls_and_app_icon">Оформление главной, управление плеером и значок приложения</string>
 </resources>

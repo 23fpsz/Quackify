@@ -699,4 +699,10 @@
     <string name="clear_listening_history_warning">Diese Aktion kann nicht rückgängig gemacht werden. Das Löschen deines Wiedergabeverlaufs ist dauerhaft und löscht den gesamten Wiedergabeverlauf dieses Kontos, einschließlich deiner Statistiken. Du kannst ihn nicht wiederherstellen.</string>
     <string name="clear_listening_history_confirm">Wiedergabeverlauf löschen</string>
     <string name="music">Musik</string>
+    <string name="home_greeting">Begrüßung anzeigen</string>
+    <string name="home_greeting_subtitle">Die Guten-Morgen-Zeile oben auf der Startseite</string>
+    <string name="home_shortcuts">Verknüpfungen auf der Startseite</string>
+    <string name="home_shortcuts_subtitle">Wie viele aktuelle Kacheln das Verknüpfungsraster zeigt</string>
+    <string name="home_shortcuts_off">Aus</string>
+    <string name="home_layout_player_controls_and_app_icon">Startseiten-Layout, Player-Steuerung und App-Symbol</string>
 </resources>
