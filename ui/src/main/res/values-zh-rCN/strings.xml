@@ -716,4 +716,25 @@
     <string name="home_shortcuts_subtitle">快捷方式网格显示的最近磁贴数量</string>
     <string name="home_shortcuts_off">关闭</string>
     <string name="home_layout_player_controls_and_app_icon">主页布局、播放器控件和应用图标</string>
+    <string name="song_caching">歌曲缓存</string>
+    <string name="song_caching_desc">在流媒体播放时缓存歌曲，让播放过的曲目在离线时也能重播</string>
+    <string name="song_cache_limit">缓存大小上限</string>
+    <string name="song_cache_limit_desc">达到上限时会先删除最早缓存的歌曲</string>
+    <string name="cached_songs">已缓存的歌曲</string>
+    <string name="clear_cache">清除缓存</string>
+    <string name="jump_to_best_part">最佳部分</string>
+    <string name="best_part_jump">跳到歌曲的最佳部分</string>
+    <string name="best_part_jump_desc">在播放器中显示按钮，可跳到歌曲中被重播最多的段落</string>
+    <string name="listening_activity">收听动态</string>
+    <string name="presence_explainer">在已关联的聊天账号资料页上，以卡片形式展示你正在听的内容。关联属于本机安装，切换应用账号后依然保留。</string>
+    <string name="presence_link_account">关联账号</string>
+    <string name="presence_link_subtitle">打开登录页面；会话仅保留在本设备上</string>
+    <string name="presence_checking">正在检查已关联的会话…</string>
+    <string name="presence_linked_account">已关联的账号</string>
+    <string name="presence_unlink">停止分享</string>
+    <string name="presence_unlink_subtitle">移除已保存的会话并清空卡片</string>
+    <string name="discord_presence">资料页动态</string>
+    <string name="share_what_you_re_listening_to_on_your">在已关联的聊天账号上分享你正在听的内容</string>
+    <string name="video_settings">视频设置</string>
+    <string name="playback_speed">播放速度</string>
 </resources>

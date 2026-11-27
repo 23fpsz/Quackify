@@ -1,0 +1,228 @@
+package com.quackify.compose.screens
+
+import android.annotation.SuppressLint
+import android.view.ViewGroup
+import android.webkit.JsResult
+import android.webkit.WebChromeClient
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.viewinterop.AndroidView
+import com.quackify.compose.R
+import com.quackify.compose.theme.EncoreColors
+
+/**
+ * Reads the session credential out of a finished sign-in by dropping a same-
+ * origin frame onto the page and reading the store through it.
+ *
+ * The frame is not decoration: the page takes the store away from the
+ * top-level window once its client boots, precisely so a snippet like this
+ * cannot read it, but a fresh child frame still gets an untouched handle on
+ * the same data. `alert` is the way out because it needs no script bridge —
+ * the string arrives in [WebChromeClient.onJsAlert].
+ *
+ * An empty string rather than a thrown error on a miss matters: the caller
+ * retries, and a snippet that dies silently would leave this screen waiting
+ * forever.
+ */
+private const val TOKEN_PROBE = """
+    (function () {
+      try {
+        var frame = document.createElement('iframe');
+        document.body.appendChild(frame);
+        var token = frame.contentWindow.localStorage.token;
+        document.body.removeChild(frame);
+        alert(token ? token.slice(1, -1) : '');
+      } catch (e) {
+        alert('');
+      }
+    })()
+"""
+
+/** The store only holds the credential once the client has finished booting. */
+private const val MAX_PROBES = 12
+private const val PROBE_RETRY_MS = 500L
+
+/** Marks a WebView as an "Android Browser 4.0" the page refuses to serve. */
+private val WEBVIEW_UA_TOKEN = Regex("""Version/\d+(\.\d+)*\s*""")
+
+private val FALLBACK_UA =
+    "Mozilla/5.0 (Linux; Android 14; SM-S921U; Build/UP1A.231005.007) " +
+        "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/129.0.0.0 Mobile Safari/537.36"
+
+internal fun presenceUserAgent(platformUa: String?): String {
+    val stripped = platformUa
+        ?.replace("; wv", "")
+        ?.replace(WEBVIEW_UA_TOKEN, "")
+        ?.replace("  ", " ")
+        ?.trim()
+    return stripped?.takeIf { it.contains("Chrome/") } ?: FALLBACK_UA
+}
+
+/** True once the page has left the sign-in flow, so the credential is worth reading. */
+private fun pastSignIn(url: String?): Boolean =
+    url != null &&
+        url.startsWith("https://discord.com/") &&
+        !url.contains("/login") &&
+        !url.contains("/register")
+
+/**
+ * In-app sign-in for the listening-presence link.
+ *
+ * The real page handles authentication — passkeys, 2FA, the lot. Once it
+ * leaves the sign-in flow this lifts the session credential out of it and
+ * hands it to [onLinked] exactly once. There is no third-party scope that
+ * lets an app set a profile card, so the session's own credential is the
+ * only key that works; it goes straight into the private link store and is
+ * never sent anywhere but back to the service it came from.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@SuppressLint("SetJavaScriptEnabled")
+@Composable
+fun PresenceLoginScreen(
+    onLinked: (token: String) -> Unit,
+    onClose: () -> Unit,
+) {
+    var webView by remember { mutableStateOf<WebView?>(null) }
+    var canGoBack by remember { mutableStateOf(false) }
+
+    Scaffold(
+        containerColor = EncoreColors.Background,
+        topBar = {
+            TopAppBar(
+                title = {
+                    Text(
+                        text = stringResource(R.string.presence_link_account),
+                        color = EncoreColors.TextPrimary
+                    )
+                },
+                navigationIcon = {
+                    IconButton(onClick = onClose) {
+                        Icon(
+                            painter = androidx.compose.ui.res.painterResource(
+                                R.drawable.encore_icon_x_24
+                            ),
+                            contentDescription = stringResource(R.string.close),
+                            tint = EncoreColors.TextPrimary
+                        )
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = EncoreColors.Background
+                ),
+            )
+        },
+    ) { padding ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+        ) {
+            AndroidView(
+                modifier = Modifier.fillMaxSize(),
+                factory = { context ->
+                    WebView(context).apply {
+                        // A WebView Compose hands over with WRAP_CONTENT makes
+                        // Chromium force a zero layout height: the page sizes
+                        // itself off a 100% chain that then collapses, and a
+                        // fully populated DOM paints nothing. Match-parent both
+                        // ways keeps the chain intact.
+                        layoutParams = ViewGroup.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT,
+                            ViewGroup.LayoutParams.MATCH_PARENT,
+                        )
+
+                        settings.javaScriptEnabled = true
+                        settings.domStorageEnabled = true
+                        settings.userAgentString = presenceUserAgent(settings.userAgentString)
+
+                        var captured = false
+                        var probes = 0
+
+                        fun probe() {
+                            if (captured) return
+                            if (probes >= MAX_PROBES) return
+                            probes++
+                            evaluateJavascript(TOKEN_PROBE, null)
+                        }
+
+                        webViewClient = object : WebViewClient() {
+                            @Deprecated("Deprecated in Java")
+                            override fun shouldOverrideUrlLoading(
+                                view: WebView,
+                                url: String,
+                            ): Boolean {
+                                if (pastSignIn(url)) probe()
+                                return false
+                            }
+
+                            /** Also fires for pushState routing after login. */
+                            override fun doUpdateVisitedHistory(
+                                view: WebView?,
+                                url: String?,
+                                isReload: Boolean,
+                            ) {
+                                if (pastSignIn(url)) probe()
+                            }
+
+                            override fun onPageFinished(view: WebView?, url: String?) {
+                                canGoBack = view?.canGoBack() == true
+                                if (pastSignIn(url)) probe()
+                            }
+                        }
+
+                        webChromeClient = object : WebChromeClient() {
+                            override fun onJsAlert(
+                                view: WebView,
+                                url: String,
+                                message: String,
+                                result: JsResult,
+                            ): Boolean {
+                                result.confirm()
+                                if (captured) return true
+
+                                val token = message.takeUnless {
+                                    it.isBlank() || it == "null" || it == "undefined"
+                                }
+                                if (token == null) {
+                                    // Client still booting; the key is not in yet.
+                                    view.postDelayed({ probe() }, PROBE_RETRY_MS)
+                                    return true
+                                }
+
+                                captured = true
+                                view.visibility = android.view.View.GONE
+                                onLinked(token)
+                                return true
+                            }
+                        }
+
+                        webView = this
+                        loadUrl("https://discord.com/login")
+                    }
+                },
+            )
+        }
+    }
+
+    BackHandler(enabled = canGoBack) {
+        webView?.goBack()
+    }
+}

@@ -340,6 +340,7 @@ class MainActivity : ComponentActivity() {
         userProfileColorHex = EncoreAuth.account(applicationContext)?.colorHex.orEmpty()
         canvasEnabled = clientPrefs.getBoolean("canvasNpvEnabled", true)
         com.quackify.compose.player.LyricsOptions.load(applicationContext)
+        com.quackify.compose.player.PlayerExtras.load(applicationContext)
         com.quackify.compose.player.PlayerViewOptions.load(applicationContext)
         syncLauncherIcon(applicationContext)
         canvasResolution = clientPrefs.getInt("canvasResolution", 1080)
@@ -370,6 +371,14 @@ class MainActivity : ComponentActivity() {
         // banner, the Net offline gate (nothing is sent while offline), the
         // dealer's instant redial and the reconnect recovery below.
         ConnectivityMonitor.ensureStarted(applicationContext)
+        // Publishes what's playing to the linked chat account, if any. Reads
+        // the same live state objects the UI reads, so it costs nothing until
+        // playback actually changes.
+        com.quackify.app.PresenceWatcher.start(
+            context = applicationContext,
+            readState = { PlaybackHost.bridge?.state },
+            readProgress = { PlaybackHost.bridge?.progress },
+        )
         setContent {
             EncoreAppTheme {
                 val context = LocalContext.current
