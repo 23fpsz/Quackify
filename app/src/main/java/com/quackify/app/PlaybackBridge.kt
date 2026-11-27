@@ -857,6 +857,14 @@ class PlaybackBridge(private val context: Context) {
             queueAdd(uri)
         }
 
+        override fun onQueueAddNext(uri: String) {
+            queueAddNext(uri)
+        }
+
+        override fun onQueueHideRecommendation(uri: String) {
+            queueHideEnhanced(uri)
+        }
+
         override fun onQueueSet(uris: List<String>) {
             val cluster = connect.cluster.value
             if (cluster == null) {
@@ -943,6 +951,12 @@ class PlaybackBridge(private val context: Context) {
         val queued = state.queue.map { it.uri }.filter { it.isNotBlank() && it != uri }
         val context = state.queueFromContext.map { it.uri }.filter { it.isNotBlank() }
         return (queued + uri + context).distinct()
+    }
+
+    private fun queueNextUris(uri: String): List<String> {
+        val queued = state.queue.map { it.uri }.filter { it.isNotBlank() && it != uri }
+        val context = state.queueFromContext.map { it.uri }.filter { it.isNotBlank() }
+        return (listOf(uri) + queued + context).distinct()
     }
 
     private suspend fun writeQueue(
@@ -2022,6 +2036,39 @@ class PlaybackBridge(private val context: Context) {
         }
     }
 
+    /**
+     * Hiding a recommendation tells the enhance lens through its "minus"
+     * signal; the answer carries the replacement rows, and the context is
+     * re-read through the lens so every client sees the swapped pick.
+     */
+    private fun queueHideEnhanced(uri: String) {
+        val cluster = connect.cluster.value
+        val contextUri = cluster?.contextUri.orEmpty().ifBlank { chainContext }
+        if (contextUri.isBlank()) return
+        val row = enhancedQueue(contextUri).firstOrNull { it.uri == uri && it.enhanced } ?: return
+        scope.launch {
+            val lens = resolveLens(contextUri) ?: return@launch
+            val answer = SmartShuffleSource.minus(
+                context,
+                EncoreAuth.token(context),
+                connect.spclientHost,
+                lens,
+                row,
+            )
+            val known = enhancedRows.mapTo(HashSet()) { it.uri }
+            enhancedRows = enhancedRows.filterNot { it.uri == uri } +
+                answer.filter { it.uri != uri && it.uri !in known }
+            log.i("smart shuffle minus on '${uri.takeLast(12)}' answer=${answer.size} " +
+                "enhanced=${enhancedRows.count { it.enhanced }}")
+            publishQueue(connect.cluster.value)
+            if (player.hasSource) publishLocalFromEngine()
+            val lensTarget = connect.cluster.value?.activeDevice?.id
+                ?.takeIf { it.isNotBlank() } ?: deviceId
+            val relensed = connect.applyContextLens(lensTarget, contextUri)
+            log.i("smart shuffle minus re-read the context through the lens ok=$relensed")
+        }
+    }
+
     private suspend fun resolveLens(contextUri: String): String? {
         if (enhanceLens.isNotBlank() && enhanceLensFor == contextUri) return enhanceLens
         val eligibility = SmartShuffleSource.eligibility(context, EncoreAuth.token(context), contextUri)
@@ -2357,6 +2404,52 @@ class PlaybackBridge(private val context: Context) {
                     ) {
                         moveQueuedRowToTail(uri, landed, landedQueued)
                     }
+                }
+                publishQueue(connect.cluster.value)
+                connect.refreshCluster()
+                scheduleDecorate(listOf(uri))
+            } finally {
+                queueAddsInFlight.remove(uri)
+            }
+        }
+    }
+
+    /**
+     * "Play next" the way the web player sends it: play_as_next_in_queue
+     * seats the row at the front of next_tracks, so unlike queueAdd there is
+     * no re-seat at the tail - the front is exactly where the row belongs.
+     */
+    private fun queueAddNext(uri: String) {
+        scope.launch {
+            if (uri.isBlank()) return@launch
+            if (!queueAddsInFlight.add(uri)) {
+                log.i("queue next '$uri' already in flight, not sending the command twice")
+                return@launch
+            }
+            try {
+                val bannedArtist = artistUriOf(uri).takeIf { it.isNotBlank() }
+                if (bannedArtist != null && ArtistBanStore.banned(context, bannedArtist)) {
+                    log.i("queue next: '$uri' refused, artist '$bannedArtist' is banned")
+                    return@launch
+                }
+                queuedTail = listOf(TrackItem(title = "", artist = "", uri = uri)) +
+                    queuedTail.filterNot { it.uri == uri }
+                publishQueue(connect.cluster.value)
+                val target = queueCommandTarget()
+                var added = connect.playAsNext(uri, target)
+                if (!added) {
+                    connect.refreshCluster()
+                    delay(QUEUE_RETRY_MS.milliseconds)
+                    added = connect.playAsNext(uri, target)
+                }
+                log.i("queue next '$uri' ok=$added")
+                val cluster = connect.cluster.value
+                val written = added || (cluster != null && writeQueue(queueNextUris(uri), cluster))
+                if (!added && cluster != null) log.i("queue next '$uri' through set_queue ok=$written")
+                if (!written) {
+                    queuedTail = queuedTail.filterNot { it.uri == uri }
+                    publishQueue(cluster)
+                    return@launch
                 }
                 publishQueue(connect.cluster.value)
                 connect.refreshCluster()
