@@ -428,6 +428,14 @@
     <string name="background">背景</string>
     <string name="based_on_what_s_in_this_playlist">このプレイリストの内容に基づく</string>
     <string name="blocked_artist_tap_to_allow">ブロック中のアーティスト。タップで許可</string>
+    <string name="bluetooth_audio_device">Bluetoothオーディオデバイス</string>
+    <string name="bluetooth_connected">接続済み</string>
+    <string name="bluetooth_connection_status">Bluetooth接続状態</string>
+    <string name="bluetooth_detail_address">アドレス</string>
+    <string name="bluetooth_detail_channels">チャンネル</string>
+    <string name="bluetooth_detail_connection">接続</string>
+    <string name="bluetooth_detail_format">オーディオ形式</string>
+    <string name="bluetooth_detail_sample_rate">サンプルレート</string>
     <string name="browse_all">すべて見る</string>
     <string name="canvas_resolution">キャンバスの解像度</string>
     <string name="change">変更</string>

@@ -90,6 +90,14 @@
     <string name="background">Background</string>
     <string name="based_on_what_s_in_this_playlist">Based on what\'s in this playlist</string>
     <string name="blocked_artist_tap_to_allow">Blocked artist, tap to allow</string>
+    <string name="bluetooth_audio_device">Bluetooth audio device</string>
+    <string name="bluetooth_connected">Connected</string>
+    <string name="bluetooth_connection_status">Bluetooth connection status</string>
+    <string name="bluetooth_detail_address">Address</string>
+    <string name="bluetooth_detail_channels">Channels</string>
+    <string name="bluetooth_detail_connection">Connection</string>
+    <string name="bluetooth_detail_format">Audio format</string>
+    <string name="bluetooth_detail_sample_rate">Sample rate</string>
     <string name="browse_all">Browse all</string>
     <string name="cancel">Cancel</string>
     <string name="cancel_search">Cancel search</string>
