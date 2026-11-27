@@ -90,6 +90,8 @@
     <string name="go_to_playlist_radio">转到歌单电台</string>
     <string name="go_to_show">转到节目</string>
     <string name="add_to_queue">添加到播放队列</string>
+    <string name="play_next">下一首播放</string>
+    <string name="hide_recommendation">隐藏推荐</string>
     <string name="add_to_playlist">添加到歌单</string>
     <string name="add_to_this_playlist">添加到此歌单</string>
     <string name="add_to_liked_songs">添加到喜欢的歌曲</string>

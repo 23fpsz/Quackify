@@ -63,6 +63,7 @@ fun TrackOptionsSheet(
     streamCount: Long? = null,
     onAddToQueue: () -> Unit = {},
     canAddToQueue: Boolean = true,
+    onPlayNext: (() -> Unit)? = null,
     onViewArtist: (String, String) -> Unit = { _, _ -> },
     onViewAlbum: (String, String) -> Unit = { _, _ -> },
     onViewShow: () -> Unit = {},
@@ -208,6 +209,33 @@ fun TrackOptionsSheet(
                             color = if (canAddToQueue) EncoreColors.TextSecondary else EncoreColors.TextSecondary.copy(alpha = 0.4f)
                         )
                     )
+                }
+
+                if (onPlayNext != null) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier
+                            .clickable(enabled = canAddToQueue) {
+                                onDismiss()
+                                onPlayNext()
+                            }
+                            .padding(horizontal = 12.dp, vertical = 4.dp)
+                    ) {
+                        Icon(
+                            painter = painterResource(id = R.drawable.encore_icon_play_next_24),
+                            contentDescription = stringResource(R.string.play_next),
+                            tint = if (canAddToQueue) EncoreColors.TextPrimary else EncoreColors.TextPrimary.copy(alpha = 0.4f),
+                            modifier = Modifier.size(28.dp)
+                        )
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(
+                            text = stringResource(R.string.play_next),
+                            style = EncoreTheme.typography.bodySmall.copy(
+                                fontSize = 12.sp,
+                                color = if (canAddToQueue) EncoreColors.TextSecondary else EncoreColors.TextSecondary.copy(alpha = 0.4f)
+                            )
+                        )
+                    }
                 }
             }
 

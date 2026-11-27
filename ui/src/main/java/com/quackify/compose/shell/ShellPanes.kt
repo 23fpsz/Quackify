@@ -86,6 +86,7 @@ import com.quackify.backend.model.collectionDurationIsEstimate
 import com.quackify.compose.R
 import com.quackify.compose.components.DetailPageSkeleton
 import com.quackify.compose.components.EncoreChip
+import com.quackify.compose.components.ShuffleMode
 import com.quackify.compose.components.EncoreIconButton
 import com.quackify.compose.components.EncoreArtworkImage
 import com.quackify.compose.components.QuackifyToastState
@@ -799,6 +800,7 @@ internal fun ShellPlaylistPane(
     currentTrackTitle: String,
     currentTrackUri: String,
     isPlaying: Boolean,
+    shuffleMode: ShuffleMode = ShuffleMode.OFF,
     currentContextUri: String,
     userDisplayName: String,
     playerListener: ComposePlayerListener?,
@@ -872,6 +874,8 @@ internal fun ShellPlaylistPane(
             currentTrackTitle = currentTrackTitle,
             currentTrackUri = currentTrackUri,
             isPlaying = isPlaying,
+            shuffleMode = shuffleMode,
+            onShuffleToggleClick = playerListener?.let { listener -> { listener.onShuffleToggle() } },
             contextUri = activePlaylistUri,
             currentContextUri = currentContextUri,
             headerColor = playlistDetail?.colorHex?.let { parseHexColor(it) } ?: playlistDominantColor,

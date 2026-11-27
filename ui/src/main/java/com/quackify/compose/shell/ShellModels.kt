@@ -232,6 +232,8 @@ interface ComposePlayerListener {
     fun onPlayTrack(uri: String, contextUri: String, index: Int) { onPlayUri(uri) }
     fun onListRendered(uris: List<String>) {}
     fun onQueueAdd(uri: String) {}
+    fun onQueueAddNext(uri: String) {}
+    fun onQueueHideRecommendation(uri: String) {}
     fun onSelectDevice(deviceId: String) {}
     fun onDeviceSheetVisible(visible: Boolean) {}
     fun onQueueSet(uris: List<String>) {}

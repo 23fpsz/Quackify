@@ -90,6 +90,8 @@
     <string name="go_to_playlist_radio">プレイリストラジオを見る</string>
     <string name="go_to_show">番組を見る</string>
     <string name="add_to_queue">キューに追加</string>
+    <string name="play_next">次に再生</string>
+    <string name="hide_recommendation">おすすめを非表示</string>
     <string name="add_to_playlist">プレイリストに追加</string>
     <string name="add_to_this_playlist">このプレイリストに追加</string>
     <string name="add_to_liked_songs">お気に入りに追加</string>

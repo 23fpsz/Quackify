@@ -423,6 +423,9 @@ internal fun ShellSheetsHost(env: ShellSheetsEnv) {
         onSettings = env.handleOpenSettings,
         onLogout = { env.onLogout?.invoke() },
         onAddToQueue = { track -> env.handleQueueAdd(track.uri) },
+        onPlayNext = env.playerListener?.let { listener ->
+            { track -> listener.onQueueAddNext(track.uri) }
+        },
         onViewArtist = { artist, uri ->
             flags.isTrackOptionsOpen = false
             env.setIsPlayerExpanded(false)
@@ -538,6 +541,9 @@ internal fun ShellSheetsHost(env: ShellSheetsEnv) {
             if (remaining.size != upcoming.size) {
                 env.playerListener?.onQueueSet(remaining)
             }
+        },
+        onHideRecommendation = { track ->
+            env.playerListener?.onQueueHideRecommendation(track.uri)
         },
         onReorderQueue = { reordered ->
             val hidden = playbackState?.queue.orEmpty()
