@@ -354,6 +354,7 @@ private fun ShellProfileSheets(
         onFriendActivityClick = onFriendActivity,
         onLogoutClick = onLogout,
         accountsLocked = EncoreAuth.customSpDc(LocalContext.current),
+        listeningHistoryEnabled = !EncoreAuth.customSpDc(LocalContext.current),
         userDisplayName = userDisplayName,
         userAvatarUrl = userAvatarUrl,
         userColorHex = userColorHex

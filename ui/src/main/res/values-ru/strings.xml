@@ -705,4 +705,8 @@
     <string name="follows_you">Подписан на вас</string>
     <string name="recently_played_artists">Недавно прослушанные исполнители</string>
     <string name="go_to_chapter">К этому эпизоду</string>
+    <string name="clear_listening_history">Очистить историю прослушиваний</string>
+    <string name="clear_listening_history_warning">Это действие нельзя отменить. Очистка истории прослушиваний необратима и удалит всю историю прослушиваний этого аккаунта, включая статистику. Восстановить её будет невозможно.</string>
+    <string name="clear_listening_history_confirm">Очистить историю</string>
+    <string name="music">Музыка</string>
 </resources>

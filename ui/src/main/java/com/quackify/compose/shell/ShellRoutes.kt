@@ -660,6 +660,7 @@ internal fun ShellHistoryRoute(
     earlierTracks: List<TrackItem>,
     stats: HistoryStats?,
     loading: Boolean,
+    onClearHistory: (() -> Unit)? = null,
 ) {
     ShellHistoryPane(
         onBackClick = env.handleBack,
@@ -672,7 +673,8 @@ internal fun ShellHistoryRoute(
         stats = stats,
         loading = loading,
         currentTrackTitle = env.currentTrackTitle,
-        isPlaying = env.isPlaying
+        isPlaying = env.isPlaying,
+        onClearHistory = onClearHistory
     )
 }
 

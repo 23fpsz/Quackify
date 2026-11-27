@@ -697,4 +697,8 @@
     <string name="follows_you">Te sigue</string>
     <string name="recently_played_artists">Artistas escuchados recientemente</string>
     <string name="go_to_chapter">Ir a este capítulo</string>
+    <string name="clear_listening_history">Borrar el historial de reproducción</string>
+    <string name="clear_listening_history_warning">Esta acción no se puede deshacer. Borrar tu historial de reproducción es permanente y eliminará todo el historial de reproducción de esta cuenta, incluidas tus estadísticas. No podrás recuperarlo.</string>
+    <string name="clear_listening_history_confirm">Borrar historial</string>
+    <string name="music">Música</string>
 </resources>

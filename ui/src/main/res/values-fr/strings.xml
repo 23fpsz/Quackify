@@ -696,4 +696,8 @@
     <string name="follows_you">Vous suit</string>
     <string name="recently_played_artists">Artistes écoutés récemment</string>
     <string name="go_to_chapter">Aller à ce chapitre</string>
+    <string name="clear_listening_history">Effacer l\'historique d\'écoute</string>
+    <string name="clear_listening_history_warning">Cette action est irréversible. Effacer votre historique d\'écoute est définitif et supprimera tout l\'historique d\'écoute de ce compte, y compris vos statistiques. Vous ne pourrez pas le récupérer.</string>
+    <string name="clear_listening_history_confirm">Effacer l\'historique</string>
+    <string name="music">Musique</string>
 </resources>

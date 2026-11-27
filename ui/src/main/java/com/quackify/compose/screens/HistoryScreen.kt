@@ -22,11 +22,16 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateMap
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -92,9 +97,11 @@ fun HistoryScreen(
     earlierTracks: List<TrackItem> = emptyList(),
     stats: HistoryStats? = null,
     loading: Boolean = false,
+    onClearHistory: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val bottomPadding = rememberBottomPadding()
+    var showClearDialog by remember { mutableStateOf(false) }
     val hasContent = todayTracks.isNotEmpty() ||
         yesterdayTracks.isNotEmpty() ||
         earlierTracks.isNotEmpty()
@@ -128,6 +135,17 @@ fun HistoryScreen(
                 text = stringResource(R.string.listening_history),
                 style = EncoreTheme.typography.titleLarge.copy(fontSize = 20.sp)
             )
+            if (onClearHistory != null && hasContent) {
+                Spacer(modifier = Modifier.weight(1f))
+                Text(
+                    text = stringResource(R.string.clear_listening_history),
+                    style = EncoreTheme.typography.bodySmallBold.copy(color = EncoreColors.Error),
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .clickable { showClearDialog = true }
+                        .padding(horizontal = 12.dp, vertical = 8.dp)
+                )
+            }
         }
 
         if (loading && !hasContent) {
@@ -219,6 +237,44 @@ fun HistoryScreen(
                 }
             }
         }
+    }
+
+    if (showClearDialog) {
+        AlertDialog(
+            onDismissRequest = { showClearDialog = false },
+            containerColor = EncoreColors.CardElevated,
+            title = {
+                Text(
+                    text = stringResource(R.string.clear_listening_history),
+                    color = EncoreColors.Error
+                )
+            },
+            text = {
+                Text(
+                    text = stringResource(R.string.clear_listening_history_warning),
+                    color = EncoreColors.TextSecondary
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    showClearDialog = false
+                    onClearHistory?.invoke()
+                }) {
+                    Text(
+                        text = stringResource(R.string.clear_listening_history_confirm),
+                        color = EncoreColors.Error
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showClearDialog = false }) {
+                    Text(
+                        text = stringResource(R.string.cancel),
+                        color = EncoreColors.TextPrimary
+                    )
+                }
+            }
+        )
     }
 }
 

@@ -693,4 +693,8 @@
     <string name="follows_you">フォロー中</string>
     <string name="recently_played_artists">最近再生したアーティスト</string>
     <string name="go_to_chapter">このチャプターへ移動</string>
+    <string name="clear_listening_history">再生履歴を消去</string>
+    <string name="clear_listening_history_warning">この操作は取り消せません。再生履歴の消去は恒久的で、統計を含むこのアカウントの再生履歴すべてが削除されます。復元することはできません。</string>
+    <string name="clear_listening_history_confirm">再生履歴を消去する</string>
+    <string name="music">ミュージック</string>
 </resources>
