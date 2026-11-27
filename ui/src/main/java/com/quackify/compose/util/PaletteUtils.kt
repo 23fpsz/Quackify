@@ -15,6 +15,7 @@ import androidx.palette.graphics.Palette
 import coil.imageLoader
 import coil.request.ImageRequest
 import coil.request.SuccessResult
+import com.quackify.backend.library.ExtractedColorsSource
 import com.quackify.compose.components.resolveRemoteImageUrl
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -87,6 +88,16 @@ fun rememberDominantColor(
             return@LaunchedEffect
         }
 
+        val serverColor = withContext(Dispatchers.IO) {
+            runCatching {
+                ExtractedColorsSource.extracted(context, resolved)
+            }.getOrNull()
+        }
+        if (serverColor != null) {
+            colorState.value = parseServerColor(serverColor.colorDark)
+            return@LaunchedEffect
+        }
+
         withContext(Dispatchers.IO) {
             try {
                 val request = ImageRequest.Builder(context)
@@ -109,3 +120,8 @@ fun rememberDominantColor(
 
     return colorState
 }
+
+fun parseServerColor(hex: String): Color =
+    runCatching {
+        Color(android.graphics.Color.parseColor(hex))
+    }.getOrDefault(Color(0xFF121212))
