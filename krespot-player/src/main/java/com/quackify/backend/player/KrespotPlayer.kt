@@ -1025,7 +1025,7 @@ class KrespotPlayer(private val context: Context) {
                     return@launch
                 }
                 rememberFile(track.uri, source.fileId)
-                SongCache.touch(track.uri, context)
+                SongCache.touch(track.uri, context, track.name, track.artists)
                 preResolveAlternate(track)
                 if (licenceSettling) {
                     log.i("licence deferred, the user is still skipping")
