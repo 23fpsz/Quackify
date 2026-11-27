@@ -520,6 +520,14 @@ fun EncoreAppShell(
             "playlist" -> navController.openPlaylist(context, "", link.uri)
             "show" -> navController.openShow(link.uri)
             "episode" -> navController.openEpisode(link.uri)
+            "home" -> {
+                selectedNavIndex = 0
+                currentScreen = ShellScreen.HOME
+            }
+            "library" -> {
+                selectedNavIndex = 2
+                currentScreen = ShellScreen.LIBRARY
+            }
             "search" -> {
                 selectedNavIndex = 1
                 currentScreen = ShellScreen.SEARCH
