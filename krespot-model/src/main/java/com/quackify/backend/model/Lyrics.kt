@@ -26,6 +26,9 @@ data class TrackLyrics(
     val synced: Boolean,
     val wordTimings: List<WordTimings> = emptyList(),
     val sourceLanguage: String = "",
+    val backgroundColor: Int? = null,
+    val textColor: Int? = null,
+    val highlightTextColor: Int? = null,
 )
 
 data class LyricLine(

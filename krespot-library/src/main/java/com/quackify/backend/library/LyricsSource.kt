@@ -67,8 +67,16 @@ object LyricsSource {
         if (parsed.isEmpty()) return null
         val synced = node.optString("syncType") == "LINE_SYNCED"
         val provider = node.optString("provider")
+        val colors = response.json()?.optJSONObject("colors")
         log.i("lyrics $id lines=${parsed.size} synced=$synced provider='$provider'")
-        return TrackLyrics(lines = parsed, provider = provider, synced = synced)
+        return TrackLyrics(
+            lines = parsed,
+            provider = provider,
+            synced = synced,
+            backgroundColor = colors?.optLong("background")?.toInt(),
+            textColor = colors?.optLong("text")?.toInt(),
+            highlightTextColor = colors?.optLong("highlightText")?.toInt(),
+        )
     }
 
     private suspend fun spHeaders(context: Context): Map<String, String> = buildMap {
