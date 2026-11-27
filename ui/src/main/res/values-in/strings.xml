@@ -216,6 +216,7 @@
 <string name="log_out">Keluar</string>
 <string name="language">Bahasa</string>
 <string name="language_system_default">Default sistem</string>
+    <string name="local_history">Riwayat lokal</string>
 <string name="login_streak">Rangkaian login</string>
 <string name="lyrics">Lirik</string>
 <string name="transcript">Transkrip</string>
@@ -659,6 +660,8 @@
     <string name="lyrics_source_streams_desc">Rantai lirik untuk tiap sumber streaming. Gunakan panah untuk mengurutkan ulang; sumber dicoba sesuai urutan ini.</string>
     <string name="follow">Ikuti</string>
     <string name="follows_you">Mengikutimu</string>
+    <string name="recently_played_empty">Yang baru saja Anda putar akan muncul di sini</string>
+    <string name="recently_played_failed">Tidak dapat memuat item yang baru saja Anda putar</string>
     <string name="recently_played_artists">Artis yang terakhir diputar</string>
     <string name="go_to_chapter">Ke chapter ini</string>
     <string name="clear_listening_history">Hapus Riwayat Mendengarkan</string>

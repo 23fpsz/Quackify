@@ -511,6 +511,7 @@
     <string name="listening_history">История прослушиваний</string>
     <string name="listening_history_lowercase">История прослушиваний</string>
     <string name="listening_streak">Серия прослушиваний</string>
+    <string name="local_history">Локальная история</string>
     <string name="login_streak">Серия входов</string>
     <string name="minutes_played">Минут прослушано</string>
     <string name="more_options">Ещё параметры</string>
@@ -711,6 +712,8 @@
     <string name="lyrics_source_streams_desc">Цепочка текстов песен для каждого потока. Меняйте порядок стрелками; источники опробуются в этом порядке.</string>
     <string name="follow">Подписаться</string>
     <string name="follows_you">Подписан на вас</string>
+    <string name="recently_played_empty">Здесь появится то, что вы слушали недавно</string>
+    <string name="recently_played_failed">Не удалось загрузить недавно прослушанные элементы</string>
     <string name="recently_played_artists">Недавно прослушанные исполнители</string>
     <string name="go_to_chapter">К этому эпизоду</string>
     <string name="clear_listening_history">Очистить историю прослушиваний</string>

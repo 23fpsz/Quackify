@@ -501,6 +501,7 @@
     <string name="listening_history">Histórico de reprodução</string>
     <string name="listening_history_lowercase">Histórico de reprodução</string>
     <string name="listening_streak">Sequência de audição</string>
+    <string name="local_history">Histórico local</string>
     <string name="login_streak">Sequência de login</string>
     <string name="minutes_played">Minutos ouvidos</string>
     <string name="more_options">Mais opções</string>
@@ -701,6 +702,8 @@
     <string name="lyrics_source_streams_desc">A cadeia de letras de cada fonte de transmissão. Use as setas para reordenar; as fontes são tentadas nesta ordem.</string>
     <string name="follow">Seguir</string>
     <string name="follows_you">Segue você</string>
+    <string name="recently_played_empty">O que você ouviu recentemente aparecerá aqui</string>
+    <string name="recently_played_failed">Não foi possível carregar seus itens reproduzidos recentemente</string>
     <string name="recently_played_artists">Artistas ouvidos recentemente</string>
     <string name="go_to_chapter">Ir para este capítulo</string>
     <string name="clear_listening_history">Limpar histórico de reprodução</string>

@@ -12,6 +12,8 @@ import com.quackify.backend.model.EpisodeDetail
 import com.quackify.backend.model.FriendActivityEntry
 import com.quackify.backend.model.HomeChip
 import com.quackify.backend.model.PlaylistPermissions
+import com.quackify.backend.model.RecentItem
+import com.quackify.backend.model.RecentItemKind
 import com.quackify.backend.model.ProfileTopContent
 import com.quackify.backend.model.SearchHit
 import com.quackify.backend.model.SearchKind
@@ -661,6 +663,10 @@ internal fun ShellHistoryRoute(
     stats: HistoryStats?,
     loading: Boolean,
     onClearHistory: (() -> Unit)? = null,
+    recentlyPlayed: List<RecentItem> = emptyList(),
+    recentlyPlayedLoading: Boolean = false,
+    recentlyPlayedFailed: Boolean = false,
+    onLoadRecentlyPlayed: (() -> Unit)? = null,
 ) {
     ShellHistoryPane(
         onBackClick = env.handleBack,
@@ -674,9 +680,32 @@ internal fun ShellHistoryRoute(
         loading = loading,
         currentTrackTitle = env.currentTrackTitle,
         isPlaying = env.isPlaying,
-        onClearHistory = onClearHistory
+        onClearHistory = onClearHistory,
+        recentlyPlayed = recentlyPlayed,
+        recentlyPlayedLoading = recentlyPlayedLoading,
+        recentlyPlayedFailed = recentlyPlayedFailed,
+        onLoadRecentlyPlayed = onLoadRecentlyPlayed,
+        onRecentlyPlayedSelect = { item ->
+            when (item.kind) {
+                RecentItemKind.TRACK -> env.actions.onTrackPlay(item.toTrackItem())
+                RecentItemKind.PLAYLIST -> env.openPlaylist(item.title, item.uri, item.imageUrl.takeIf { it.isNotBlank() })
+                RecentItemKind.ARTIST -> env.openArtist(item.title, item.uri)
+            }
+        }
     )
 }
+
+private fun RecentItem.toTrackItem(): TrackItem = TrackItem(
+    title = title,
+    artist = subtitle,
+    uri = uri,
+    imageUrl = imageUrl.takeIf { it.isNotBlank() },
+    albumUri = albumUri,
+    artistUri = artistUris.firstOrNull().orEmpty(),
+    artistUris = artistUris,
+    isExplicit = explicit,
+    durationMs = durationMs,
+)
 
 @Composable
 internal fun ShellAddTracksRoute(

@@ -200,6 +200,7 @@
     <string name="log_out">Cerrar sesión</string>
     <string name="language">Idioma</string>
     <string name="language_system_default">Predeterminado del sistema</string>
+    <string name="local_history">Historial local</string>
     <string name="login_streak">Racha de inicio de sesión</string>
     <string name="lyrics">Letras</string>
     <string name="transcript">Transcripción</string>
@@ -703,6 +704,8 @@
     <string name="lyrics_source_streams_desc">La cadena de letras de cada fuente de transmisión. Usa las flechas para reordenar; las fuentes se prueban en este orden.</string>
     <string name="follow">Seguir</string>
     <string name="follows_you">Te sigue</string>
+    <string name="recently_played_empty">Lo que hayas escuchado recientemente aparecerá aquí</string>
+    <string name="recently_played_failed">No se pudieron cargar tus elementos reproducidos recientemente</string>
     <string name="recently_played_artists">Artistas escuchados recientemente</string>
     <string name="go_to_chapter">Ir a este capítulo</string>
     <string name="clear_listening_history">Borrar el historial de reproducción</string>
