@@ -502,6 +502,7 @@
     <string name="listening_history">Historique d\'écoute</string>
     <string name="listening_history_lowercase">Historique d\'écoute</string>
     <string name="listening_streak">Série d\'écoute</string>
+    <string name="local_history">Historique local</string>
     <string name="login_streak">Série de connexion</string>
     <string name="minutes_played">Minutes écoutées</string>
     <string name="more_options">Plus d\'options</string>
@@ -702,6 +703,8 @@
     <string name="lyrics_source_streams_desc">La chaîne de paroles pour chaque flux. Utilisez les flèches pour réorganiser ; les sources sont essayées dans cet ordre.</string>
     <string name="follow">Suivre</string>
     <string name="follows_you">Vous suit</string>
+    <string name="recently_played_empty">Ce que vous avez écouté récemment s\'affichera ici</string>
+    <string name="recently_played_failed">Impossible de charger vos éléments écoutés récemment</string>
     <string name="recently_played_artists">Artistes écoutés récemment</string>
     <string name="go_to_chapter">Aller à ce chapitre</string>
     <string name="clear_listening_history">Effacer l\'historique d\'écoute</string>

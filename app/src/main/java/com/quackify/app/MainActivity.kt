@@ -46,6 +46,7 @@ import com.quackify.backend.api.HomeFeed
 import com.quackify.backend.api.Library
 import com.quackify.backend.api.Podcasts
 import com.quackify.backend.api.Profile
+import com.quackify.backend.api.Recents
 import com.quackify.backend.api.Search
 import com.quackify.backend.api.Settings
 import com.quackify.backend.api.WhatsNew
@@ -67,6 +68,7 @@ import com.quackify.backend.model.CollectionDetail
 import com.quackify.backend.model.Credits
 import com.quackify.backend.model.EpisodeDetail
 import com.quackify.backend.model.EpisodeComments
+import com.quackify.backend.model.RecentItem
 import com.quackify.backend.model.EpisodeTranscript
 import com.quackify.backend.model.HomeChip
 import com.quackify.backend.model.HomeSection
@@ -207,6 +209,9 @@ class MainActivity : ComponentActivity() {
     internal var whatsNewLoading by mutableStateOf(false)
     internal var whatsNewFailed by mutableStateOf(false)
     internal var whatsNewFetch by mutableStateOf(0)
+    internal var recentlyPlayedLoading by mutableStateOf(false)
+    internal var recentlyPlayedFailed by mutableStateOf(false)
+    internal var recentlyPlayedFetch by mutableStateOf(0)
     internal var browseFetch by mutableStateOf(0)
     internal var savedAccountsList by mutableStateOf<List<EncoreAuth.Account>>(emptyList())
     internal var addingAccount by mutableStateOf(false)
@@ -259,6 +264,7 @@ class MainActivity : ComponentActivity() {
     internal var folderItems by mutableStateOf<List<LibraryItem>?>(null)
     internal var libraryItems by mutableStateOf<List<LibraryItem>?>(null)
     internal var whatsNew by mutableStateOf<List<EncoreNotification>>(emptyList())
+    internal var recentlyPlayed by mutableStateOf<List<RecentItem>>(emptyList())
     internal var profileDetail by mutableStateOf<UserProfile?>(null)
     internal var profileTop by mutableStateOf<ProfileTopContent?>(null)
     internal var profileTopUnavailable by mutableStateOf(false)
@@ -582,6 +588,16 @@ class MainActivity : ComponentActivity() {
                                 )
                             }
                             whatsNewLoading = false
+                        }
+
+                        LaunchedEffect(recentlyPlayedFetch) {
+                            if (recentlyPlayedFetch == 0) return@LaunchedEffect
+                            recentlyPlayedLoading = true
+                            recentlyPlayedFailed = false
+                            val items = runCatching { Recents.recents(context) }.getOrNull()
+                            recentlyPlayedFailed = items == null
+                            recentlyPlayed = items.orEmpty()
+                            recentlyPlayedLoading = false
                         }
 
                         LaunchedEffect(profileFetch) {

@@ -52,6 +52,7 @@ import com.quackify.backend.model.CollectionDetail
 import com.quackify.backend.model.Credits
 import com.quackify.backend.model.EpisodeDetail
 import com.quackify.backend.model.EpisodeComment
+import com.quackify.backend.model.RecentItem
 import com.quackify.backend.model.HomeChip
 import com.quackify.backend.model.PlaylistChoice
 import com.quackify.backend.model.PlaylistPermissions
@@ -242,6 +243,10 @@ fun EncoreAppShell(
     historyLoading: Boolean = false,
     onOpenHistory: (() -> Unit)? = null,
     onClearHistory: (() -> Unit)? = null,
+    recentlyPlayed: List<RecentItem> = emptyList(),
+    recentlyPlayedLoading: Boolean = false,
+    recentlyPlayedFailed: Boolean = false,
+    onLoadRecentlyPlayed: (() -> Unit)? = null,
     savedAccounts: List<com.quackify.backend.core.auth.EncoreAuth.Account> = emptyList(),
     activeAccountId: String = "",
     onSwitchAccount: ((String) -> Unit)? = null,
@@ -1152,6 +1157,10 @@ fun EncoreAppShell(
                         stats = historyStats,
                         loading = historyLoading,
                         onClearHistory = onClearHistory,
+                        recentlyPlayed = recentlyPlayed,
+                        recentlyPlayedLoading = recentlyPlayedLoading,
+                        recentlyPlayedFailed = recentlyPlayedFailed,
+                        onLoadRecentlyPlayed = onLoadRecentlyPlayed,
                     )
     
                     ShellScreen.ADD_TRACKS -> ShellAddTracksRoute(

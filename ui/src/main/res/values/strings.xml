@@ -223,6 +223,7 @@
     <string name="log_out">Log out</string>
     <string name="language">Language</string>
     <string name="language_system_default">System default</string>
+    <string name="local_history">Local History</string>
     <string name="login_streak">Login streak</string>
     <string name="lyrics">Lyrics</string>
     <string name="transcript">Transcript</string>
@@ -702,6 +703,8 @@
     <string name="lyrics_source_streams_desc">The lyrics chain for each stream. Use the arrows to reorder; sources are tried in this order.</string>
     <string name="follow">Follow</string>
     <string name="follows_you">Follows you</string>
+    <string name="recently_played_empty">Things you recently played will show up here</string>
+    <string name="recently_played_failed">Couldn\'t load your recently played items</string>
     <string name="recently_played_artists">Recently played artists</string>
     <string name="go_to_chapter">Go to this chapter</string>
     <string name="clear_listening_history">Clear Listening History</string>
