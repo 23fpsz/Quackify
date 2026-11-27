@@ -120,6 +120,7 @@ internal fun ShellNowPlaying(
     val surface: @Composable () -> Unit = {
         EncoreNowPlayingScreen(
             docked = docked,
+            landscapeDual = landscapeDual,
             title = title,
             artist = artist,
             contextHeaderTitle = contextHeader,

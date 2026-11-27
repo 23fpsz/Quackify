@@ -285,6 +285,7 @@ fun EncoreNowPlayingScreen(
     onSkipPreviousClick: () -> Unit,
     onSwipePreviousClick: () -> Unit = onSkipPreviousClick,
     docked: Boolean = false,
+    landscapeDual: Boolean = false,
     onLikeClick: () -> Unit,
     onShuffleClick: () -> Unit,
     onRepeatClick: () -> Unit,
@@ -548,7 +549,8 @@ fun EncoreNowPlayingScreen(
 
     val density = LocalDensity.current
     val configuration = LocalConfiguration.current
-    val isLandscape = configuration.screenWidthDp > configuration.screenHeightDp
+    val isLandscape = !docked && !landscapeDual &&
+        configuration.screenWidthDp > configuration.screenHeightDp
     val canvasImmersive = canvasActive && !videoActive && !isLandscape
     var canvasControlsRevealed by remember { mutableStateOf(true) }
     val canvasControlsShown = !canvasImmersive || canvasControlsRevealed
