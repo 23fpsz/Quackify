@@ -293,6 +293,7 @@ class MainActivity : ComponentActivity() {
     internal var artistFollowed by mutableStateOf<Boolean?>(null)
     internal var artistBanned by mutableStateOf<Boolean?>(null)
     internal var nowPlayingArtist by mutableStateOf<ArtistDetail?>(null)
+    internal var nowPlayingArtistLoading by mutableStateOf(false)
     internal var nowPlayingArtistFollowed by mutableStateOf<Boolean?>(null)
     internal var nowPlayingLyrics by mutableStateOf<TrackLyrics?>(null)
     /** The opening lines of whatever plays next, for the reader's sneak peek. */
