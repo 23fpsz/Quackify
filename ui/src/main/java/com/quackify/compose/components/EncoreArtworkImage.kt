@@ -65,7 +65,8 @@ fun EncoreArtworkImage(
     cornerRadius: Dp? = null,
     fallbackColor: Color = Color(0xFF282828),
     contentScale: ContentScale = ContentScale.Crop,
-    requestSize: Int = 256
+    requestSize: Int = 256,
+    loading: Boolean = false
 ) {
     val effectiveShape = shape ?: (if (cornerRadius != null && cornerRadius > 0.dp) RoundedCornerShape(cornerRadius) else null)
     val clipModifier = if (effectiveShape != null) modifier.clip(effectiveShape) else modifier
@@ -121,6 +122,15 @@ fun EncoreArtworkImage(
                         highlight = fallbackColor.copy(alpha = 0.45f).compositeOver(ShimmerHighlightTone)
                     )
                 }
+            }
+        } else if (loading) {
+            ShimmerHost {
+                ShimmerBlock(
+                    modifier = Modifier.fillMaxSize(),
+                    shape = RectangleShape,
+                    base = fallbackColor,
+                    highlight = fallbackColor.copy(alpha = 0.45f).compositeOver(ShimmerHighlightTone)
+                )
             }
         } else {
             Text(

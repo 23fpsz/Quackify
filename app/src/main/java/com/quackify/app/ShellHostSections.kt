@@ -219,18 +219,21 @@ internal fun MainActivity.rememberNowPlayingData(
         if (nowPlayingArtistUri.isBlank()) {
             writers.setArtist(null)
             writers.setArtistFollowed(null)
+            nowPlayingArtistLoading = false
             return@LaunchedEffect
         }
         val cached = artistCache[nowPlayingArtistUri]
         if (cached != null) {
             writers.setArtist(cached)
         } else {
+            nowPlayingArtistLoading = true
             val fetched = Krespot.artists.artist(this@rememberNowPlayingData, nowPlayingArtistUri)
                 ?.also {
                     if (artistCache.size >= 24) artistCache.clear()
                     artistCache[it.uri] = it
                 }
             writers.setArtist(fetched)
+            nowPlayingArtistLoading = false
         }
         val inLibrary = Library.saved(this@rememberNowPlayingData, listOf(nowPlayingArtistUri))
         writers.setArtistFollowed(if (inLibrary.isEmpty()) {
@@ -576,6 +579,7 @@ onSavePlaylistOrder = onSavePlaylistOrderBound,
 onLoadMoreAlbumTracks = { onLoadMoreAlbumTracksHandler(scope) },
         onRetryAlbum = { albumRetry++ },
         nowPlayingArtistBio = nowPlayingArtist?.biography.orEmpty(),
+        nowPlayingArtistLoading = nowPlayingArtistLoading,
         nowPlayingMonthlyListeners = nowPlayingArtist?.monthlyListeners
     ?.takeIf { it > 0L }?.let { formatCount(it) + " monthly listeners" }.orEmpty(),
         nowPlayingArtistImageUrl = nowPlayingArtist?.imageUrl?.takeIf { it.isNotBlank() },

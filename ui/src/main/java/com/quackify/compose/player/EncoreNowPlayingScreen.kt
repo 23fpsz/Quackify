@@ -144,6 +144,8 @@ import com.quackify.backend.library.lyrics.translationLanguageName
 import com.quackify.compose.R
 import com.quackify.compose.components.CanvasVideoPlayer
 import com.quackify.compose.components.EncoreArtworkImage
+import com.quackify.compose.components.ShimmerBlock
+import com.quackify.compose.components.ShimmerHost
 import com.quackify.compose.components.EncoreExplicitTag
 import com.quackify.compose.components.EncoreHeartButton
 import com.quackify.compose.components.EncoreIconButton
@@ -330,6 +332,7 @@ fun EncoreNowPlayingScreen(
     monthlyListeners: String = "",
     artistBio: String = "",
     artistImageUrl: String? = null,
+    artistImageLoading: Boolean = false,
     isArtistFollowing: Boolean = false,
     onArtistFollowToggle: (Boolean) -> Unit = {},
     nowPlayingShow: com.quackify.backend.model.ShowDetail? = null,
@@ -961,6 +964,7 @@ fun EncoreNowPlayingScreen(
                                 monthlyListeners = effectiveMonthlyListeners,
                                 artistBio = effectiveArtistBio,
                                 artistImageUrl = effectiveArtistImageUrl,
+                                imageLoading = artistImageLoading && effectiveArtistImageUrl.isNullOrBlank(),
                                 isFollowingArtist = effectiveIsFollowing,
                                 onFollowToggle = { effectiveOnFollowToggle(!effectiveIsFollowing) },
                                 onArtistClick = onArtistClick,
@@ -1232,6 +1236,7 @@ fun EncoreNowPlayingScreen(
                                             monthlyListeners = effectiveMonthlyListeners,
                                             artistBio = effectiveArtistBio,
                                             artistImageUrl = effectiveArtistImageUrl,
+                                            imageLoading = artistImageLoading && effectiveArtistImageUrl.isNullOrBlank(),
                                             isFollowingArtist = effectiveIsFollowing,
                                             onFollowToggle = { effectiveOnFollowToggle(!effectiveIsFollowing) },
                                             onArtistClick = onArtistClick,
@@ -3073,6 +3078,7 @@ private fun NowPlayingAboutArtistCard(
     onFollowToggle: () -> Unit,
     onArtistClick: () -> Unit = {},
     isPodcastPublisher: Boolean = false,
+    imageLoading: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     val fallbackColor = if (isPodcastPublisher) Color(0xFF535353) else Color(0xFFE8115B)
@@ -3129,6 +3135,15 @@ private fun NowPlayingAboutArtistCard(
                                 modifier = Modifier.fillMaxSize(),
                                 fallbackColor = fallbackColor
                             )
+                        } else if (imageLoading) {
+                            ShimmerHost {
+                                ShimmerBlock(
+                                    modifier = Modifier.fillMaxSize(),
+                                    shape = CircleShape,
+                                    base = fallbackColor.copy(alpha = 0.35f),
+                                    highlight = fallbackColor.copy(alpha = 0.6f)
+                                )
+                            }
                         } else {
                             Box(
                                 modifier = Modifier
