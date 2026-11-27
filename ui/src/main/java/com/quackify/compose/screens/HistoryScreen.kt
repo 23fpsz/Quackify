@@ -27,7 +27,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -42,9 +44,13 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.quackify.backend.model.RecentItem
+import com.quackify.backend.model.RecentItemKind
 import com.quackify.compose.R
+import com.quackify.compose.components.EncoreChip
 import com.quackify.compose.components.EncoreIconButton
 import com.quackify.compose.components.EncoreTrackRow
 import com.quackify.compose.components.EncoreArtworkImage
@@ -58,6 +64,9 @@ import com.quackify.compose.theme.EncoreCornerRadii
 import com.quackify.compose.theme.rememberBottomPadding
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.pluralStringResource
+import java.text.DateFormat
+import java.util.Date
+import java.util.Locale
 
 /**
  * artist that follow each other collapse into one expandable artist group,
@@ -99,13 +108,25 @@ fun HistoryScreen(
     stats: HistoryStats? = null,
     loading: Boolean = false,
     onClearHistory: (() -> Unit)? = null,
+    recentlyPlayed: List<RecentItem> = emptyList(),
+    recentlyPlayedLoading: Boolean = false,
+    recentlyPlayedFailed: Boolean = false,
+    onLoadRecentlyPlayed: (() -> Unit)? = null,
+    onRecentlyPlayedSelect: (RecentItem) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val bottomPadding = rememberBottomPadding()
     var showClearDialog by remember { mutableStateOf(false) }
+    var selectedTab by remember { mutableIntStateOf(0) }
     val hasContent = todayTracks.isNotEmpty() ||
         yesterdayTracks.isNotEmpty() ||
         earlierTracks.isNotEmpty()
+
+    LaunchedEffect(selectedTab) {
+        if (selectedTab == 1 && recentlyPlayed.isEmpty() && !recentlyPlayedLoading) {
+            onLoadRecentlyPlayed?.invoke()
+        }
+    }
 
     val expandedGroups = remember { mutableStateMapOf<String, Boolean>() }
     val sectionExpanded = remember { mutableStateMapOf<String, Boolean>() }
@@ -136,7 +157,7 @@ fun HistoryScreen(
                 text = stringResource(R.string.listening_history),
                 style = EncoreTheme.typography.titleLarge.copy(fontSize = 20.sp)
             )
-            if (onClearHistory != null && hasContent) {
+            if (selectedTab == 0 && onClearHistory != null && hasContent) {
                 Spacer(modifier = Modifier.weight(1f))
                 Text(
                     text = stringResource(R.string.clear_listening_history),
@@ -149,7 +170,34 @@ fun HistoryScreen(
             }
         }
 
-        if (loading && !hasContent) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            EncoreChip(
+                text = stringResource(R.string.local_history),
+                isSelected = selectedTab == 0,
+                onClick = { selectedTab = 0 }
+            )
+            EncoreChip(
+                text = stringResource(R.string.recently_played),
+                isSelected = selectedTab == 1,
+                onClick = { selectedTab = 1 }
+            )
+        }
+
+        if (selectedTab == 1) {
+            RecentlyPlayedSection(
+                items = recentlyPlayed,
+                loading = recentlyPlayedLoading,
+                failed = recentlyPlayedFailed,
+                onRetry = { onLoadRecentlyPlayed?.invoke() },
+                onSelect = onRecentlyPlayedSelect,
+                bottomPadding = bottomPadding
+            )
+        } else if (loading && !hasContent) {
             TrackListSkeleton(
                 rows = 9,
                 modifier = Modifier
@@ -624,6 +672,180 @@ private fun HistoryStatCard(
             }
         }
     }
+}
+
+@Composable
+private fun RecentlyPlayedSection(
+    items: List<RecentItem>,
+    loading: Boolean,
+    failed: Boolean,
+    onRetry: () -> Unit,
+    onSelect: (RecentItem) -> Unit,
+    bottomPadding: Dp
+) {
+    val todayLabel = stringResource(R.string.today)
+    val yesterdayLabel = stringResource(R.string.yesterday)
+    val earlierLabel = stringResource(R.string.earlier)
+    val groups = remember(items, todayLabel, yesterdayLabel, earlierLabel) {
+        groupRecentsByDay(items, todayLabel, yesterdayLabel, earlierLabel)
+    }
+    when {
+        loading && items.isEmpty() -> TrackListSkeleton(
+            rows = 9,
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(top = 8.dp)
+        )
+
+        failed && items.isEmpty() -> Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 32.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    text = stringResource(R.string.recently_played_failed),
+                    style = EncoreTheme.typography.bodyMedium.copy(
+                        color = EncoreColors.TextSecondary,
+                        textAlign = TextAlign.Center
+                    )
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                TextButton(onClick = onRetry) {
+                    Text(
+                        text = stringResource(R.string.try_again),
+                        color = EncoreColors.Green
+                    )
+                }
+            }
+        }
+
+        items.isEmpty() -> Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 32.dp)
+                .padding(bottom = bottomPadding),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = stringResource(R.string.recently_played_empty),
+                style = EncoreTheme.typography.bodyMedium.copy(
+                    color = EncoreColors.TextSecondary,
+                    textAlign = TextAlign.Center
+                )
+            )
+        }
+
+        else -> LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(
+                start = 16.dp, end = 16.dp, top = 8.dp, bottom = bottomPadding
+            )
+        ) {
+            groups.forEach { (label, dayItems) ->
+                item(key = "recent-section-$label") {
+                    Text(
+                        text = label,
+                        style = EncoreTheme.typography.titleMedium.copy(
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White
+                        ),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 12.dp, bottom = 8.dp)
+                    )
+                }
+                dayItems.forEach { recent ->
+                    item(key = "recent:${recent.uri}") {
+                        RecentEntityRow(
+                            item = recent,
+                            onClick = { onSelect(recent) },
+                            modifier = Modifier.animateItem()
+                        )
+                    }
+                }
+            }
+            item {
+                Spacer(modifier = Modifier.height(120.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun RecentEntityRow(
+    item: RecentItem,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val subtitle = when (item.kind) {
+        RecentItemKind.ARTIST -> stringResource(R.string.artist)
+        RecentItemKind.PLAYLIST -> listOfNotNull(
+            item.subtitle.takeIf { it.isNotBlank() },
+            stringResource(R.string.playlist),
+        ).joinToString(" • ")
+        RecentItemKind.TRACK -> item.subtitle
+    }
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        EncoreArtworkImage(
+            imageUrl = item.imageUrl.takeIf { it.isNotBlank() },
+            contentDescription = item.title,
+            modifier = Modifier.size(48.dp),
+            shape = if (item.kind == RecentItemKind.ARTIST) CircleShape else RoundedCornerShape(4.dp)
+        )
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = item.title,
+                style = EncoreTheme.typography.bodyMediumBold.copy(color = EncoreColors.TextPrimary),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            if (subtitle.isNotBlank()) {
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = subtitle,
+                    style = EncoreTheme.typography.bodySmall.copy(color = EncoreColors.TextSecondary),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+    }
+}
+
+private fun groupRecentsByDay(
+    items: List<RecentItem>,
+    todayLabel: String,
+    yesterdayLabel: String,
+    earlierLabel: String,
+): List<Pair<String, List<RecentItem>>> {
+    val calendar = java.util.Calendar.getInstance()
+    calendar.set(java.util.Calendar.HOUR_OF_DAY, 0)
+    calendar.set(java.util.Calendar.MINUTE, 0)
+    calendar.set(java.util.Calendar.SECOND, 0)
+    calendar.set(java.util.Calendar.MILLISECOND, 0)
+    val startOfToday = calendar.timeInMillis
+    val startOfYesterday = startOfToday - 24L * 60 * 60 * 1000
+    val dateFormat = DateFormat.getDateInstance(DateFormat.MEDIUM, Locale.getDefault())
+    val groups = LinkedHashMap<String, MutableList<RecentItem>>()
+    items.forEach { item ->
+        val label = when {
+            item.addedAtMs >= startOfToday -> todayLabel
+            item.addedAtMs >= startOfYesterday -> yesterdayLabel
+            item.addedAtMs > 0L -> dateFormat.format(Date(item.addedAtMs))
+            else -> earlierLabel
+        }
+        groups.getOrPut(label) { mutableListOf() }.add(item)
+    }
+    return groups.map { it.key to it.value }
 }
 
 private fun formatMinutes(totalMs: Long): String {

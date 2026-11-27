@@ -177,6 +177,8 @@ object Pathfinder {
             "e7b1bf4e95cb3d733d48b442f93006e9712fd504e8b88d7a82e6e3bac9306a6b",
         "isFollowingUsers" to
             "c00e0cb6c7766e7230fc256cf4fe07aec63b53d1160a323940fce7b664e95596",
+        "recents" to
+            "94be830be40f0f3759ef83a4ea6e4dd1bef1f6108f7502c11ee1fa7fb1bb1658",
         "followUsers" to
             "c00e0cb6c7766e7230fc256cf4fe07aec63b53d1160a323940fce7b664e95596",
         "unfollowUsers" to
