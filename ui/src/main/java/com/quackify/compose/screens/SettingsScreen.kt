@@ -40,6 +40,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Switch
@@ -73,6 +77,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
@@ -99,6 +104,7 @@ import com.quackify.backend.core.log.DeviceInfo
 import com.quackify.backend.core.log.Logs
 import com.quackify.backend.core.store.StreamSource
 import com.quackify.backend.core.store.StreamSources
+import com.quackify.backend.player.SongCache
 import com.quackify.compose.components.EncoreIconButton
 import com.quackify.compose.components.QuackifyToastState
 import com.quackify.compose.theme.EncoreAnimation
@@ -144,6 +150,13 @@ data class SettingsLocks(
 )
 
 @OptIn(ExperimentalFoundationApi::class)
+internal fun formatCacheSize(bytes: Long): String = when {
+    bytes >= 1024L * 1024L * 1024L -> "%.1f GB".format(bytes / (1024f * 1024f * 1024f))
+    bytes >= 1024L * 1024L -> "%.0f MB".format(bytes / (1024f * 1024f))
+    bytes >= 1024L -> "%.0f KB".format(bytes / 1024f)
+    else -> "$bytes B"
+}
+
 @Composable
 fun SettingsScreen(
     onBackClick: () -> Unit,
@@ -222,6 +235,14 @@ fun SettingsScreen(
     }
     var gapless by remember {
         mutableStateOf(clientPrefs.getBoolean("gaplessPlayback", false))
+    }
+    var songCacheLimitMb by remember {
+        mutableStateOf(SongCache.limitMb(context))
+    }
+    var songCacheEntries by remember { mutableStateOf<List<SongCache.Entry>>(emptyList()) }
+    var songCacheSheetOpen by remember { mutableStateOf(false) }
+    val songCacheSizeLabel by remember(songCacheLimitMb) {
+        mutableStateOf(formatCacheSize(SongCache.sizeBytes(context)))
     }
     var crossfadeSeconds by remember {
         mutableStateOf((clientPrefs.getInt("crossfadeMs", 0) / 1000).coerceIn(0, 12))
@@ -914,6 +935,54 @@ fun SettingsScreen(
                             }
                         )
                         SettingsToggleRow(
+                            title = stringResource(R.string.song_caching),
+                            subtitle = stringResource(R.string.song_caching_desc),
+                            isChecked = songCacheLimitMb > 0,
+                            enabled = true,
+                            onCheckedChange = { on ->
+                                songCacheLimitMb = if (on) 512 else 0
+                                SongCache.setLimitMb(context, if (on) 512 else 0)
+                            }
+                        )
+                        if (songCacheLimitMb > 0) {
+                            SettingsSliderRow(
+                                title = stringResource(R.string.song_cache_limit),
+                                subtitle = stringResource(R.string.song_cache_limit_desc),
+                                value = songCacheLimitMb,
+                                maxValue = 4096,
+                                valueLabel = "${songCacheLimitMb} MB",
+                                onValueChange = { mb ->
+                                    songCacheLimitMb = mb
+                                    SongCache.setLimitMb(context, mb)
+                                }
+                            )
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable {
+                                        songCacheEntries = SongCache.entries(context)
+                                        songCacheSheetOpen = true
+                                    }
+                                    .padding(vertical = 10.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(modifier = Modifier.weight(1f).padding(end = 16.dp)) {
+                                    Text(
+                                        text = stringResource(R.string.cached_songs),
+                                        style = EncoreTheme.typography.bodyMedium.copy(
+                                            fontWeight = FontWeight.Medium,
+                                            color = EncoreColors.TextPrimary
+                                        )
+                                    )
+                                }
+                                Text(
+                                    text = songCacheSizeLabel,
+                                    style = EncoreTheme.typography.bodySmallBold.copy(color = EncoreColors.Green)
+                                )
+                            }
+                        }
+                        SettingsToggleRow(
                             title = stringResource(R.string.resume_on_headphone_plug),
                             subtitle = stringResource(R.string.resume_when_wired_headphones_are_plugged_in),
                             isChecked = resumeOnHeadphone,
@@ -923,6 +992,16 @@ fun SettingsScreen(
                                 clientPrefs.edit().putBoolean("resumeOnHeadphone", on).apply()
                             }
                         )
+                    }
+
+                    item {
+                        if (songCacheSheetOpen) {
+                            CachedSongsSheet(
+                                entries = songCacheEntries,
+                                context = context,
+                                onDismiss = { songCacheSheetOpen = false }
+                            )
+                        }
                     }
 
                     item {
@@ -2028,5 +2107,76 @@ private fun SettingsInfoRow(
             text = value,
             style = EncoreTheme.typography.bodySmall.copy(color = EncoreColors.TextSecondary)
         )
+    }
+}
+
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun CachedSongsSheet(
+    entries: List<SongCache.Entry>,
+    context: Context,
+    onDismiss: () -> Unit,
+) {
+    var rows by remember { mutableStateOf(entries) }
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        Text(
+            text = stringResource(R.string.cached_songs),
+            style = EncoreTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+        )
+        if (rows.isEmpty()) {
+            Text(
+                text = stringResource(R.string.song_caching_desc),
+                style = EncoreTheme.typography.bodyMedium.copy(color = EncoreColors.TextSecondary),
+                modifier = Modifier.padding(16.dp)
+            )
+        }
+        LazyColumn(modifier = Modifier.padding(bottom = 24.dp)) {
+            items(rows, key = { it.trackUri }) { entry ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = entry.title.ifBlank { entry.trackUri.substringAfterLast(":") },
+                            style = EncoreTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = entry.artist,
+                            style = EncoreTheme.typography.bodySmall.copy(color = EncoreColors.TextSecondary),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    IconButton(onClick = {
+                        SongCache.remove(context, entry.trackUri)
+                        rows = rows.filterNot { it.trackUri == entry.trackUri }
+                    }) {
+                        Icon(
+                            painter = painterResource(R.drawable.encore_icon_x_24),
+                            contentDescription = stringResource(R.string.remove),
+                            tint = EncoreColors.TextSecondary
+                        )
+                    }
+                }
+            }
+            item {
+                TextButton(
+                    onClick = {
+                        SongCache.clear(context)
+                        rows = emptyList()
+                    },
+                    modifier = Modifier.padding(horizontal = 16.dp)
+                ) {
+                    Text(text = stringResource(R.string.clear_cache), color = EncoreColors.Green)
+                }
+            }
+        }
     }
 }

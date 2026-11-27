@@ -1,12 +1,12 @@
 /*
- *  _   __                          _
- * | | / /                         | |
- * | |/ / _ __ ___  ___ _ __   ___ | |_
- * |    \| '__/ _ \ / __| '_ \ / _ \| __|
- * |\  \ | |  __/ \__ \ |_) | (_) | |_
- * \_| \/_|  \___||___/ .__/ \___/ \__|
- *                     | |
- *                     |_|
+ *  _   __                          _   
+ * | | / /                         | |  
+ * |/ / _ __ ___  ___ _ __   ___ | |_ 
+ *    \| '__/ _ \/ __| '_ \ / _ \| __|
+ * |\  \ | |  __/\__ \ |_) | (_) | |_ 
+ * \_| \_/_|  \___||___/ .__/ \___/ \__|
+ *                     | |              
+ *                     |_|              
  *
  * Copyright (c) 2026 23fpsz (Quackify). All Rights Reserved.
  * Original repository: https://github.com/23fpsz/Quackify
@@ -26,87 +26,127 @@ import androidx.media3.datasource.cache.CacheDataSource
 import androidx.media3.datasource.cache.LeastRecentlyUsedCacheEvictor
 import androidx.media3.datasource.cache.SimpleCache
 import com.quackify.backend.core.log.Logs
+import com.quackify.backend.core.store.AppPrefs
+import org.json.JSONArray
+import org.json.JSONObject
 import java.io.File
 
 private val log = Logs.of(Logs.Module.PLAYER)
 
-/**
- * Song caching for offline playback, on top of Media3's SimpleCache.
- *
- * Every played or preloaded track flows through a CacheDataSource: online
- * the bytes seed the disk cache while ExoPlayer streams them (no extra
- * download pass), offline the same bytes are served back for the tracks
- * the cache still holds. Keys are track URIs, so a re-resolved CDN URL
- * still hits the copy already on disk.
- *
- * The cache keeps at most [TRACK_LIMIT] tracks: the byte budget makes the
- * LRU evictor drop the least recently used one when a fourth track starts
- * filling, and stale entries are removed explicitly once a track leaves
- * the playback window, so the limit holds even for large files.
- */
-internal object SongCache {
+object SongCache {
 
-    /** How many tracks the offline cache may hold. */
-    const val TRACK_LIMIT = 3
-
-    // Three lossless-or-high tracks (~96 MB each in the worst case) stay
-    // well inside a cacheDir budget while leaving room for the eviction
-    // window; typical OGG/MP4 plays land around 5-15 MB per track.
-    private const val MAX_BYTES = 96L * 1024L * 1024L * TRACK_LIMIT
+    const val STORE = "quackify.client"
+    const val LIMIT_MB_PREF = "songCacheLimitMb"
+    const val DEFAULT_LIMIT_MB = 512
+    const val MAX_LIMIT_MB = 4096
 
     private const val DIR = "song_cache"
+    private const val META_PREFS = "quackify.songcache"
+
+    data class Entry(
+        val trackUri: String,
+        val title: String,
+        val artist: String,
+        val sizeBytes: Long,
+    )
 
     @Volatile
     private var cache: SimpleCache? = null
 
-    private val tracked = LinkedHashSet<String>()
+    @Volatile
+    private var limitBytes: Long = 0L
+
+    fun limitMb(context: Context): Int =
+        AppPrefs.getInt(context, STORE, LIMIT_MB_PREF, DEFAULT_LIMIT_MB)
+            .coerceIn(0, MAX_LIMIT_MB)
+
+    fun setLimitMb(context: Context, mb: Int) {
+        val clamped = mb.coerceIn(0, MAX_LIMIT_MB)
+        AppPrefs.prefs(context, STORE).edit().putInt(LIMIT_MB_PREF, clamped).apply()
+        if (clamped == 0) clear(context)
+        log.i("song cache limit set to ${clamped}MB")
+    }
 
     @Synchronized
-    fun get(context: Context): SimpleCache = cache ?: SimpleCache(
-        File(context.cacheDir, DIR),
-        LeastRecentlyUsedCacheEvictor(MAX_BYTES),
-        StandaloneDatabaseProvider(context),
-    ).also { cache = it }
+    fun get(context: Context): SimpleCache {
+        val bytes = limitMb(context) * 1024L * 1024L
+        val existing = cache
+        if (existing != null && limitBytes == bytes) return existing
+        if (existing != null) {
+            runCatching { existing.release() }
+            cache = null
+        }
+        limitBytes = bytes
+        return SimpleCache(
+            File(context.cacheDir, DIR),
+            LeastRecentlyUsedCacheEvictor(bytes),
+            StandaloneDatabaseProvider(context),
+        ).also { cache = it }
+    }
 
-    /**
-     * A cache-aware datasource factory: online reads pass through the disk
-     * cache on their way to the network, offline reads are served from it.
-     */
     fun factory(context: Context): CacheDataSource.Factory = CacheDataSource.Factory()
         .setCache(get(context))
         .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
 
-    /**
-     * Records that a track was played or preloaded, so it counts against
-     * the [TRACK_LIMIT] and older entries beyond the limit are dropped.
-     */
     @Synchronized
-    fun touch(trackUri: String, context: Context) {
+    fun touch(trackUri: String, context: Context, title: String = "", artist: String = "") {
         if (!trackUri.startsWith("spotify:track:")) return
         val instance = get(context)
-        if (tracked.remove(trackUri)) tracked.add(trackUri)
-        else {
-            tracked.add(trackUri)
-            while (tracked.size > TRACK_LIMIT) {
-                val oldest = tracked.firstOrNull() ?: break
-                tracked.remove(oldest)
-                removeResource(instance, oldest)
-                log.i("song cache evicted '$oldest' at the ${TRACK_LIMIT}-track limit")
-            }
+        if (title.isNotBlank()) {
+            val meta = metaOf(context)
+            meta.put(trackUri, JSONObject()
+                .put("title", title)
+                .put("artist", artist))
+            writeMeta(context, meta)
+        }
+        log.i("song cache touched '$trackUri'")
+    }
+
+    @Synchronized
+    fun entries(context: Context): List<Entry> {
+        val instance = cache ?: return emptyList()
+        val meta = metaOf(context)
+        return instance.keys.mapNotNull { key ->
+            val node = meta.optJSONObject(key)
+            Entry(
+                trackUri = key,
+                title = node?.optString("title").orEmpty(),
+                artist = node?.optString("artist").orEmpty(),
+                sizeBytes = runCatching { instance.cacheSpace }.getOrDefault(0L),
+            )
         }
     }
 
-    /** Whether the cache already holds bytes for the track. */
     @Synchronized
-    fun has(trackUri: String): Boolean =
-        trackUri.startsWith("spotify:track:") && cache?.keys?.any { it.startsWith(trackUri) } == true
+    fun remove(context: Context, trackUri: String) {
+        val instance = cache ?: return
+        runCatching { instance.removeResource(trackUri) }
+            .onFailure { log.w("song cache could not drop '$trackUri': ${it.message}") }
+        val meta = metaOf(context)
+        meta.remove(trackUri)
+        writeMeta(context, meta)
+    }
 
     @Synchronized
-    fun clear() {
-        tracked.clear()
+    fun clear(context: Context) {
         cache?.let { instance ->
             instance.keys.toList().forEach { removeResource(instance, it) }
         }
+        writeMeta(context, JSONObject())
+        log.i("song cache cleared")
+    }
+
+    @Synchronized
+    fun sizeBytes(context: Context): Long =
+        runCatching { get(context).cacheSpace }.getOrDefault(0L)
+
+    private fun metaOf(context: Context): JSONObject {
+        val raw = AppPrefs.prefs(context, META_PREFS).getString("meta", null) ?: return JSONObject()
+        return runCatching { JSONObject(raw) }.getOrDefault(JSONObject())
+    }
+
+    private fun writeMeta(context: Context, meta: JSONObject) {
+        AppPrefs.prefs(context, META_PREFS).edit().putString("meta", meta.toString()).apply()
     }
 
     private fun removeResource(instance: SimpleCache, key: String) {

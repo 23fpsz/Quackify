@@ -705,4 +705,10 @@
     <string name="home_shortcuts_subtitle">How many recent tiles the shortcut grid shows</string>
     <string name="home_shortcuts_off">Off</string>
     <string name="home_layout_player_controls_and_app_icon">Home layout, player controls and app icon</string>
+    <string name="song_caching">Song caching</string>
+    <string name="song_caching_desc">Cache songs while streaming so previously played tracks replay without a connection</string>
+    <string name="song_cache_limit">Cache size limit</string>
+    <string name="song_cache_limit_desc">Older cached songs are removed automatically when the limit is reached</string>
+    <string name="cached_songs">Cached songs</string>
+    <string name="clear_cache">Clear cache</string>
 </resources>
