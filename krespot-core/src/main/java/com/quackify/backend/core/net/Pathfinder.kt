@@ -181,6 +181,10 @@ object Pathfinder {
             "c00e0cb6c7766e7230fc256cf4fe07aec63b53d1160a323940fce7b664e95596",
         "unfollowUsers" to
             "c00e0cb6c7766e7230fc256cf4fe07aec63b53d1160a323940fce7b664e95596",
+        "fetchExtractedColors" to
+            "36e90fcaea00d47c695fce31874efeb2519b97d4cd0ee1abfb4f8dc9348596ea",
+        "getDynamicColorsByUris" to
+            "f0f112945d6d745bd8ff790317bbf8d310036da75df33130490e9d6dc96c59d9",
     )
 
     data class Op(
