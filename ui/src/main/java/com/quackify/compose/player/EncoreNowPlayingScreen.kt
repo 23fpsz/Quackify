@@ -345,6 +345,9 @@ fun EncoreNowPlayingScreen(
     nextTrackLyrics: List<TimeSyncedLyric> = emptyList(),
     transcript: List<TranscriptLine> = emptyList(),
     lyricsProviderName: String = "",
+    lyricsBackgroundColor: Int? = null,
+    lyricsTextColor: Int? = null,
+    lyricsHighlightTextColor: Int? = null,
     showLyricsPreview: Boolean = true,
     previousTrack: TrackItem? = null,
     nextTrack: TrackItem? = null,
@@ -1281,6 +1284,9 @@ fun EncoreNowPlayingScreen(
                 nextTrack = nextTrack,
                 nextTrackLyrics = nextTrackLyrics,
                 lyricsProviderName = lyricsProviderName,
+                lyricsBackgroundColor = lyricsBackgroundColor,
+                lyricsTextColor = lyricsTextColor,
+                lyricsHighlightTextColor = lyricsHighlightTextColor,
                 onSeekMs = { targetMs -> if (durationMs > 0L) onSeek(targetMs.toFloat() / durationMs.toFloat()) },
                 onShareClick = { isLyricsShareOpen = true },
                 onLyricsMenuClick = { isLyricsMenuOpen = true },
@@ -3221,6 +3227,9 @@ private fun FullscreenLyricsView(
     nextTrack: TrackItem?,
     nextTrackLyrics: List<TimeSyncedLyric>,
     lyricsProviderName: String,
+    lyricsBackgroundColor: Int? = null,
+    lyricsTextColor: Int? = null,
+    lyricsHighlightTextColor: Int? = null,
     onSeekMs: (Long) -> Unit,
     onShareClick: () -> Unit,
     onLyricsMenuClick: () -> Unit,
@@ -3333,18 +3342,20 @@ private fun FullscreenLyricsView(
         animationSpec = tween(durationMillis = 900, easing = EncoreAnimation.DecelerateInterpolator),
         label = "deepFeelFlowReveal"
     )
+    val serverBackground = lyricsBackgroundColor?.let { Color(it.toULong().toLong()) }
+    val serverInk = lyricsTextColor?.let { Color(it.toULong().toLong()) }
     val ink by animateColorAsState(
-        targetValue = if (deepFeel) Color.White else contrastInk(dominantColor),
+        targetValue = if (deepFeel) Color.White else serverInk ?: contrastInk(dominantColor),
         animationSpec = tween(durationMillis = 600, easing = EncoreAnimation.DecelerateInterpolator),
         label = "deepFeelInk"
     )
     val backgroundTop by animateColorAsState(
-        targetValue = if (deepFeel) deepFeelPalette.deepTop else dominantColor,
+        targetValue = if (deepFeel) deepFeelPalette.deepTop else serverBackground ?: dominantColor,
         animationSpec = tween(durationMillis = 600, easing = EncoreAnimation.DecelerateInterpolator),
         label = "deepFeelBackgroundTop"
     )
     val backgroundBottom by animateColorAsState(
-        targetValue = if (deepFeel) deepFeelPalette.deepBottom else dominantColor,
+        targetValue = if (deepFeel) deepFeelPalette.deepBottom else serverBackground ?: dominantColor,
         animationSpec = tween(durationMillis = 600, easing = EncoreAnimation.DecelerateInterpolator),
         label = "deepFeelBackgroundBottom"
     )
