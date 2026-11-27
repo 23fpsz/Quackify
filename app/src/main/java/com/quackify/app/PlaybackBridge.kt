@@ -4532,7 +4532,7 @@ class PlaybackBridge(private val context: Context) {
                 cluster.fromContext.let { it.isNotEmpty() && it.all { row -> row.isAutoplay } }
         val label = if (searchActive) {
             val q = Search.queryOfSearchUri(context)
-            if (q.isNotBlank()) "\"$q\" in Search" else "Search"
+            if (q.startsWith("spotify:")) "Search" else if (q.isNotBlank()) "\"$q\" in Search" else "Search"
         } else if (server && follows && !radio && !single) {
             cluster.contextDescription.ifBlank {
                 state.queueContextLabel.takeIf { state.queueContext == context }.orEmpty()
@@ -5053,7 +5053,9 @@ class PlaybackBridge(private val context: Context) {
             isPlaying = if (local) player.isPlaying else !command.paused,
             isBuffering = if (local) player.state.value.buffering else false,
             explicit = track.explicit,
-            contextUri = track.contextUri.ifBlank { state.contextUri },
+            contextUri = track.contextUri.ifBlank {
+                state.contextUri.takeUnless { it.startsWith("spotify:search:") }.orEmpty()
+            },
             contextLabel = command.contextDescription.trim(),
         )
         hydrateArtistCredits()

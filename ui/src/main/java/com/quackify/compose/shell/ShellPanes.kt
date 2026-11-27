@@ -183,7 +183,11 @@ internal fun nowPlayingContext(
             uri.isBlank() ||
             uri.startsWith("spotify:track:") ||
             uri.startsWith("spotify:episode:") ||
-            origin.screen == ShellScreen.SEARCH ||
+            (origin.screen == ShellScreen.SEARCH &&
+                !uri.startsWith("spotify:playlist:") &&
+                !uri.startsWith("spotify:album:") &&
+                !uri.startsWith("spotify:artist:") &&
+                !uri.startsWith("spotify:collection:")) ||
             (origin.screen == ShellScreen.PLAYLIST && (uri.startsWith("spotify:playlist:") || uri.startsWith("spotify:collection:"))) ||
             (origin.screen == ShellScreen.ALBUM && uri.startsWith("spotify:album:")) ||
             (origin.screen == ShellScreen.ARTIST && uri.startsWith("spotify:artist:"))

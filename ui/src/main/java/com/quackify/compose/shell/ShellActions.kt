@@ -57,6 +57,7 @@ internal class ShellActions(
     private fun onTrackPlayInternal(track: TrackItem) {
         local.playbackOrigin = when (navController.currentScreen) {
             ShellScreen.SEARCH -> PlaybackOrigin(ShellScreen.SEARCH, searchQuery().trim())
+                .takeIf { it.label.isNotBlank() }
             ShellScreen.PLAYLIST -> PlaybackOrigin(ShellScreen.PLAYLIST, active.playlistTitle)
             ShellScreen.ALBUM -> PlaybackOrigin(ShellScreen.ALBUM, active.albumTitle)
             ShellScreen.ARTIST -> PlaybackOrigin(ShellScreen.ARTIST, active.artistName)
@@ -70,11 +71,13 @@ internal class ShellActions(
                     ShellScreen.ALBUM -> albumTracks.orEmpty().map { it.uri }
                     else -> emptyList()
                 }
+                val searchQuery = searchQuery().trim()
                 val contextUri = when (navController.currentScreen) {
                     ShellScreen.ARTIST -> active.artistUri
                     ShellScreen.PLAYLIST -> active.playlistUri
                     ShellScreen.ALBUM -> active.albumUri
-                    ShellScreen.SEARCH -> Search.searchUriOf(searchQuery().trim())
+                    ShellScreen.SEARCH -> Search.searchUriOf(searchQuery)
+                        .takeIf { searchQuery.isNotBlank() }.orEmpty()
                     else -> ""
                 }
                 val index = rows.indexOfFirst { it == track.uri }
