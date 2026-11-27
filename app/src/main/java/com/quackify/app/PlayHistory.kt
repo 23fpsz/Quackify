@@ -1,6 +1,7 @@
 package com.quackify.app
 
 import android.content.Context
+import com.quackify.backend.core.auth.EncoreAuth
 import com.quackify.backend.core.store.AppPrefs
 import com.quackify.backend.model.TrackRow
 import com.quackify.compose.playlist.TrackItem
@@ -17,10 +18,37 @@ object PlayHistory {
 
     private const val PREFS = "quackify.client"
     private const val KEY = "playHistory"
+    private const val LEGACY_KEY = "playHistory"
     private const val LIMIT = 200
 
+    /**
+     * Sessions installed through the Debug sp_dc door are experiments on an
+     * account that is not really ours: nothing it plays may land in a
+     * listening diary that outlives the session, so recording is a no-op
+     * and the whole feature is hidden from the drawer while one is active.
+     */
+    fun enabled(context: Context): Boolean = !EncoreAuth.customSpDc(context)
+
+    /** The diary is per account: each signed-in user keeps their own rows. */
+    private fun keyFor(context: Context): String {
+        val account = EncoreAuth.activeAccountId(context)
+        return if (account.isBlank()) KEY else "$KEY.$account"
+    }
+
     fun all(context: Context): List<PlayedTrack> {
-        val raw = prefs(context).getString(KEY, null)
+        if (!enabled(context)) return emptyList()
+        val raw = prefs(context).getString(keyFor(context), null)
+            // Rows written before the diary learned about accounts belong to
+            // whoever was the only account back then; the first per-account
+            // read adopts them so nothing is lost on the upgrade.
+            ?: prefs(context).getString(LEGACY_KEY, null)?.also { legacy ->
+                if (legacy.isNotBlank()) {
+                    prefs(context).edit()
+                        .putString(keyFor(context), legacy)
+                        .remove(LEGACY_KEY)
+                        .apply()
+                }
+            }
             ?: return emptyList()
 
         val array = runCatching {
@@ -68,6 +96,7 @@ object PlayHistory {
         track: TrackItem,
         playedAtMs: Long,
     ): List<PlayedTrack> {
+        if (!enabled(context)) return emptyList()
         if (!track.uri.startsWith("spotify:track:") &&
             !track.uri.startsWith("spotify:episode:")
         ) {
@@ -133,6 +162,16 @@ object PlayHistory {
     }
 
     /**
+     * Wipes this account's whole listening diary. There is no undo and no
+     * server copy: the rows only ever lived in this store, so the action is
+     * final the moment it returns.
+     */
+    fun clear(context: Context): List<PlayedTrack> {
+        prefs(context).edit().remove(keyFor(context)).apply()
+        return emptyList()
+    }
+
+    /**
      * Two entries describe the same song when they share the track URI, or
      * when their title and artist match — re-releases and regional variants
      * of a song carry different URIs but identical metadata.
@@ -183,7 +222,7 @@ object PlayHistory {
 
         prefs(context)
             .edit()
-            .putString(KEY, array.toString())
+            .putString(keyFor(context), array.toString())
             .apply()
     }
 

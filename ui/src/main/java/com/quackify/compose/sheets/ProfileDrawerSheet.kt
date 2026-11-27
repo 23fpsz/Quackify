@@ -56,6 +56,8 @@ fun ProfileDrawerSheet(
     onFriendActivityClick: (() -> Unit)? = null,
     onLogoutClick: (() -> Unit)? = null,
     accountsLocked: Boolean = false,
+    /** A Debug sp_dc session has no diary to show: the row is greyed out. */
+    listeningHistoryEnabled: Boolean = true,
     userDisplayName: String = "Duck User",
     userAvatarUrl: String = "",
     userColorHex: String = "",
@@ -188,6 +190,7 @@ fun ProfileDrawerSheet(
             ProfileDrawerItem(
                 title = stringResource(R.string.listening_history_lowercase),
                 iconRes = R.drawable.encore_icon_recently_played_24,
+                enabled = listeningHistoryEnabled,
                 onClick = {
                     onDismiss()
                     onListeningHistoryClick()

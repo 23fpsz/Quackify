@@ -26,6 +26,11 @@ object PlayStats {
         return snapshotOf(read(context))
     }
 
+    /** Clears the active account's stats; paired with the diary wipe. */
+    fun clear(context: Context) {
+        prefs(context).edit().remove(keyFor(context)).apply()
+    }
+
     fun recordLogin(context: Context): PlayStatsSnapshot {
         val root = read(context)
         val today = dayKey()
@@ -119,12 +124,18 @@ object PlayStats {
     }
 
     private fun read(context: Context): JSONObject {
-        val raw = prefs(context).getString(KEY, null) ?: return JSONObject()
+        val raw = prefs(context).getString(keyFor(context), null) ?: return JSONObject()
         return runCatching { JSONObject(raw) }.getOrNull() ?: JSONObject()
     }
 
     private fun write(context: Context, root: JSONObject) {
-        prefs(context).edit().putString(KEY, root.toString()).apply()
+        prefs(context).edit().putString(keyFor(context), root.toString()).apply()
+    }
+
+    /** Stats belong to the account that earned them, like the diary itself. */
+    private fun keyFor(context: Context): String {
+        val account = com.quackify.backend.core.auth.EncoreAuth.activeAccountId(context)
+        return if (account.isBlank()) KEY else "$KEY.$account"
     }
 
     private fun prefs(context: Context) = AppPrefs.prefs(context, PREFS)

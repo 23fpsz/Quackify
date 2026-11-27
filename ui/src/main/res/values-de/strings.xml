@@ -695,4 +695,8 @@
     <string name="follows_you">Folgt dir</string>
     <string name="recently_played_artists">Zuletzt gehörte Künstler</string>
     <string name="go_to_chapter">Zu diesem Kapitel</string>
+    <string name="clear_listening_history">Wiedergabeverlauf löschen</string>
+    <string name="clear_listening_history_warning">Diese Aktion kann nicht rückgängig gemacht werden. Das Löschen deines Wiedergabeverlaufs ist dauerhaft und löscht den gesamten Wiedergabeverlauf dieses Kontos, einschließlich deiner Statistiken. Du kannst ihn nicht wiederherstellen.</string>
+    <string name="clear_listening_history_confirm">Wiedergabeverlauf löschen</string>
+    <string name="music">Musik</string>
 </resources>
