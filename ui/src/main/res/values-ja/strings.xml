@@ -716,4 +716,25 @@
     <string name="home_shortcuts_subtitle">ショートカットグリッドに表示する最近のタイルの数</string>
     <string name="home_shortcuts_off">オフ</string>
     <string name="home_layout_player_controls_and_app_icon">ホームのレイアウト、プレーヤー操作、アプリアイコン</string>
+    <string name="song_caching">楽曲のキャッシュ</string>
+    <string name="song_caching_desc">ストリーミング中に楽曲をキャッシュし、再生済みの曲をオフラインでも聴けるようにします</string>
+    <string name="song_cache_limit">キャッシュの上限</string>
+    <string name="song_cache_limit_desc">上限に達すると、古い楽曲から順に削除されます</string>
+    <string name="cached_songs">キャッシュ済みの楽曲</string>
+    <string name="clear_cache">キャッシュを削除</string>
+    <string name="jump_to_best_part">ベストパート</string>
+    <string name="best_part_jump">楽曲のベストパートへスキップ</string>
+    <string name="best_part_jump_desc">再生画面にボタンを表示し、楽曲の中で最もリプレイされる区間へスキップします</string>
+    <string name="listening_activity">リスニングアクティビティ</string>
+    <string name="presence_explainer">リンクしたチャットアカウントのプロフィールに、再生中の曲をカードとして表示します。リンクはこの端末のインストール単位で、アプリのアカウントを切り替えても維持されます。</string>
+    <string name="presence_link_account">アカウントをリンク</string>
+    <string name="presence_link_subtitle">ログインページを開きます。セッションはこの端末に保存されます</string>
+    <string name="presence_checking">リンクされたセッションを確認中…</string>
+    <string name="presence_linked_account">リンク済みアカウント</string>
+    <string name="presence_unlink">共有を停止</string>
+    <string name="presence_unlink_subtitle">保存されたセッションを削除し、カードを消去します</string>
+    <string name="discord_presence">プロフィールアクティビティ</string>
+    <string name="share_what_you_re_listening_to_on_your">リンクしたチャットアカウントで再生中の曲を共有します</string>
+    <string name="video_settings">動画の設定</string>
+    <string name="playback_speed">再生速度</string>
 </resources>

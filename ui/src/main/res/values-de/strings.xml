@@ -718,4 +718,25 @@
     <string name="home_shortcuts_subtitle">Wie viele aktuelle Kacheln das Verknüpfungsraster zeigt</string>
     <string name="home_shortcuts_off">Aus</string>
     <string name="home_layout_player_controls_and_app_icon">Startseiten-Layout, Player-Steuerung und App-Symbol</string>
+    <string name="song_caching">Song-Caching</string>
+    <string name="song_caching_desc">Songs beim Streaming zwischenspeichern, damit bereits gespielte Titel auch ohne Verbindung laufen</string>
+    <string name="song_cache_limit">Cache-Größenlimit</string>
+    <string name="song_cache_limit_desc">Ältere Songs werden zuerst entfernt, wenn das Limit erreicht ist</string>
+    <string name="cached_songs">Zwischengespeicherte Songs</string>
+    <string name="clear_cache">Cache leeren</string>
+    <string name="jump_to_best_part">Bester Teil</string>
+    <string name="best_part_jump">Zum besten Teil eines Songs springen</string>
+    <string name="best_part_jump_desc">Zeigt im Player eine Schaltfläche, die zum meist wiederholten Abschnitt eines Songs springt</string>
+    <string name="listening_activity">Höraktivität</string>
+    <string name="presence_explainer">Zeigt auf deinem verknüpften Chat-Konto als Profilkarte, was du gerade hörst. Die Verknüpfung gehört zu dieser Installation und bleibt beim App-Kontowechsel erhalten.</string>
+    <string name="presence_link_account">Konto verknüpfen</string>
+    <string name="presence_link_subtitle">Öffnet eine Anmeldeseite; die Sitzung bleibt auf diesem Gerät</string>
+    <string name="presence_checking">Verknüpfte Sitzung wird geprüft…</string>
+    <string name="presence_linked_account">Verknüpftes Konto</string>
+    <string name="presence_unlink">Nicht mehr teilen</string>
+    <string name="presence_unlink_subtitle">Entfernt die gespeicherte Sitzung und leert die Karte</string>
+    <string name="discord_presence">Profilaktivität</string>
+    <string name="share_what_you_re_listening_to_on_your">Teile, was du hörst, auf deinem verknüpften Chat-Konto</string>
+    <string name="video_settings">Videoeinstellungen</string>
+    <string name="playback_speed">Wiedergabegeschwindigkeit</string>
 </resources>
