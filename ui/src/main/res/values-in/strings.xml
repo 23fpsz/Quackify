@@ -701,4 +701,10 @@
     <string name="lyrics_selection_count">%1$d dipilih</string>
     <string name="copy_selected_lyrics">Salin lirik terpilih</string>
     <string name="couldnt_update_this_playlist">Tidak dapat memperbarui playlist ini</string>
+    <string name="home_greeting">Tampilkan sapaan</string>
+    <string name="home_greeting_subtitle">Baris Selamat pagi di bagian atas Beranda</string>
+    <string name="home_shortcuts">Pintasan di Beranda</string>
+    <string name="home_shortcuts_subtitle">Berapa banyak tile terbaru yang ditampilkan grid pintasan</string>
+    <string name="home_shortcuts_off">Mati</string>
+    <string name="home_layout_player_controls_and_app_icon">Tata letak Beranda, kontrol pemutar, dan ikon aplikasi</string>
 </resources>

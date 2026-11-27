@@ -697,4 +697,10 @@
     <string name="clear_listening_history_warning">この操作は取り消せません。再生履歴の消去は恒久的で、統計を含むこのアカウントの再生履歴すべてが削除されます。復元することはできません。</string>
     <string name="clear_listening_history_confirm">再生履歴を消去する</string>
     <string name="music">ミュージック</string>
+    <string name="home_greeting">挨拶を表示</string>
+    <string name="home_greeting_subtitle">ホーム上部の「おはよう」の行</string>
+    <string name="home_shortcuts">ホームのショートカット</string>
+    <string name="home_shortcuts_subtitle">ショートカットグリッドに表示する最近のタイルの数</string>
+    <string name="home_shortcuts_off">オフ</string>
+    <string name="home_layout_player_controls_and_app_icon">ホームのレイアウト、プレーヤー操作、アプリアイコン</string>
 </resources>

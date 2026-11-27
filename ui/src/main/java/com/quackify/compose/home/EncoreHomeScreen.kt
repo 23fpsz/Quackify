@@ -26,14 +26,17 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -43,6 +46,7 @@ import com.quackify.compose.R
 import com.quackify.backend.model.HomeChip
 import com.quackify.compose.components.EncoreChip
 import com.quackify.compose.components.EncoreProfileAvatar
+import com.quackify.compose.settings.HomeLayoutStore
 import com.quackify.compose.components.EncorePlayButton
 import com.quackify.compose.components.EncorePlayIndicator
 import com.quackify.compose.components.HomeFeedSkeleton
@@ -72,7 +76,9 @@ data class RecommendationCard(
     val uri: String = "",
     val imageUrl: String? = null,
     val tag: String = "",
-    val caption: String = ""
+    val caption: String = "",
+    /** The heard share of an episode, drawn as a thin line; null hides it. */
+    val progress: Float? = null
 )
 
 private const val TINT_WEIGHT = 0.55f
@@ -124,7 +130,15 @@ fun EncoreHomeScreen(
 ) {
     val bottomPadding = rememberBottomPadding()
 
-    val quickItems = quickAccessItems.orEmpty()
+    // The page's own layout knobs, read from the store so the settings
+    // screen's changes land on the next recomposition without a restart.
+    val context = LocalContext.current
+    var greetingVisible by remember { mutableStateOf(HomeLayoutStore.greetingVisible(context)) }
+    var shortcutLimit by remember { mutableStateOf(HomeLayoutStore.shortcutCount(context)) }
+
+    val quickItems = remember(quickAccessItems, shortcutLimit) {
+        quickAccessItems.orEmpty().take(shortcutLimit)
+    }
 
     val allChipLabel = stringResource(R.string.all)
     val filterChips = remember(chips) {
@@ -243,16 +257,21 @@ fun EncoreHomeScreen(
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp, vertical = 10.dp)
                 ) {
-                    Text(
-                        text = getGreeting(userDisplayName, greeting),
-                        style = EncoreTheme.typography.headlineMedium.copy(
-                            fontSize = 24.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = EncoreColors.TextPrimary
+                    if (greetingVisible) {
+                        Text(
+                            text = getGreeting(userDisplayName, greeting),
+                            style = EncoreTheme.typography.headlineMedium.copy(
+                                fontSize = 24.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = EncoreColors.TextPrimary
+                            )
                         )
-                    )
 
-                    Spacer(modifier = Modifier.height(14.dp))
+                        Spacer(modifier = Modifier.height(14.dp))
+                    } else {
+                        // The greeting gone, the grid still needs air above it.
+                        Spacer(modifier = Modifier.height(4.dp))
+                    }
 
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         for (i in quickItems.indices step 2) {
@@ -584,6 +603,25 @@ private fun ShelfSection(
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
+                    // A half-heard episode carries its heard share under the
+                    // title, the line the official client draws there.
+                    if (card.progress != null) {
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(3.dp)
+                                .clip(RoundedCornerShape(1.5.dp))
+                                .background(Color.White.copy(alpha = 0.2f))
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxHeight()
+                                    .fillMaxWidth(fraction = card.progress.coerceIn(0f, 1f))
+                                    .background(EncoreColors.Green)
+                            )
+                        }
+                    }
                 }
             }
         }

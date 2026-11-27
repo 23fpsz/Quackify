@@ -190,6 +190,18 @@ internal fun BoxScope.ShellPlayerLayer(
             onBarClick = { env.setIsPlayerExpanded(true) },
             onSkipNext = env.handleSkipNext,
             onSkipPrevious = env.handleSkipPrevious,
+            onSeekFraction = { fraction ->
+                // The drag moves the thumb only; the engine follows once the
+                // finger lifts, the same moment the expanded screen seeks.
+                if (durationMs > 0L) {
+                    if (env.playerListener != null) {
+                        env.playerListener.onSeek((fraction * durationMs).toLong())
+                    } else {
+                        env.local.progress = fraction
+                        env.local.positionMs = (fraction * durationMs).toLong()
+                    }
+                }
+            },
             hasTrack = env.playerIdentity.trackLoaded,
             showMiniPlayer = env.playerIdentity.trackLoaded && !docked,
             modifier = bottomBarModifier

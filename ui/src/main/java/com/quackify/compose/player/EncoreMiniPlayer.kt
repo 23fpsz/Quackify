@@ -1,13 +1,18 @@
 package com.quackify.compose.player
 
+import androidx.compose.animation.animateDpAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.horizontalDrag
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -19,7 +24,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.ui.res.painterResource
@@ -41,6 +45,9 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -62,6 +69,7 @@ import com.quackify.compose.theme.EncoreAppTheme
 import com.quackify.compose.theme.EncoreTheme
 import kotlinx.coroutines.launch
 import kotlin.math.absoluteValue
+import kotlin.math.abs
 import androidx.compose.ui.res.stringResource
 
 private val MINI_PLAYER_BASE = Color(0xFF282828)
@@ -109,6 +117,7 @@ fun EncoreMiniPlayer(
     modifier: Modifier = Modifier,
     onSkipNextClick: () -> Unit = {},
     onSkipPreviousClick: () -> Unit = {},
+    onSeekFraction: ((Float) -> Unit)? = null,
     connectedDeviceName: String? = null,
     connectedDeviceKind: DeviceKind? = null,
     coverColor: Color = Color(0xFF5A3E85),
@@ -337,14 +346,87 @@ fun EncoreMiniPlayer(
                 )
             }
 
-            LinearProgressIndicator(
-                progress = { progress },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(2.dp),
-                color = EncoreColors.TextPrimary,
-                trackColor = EncoreColors.ProgressBarBackground
+            // The seek line rides over the card's bottom edge as an
+            // overlay rather than a row of the column, so its touch
+            // area can be taller than the visible line.
+            MiniSeekLine(
+                progress = progress,
+                onSeekFraction = onSeekFraction,
+                modifier = Modifier.align(Alignment.BottomCenter)
             )
         }
+    }
+}
+
+/**
+ * The mini player's progress line, seekable. A finger on it thickens the
+ * line so it is clear it is being moved; dragging left or right moves the
+ * position and playback jumps there when the finger lifts. The touch
+ * band is far taller than the 2dp line so the thin line can be hit; a
+ * tap that never crosses the touch slop changes nothing (and does not
+ * open the full player), and a cancelled drag is dropped.
+ */
+@Composable
+private fun MiniSeekLine(
+    progress: Float,
+    onSeekFraction: ((Float) -> Unit)?,
+    modifier: Modifier = Modifier
+) {
+    var seeking by remember { mutableStateOf(false) }
+    var fraction by remember { mutableFloatStateOf(0f) }
+    val thickness by animateDpAsState(
+        targetValue = if (seeking) 5.dp else 2.dp,
+        animationSpec = tween(120),
+        label = "miniSeekThickness"
+    )
+    Canvas(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(18.dp)
+            .pointerInput(onSeekFraction != null) {
+                if (onSeekFraction == null) return@pointerInput
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false)
+                    down.consume()
+                    val start = progress.coerceIn(0f, 1f)
+                    val slop = viewConfiguration.touchSlop
+                    var moved = false
+                    fraction = start
+                    seeking = true
+                    try {
+                        val finished = horizontalDrag(down.id) { change ->
+                            val dx = change.position.x - down.position.x
+                            if (!moved && abs(dx) > slop) moved = true
+                            if (moved) {
+                                fraction = (start + dx / size.width.coerceAtLeast(1f))
+                                    .coerceIn(0f, 1f)
+                            }
+                            change.consume()
+                        }
+                        // Seek before the line goes back to following
+                        // playback, so it does not flick back.
+                        if (finished && moved) onSeekFraction(fraction)
+                    } finally {
+                        seeking = false
+                    }
+                }
+            }
+    ) {
+        val p = if (seeking) fraction else progress.coerceIn(0f, 1f)
+        val th = thickness.toPx()
+        val top = size.height - th
+        val radius = CornerRadius(th / 2f)
+        drawRoundRect(
+            color = EncoreColors.TextPrimary.copy(alpha = 0.25f),
+            topLeft = Offset(0f, top),
+            size = Size(size.width, th),
+            cornerRadius = radius
+        )
+        drawRoundRect(
+            color = EncoreColors.TextPrimary,
+            topLeft = Offset(0f, top),
+            size = Size(size.width * p, th),
+            cornerRadius = radius
+        )
     }
 }
