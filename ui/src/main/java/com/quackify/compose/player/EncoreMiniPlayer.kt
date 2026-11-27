@@ -1,8 +1,8 @@
 package com.quackify.compose.player
 
-import androidx.compose.animation.animateDpAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -345,16 +345,16 @@ fun EncoreMiniPlayer(
                     modifier = Modifier.padding(end = 4.dp)
                 )
             }
-
-            // The seek line rides over the card's bottom edge as an
-            // overlay rather than a row of the column, so its touch
-            // area can be taller than the visible line.
-            MiniSeekLine(
-                progress = progress,
-                onSeekFraction = onSeekFraction,
-                modifier = Modifier.align(Alignment.BottomCenter)
-            )
         }
+
+        // The seek line rides over the card's bottom edge as an
+        // overlay rather than a row of the column, so its touch
+        // area can be taller than the visible line.
+        MiniSeekLine(
+            progress = progress,
+            onSeekFraction = onSeekFraction,
+            modifier = Modifier.align(Alignment.BottomCenter)
+        )
     }
 }
 
@@ -398,7 +398,7 @@ private fun MiniSeekLine(
                             val dx = change.position.x - down.position.x
                             if (!moved && abs(dx) > slop) moved = true
                             if (moved) {
-                                fraction = (start + dx / size.width.coerceAtLeast(1f))
+                                fraction = (start + dx / size.width.toFloat().coerceAtLeast(1f))
                                     .coerceIn(0f, 1f)
                             }
                             change.consume()
