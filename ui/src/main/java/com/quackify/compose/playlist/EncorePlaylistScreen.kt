@@ -86,6 +86,7 @@ import com.quackify.compose.components.EncorePlayButton
 import com.quackify.compose.components.matchesCurrent
 import com.quackify.compose.components.matchesCurrentContext
 import com.quackify.compose.components.EncoreExplicitTag
+import com.quackify.compose.components.ShuffleMode
 import com.quackify.compose.components.EncoreFastScroll
 import com.quackify.compose.components.EncoreHeartButton
 import com.quackify.compose.components.EncoreTrackRow
@@ -233,6 +234,8 @@ fun EncorePlaylistScreen(
     currentTrackTitle: String,
     currentTrackUri: String,
     isPlaying: Boolean,
+    shuffleMode: ShuffleMode = ShuffleMode.OFF,
+    onShuffleToggleClick: (() -> Unit)? = null,
     onBackClick: () -> Unit,
     onPlayPauseClick: () -> Unit,
     onTrackSelect: (TrackItem) -> Unit,
@@ -288,6 +291,8 @@ fun EncorePlaylistScreen(
     var searchFilters by remember { mutableStateOf(setOf(PlaylistSearchFilter.TRACK)) }
     var isDownloaded by remember { mutableStateOf(false) }
     var isShuffle by remember { mutableStateOf(false) }
+    val realShuffle = onShuffleToggleClick != null
+    val shuffleActive = if (realShuffle) shuffleMode != ShuffleMode.OFF else isShuffle
     val sortContext = LocalContext.current
     val sortPreferences = remember(sortContext) {
         com.quackify.backend.core.store.AppPrefs.prefs(sortContext, SORT_PREFS)
@@ -1124,13 +1129,22 @@ fun EncorePlaylistScreen(
                                         modifier = Modifier
                                             .size(36.dp)
                                             .clip(CircleShape)
-                                            .clickable { isShuffle = !isShuffle },
+                                            .clickable {
+                                                if (realShuffle) onShuffleToggleClick()
+                                                else isShuffle = !isShuffle
+                                            },
                                         contentAlignment = Alignment.Center
                                     ) {
                                         Icon(
-                                            painter = painterResource(id = R.drawable.encore_icon_shuffle_24),
+                                            painter = painterResource(
+                                                id = if (realShuffle && shuffleMode == ShuffleMode.SMART_SHUFFLE) {
+                                                    R.drawable.encore_icon_shuffle_smart_24
+                                                } else {
+                                                    R.drawable.encore_icon_shuffle_24
+                                                }
+                                            ),
                                             contentDescription = stringResource(R.string.shuffle),
-                                            tint = if (isShuffle) EncoreColors.Green else EncoreColors.TextSecondary,
+                                            tint = if (shuffleActive) EncoreColors.Green else EncoreColors.TextSecondary,
                                             modifier = Modifier.size(24.dp)
                                         )
                                     }
@@ -1152,7 +1166,7 @@ fun EncorePlaylistScreen(
                                                 onClick = onPlayPauseClick,
                                                 size = playButtonSize,
                                                 iconSize = 24.dp,
-                                                showShuffleBadge = false
+                                                showShuffleBadge = shuffleActive && realShuffle
                                             )
                                         }
                                     }
