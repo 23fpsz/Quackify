@@ -966,7 +966,8 @@ internal fun ShellHistoryPane(
     stats: HistoryStats? = null,
     loading: Boolean,
     currentTrackTitle: String,
-    isPlaying: Boolean
+    isPlaying: Boolean,
+    onClearHistory: (() -> Unit)? = null
 ) {
     HistoryScreen(
         onBackClick = onBackClick,
@@ -979,7 +980,8 @@ internal fun ShellHistoryPane(
         stats = stats,
         loading = loading,
         currentTrackTitle = currentTrackTitle,
-        isPlaying = isPlaying
+        isPlaying = isPlaying,
+        onClearHistory = onClearHistory
     )
 }
 

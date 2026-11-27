@@ -26,6 +26,7 @@ import com.quackify.app.bridge.playingUri
 import com.quackify.app.bridge.targetFrom
 import com.quackify.backend.api.ArtistBanStore
 import com.quackify.backend.api.Library
+import com.quackify.backend.api.ListenReporter
 import com.quackify.backend.api.Podcasts
 import com.quackify.backend.api.Search
 import com.quackify.backend.connect.KrespotConnect
@@ -3033,6 +3034,16 @@ class PlaybackBridge(private val context: Context) {
                 ?: at?.window()?.firstOrNull { it.uri == row.uri && it.isQueued }
             known ?: asQueued(clusterTrackFor(row.uri))
         }
+        // The arranged chain this device actually follows (the full context
+        // fetched for the screen, minus what already played): while this
+        // phone is the player it is the only place the "Next from" rows
+        // live, so the member PUT must carry them or every other client
+        // in the account sees an empty queue behind the current track.
+        val queuedUris = buildSet { queued.forEach { row -> add(row.uri) } }
+        val chainTail = chainFor()
+            .drop(rowOf(chainFor(), state.trackUri).coerceAtLeast(-1) + 1)
+            .filterNot { it in queuedUris }
+            .take(PUBLISH_TAIL_MAX)
         val context = when {
             // The locally arranged order (shuffled, restored, or reduced by a
             // swipe) is authoritative while this device is the player: the
@@ -3040,6 +3051,10 @@ class PlaybackBridge(private val context: Context) {
             // stale one would resurrect rows the user just removed.
             sessionQueueContext == contextUri && sessionQueue.isNotEmpty() ->
                 sessionQueue.map { uri -> clusterTrackFor(uri) }
+            follows && serverRows.isNotEmpty() ->
+                serverRows.filterNot { row -> queued.any { it.uri == row.uri } }
+            chainTail.isNotEmpty() ->
+                chainTail.map { uri -> clusterTrackFor(uri) }
             follows ->
                 serverRows.filterNot { row -> queued.any { it.uri == row.uri } }
             else -> emptyList()
@@ -5438,6 +5453,29 @@ class PlaybackBridge(private val context: Context) {
             reasonEnd = reasonEnd,
             msPlayed = msPlayed,
         )
+        // The same listen also goes to the account's event ingestion: that
+        // record, not the stream itself, is what moves the track into the
+        // server-side recents feed every other client reads.
+        if (!track.isAd && track.uri.startsWith("spotify:track:")) {
+            val identity = ListenReporter.Started(
+                uri = track.uri,
+                uid = track.uid,
+                contextUri = chainContext.ifBlank { connect.cluster.value?.contextUri.orEmpty() },
+                contextIndex = -1,
+            )
+            val reported = ListenReporter.reportLeft(
+                this.context,
+                ListenReporter.Left(
+                    started = identity,
+                    msPlayed = msPlayed,
+                    msDuration = duration,
+                    reasonEnd = reasonEnd,
+                ),
+            )
+            if (reported) {
+                log.i("listen report filed for '${track.uri.takeLast(16)}' (${msPlayed}ms)")
+            }
+        }
         log.i("stream '${session.uri.takeLast(16)}' verified=$sent played=${msPlayed}ms reason=$reasonEnd")
     }
 
@@ -5794,6 +5832,9 @@ class PlaybackBridge(private val context: Context) {
         const val TRANSFER_FRESH_MS = 120_000L
         const val ENHANCED_TAIL_MAX = 80
         const val PREV_TRACKS_MAX = 10
+
+        /** How many context rows ride along on a member PUT as "next from". */
+        const val PUBLISH_TAIL_MAX = 20
         const val SHUFFLE_HISTORY_MAX = 64
         const val PREV_HISTORY_MAX = 24
         const val CONTEXT_ROWS_MAX = 500

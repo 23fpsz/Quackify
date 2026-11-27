@@ -695,4 +695,8 @@
     <string name="follows_you">Segue você</string>
     <string name="recently_played_artists">Artistas ouvidos recentemente</string>
     <string name="go_to_chapter">Ir para este capítulo</string>
+    <string name="clear_listening_history">Limpar histórico de reprodução</string>
+    <string name="clear_listening_history_warning">Esta ação não pode ser desfeita. Limpar seu histórico de reprodução é permanente e apagará todo o histórico de reprodução desta conta, incluindo suas estatísticas. Você não poderá recuperá-lo.</string>
+    <string name="clear_listening_history_confirm">Limpar histórico</string>
+    <string name="music">Música</string>
 </resources>

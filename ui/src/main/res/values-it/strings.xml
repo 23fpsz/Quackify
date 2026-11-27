@@ -695,4 +695,8 @@
     <string name="follows_you">Ti segue</string>
     <string name="recently_played_artists">Artisti ascoltati di recente</string>
     <string name="go_to_chapter">Vai a questo capitolo</string>
+    <string name="clear_listening_history">Cancella la cronologia degli ascolti</string>
+    <string name="clear_listening_history_warning">Questa azione non può essere annullata. Cancellare la cronologia degli ascolti è permanente ed eliminerà l\'intera cronologia degli ascolti di questo account, incluse le tue statistiche. Non potrai recuperarla.</string>
+    <string name="clear_listening_history_confirm">Cancella la cronologia</string>
+    <string name="music">Musica</string>
 </resources>

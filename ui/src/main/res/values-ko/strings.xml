@@ -693,4 +693,8 @@
     <string name="follows_you">나를 팔로우함</string>
     <string name="recently_played_artists">최근 재생한 아티스트</string>
     <string name="go_to_chapter">이 챕터로 이동</string>
+    <string name="clear_listening_history">재생 기록 지우기</string>
+    <string name="clear_listening_history_warning">이 작업은 되돌릴 수 없습니다. 재생 기록을 지우면 통계를 포함하여 이 계정의 재생 기록 전체가 영구적으로 삭제되며 복구할 수 없습니다.</string>
+    <string name="clear_listening_history_confirm">재생 기록 지우기</string>
+    <string name="music">음악</string>
 </resources>

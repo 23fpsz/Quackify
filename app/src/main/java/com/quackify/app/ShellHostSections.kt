@@ -720,6 +720,7 @@ onToggleSetting = onToggleSettingBound,
     historyEarlier = home.historyEarlier,
     historyStats = home.historyStats,
     historyLoading = false,
+    onClearHistory = { onClearHistoryHandler() },
 onLogout = { onLogoutHandler(context) },
     savedAccounts = savedAccountsList,
     activeAccountId = activeAccountId,
@@ -1000,6 +1001,15 @@ submittedSearchQuery = query
 scope.launch { Search.saveRecent(context, listOf(Search.searchUriOf(query))) }
 }
 
+
+/** Wipes this account's listening diary after the user accepted the
+ * irreversible warning, and drops every derived view with it. */
+internal fun MainActivity.onClearHistoryHandler() {
+    val cleared = PlayHistory.clear(applicationContext)
+    playHistory = cleared
+    PlayStats.clear(applicationContext)
+    playStats = PlayStats.snapshot(applicationContext)
+}
 
 /** Extracted from the EncoreAppShell wiring to keep the composable
  * method under the JVM 64KB limit. */
