@@ -718,4 +718,25 @@
     <string name="home_shortcuts_subtitle">Quante tessere recenti mostra la griglia delle scorciatoie</string>
     <string name="home_shortcuts_off">Disattivato</string>
     <string name="home_layout_player_controls_and_app_icon">Layout della Home, controlli del lettore e icona dell\'app</string>
+    <string name="song_caching">Cache dei brani</string>
+    <string name="song_caching_desc">Memorizza i brani durante lo streaming per riascoltarli senza connessione</string>
+    <string name="song_cache_limit">Limite della cache</string>
+    <string name="song_cache_limit_desc">I brani più vecchi vengono rimossi per primi al raggiungimento del limite</string>
+    <string name="cached_songs">Brani in cache</string>
+    <string name="clear_cache">Svuota la cache</string>
+    <string name="jump_to_best_part">Parte migliore</string>
+    <string name="best_part_jump">Salta alla parte migliore di un brano</string>
+    <string name="best_part_jump_desc">Mostra un pulsante nel lettore che salta al passaggio più riascoltato di un brano</string>
+    <string name="listening_activity">Attività di ascolto</string>
+    <string name="presence_explainer">Mostra ciò che ascolti come card del profilo sul tuo account chat collegato. Il collegamento appartiene a questa installazione e resta anche cambiando account.</string>
+    <string name="presence_link_account">Collega account</string>
+    <string name="presence_link_subtitle">Apre una pagina di accesso; la sessione resta su questo dispositivo</string>
+    <string name="presence_checking">Verifica della sessione collegata…</string>
+    <string name="presence_linked_account">Account collegato</string>
+    <string name="presence_unlink">Smetti di condividere</string>
+    <string name="presence_unlink_subtitle">Rimuove la sessione salvata e cancella la card</string>
+    <string name="discord_presence">Attività del profilo</string>
+    <string name="share_what_you_re_listening_to_on_your">Condividi ciò che ascolti sul tuo account chat collegato</string>
+    <string name="video_settings">Impostazioni video</string>
+    <string name="playback_speed">Velocità di riproduzione</string>
 </resources>

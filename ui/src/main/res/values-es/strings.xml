@@ -720,4 +720,25 @@
     <string name="home_shortcuts_subtitle">Cuántos mosaicos recientes muestra la cuadrícula de accesos directos</string>
     <string name="home_shortcuts_off">Desactivado</string>
     <string name="home_layout_player_controls_and_app_icon">Diseño de Inicio, controles del reproductor e icono de la app</string>
+    <string name="song_caching">Almacenar canciones en caché</string>
+    <string name="song_caching_desc">Guarda las canciones mientras se reproducen para poder escucharlas luego sin conexión</string>
+    <string name="song_cache_limit">Límite de caché</string>
+    <string name="song_cache_limit_desc">Las canciones más antiguas se borran primero al alcanzar el límite</string>
+    <string name="cached_songs">Canciones en caché</string>
+    <string name="clear_cache">Borrar caché</string>
+    <string name="jump_to_best_part">Mejor parte</string>
+    <string name="best_part_jump">Saltar a la mejor parte de una canción</string>
+    <string name="best_part_jump_desc">Muestra un botón en el reproductor que salta al fragmento más repetido de una canción</string>
+    <string name="listening_activity">Actividad de escucha</string>
+    <string name="presence_explainer">Muestra lo que escuchas como tarjeta de perfil en tu cuenta de chat vinculada. El vínculo pertenece a esta instalación y se mantiene al cambiar de cuenta.</string>
+    <string name="presence_link_account">Vincular cuenta</string>
+    <string name="presence_link_subtitle">Abre una página de inicio de sesión; la sesión se queda en este dispositivo</string>
+    <string name="presence_checking">Comprobando la sesión vinculada…</string>
+    <string name="presence_linked_account">Cuenta vinculada</string>
+    <string name="presence_unlink">Dejar de compartir</string>
+    <string name="presence_unlink_subtitle">Elimina la sesión guardada y borra la tarjeta</string>
+    <string name="discord_presence">Actividad del perfil</string>
+    <string name="share_what_you_re_listening_to_on_your">Comparte lo que escuchas en tu cuenta de chat vinculada</string>
+    <string name="video_settings">Ajustes de vídeo</string>
+    <string name="playback_speed">Velocidad de reproducción</string>
 </resources>

@@ -416,6 +416,8 @@ fun EncoreNowPlayingScreen(
                 chapters = chapters,
                 isPlaying = isPlaying,
                 canSkipPrevious = canSkipPrevious,
+                playbackSpeed = playbackSpeed,
+                onPlaybackSpeed = onPlaybackSpeed,
                 onPlayPause = onPlayPauseClick,
                 onSkipPrevious = onSkipToPreviousClick,
                 onSkipNext = onSkipNextClick,
@@ -893,6 +895,15 @@ fun EncoreNowPlayingScreen(
 
                                     Spacer(modifier = Modifier.height(16.dp))
 
+                                    if (!isEpisode) {
+                                        SongHighlightPill(
+                                            lyrics = lyrics,
+                                            durationMs = durationMs,
+                                            currentPositionMs = currentPositionMs,
+                                            onSeek = onSeek
+                                        )
+                                    }
+
                                     if (isEpisode) {
                                         EpisodeControlsRow(
                                             playbackSpeed = playbackSpeed,
@@ -1144,6 +1155,15 @@ fun EncoreNowPlayingScreen(
                                 canSeek = canSeek,
                                 markers = chapterFractions(chapters, durationMs)
                             )
+
+                            if (!isEpisode) {
+                                SongHighlightPill(
+                                    lyrics = lyrics,
+                                    durationMs = durationMs,
+                                    currentPositionMs = currentPositionMs,
+                                    onSeek = onSeek
+                                )
+                            }
 
                             AnimatedVisibility(
                                 visible = canvasControlsShown,
@@ -1745,7 +1765,25 @@ private fun NowPlayingArtworkCard(
                                 .background(Color.Black.copy(alpha = 0.25f))
                         ) {
                             if (!hideOverlayActions) {
-                                var menuOpen by remember { mutableStateOf(false) }
+                                var settingsSheetOpen by remember { mutableStateOf(false) }
+                                if (settingsSheetOpen) {
+                                    VideoSettingsSheet(
+                                        onDismiss = { settingsSheetOpen = false },
+                                        hasTranscript = false,
+                                        transcriptShown = false,
+                                        onTranscriptToggle = {},
+                                        translationEnabled = false,
+                                        onTranslationToggle = {},
+                                        translationLanguageLabel = "",
+                                        onPickTranslationLanguage = {},
+                                        videoQualities = videoQualities,
+                                        selectedQuality = 0,
+                                        onVideoQuality = { height ->
+                                            onVideoQuality(height)
+                                            settingsSheetOpen = false
+                                        }
+                                    )
+                                }
                                 Row(
                                     modifier = Modifier
                                         .align(Alignment.TopEnd)
@@ -1772,36 +1810,15 @@ private fun NowPlayingArtworkCard(
                                             modifier = Modifier
                                                 .clip(RoundedCornerShape(50))
                                                 .background(Color.Black.copy(alpha = 0.45f))
-                                                .clickable { menuOpen = true }
+                                                .clickable { settingsSheetOpen = true }
                                                 .padding(7.dp)
                                         ) {
                                             Icon(
                                                 painter = painterResource(R.drawable.encore_icon_settings_24),
-                                                contentDescription = stringResource(R.string.video_quality),
+                                                contentDescription = stringResource(R.string.video_settings),
                                                 tint = Color.White,
                                                 modifier = Modifier.size(18.dp)
                                             )
-                                        }
-                                        EncoreMenu(
-                                            expanded = menuOpen,
-                                            onDismiss = { menuOpen = false },
-                                        ) {
-                                            EncoreMenuItem(
-                                                label = stringResource(R.string.auto),
-                                                onClick = {
-                                                    onVideoQuality(0)
-                                                    menuOpen = false
-                                                }
-                                            )
-                                            videoQualities.forEach { height ->
-                                                EncoreMenuItem(
-                                                    label = "${height}p",
-                                                    onClick = {
-                                                        onVideoQuality(height)
-                                                        menuOpen = false
-                                                    }
-                                                )
-                                            }
                                         }
                                     }
                                 }
@@ -2062,6 +2079,8 @@ private fun VideoFullscreenLayout(
     chapters: List<ChapterMarker>,
     isPlaying: Boolean,
     canSkipPrevious: Boolean,
+    playbackSpeed: Float = 1f,
+    onPlaybackSpeed: (Float) -> Unit = {},
     onPlayPause: () -> Unit,
     onSkipPrevious: () -> Unit,
     onSkipNext: () -> Unit,
@@ -2070,7 +2089,7 @@ private fun VideoFullscreenLayout(
     val context = LocalContext.current
     var overlayVisible by remember { mutableStateOf(true) }
     var transcriptShown by remember { mutableStateOf(false) }
-    var menuOpen by remember { mutableStateOf(false) }
+    var settingsSheetOpen by remember { mutableStateOf(false) }
     var languageSheetOpen by remember { mutableStateOf(false) }
     val appLocale = LocalConfiguration.current.locales[0] ?: java.util.Locale.getDefault()
     val translationLanguage = LyricsOptions.translationLanguage
@@ -2086,8 +2105,8 @@ private fun VideoFullscreenLayout(
             translationLanguageName(translationLanguage, appLocale)
         }
     }
-    LaunchedEffect(overlayVisible, menuOpen) {
-        if (overlayVisible && !menuOpen) {
+    LaunchedEffect(overlayVisible, settingsSheetOpen) {
+        if (overlayVisible && !settingsSheetOpen) {
             delay(3000.milliseconds)
             overlayVisible = false
         }
@@ -2163,7 +2182,7 @@ private fun VideoFullscreenLayout(
                         .padding(10.dp)
                         .clip(RoundedCornerShape(50))
                         .background(Color.Black.copy(alpha = 0.45f))
-                        .clickable { menuOpen = true }
+                        .clickable { settingsSheetOpen = true }
                         .padding(7.dp)
                 ) {
                     Icon(
@@ -2173,64 +2192,7 @@ private fun VideoFullscreenLayout(
                         modifier = Modifier.size(18.dp)
                     )
                 }
-                EncoreMenu(
-                    expanded = menuOpen,
-                    onDismiss = { menuOpen = false },
-                ) {
-                    if (transcript.isNotEmpty()) {
-                        EncoreMenuItem(
-                            label = stringResource(
-                                if (transcriptShown) R.string.hide_transcript else R.string.show_transcript
-                            ),
-                            onClick = {
-                                transcriptShown = !transcriptShown
-                                menuOpen = false
-                            }
-                        )
-                        if (transcriptShown) {
-                            EncoreMenuItem(
-                                label = stringResource(R.string.transcript_translation),
-                                selected = LyricsOptions.transcriptTranslationEnabled,
-                                onClick = {
-                                    LyricsOptions.setTranscriptTranslationEnabled(
-                                        context,
-                                        !LyricsOptions.transcriptTranslationEnabled
-                                    )
-                                }
-                            )
-                            EncoreMenuItem(
-                                label = stringResource(R.string.lyrics_translation_language) + ": " + translationLanguageValue,
-                                onClick = {
-                                    menuOpen = false
-                                    languageSheetOpen = true
-                                }
-                            )
-                        }
-                    }
-                    Text(
-                        text = stringResource(R.string.video_quality),
-                        style = EncoreTheme.typography.bodySmall.copy(
-                            color = Color.White.copy(alpha = 0.6f)
-                        ),
-                        modifier = Modifier.padding(start = 16.dp, top = 8.dp, bottom = 4.dp)
-                    )
-                    EncoreMenuItem(
-                        label = stringResource(R.string.auto),
-                        onClick = {
-                            onVideoQuality(0)
-                            menuOpen = false
-                        }
-                    )
-                    videoQualities.forEach { height ->
-                        EncoreMenuItem(
-                            label = "${height}p",
-                            onClick = {
-                                onVideoQuality(height)
-                                menuOpen = false
-                            }
-                        )
-                    }
-                }
+
             }
         }
         AnimatedVisibility(
@@ -2285,6 +2247,34 @@ private fun VideoFullscreenLayout(
                     markers = chapterFractions(chapters, durationMs)
                 )
             }
+        }
+        if (settingsSheetOpen) {
+            VideoSettingsSheet(
+                onDismiss = { settingsSheetOpen = false },
+                hasTranscript = transcript.isNotEmpty(),
+                transcriptShown = transcriptShown,
+                onTranscriptToggle = { show ->
+                    transcriptShown = show
+                    settingsSheetOpen = false
+                },
+                translationEnabled = LyricsOptions.transcriptTranslationEnabled,
+                onTranslationToggle = { on ->
+                    LyricsOptions.setTranscriptTranslationEnabled(context, on)
+                },
+                translationLanguageLabel = translationLanguageValue,
+                onPickTranslationLanguage = {
+                    settingsSheetOpen = false
+                    languageSheetOpen = true
+                },
+                videoQualities = videoQualities,
+                selectedQuality = 0,
+                onVideoQuality = { height ->
+                    onVideoQuality(height)
+                    settingsSheetOpen = false
+                },
+                playbackSpeed = playbackSpeed,
+                onPlaybackSpeed = onPlaybackSpeed
+            )
         }
         if (languageSheetOpen) {
             TranslationLanguageSheet(
@@ -2778,6 +2768,58 @@ private fun SpeedPill(
  * Playback Controls (Shuffle, Previous, Play/Pause, Next, Repeat).
  * Reference: revised_template_overlay.xml (@id/playback_controls_container) -> paddingHorizontal 16dp
  */
+/**
+ * A small pill above the music controls that jumps straight to the stretch of
+ * the song listeners replay the most. Music only: a podcast has no chorus.
+ *
+ * The jump target is derived from what is already on screen — the time-synced
+ * lyrics — plus the track's duration, so there is nothing to fetch and the
+ * pill can appear the moment lyrics land. Songs without synced lyrics fall
+ * back to a fixed share of the duration, which still beats "somewhere in the
+ * middle" for the common case of a long intro.
+ */
+@Composable
+private fun SongHighlightPill(
+    lyrics: List<TimeSyncedLyric>,
+    durationMs: Long,
+    currentPositionMs: Long,
+    onSeek: (Float) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    if (!PlayerExtras.highlightJumpEnabled) return
+    if (durationMs <= 0L) return
+    val highlight = remember(lyrics, durationMs) {
+        SongHighlights.locate(curve = null, lines = lyrics, durationMs = durationMs)
+    }
+    // Already inside the highlight: offering the jump again would be noise.
+    val withinHighlight = currentPositionMs >= highlight.startMs &&
+        currentPositionMs < highlight.startMs + 30_000L
+    if (withinHighlight) return
+
+    Row(
+        modifier = modifier
+            .clip(RoundedCornerShape(999.dp))
+            .background(Color.White.copy(alpha = 0.10f))
+            .clickable {
+                onSeek(highlight.startMs.toFloat() / durationMs.toFloat())
+            }
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            painter = painterResource(R.drawable.encore_icon_deepfeel_24),
+            contentDescription = null,
+            tint = EncoreColors.TextPrimary,
+            modifier = Modifier.size(14.dp)
+        )
+        Spacer(modifier = Modifier.width(6.dp))
+        Text(
+            text = stringResource(R.string.jump_to_best_part),
+            style = EncoreTheme.typography.marginal.copy(color = EncoreColors.TextPrimary)
+        )
+    }
+}
+
 @Composable
 private fun NowPlayingControlsRow(
     shuffleMode: ShuffleMode,
