@@ -35,6 +35,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.quackify.compose.components.EncoreArtworkImage
+import com.quackify.compose.components.ShimmerBlock
+import com.quackify.compose.components.ShimmerHost
 import com.quackify.backend.model.ArtistLink
 import com.quackify.backend.model.CityStat
 import com.quackify.compose.theme.EncoreColors
@@ -50,6 +52,7 @@ fun ArtistAboutSheet(
     isOpen: Boolean,
     artistName: String,
     imageUrl: String?,
+    imageLoading: Boolean = false,
     monthlyListeners: String,
     followers: String,
     worldRank: Int,
@@ -92,12 +95,23 @@ fun ArtistAboutSheet(
                 .navigationBarsPadding()
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                EncoreArtworkImage(
-                    imageUrl = imageUrl,
-                    contentDescription = artistName,
-                    modifier = Modifier.size(72.dp),
-                    cornerRadius = 36.dp
-                )
+                if (imageUrl.isNullOrBlank() && imageLoading) {
+                    ShimmerHost {
+                        ShimmerBlock(
+                            modifier = Modifier.size(72.dp),
+                            shape = RoundedCornerShape(36.dp),
+                            base = EncoreColors.TextSecondary.copy(alpha = 0.2f),
+                            highlight = EncoreColors.TextSecondary.copy(alpha = 0.35f)
+                        )
+                    }
+                } else {
+                    EncoreArtworkImage(
+                        imageUrl = imageUrl,
+                        contentDescription = artistName,
+                        modifier = Modifier.size(72.dp),
+                        cornerRadius = 36.dp
+                    )
+                }
                 Spacer(modifier = Modifier.width(14.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(

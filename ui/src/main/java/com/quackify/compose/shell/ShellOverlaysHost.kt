@@ -54,6 +54,7 @@ internal class ShellOverlaysEnv(
     val onRemovePlaylistContributor: ((String) -> Unit)?,
     val onRemovePlaylistMember: ((String) -> Unit)?,
     val artistDetail: ArtistDetail?,
+    val artistLoading: Boolean = false,
     val trackCredits: Credits?,
     val addToPlaylistChoices: List<PlaylistChoice>?,
     val albumTracks: List<TrackItem>?,
@@ -118,6 +119,7 @@ internal fun ShellOverlaysHost(env: ShellOverlaysEnv) {
         onRemovePlaylistContributor = env.onRemovePlaylistContributor,
         onRemovePlaylistMember = env.onRemovePlaylistMember,
         artistDetail = env.artistDetail,
+        artistLoading = env.artistLoading,
         trackCredits = env.trackCredits,
         addToPlaylistChoices = env.addToPlaylistChoices,
         albumTracks = env.albumTracks,
@@ -223,6 +225,7 @@ internal fun ShellOverlaySheets(
     onRemovePlaylistContributor: ((String) -> Unit)?,
     onRemovePlaylistMember: ((String) -> Unit)?,
     artistDetail: ArtistDetail?,
+    artistLoading: Boolean = false,
     trackCredits: Credits?,
     addToPlaylistChoices: List<PlaylistChoice>?,
     albumTracks: List<TrackItem>?,
@@ -276,6 +279,7 @@ internal fun ShellOverlaySheets(
             artistName = active.artistName,
             imageUrl = artistDetail?.imageUrl?.takeIf { it.isNotBlank() }
                 ?: artistDetail?.headerImageUrl?.takeIf { it.isNotBlank() },
+            imageLoading = artistLoading,
             monthlyListeners = artistDetail?.monthlyListeners?.takeIf { it > 0L }
                 ?.let { stringResource(R.string.monthly_listeners_count, formatCount(it)) }.orEmpty(),
             followers = artistDetail?.followers?.takeIf { it > 0L }
