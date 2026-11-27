@@ -85,6 +85,14 @@
 <string name="background">Latar belakang</string>
 <string name="based_on_what_s_in_this_playlist">Berdasarkan isi playlist ini</string>
 <string name="blocked_artist_tap_to_allow">Artis diblokir, ketuk untuk mengizinkan</string>
+    <string name="bluetooth_audio_device">Perangkat audio Bluetooth</string>
+    <string name="bluetooth_connected">Terhubung</string>
+    <string name="bluetooth_connection_status">Status koneksi Bluetooth</string>
+    <string name="bluetooth_detail_address">Alamat</string>
+    <string name="bluetooth_detail_channels">Saluran</string>
+    <string name="bluetooth_detail_connection">Koneksi</string>
+    <string name="bluetooth_detail_format">Format audio</string>
+    <string name="bluetooth_detail_sample_rate">Laju sampel</string>
 <string name="browse_all">Jelajahi semua</string>
 <string name="cancel">Batal</string>
 <string name="cancel_search">Batalkan pencarian</string>

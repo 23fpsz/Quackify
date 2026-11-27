@@ -26,9 +26,14 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
@@ -78,6 +83,9 @@ fun EncoreConnectDeviceSheet(
     modifier: Modifier = Modifier
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false)
+    val context = LocalContext.current
+    val bluetoothStatus = remember { BluetoothAudio.connectedStatus(context) }
+    var showBluetoothStatus by remember { mutableStateOf(false) }
 
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
@@ -89,7 +97,16 @@ fun EncoreConnectDeviceSheet(
         dragHandle = null,
         modifier = modifier
     ) {
-        BackHandler { onDismissRequest() }
+        BackHandler {
+            if (showBluetoothStatus) showBluetoothStatus = false else onDismissRequest()
+        }
+        if (showBluetoothStatus && bluetoothStatus != null) {
+            BluetoothAudioStatusPage(
+                status = bluetoothStatus,
+                onBack = { showBluetoothStatus = false }
+            )
+            return@ModalBottomSheet
+        }
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -170,6 +187,14 @@ fun EncoreConnectDeviceSheet(
                 )
             }
 
+            if (bluetoothStatus != null) {
+                Spacer(modifier = Modifier.height(EncoreSpacers.Base))
+                BluetoothStatusRow(
+                    status = bluetoothStatus,
+                    onClick = { showBluetoothStatus = true }
+                )
+            }
+
             Spacer(modifier = Modifier.height(EncoreSpacers.Looser2))
 
             Text(
@@ -218,6 +243,205 @@ fun EncoreConnectDeviceSheet(
             }
         }
     }
+}
+
+@Composable
+private fun BluetoothStatusRow(
+    status: BluetoothAudioStatus,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = EncoreSpacers.Base)
+            .clip(RoundedCornerShape(EncoreCornerRadii.Larger2))
+            .background(Color(0xFF242424))
+            .clickable(onClick = onClick)
+            .padding(EncoreSpacers.Base),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            painter = painterResource(id = R.drawable.encore_icon_bluetooth_24),
+            contentDescription = null,
+            tint = EncoreColors.Green,
+            modifier = Modifier.size(26.dp)
+        )
+
+        Spacer(modifier = Modifier.width(EncoreSpacers.Base))
+
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = stringResource(R.string.bluetooth_connection_status),
+                style = EncoreTheme.typography.bodyMediumBold.copy(color = EncoreColors.TextPrimary)
+            )
+            if (status.name.isNotBlank()) {
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = status.name,
+                    style = EncoreTheme.typography.marginal.copy(color = EncoreColors.TextSecondary),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+
+        Icon(
+            painter = painterResource(id = R.drawable.encore_icon_chevron_right_24),
+            contentDescription = stringResource(R.string.bluetooth_connection_status),
+            tint = EncoreColors.TextSecondary,
+            modifier = Modifier.size(20.dp)
+        )
+    }
+}
+
+@Composable
+private fun BluetoothAudioStatusPage(
+    status: BluetoothAudioStatus,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .navigationBarsPadding()
+            .padding(vertical = EncoreSpacers.Base)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = EncoreSpacers.Base),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            EncoreIconButton(
+                iconRes = R.drawable.encore_icon_arrow_left_24,
+                contentDescription = stringResource(R.string.back),
+                onClick = onBack,
+                tint = EncoreColors.TextPrimary,
+                size = 36.dp,
+                iconSize = 20.dp
+            )
+            Spacer(modifier = Modifier.width(EncoreSpacers.Base))
+            Text(
+                text = stringResource(R.string.bluetooth_connection_status),
+                style = EncoreTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+            )
+        }
+
+        Spacer(modifier = Modifier.height(EncoreSpacers.Looser2))
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = EncoreSpacers.Base)
+                .clip(RoundedCornerShape(EncoreCornerRadii.Larger2))
+                .background(Color(0xFF242424))
+                .padding(EncoreSpacers.Base),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                painter = painterResource(id = R.drawable.encore_icon_bluetooth_24),
+                contentDescription = null,
+                tint = EncoreColors.Green,
+                modifier = Modifier.size(48.dp)
+            )
+
+            Spacer(modifier = Modifier.width(EncoreSpacers.Base))
+
+            Column {
+                Text(
+                    text = status.name.ifBlank { stringResource(R.string.bluetooth_audio_device) },
+                    style = EncoreTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    EncorePlayIndicator(
+                        isPlaying = true,
+                        color = EncoreColors.Green,
+                        size = 12.dp
+                    )
+                    Spacer(modifier = Modifier.width(EncoreSpacers.Tighter4))
+                    Text(
+                        text = stringResource(R.string.bluetooth_connected),
+                        style = EncoreTheme.typography.marginal.copy(color = EncoreColors.TextSecondary)
+                    )
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(EncoreSpacers.Base))
+
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = EncoreSpacers.Base)
+                .clip(RoundedCornerShape(EncoreCornerRadii.Larger2))
+                .background(Color(0xFF242424))
+                .padding(EncoreSpacers.Base),
+            verticalArrangement = Arrangement.spacedBy(EncoreSpacers.Base)
+        ) {
+            BluetoothDetailRow(
+                label = stringResource(R.string.bluetooth_detail_connection),
+                value = status.transport
+            )
+            if (status.address.isNotBlank()) {
+                BluetoothDetailRow(
+                    label = stringResource(R.string.bluetooth_detail_address),
+                    value = status.address
+                )
+            }
+            if (status.sampleRates.isNotEmpty()) {
+                BluetoothDetailRow(
+                    label = stringResource(R.string.bluetooth_detail_sample_rate),
+                    value = status.sampleRates.joinToString(", ") { sampleRateLabel(it) }
+                )
+            }
+            if (status.channelCounts.isNotEmpty()) {
+                BluetoothDetailRow(
+                    label = stringResource(R.string.bluetooth_detail_channels),
+                    value = status.channelCounts.joinToString(", ") { channelCountLabel(it) }
+                )
+            }
+            if (status.formats.isNotEmpty()) {
+                BluetoothDetailRow(
+                    label = stringResource(R.string.bluetooth_detail_format),
+                    value = status.formats.joinToString(", ")
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun BluetoothDetailRow(
+    label: String,
+    value: String,
+    modifier: Modifier = Modifier
+) {
+    Column(modifier = modifier.fillMaxWidth()) {
+        Text(
+            text = label,
+            style = EncoreTheme.typography.marginal.copy(color = EncoreColors.TextSecondary)
+        )
+        Spacer(modifier = Modifier.height(2.dp))
+        Text(
+            text = value,
+            style = EncoreTheme.typography.bodyMedium.copy(color = EncoreColors.TextPrimary)
+        )
+    }
+}
+
+private fun sampleRateLabel(hz: Int): String = when {
+    hz >= 1000 -> if (hz % 1000 == 0) "${hz / 1000} kHz" else "%.1f kHz".format(hz / 1000f)
+    else -> "$hz Hz"
+}
+
+private fun channelCountLabel(count: Int): String = when (count) {
+    1 -> "Mono"
+    2 -> "Stereo"
+    else -> "$count"
 }
 
 @Composable

@@ -428,6 +428,14 @@
     <string name="background">배경</string>
     <string name="based_on_what_s_in_this_playlist">이 플레이리스트의 콘텐츠 기반</string>
     <string name="blocked_artist_tap_to_allow">차단된 아티스트, 탭하여 허용</string>
+    <string name="bluetooth_audio_device">Bluetooth 오디오 기기</string>
+    <string name="bluetooth_connected">연결됨</string>
+    <string name="bluetooth_connection_status">Bluetooth 연결 상태</string>
+    <string name="bluetooth_detail_address">주소</string>
+    <string name="bluetooth_detail_channels">채널</string>
+    <string name="bluetooth_detail_connection">연결</string>
+    <string name="bluetooth_detail_format">오디오 형식</string>
+    <string name="bluetooth_detail_sample_rate">샘플 레이트</string>
     <string name="browse_all">모두 둘러보기</string>
     <string name="canvas_resolution">캔버스 해상도</string>
     <string name="change">변경</string>

@@ -430,6 +430,14 @@
     <string name="background">Plano de fundo</string>
     <string name="based_on_what_s_in_this_playlist">Com base no que está nesta playlist</string>
     <string name="blocked_artist_tap_to_allow">Artista bloqueado, toque para permitir</string>
+    <string name="bluetooth_audio_device">Dispositivo de áudio Bluetooth</string>
+    <string name="bluetooth_connected">Conectado</string>
+    <string name="bluetooth_connection_status">Status da conexão Bluetooth</string>
+    <string name="bluetooth_detail_address">Endereço</string>
+    <string name="bluetooth_detail_channels">Canais</string>
+    <string name="bluetooth_detail_connection">Conexão</string>
+    <string name="bluetooth_detail_format">Formato de áudio</string>
+    <string name="bluetooth_detail_sample_rate">Taxa de amostragem</string>
     <string name="browse_all">Navegar por tudo</string>
     <string name="canvas_resolution">Resolução do canvas</string>
     <string name="change">Alterar</string>

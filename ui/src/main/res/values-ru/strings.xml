@@ -440,6 +440,14 @@
     <string name="background">Фон</string>
     <string name="based_on_what_s_in_this_playlist">На основе содержимого этого плейлиста</string>
     <string name="blocked_artist_tap_to_allow">Артист заблокирован, нажмите, чтобы разрешить</string>
+    <string name="bluetooth_audio_device">Bluetooth-аудиоустройство</string>
+    <string name="bluetooth_connected">Подключено</string>
+    <string name="bluetooth_connection_status">Состояние подключения Bluetooth</string>
+    <string name="bluetooth_detail_address">Адрес</string>
+    <string name="bluetooth_detail_channels">Каналы</string>
+    <string name="bluetooth_detail_connection">Подключение</string>
+    <string name="bluetooth_detail_format">Формат звука</string>
+    <string name="bluetooth_detail_sample_rate">Частота дискретизации</string>
     <string name="browse_all">Смотреть всё</string>
     <string name="canvas_resolution">Разрешение канваса</string>
     <string name="change">Изменить</string>
