@@ -241,6 +241,7 @@ fun EncoreAppShell(
     historyStats: HistoryStats? = null,
     historyLoading: Boolean = false,
     onOpenHistory: (() -> Unit)? = null,
+    onClearHistory: (() -> Unit)? = null,
     savedAccounts: List<com.quackify.backend.core.auth.EncoreAuth.Account> = emptyList(),
     activeAccountId: String = "",
     onSwitchAccount: ((String) -> Unit)? = null,
@@ -1150,6 +1151,7 @@ fun EncoreAppShell(
                         earlierTracks = historyEarlier,
                         stats = historyStats,
                         loading = historyLoading,
+                        onClearHistory = onClearHistory,
                     )
     
                     ShellScreen.ADD_TRACKS -> ShellAddTracksRoute(

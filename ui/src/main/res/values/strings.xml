@@ -696,4 +696,7 @@
     <string name="follows_you">Follows you</string>
     <string name="recently_played_artists">Recently played artists</string>
     <string name="go_to_chapter">Go to this chapter</string>
+    <string name="clear_listening_history">Clear Listening History</string>
+    <string name="clear_listening_history_warning">This cannot be undone. Clearing your listening history is permanent and will erase the entire listening history on this account, including your stats. You will not be able to recover it.</string>
+    <string name="clear_listening_history_confirm">Clear listening history</string>
 </resources>
