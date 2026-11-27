@@ -118,6 +118,36 @@ object CommandClient {
     }
 
     /**
+     * The queue command the web player sends for "Play next": the same row
+     * metadata as add_to_queue, but the endpoint seats the row right behind
+     * the playing track instead of letting the client re-seat it.
+     */
+    suspend fun playAsNext(
+        context: Context,
+        spclient: String,
+        deviceId: String,
+        trackUri: String,
+        targetDeviceId: String = "",
+    ): Net.Response? {
+        val command = JSONObject()
+            .put(
+                "track",
+                JSONObject()
+                    .put("uri", trackUri)
+                    .put("metadata", JSONObject().put("is_queued", "true"))
+                    .put("provider", QUEUE_PROVIDER),
+            )
+            .put("logging_params", JSONObject().put("command_id", commandId()))
+            .put("endpoint", "play_as_next_in_queue")
+        val to = targetDeviceId.ifBlank { deviceId }
+        val url = "https://$spclient/connect-state/v1/player/command/from/$deviceId/to/$to"
+        val body = JSONObject().put("command", command).toString()
+        val response = Net.postJson(url, body, ConnectHeaders.of(context), tag = "play_as_next_in_queue")
+        log.i("queue next '$trackUri' on ${to.take(8)} -> ${response?.code ?: "no response"}")
+        return response
+    }
+
+    /**
      * Moves the target device's cursor to a row of the state machine it is
      * already running. Unlike play it keeps the machine (and with it the
      * queue every other device sees) instead of rebuilding it.

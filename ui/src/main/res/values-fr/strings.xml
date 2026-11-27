@@ -90,6 +90,8 @@
     <string name="go_to_playlist_radio">Accéder à la radio de la playlist</string>
     <string name="go_to_show">Accéder au show</string>
     <string name="add_to_queue">Ajouter à la file d\'attente</string>
+    <string name="play_next">Lire ensuite</string>
+    <string name="hide_recommendation">Masquer la recommandation</string>
     <string name="add_to_playlist">Ajouter à une playlist</string>
     <string name="add_to_this_playlist">Ajouter à cette playlist</string>
     <string name="add_to_liked_songs">Ajouter aux titres aimés</string>

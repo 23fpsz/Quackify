@@ -773,6 +773,15 @@ class KrespotConnect(private val context: Context) {
         return response?.ok == true
     }
 
+    suspend fun playAsNext(trackUri: String, targetDeviceId: String = ""): Boolean {
+        if (spclient.isBlank() || trackUri.isBlank()) {
+            log.w("queue: nothing to seat next, spclient='$spclient' uri='$trackUri'")
+            return false
+        }
+        val response = CommandClient.playAsNext(context, spclient, deviceId, trackUri, targetDeviceId)
+        return response?.ok == true
+    }
+
     suspend fun setQueue(
         nextRows: List<ClusterTrack>,
         prevRows: List<ClusterTrack> = emptyList(),

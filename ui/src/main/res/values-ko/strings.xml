@@ -90,6 +90,8 @@
     <string name="go_to_playlist_radio">플레이리스트 라디오로 이동</string>
     <string name="go_to_show">쇼로 이동</string>
     <string name="add_to_queue">대기열에 추가</string>
+    <string name="play_next">다음에 재생</string>
+    <string name="hide_recommendation">추천 숨기기</string>
     <string name="add_to_playlist">플레이리스트에 추가</string>
     <string name="add_to_this_playlist">이 플레이리스트에 추가</string>
     <string name="add_to_liked_songs">좋아요한 곡에 추가</string>

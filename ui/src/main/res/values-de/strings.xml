@@ -90,6 +90,8 @@
     <string name="go_to_playlist_radio">Playlist-Radio aufrufen</string>
     <string name="go_to_show">Show aufrufen</string>
     <string name="add_to_queue">Zur Warteschlange hinzufügen</string>
+    <string name="play_next">Als Nächstes wiedergeben</string>
+    <string name="hide_recommendation">Empfehlung ausblenden</string>
     <string name="add_to_playlist">Zur Playlist hinzufügen</string>
     <string name="add_to_this_playlist">Zu dieser Playlist hinzufügen</string>
     <string name="add_to_liked_songs">Zu Lieblingssongs hinzufügen</string>
