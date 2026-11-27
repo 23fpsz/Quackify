@@ -701,4 +701,10 @@
     <string name="clear_listening_history_warning">Esta acción no se puede deshacer. Borrar tu historial de reproducción es permanente y eliminará todo el historial de reproducción de esta cuenta, incluidas tus estadísticas. No podrás recuperarlo.</string>
     <string name="clear_listening_history_confirm">Borrar historial</string>
     <string name="music">Música</string>
+    <string name="home_greeting">Mostrar saludo</string>
+    <string name="home_greeting_subtitle">La línea de Buenos días en la parte superior de Inicio</string>
+    <string name="home_shortcuts">Accesos directos en Inicio</string>
+    <string name="home_shortcuts_subtitle">Cuántos mosaicos recientes muestra la cuadrícula de accesos directos</string>
+    <string name="home_shortcuts_off">Desactivado</string>
+    <string name="home_layout_player_controls_and_app_icon">Diseño de Inicio, controles del reproductor e icono de la app</string>
 </resources>

@@ -699,4 +699,10 @@
     <string name="clear_listening_history">Clear Listening History</string>
     <string name="clear_listening_history_warning">This cannot be undone. Clearing your listening history is permanent and will erase the entire listening history on this account, including your stats. You will not be able to recover it.</string>
     <string name="clear_listening_history_confirm">Clear listening history</string>
+    <string name="home_greeting">Show greeting</string>
+    <string name="home_greeting_subtitle">The Good morning line at the top of Home</string>
+    <string name="home_shortcuts">Shortcuts on Home</string>
+    <string name="home_shortcuts_subtitle">How many recent tiles the shortcut grid shows</string>
+    <string name="home_shortcuts_off">Off</string>
+    <string name="home_layout_player_controls_and_app_icon">Home layout, player controls and app icon</string>
 </resources>

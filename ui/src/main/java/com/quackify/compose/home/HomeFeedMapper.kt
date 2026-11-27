@@ -120,7 +120,9 @@ fun List<HomeSection>.toQuickAccess(): List<QuickAccessItem> =
         )
     }.orEmpty()
 
-fun List<TrackItem>.toQuickAccessFallback(): List<QuickAccessItem> {
+fun List<TrackItem>.toQuickAccessFallback(
+    episodeProgress: (String) -> Float? = { null },
+): List<QuickAccessItem> {
     val artists = LinkedHashMap<String, TrackItem>()
     for (track in this) {
         val uri = track.artistUri
@@ -143,11 +145,26 @@ fun List<TrackItem>.toQuickAccessFallback(): List<QuickAccessItem> {
             imageUrl = track.imageUrl,
         )
     }
+    // A half-heard episode from the diary carries its heard share with it.
+    for (track in asSequence().distinctBy { it.uri }) {
+        if (out.size >= QUICK_ACCESS_SIZE) break
+        if (!track.uri.startsWith("spotify:episode:")) continue
+        val fraction = episodeProgress(track.uri) ?: continue
+        out += QuickAccessItem(
+            title = track.title,
+            coverColor = FallbackCardColor,
+            uri = track.uri,
+            imageUrl = track.imageUrl,
+            progress = fraction,
+        )
+    }
     return out
 }
 
 /** The listening history, newest distinct tracks first, as the home Recently played shelf. */
-fun List<TrackItem>.toRecentlyPlayedShelf(): HomeShelf? {
+fun List<TrackItem>.toRecentlyPlayedShelf(
+    episodeProgress: (String) -> Float? = { null },
+): HomeShelf? {
     if (isEmpty()) return null
     return HomeShelf(
         id = LOCAL_RECENT_SHELF_ID,
@@ -159,7 +176,10 @@ fun List<TrackItem>.toRecentlyPlayedShelf(): HomeShelf? {
                 coverColor = FallbackCardColor,
                 uri = track.uri,
                 imageUrl = track.imageUrl,
-                tag = "SONG",
+                tag = if (track.uri.startsWith("spotify:episode:")) "EPISODE" else "SONG",
+                progress = if (track.uri.startsWith("spotify:episode:")) {
+                    episodeProgress(track.uri)
+                } else null,
             )
         },
     )

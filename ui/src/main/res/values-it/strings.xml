@@ -699,4 +699,10 @@
     <string name="clear_listening_history_warning">Questa azione non può essere annullata. Cancellare la cronologia degli ascolti è permanente ed eliminerà l\'intera cronologia degli ascolti di questo account, incluse le tue statistiche. Non potrai recuperarla.</string>
     <string name="clear_listening_history_confirm">Cancella la cronologia</string>
     <string name="music">Musica</string>
+    <string name="home_greeting">Mostra il saluto</string>
+    <string name="home_greeting_subtitle">La riga Buongiorno nella parte superiore della Home</string>
+    <string name="home_shortcuts">Scorciatoie nella Home</string>
+    <string name="home_shortcuts_subtitle">Quante tessere recenti mostra la griglia delle scorciatoie</string>
+    <string name="home_shortcuts_off">Disattivato</string>
+    <string name="home_layout_player_controls_and_app_icon">Layout della Home, controlli del lettore e icona dell\'app</string>
 </resources>
