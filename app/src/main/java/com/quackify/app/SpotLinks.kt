@@ -31,8 +31,16 @@ object SpotLinks {
     private fun fromSpotifyUri(data: Uri): SpotLink? {
         val parts = data.toString().split(":").filter { it.isNotBlank() }
         if (parts.isEmpty() || !parts[0].equals("spotify", true)) return null
-        if (parts.size < 3) return null
         val kind = parts[1].lowercase()
+        if (parts.size == 2) {
+            return when (kind) {
+                "home" -> SpotLink("home", "spotify:home")
+                "library" -> SpotLink("library", "spotify:library")
+                "search" -> SpotLink("search", "spotify:search:")
+                else -> null
+            }
+        }
+        if (parts.size < 3) return null
         if (kind == "search") {
             val query = parts.drop(2).joinToString(" ").trim()
             if (query.isEmpty()) return null
