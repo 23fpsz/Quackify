@@ -5459,7 +5459,8 @@ class PlaybackBridge(private val context: Context) {
         if (!track.isAd && track.uri.startsWith("spotify:track:")) {
             val identity = ListenReporter.Started(
                 uri = track.uri,
-                uid = track.uid,
+                uid = connect.cluster.value?.track
+                    ?.takeIf { it.uri == session.uri }?.uid.orEmpty(),
                 contextUri = chainContext.ifBlank { connect.cluster.value?.contextUri.orEmpty() },
                 contextIndex = -1,
             )
