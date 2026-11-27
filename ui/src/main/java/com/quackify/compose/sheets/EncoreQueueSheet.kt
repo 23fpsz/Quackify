@@ -79,6 +79,7 @@ fun EncoreQueueSheet(
     onDismissRequest: () -> Unit,
     onTrackSelect: (TrackItem) -> Unit,
     onRemoveFromQueue: (TrackItem) -> Unit = {},
+    onHideRecommendation: (TrackItem) -> Unit = {},
     onReorderQueue: (List<TrackItem>) -> Unit = {},
     toastState: QuackifyToastState? = null,
     modifier: Modifier = Modifier
@@ -230,7 +231,8 @@ fun EncoreQueueSheet(
                             track = track,
                             showDragHandle = true,
                             onSelect = { onTrackSelect(track) },
-                            onRemove = { onRemoveFromQueue(track) },
+                            onRemove = if (track.isEnhanced) null else ({ onRemoveFromQueue(track) }),
+                            onHide = if (track.isEnhanced) ({ onHideRecommendation(track) }) else null,
                             handleModifier = Modifier.dragHandle(state = reorderState, key = row.id),
                             modifier = if (isDragging) {
                                 Modifier
@@ -269,6 +271,7 @@ private fun QueueTrackRow(
     showDragHandle: Boolean,
     onSelect: () -> Unit,
     onRemove: (() -> Unit)? = null,
+    onHide: (() -> Unit)? = null,
     handleModifier: Modifier = Modifier,
     modifier: Modifier = Modifier
 ) {
@@ -324,6 +327,17 @@ private fun QueueTrackRow(
                     overflow = TextOverflow.Ellipsis
                 )
             }
+        }
+
+        if (onHide != null) {
+            EncoreIconButton(
+                iconRes = R.drawable.encore_icon_minus_alt_24,
+                contentDescription = stringResource(R.string.hide_recommendation),
+                onClick = onHide,
+                size = 36.dp,
+                iconSize = 18.dp,
+                tint = EncoreColors.Green
+            )
         }
 
         if (onRemove != null) {

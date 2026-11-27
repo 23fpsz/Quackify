@@ -60,6 +60,8 @@
 <string name="add_playlists_from_your_library">Tambahkan playlist dari Pustaka Anda.</string>
 <string name="add_to_playlist">Tambahkan ke playlist</string>
 <string name="add_to_queue">Tambahkan ke antrean</string>
+<string name="play_next">Putar berikutnya</string>
+<string name="hide_recommendation">Sembunyikan rekomendasi</string>
 <string name="add_to_this_playlist">Tambahkan ke playlist ini</string>
 <string name="add_to_your_library">Tambahkan ke Pustaka Anda</string>
 <string name="album_options">Opsi album</string>

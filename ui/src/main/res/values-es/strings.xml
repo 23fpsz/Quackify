@@ -44,6 +44,8 @@
     <string name="add_playlists_from_your_library">Añade playlists de Tu Biblioteca.</string>
     <string name="add_to_playlist">Añadir a playlist</string>
     <string name="add_to_queue">Añadir a la cola</string>
+    <string name="play_next">Reproducir a continuación</string>
+    <string name="hide_recommendation">Ocultar recomendación</string>
     <string name="add_to_this_playlist">Añadir a esta playlist</string>
     <string name="add_to_your_library">Añadir a Tu Biblioteca</string>
     <string name="album_options">Opciones del álbum</string>
