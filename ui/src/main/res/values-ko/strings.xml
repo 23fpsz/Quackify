@@ -716,4 +716,25 @@
     <string name="home_shortcuts_subtitle">바로 가기 그리드에 표시되는 최근 타일 수</string>
     <string name="home_shortcuts_off">꺼짐</string>
     <string name="home_layout_player_controls_and_app_icon">홈 레이아웃, 재생 컨트롤 및 앱 아이콘</string>
+    <string name="song_caching">노래 캐싱</string>
+    <string name="song_caching_desc">스트리밍 중 노래를 캐시에 저장해 연결 없이도 이전에 재생한 곡을 다시 들을 수 있습니다</string>
+    <string name="song_cache_limit">캐시 크기 제한</string>
+    <string name="song_cache_limit_desc">한도에 도달하면 오래된 노래부터 먼저 삭제됩니다</string>
+    <string name="cached_songs">캐시된 노래</string>
+    <string name="clear_cache">캐시 지우기</string>
+    <string name="jump_to_best_part">베스트 파트</string>
+    <string name="best_part_jump">노래의 베스트 파트로 건너뛰기</string>
+    <string name="best_part_jump_desc">플레이어에 버튼을 표시해 노래에서 가장 많이 반복 재생되는 구간으로 건너뜁니다</string>
+    <string name="listening_activity">감상 활동</string>
+    <string name="presence_explainer">연결한 채팅 계정의 프로필에 지금 듣는 음악을 카드로 표시합니다. 연결은 이 설치에 속하며 앱 계정을 바꿔도 유지됩니다.</string>
+    <string name="presence_link_account">계정 연결</string>
+    <string name="presence_link_subtitle">로그인 페이지를 엽니다. 세션은 이 기기에만 저장됩니다</string>
+    <string name="presence_checking">연결된 세션 확인 중…</string>
+    <string name="presence_linked_account">연결된 계정</string>
+    <string name="presence_unlink">공유 중지</string>
+    <string name="presence_unlink_subtitle">저장된 세션을 삭제하고 카드를 지웁니다</string>
+    <string name="discord_presence">프로필 활동</string>
+    <string name="share_what_you_re_listening_to_on_your">연결한 채팅 계정에 지금 듣는 음악을 공유합니다</string>
+    <string name="video_settings">동영상 설정</string>
+    <string name="playback_speed">재생 속도</string>
 </resources>

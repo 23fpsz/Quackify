@@ -107,6 +107,7 @@ import com.quackify.backend.core.store.StreamSources
 import com.quackify.backend.player.SongCache
 import com.quackify.compose.components.EncoreIconButton
 import com.quackify.compose.components.QuackifyToastState
+import com.quackify.compose.player.PlayerExtras
 import com.quackify.compose.theme.EncoreAnimation
 import com.quackify.compose.theme.EncoreColors
 import com.quackify.compose.theme.EncoreAppTheme
@@ -236,6 +237,7 @@ fun SettingsScreen(
     var gapless by remember {
         mutableStateOf(clientPrefs.getBoolean("gaplessPlayback", false))
     }
+    var bestPartJump by remember { mutableStateOf(PlayerExtras.highlightJumpEnabled) }
     var songCacheLimitMb by remember {
         mutableStateOf(SongCache.limitMb(context))
     }
@@ -283,6 +285,7 @@ fun SettingsScreen(
     var homeGreeting by remember { mutableStateOf(HomeLayoutStore.greetingVisible(context)) }
     var homeShortcuts by remember { mutableStateOf(HomeLayoutStore.shortcutCount(context)) }
     var category by remember { mutableStateOf<Int?>(null) }
+    var presenceLoginOpen by remember { mutableStateOf(false) }
     var spDcDialogOpen by remember { mutableStateOf(false) }
     var spDcExportWarnOpen by remember { mutableStateOf(false) }
     // Holds the sp_dc that could not be checked while the user decides
@@ -363,6 +366,7 @@ fun SettingsScreen(
                     1 -> stringResource(R.string.personalization)
                     2 -> stringResource(R.string.more)
                     3 -> stringResource(R.string.debug)
+                    4 -> stringResource(R.string.listening_activity)
                     else -> stringResource(R.string.settings)
                 },
                 style = EncoreTheme.typography.titleLarge.copy(fontSize = 20.sp)
@@ -887,6 +891,15 @@ fun SettingsScreen(
                                 clientPrefs.edit().putBoolean("gaplessPlayback", on).apply()
                             }
                         )
+                        SettingsToggleRow(
+                            title = stringResource(R.string.best_part_jump),
+                            subtitle = stringResource(R.string.best_part_jump_desc),
+                            isChecked = bestPartJump,
+                            onCheckedChange = { on ->
+                                bestPartJump = on
+                                PlayerExtras.setHighlightJumpEnabled(context, on)
+                            }
+                        )
                         SettingsSliderRow(
                             title = stringResource(R.string.crossfade),
                             subtitle = stringResource(R.string.crossfade_subtitle),
@@ -1005,6 +1018,15 @@ fun SettingsScreen(
                     }
 
                     item {
+                        SettingsSectionHeader(title = stringResource(R.string.listening_activity))
+                        SettingsCategoryRow(
+                            title = stringResource(R.string.discord_presence),
+                            description = stringResource(R.string.share_what_you_re_listening_to_on_your),
+                            onClick = { category = 4 }
+                        )
+                    }
+
+                    item {
                         SettingsSectionHeader(title = stringResource(R.string.about))
                         Text(
                             text = stringResource(R.string.quackify_is_a_native_android_music_client_built),
@@ -1079,6 +1101,14 @@ fun SettingsScreen(
                             textAlign = androidx.compose.ui.text.style.TextAlign.Center
                         )
                         Spacer(modifier = Modifier.height(120.dp))
+                    }
+                }
+
+                if (target == 4) {
+                    item {
+                        PresenceSettingsPane(
+                            onLinkAccount = { presenceLoginOpen = true }
+                        )
                     }
                 }
 
@@ -1307,6 +1337,22 @@ fun SettingsScreen(
         },
         onDismiss = { spDcUnchecked = null }
     )
+
+    if (presenceLoginOpen) {
+        com.quackify.compose.screens.PresenceLoginScreen(
+            onLinked = { token ->
+                presenceLoginOpen = false
+                val app = context.applicationContext
+                com.quackify.backend.connect.presence.RichPresenceLink.retarget(app, token)
+                // Store immediately; the name/avatar refresh when the pane recomposes.
+                com.quackify.backend.connect.presence.PresenceLinkStore.save(
+                    app, token, "", null
+                )
+                category = 4
+            },
+            onClose = { presenceLoginOpen = false }
+        )
+    }
 }
 
 private const val APP_RESTART_DELAY_MS = 400L
@@ -1820,6 +1866,7 @@ private fun ProfileSummary(account: EncoreAuth.Account?) {
             }
         }
     }
+
 }
 
 @Composable
