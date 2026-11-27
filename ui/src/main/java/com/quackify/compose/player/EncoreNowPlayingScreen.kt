@@ -2951,22 +2951,25 @@ private fun NowPlayingLyricsCard(
                         text = stringResource(R.string.lyrics),
                         style = EncoreTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, color = ink)
                     )
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
                         EncoreIconButton(
                             iconRes = R.drawable.encore_icon_share_android_24,
                             contentDescription = stringResource(R.string.share_lyrics),
                             onClick = onShareLyrics,
                             tint = ink,
-                            size = 32.dp,
-                            iconSize = 18.dp
+                            size = 40.dp,
+                            iconSize = 20.dp
                         )
                         EncoreIconButton(
                             iconRes = R.drawable.encore_icon_fullscreen_24,
                             contentDescription = stringResource(R.string.expand_lyrics),
                             onClick = onOpenLyrics,
                             tint = ink,
-                            size = 32.dp,
-                            iconSize = 18.dp
+                            size = 40.dp,
+                            iconSize = 20.dp
                         )
                     }
                 }
@@ -2974,7 +2977,8 @@ private fun NowPlayingLyricsCard(
                 Spacer(modifier = Modifier.height(16.dp))
 
                 val lyricsListState = rememberLazyListState()
-                val lyricFontSize = 19.sp
+                val lyricFontSize = 22.sp
+                val lyricLineHeight = 34.sp
                 LaunchedEffect(activeIndex, lyrics.size) {
                     if (lyrics.isEmpty()) return@LaunchedEffect
                     lyricsListState.animateScrollToItem((activeIndex - 1).coerceAtLeast(0))
@@ -2984,7 +2988,8 @@ private fun NowPlayingLyricsCard(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp)
-                        .weight(1f)
+                        .weight(1f),
+                    contentPadding = PaddingValues(bottom = 12.dp)
                 ) {
                     itemsIndexed(lyrics) { i, lyric ->
                         val isActive = i == activeIndex
@@ -2999,18 +3004,18 @@ private fun NowPlayingLyricsCard(
                                     unsungColor = ink.copy(alpha = 0.55f),
                                     style = EncoreTheme.typography.titleMedium.copy(
                                         fontSize = lyricFontSize * 1.02f,
-                                        lineHeight = 31.sp,
+                                        lineHeight = lyricLineHeight,
                                         fontWeight = FontWeight.Bold,
                                     ),
                                     maxLines = 2,
-                                    modifier = Modifier.padding(bottom = 2.dp)
+                                    modifier = Modifier.padding(bottom = 4.dp)
                                 )
                             } else {
                                 Text(
                                     text = lyric.text,
                                     style = EncoreTheme.typography.titleMedium.copy(
                                         fontSize = if (isActive) lyricFontSize * 1.02f else lyricFontSize,
-                                        lineHeight = 31.sp,
+                                        lineHeight = lyricLineHeight,
                                         fontWeight = if (isActive) FontWeight.Bold else FontWeight.SemiBold,
                                         color = when {
                                             isActive -> ink.copy(alpha = 0.95f)
@@ -3020,20 +3025,20 @@ private fun NowPlayingLyricsCard(
                                     ),
                                     maxLines = 2,
                                     overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.padding(bottom = if (isActive && lyric.translation.isNotBlank()) 2.dp else 6.dp)
+                                    modifier = Modifier.padding(bottom = if (isActive && lyric.translation.isNotBlank()) 4.dp else 10.dp)
                                 )
                             }
                             if (isActive && lyric.translation.isNotBlank()) {
                                 Text(
                                     text = lyric.translation,
                                     style = EncoreTheme.typography.bodyMedium.copy(
-                                        fontSize = 14.sp,
-                                        lineHeight = 19.sp,
+                                        fontSize = 15.sp,
+                                        lineHeight = 20.sp,
                                         color = ink.copy(alpha = 0.65f)
                                     ),
                                     maxLines = 2,
                                     overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.padding(bottom = 6.dp)
+                                    modifier = Modifier.padding(bottom = 10.dp)
                                 )
                             }
                         }
