@@ -52,7 +52,7 @@ private val log = Logs.of(Logs.Module.PRESENCE)
 internal class GatewaySocket(
     private val token: String,
     private val device: String,
-    private val onReady: () -> Unit,
+    private val onSession: (Boolean) -> Unit,
 ) {
     private val client = OkHttpClient.Builder()
         .connectTimeout(15, TimeUnit.SECONDS)
@@ -138,6 +138,7 @@ internal class GatewaySocket(
                 if (!closed) log.w("gateway error ${e.message}")
             }
             sessionUp.value = false
+            onSession(false)
             awaitingAck = false
             delivered = null
             heartbeatJob?.cancel()
@@ -224,7 +225,7 @@ internal class GatewaySocket(
     private fun markReady() {
         lastAckAt = SystemClock.elapsedRealtime()
         sessionUp.value = true
-        onReady()
+        onSession(true)
         // Replay so a reconnect does not blank the card until the next track.
         lastPresence?.let { payload ->
             scope.launch { runCatching { deliver(payload) } }

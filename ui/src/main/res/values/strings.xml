@@ -219,6 +219,8 @@
     <string name="presence_link_subtitle">Opens a sign-in page; the session stays on this device</string>
     <string name="presence_checking">Checking the linked session…</string>
     <string name="presence_linked_account">Linked account</string>
+    <string name="presence_status_live">Live on your profile</string>
+    <string name="presence_status_connecting">Connecting to your profile…</string>
     <string name="presence_unlink">Stop sharing</string>
     <string name="presence_unlink_subtitle">Removes the stored session and clears the card</string>
     <string name="presence_manual_hint">Sign-in won\'t finish on this device? Paste a session credential from a signed-in browser instead.</string>
