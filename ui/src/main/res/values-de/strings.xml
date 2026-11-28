@@ -617,6 +617,14 @@
     <string name="show_progress_bar">Fortschrittsbalken anzeigen</string>
     <string name="show_settings">Einstellungen anzeigen</string>
     <string name="shuffle_artist">Künstler zufällig</string>
+    <string name="play_all">Alles abspielen</string>
+    <string name="play_all_newest_first">Alles abspielen (neueste zuerst)</string>
+    <string name="play_all_most_popular">Alles abspielen (beliebt)</string>
+    <string name="play_all_building_queue">Warteschlange wird erstellt…</string>
+    <string name="play_all_discography">Spielt alle Alben, Singles und EPs von neu nach alt oder nach Beliebtheit.</string>
+    <string name="whats_new_play_all">Alle neuen Veröffentlichungen abspielen</string>
+    <string name="whats_new_play_all_desc">Spielt alle neuen Veröffentlichungen der Artists, denen du folgst, neueste zuerst.</string>
+    <string name="play_all_nothing_to_play">Noch nichts zum Abspielen</string>
     <string name="switch_to_dual_view">Zur Dual-Ansicht wechseln</string>
     <string name="switch_to_full_view">Zum Vollbild-Player wechseln</string>
     <string name="sign_in">Anmelden</string>

@@ -37,6 +37,8 @@ import com.quackify.backend.model.SearchKind
 import com.quackify.compose.shell.ShellAlbumState
 import com.quackify.compose.shell.ShellArtistState
 import com.quackify.compose.shell.ShellDeepLink
+import com.quackify.compose.R
+import com.quackify.compose.screens.EncoreNotification
 import com.quackify.compose.shell.ShellProfileState
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
@@ -702,6 +704,8 @@ onToggleSetting = onToggleSettingBound,
     notificationsLoading = whatsNewLoading,
     notificationsFailed = whatsNewFailed,
     onRefreshWhatsNew = { whatsNewFetch++ },
+    onPlayAllWhatsNew = { onWhatsNewPlayAllHandler(scope, context, bridge, whatsNew) },
+    notificationsPlayAllInProgress = playAllBusy,
     activityState = buildActivityFeedState(activity),
     friendActivityState = buildFriendActivityState(friendActivity),
     historyToday = home.historyToday,
@@ -754,7 +758,11 @@ onRemoveAccount = { id -> onRemoveAccountHandler(context, account, onSignedOut, 
             onFollowed = onArtistFollowedBound,
             onImage = onArtistImageBound,
             onRadio = onArtistRadioBound,
-            onRetry = { artistRetry++ }
+            onRetry = { artistRetry++ },
+            onPlayAll = { uri, newestFirst ->
+                onArtistPlayAllHandler(scope, context, bridge, uri, newestFirst)
+            },
+            playAllInProgress = playAllBusy
         ),
         albumState = ShellAlbumState(
             tracks = albumTracks,
@@ -1140,6 +1148,71 @@ profileFetch++
 
 /** Extracted from the EncoreAppShell wiring to keep the composable
  * method under the JVM 64KB limit. */
+/** "Play all" on an artist page: flatten the discography (albums, singles,
+ *  EPs — newest first or by popularity) into one queue and hand it to the
+ *  bridge as its own context. */
+internal fun MainActivity.onArtistPlayAllHandler(
+    scope: kotlinx.coroutines.CoroutineScope,
+    context: Context,
+    bridge: PlaybackBridge,
+    uri: String,
+    newestFirst: Boolean,
+) {
+    if (playAllBusy) return
+    playAllBusy = true
+    Toast.makeText(context, context.getString(R.string.play_all_building_queue), Toast.LENGTH_SHORT).show()
+    scope.launch {
+        try {
+            val order = if (newestFirst) ArtistPlayAllOrder.NEWEST_FIRST else ArtistPlayAllOrder.MOST_POPULAR
+            val queue = buildArtistPlayAllQueue(context, uri, order)
+            if (queue.isEmpty()) {
+                Toast.makeText(context, context.getString(R.string.play_all_nothing_to_play), Toast.LENGTH_SHORT).show()
+            } else {
+                val name = artistDetail?.name?.takeIf { it.isNotBlank() } ?: artistUri
+                bridge.playCustomQueue(queue, name)
+            }
+        } finally {
+            playAllBusy = false
+        }
+    }
+}
+
+/** "Play all new releases" on the What's New tab: every album from the
+ *  followed artists' feed, newest first, in feed order. */
+internal fun MainActivity.onWhatsNewPlayAllHandler(
+    scope: kotlinx.coroutines.CoroutineScope,
+    context: Context,
+    bridge: PlaybackBridge,
+    items: List<EncoreNotification>,
+) {
+    if (playAllBusy) return
+    val albums = items.filter { it.isMusic && it.uri.startsWith("spotify:album:") }
+    if (albums.isEmpty()) {
+        Toast.makeText(context, context.getString(R.string.play_all_nothing_to_play), Toast.LENGTH_SHORT).show()
+        return
+    }
+    playAllBusy = true
+    Toast.makeText(context, context.getString(R.string.play_all_building_queue), Toast.LENGTH_SHORT).show()
+    scope.launch {
+        try {
+            val queue = ArrayList<String>()
+            for (album in albums) {
+                val detail = runCatching { Krespot.albums.album(context, album.uri) }.getOrNull() ?: continue
+                for (track in detail.tracks) {
+                    if (track.uri.isNotBlank()) queue += track.uri
+                }
+            }
+            if (queue.isEmpty()) {
+                Toast.makeText(context, context.getString(R.string.play_all_nothing_to_play), Toast.LENGTH_SHORT).show()
+            } else {
+                bridge.playCustomQueue(queue, context.getString(R.string.whats_new))
+            }
+        } finally {
+            playAllBusy = false
+        }
+    }
+}
+
 internal suspend fun MainActivity.onArtistRadioHandler(context: Context, uri: String): String? {
 val radio = Krespot.artists.artistRadio(context, uri)
 log.i("artist radio '$uri' -> '$radio'")

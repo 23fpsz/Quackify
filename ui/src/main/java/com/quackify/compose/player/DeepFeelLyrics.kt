@@ -292,3 +292,164 @@ internal fun Modifier.deepFeelBackdrop(
         alpha = flowReveal
     )
 }
+
+/** Phases for the tablet wave shore: one slow clock per layer. */
+internal class TabletWavePhases(
+    val clock: State<Float>
+)
+
+@Composable
+internal fun rememberTabletWavePhases(): TabletWavePhases {
+    val transition = rememberInfiniteTransition(label = "tabletWave")
+    val clock = transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 26000, easing = LinearEasing)
+        ),
+        label = "tabletWaveClock"
+    )
+    return TabletWavePhases(clock)
+}
+
+/**
+ * The tablet fullscreen backdrop. The colour stays a left-to-right wash of
+ * the artwork's dominant colour, but the dark right edge gives way to a
+ * living shoreline: three sine waves tinted with the palette roll in from
+ * the right, a soft blur (starting ~75% across) lets them melt into the
+ * wash, and a light bloom glows from under the wave crest. Cinematic, but
+ * still one drawBehind pass.
+ */
+internal fun Modifier.tabletWaveBackdrop(
+    dominantColor: Color,
+    palette: DeepFeelPalette,
+    phases: TabletWavePhases?
+): Modifier = drawBehind {
+    val w = size.width
+    val h = size.height
+    if (w <= 0f || h <= 0f) return@drawBehind
+
+    // The base: dominant colour on the left dissolving toward dark on the
+    // right, exactly where the shoreline will roll.
+    drawRect(
+        brush = Brush.horizontalGradient(
+            0.0f to dominantColor,
+            0.42f to lerp(dominantColor, Color(0xFF101012), 0.30f),
+            0.75f to lerp(dominantColor, Color(0xFF0B0B0D), 0.62f),
+            1.0f to Color(0xFF08080A)
+        )
+    )
+    if (phases == null) return@drawBehind
+
+    val clock = phases.clock.value
+    val t = clock * DEEP_FEEL_TAU
+
+    // Three wave layers, back to front: slower and softer behind, quicker
+    // and brighter in front. Amplitudes and wavelengths differ so the
+    // crests never line up into a fence.
+    data class WaveLayer(
+        val amp: Float,
+        val wavelength: Float,
+        val speed: Float,
+        val phase: Float,
+        val lift: Float,
+        val color: Color,
+        val maxAlpha: Float
+    )
+    val layers = listOf(
+        WaveLayer(0.055f, 0.9f, 0.5f, 0.0f, 0.985f, palette.base, 0.30f),
+        WaveLayer(0.085f, 0.62f, 0.85f, 2.1f, 1.02f, palette.accent, 0.38f),
+        WaveLayer(0.120f, 0.45f, 1.25f, 4.2f, 1.06f, palette.glow, 0.46f)
+    )
+
+    // Where the blur ramps in: waves are crisp on the far right, melting
+    // into the colour wash from ~75% across, so the left 75% keeps the
+    // artwork colour clean.
+    val blurStart = 0.75f
+    val steps = 48
+    val stepW = w / steps
+    for (layer in layers) {
+        val yBase = h * layer.lift
+        var prevX = 0f
+        var prevY = yBase
+        var step = 0
+        while (step <= steps) {
+            val x = step * stepW
+            // Two sines per layer: the main swell plus a small chop, both
+            // phase-shifted per layer so no two layers move alike.
+            val swell = sin(x / w * layer.wavelength * DEEP_FEEL_TAU - t * layer.speed + layer.phase)
+            val chop = sin(x / w * layer.wavelength * 2.7f * DEEP_FEEL_TAU - t * layer.speed * 1.6f + layer.phase * 2f)
+            val y = yBase + h * layer.amp * (swell * 0.78f + chop * 0.22f)
+            if (step > 0) {
+                val frac = (x / w).coerceIn(0f, 1f)
+                // Alpha rises to the right: invisible over the colour wash,
+                // full strength at the shoreline.
+                val reveal = ((frac - blurStart) / (1f - blurStart)).coerceIn(0f, 1f)
+                if (reveal > 0.01f) {
+                    // The blur feel comes from a wide, low-alpha stroke whose
+                    // width and softness grow toward the right; the crest
+                    // itself stays a hair crisper.
+                    val alpha = layer.maxAlpha * reveal *
+                        (0.55f + 0.45f * sin(t * layer.speed * 0.7f + frac * DEEP_FEEL_TAU)).coerceIn(0.4f, 1f)
+                    // Soft body under the crest: the fill from the crest
+                    // down to the bottom of the screen.
+                    val bodyBrush = Brush.verticalGradient(
+                        0.0f to layer.color.copy(alpha = alpha),
+                        1.0f to layer.color.copy(alpha = alpha * 0.25f),
+                        startY = y,
+                        endY = h
+                    )
+                    drawRect(
+                        brush = bodyBrush,
+                        topLeft = Offset(prevX, minOf(prevY, y)),
+                        size = Size(stepW + 1f, h - minOf(prevY, y))
+                    )
+                    // The crest line: brighter, thin, slightly blurred by a
+                    // wider stroke at lower alpha stacked twice.
+                    drawLine(
+                        color = layer.color.copy(alpha = alpha * 0.85f),
+                        start = Offset(prevX, prevY),
+                        end = Offset(x, y),
+                        strokeWidth = 2.5f.dp.toPx() * (1f + reveal)
+                    )
+                    drawLine(
+                        color = layer.color.copy(alpha = alpha * 0.4f),
+                        start = Offset(prevX, prevY),
+                        end = Offset(x, y),
+                        strokeWidth = 6f.dp.toPx() * (1f + reveal * 1.6f)
+                    )
+                }
+            }
+            prevX = x
+            prevY = y
+            step++
+        }
+    }
+
+    // The light bloom: a soft glow that breathes under the front wave's
+    // crest, riding the swell, like the wave catching the artwork's light.
+    val front = layers.last()
+    val bloomPhase = sin(t * front.speed)
+    val bloomX = w * (0.86f + 0.05f * sin(t * 0.6f))
+    val bloomY = h * front.lift + h * front.amp * bloomPhase - h * 0.10f
+    val bloomR = w * (0.16f + 0.05f * sin(t * 0.45f + 1.3f))
+    drawRect(
+        brush = Brush.radialGradient(
+            0.0f to palette.glow.copy(alpha = 0.20f + 0.10f * (0.5f + 0.5f * bloomPhase)),
+            0.5f to palette.accent.copy(alpha = 0.10f + 0.05f * (0.5f + 0.5f * bloomPhase)),
+            1.0f to palette.accent.copy(alpha = 0f),
+            center = Offset(bloomX, bloomY),
+            radius = bloomR
+        )
+    )
+    // A second, wider sheen under the crest, like light refracted through
+    // the water onto the seabed.
+    drawRect(
+        brush = Brush.radialGradient(
+            0.0f to palette.base.copy(alpha = 0.14f + 0.06f * (0.5f + 0.5f * sin(t * 0.8f + 2f))),
+            1.0f to palette.base.copy(alpha = 0f),
+            center = Offset(w * 0.92f, h * (front.lift + 0.12f)),
+            radius = w * 0.30f
+        )
+    )
+}

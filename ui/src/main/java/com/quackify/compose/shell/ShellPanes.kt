@@ -290,7 +290,9 @@ internal fun ShellNotificationsPane(
     loading: Boolean,
     loadFailed: Boolean,
     onRetry: () -> Unit,
-    onPlay: (EncoreNotification) -> Unit
+    onPlay: (EncoreNotification) -> Unit,
+    onPlayAll: (() -> Unit)? = null,
+    playAllInProgress: Boolean = false,
 ) {
     NotificationsScreen(
         onBackClick = onBackClick,
@@ -298,7 +300,9 @@ internal fun ShellNotificationsPane(
         loading = loading,
         loadFailed = loadFailed,
         onRetry = onRetry,
-        onPlayClick = onPlay
+        onPlayClick = onPlay,
+        onPlayAllClick = onPlayAll,
+        playAllInProgress = playAllInProgress
     )
 }
 
@@ -649,6 +653,8 @@ internal fun ShellArtistPane(
     onAboutClick: () -> Unit,
     onDiscographyClick: () -> Unit,
     onOptionsClick: () -> Unit,
+    onPlayAllClick: ((Boolean) -> Unit)? = null,
+    playAllInProgress: Boolean = false,
 ) {
     androidx.compose.runtime.key(artistName) {
         EncoreArtistScreen(
@@ -707,7 +713,11 @@ internal fun ShellArtistPane(
             onArtistClick = onArtistClick,
             onShelfClick = onShelfClick,
             onAboutClick = onAboutClick,
-            onDiscographyClick = onDiscographyClick
+            onDiscographyClick = onDiscographyClick,
+            onPlayAllClick = { newestFirst ->
+                onPlayAllClick?.invoke(newestFirst)
+            },
+            playAllInProgress = playAllInProgress
         )
     }
 }
