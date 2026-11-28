@@ -806,4 +806,8 @@
     <string name="pure_black_mode_subtitle">Um fundo preto real que desliga os pixels em telas AMOLED</string>
     <string name="logout_confirm_title">Sair?</string>
     <string name="logout_confirm_message">Tem certeza de que quer sair? Sua conta será desconectada e removida deste dispositivo.</string>
+    <string name="startup_notice_title">Enquanto você estava fora</string>
+    <string name="startup_notice_new_releases">%1$d novos lançamentos</string>
+    <string name="startup_notice_new_activity">%1$d novas notificações</string>
+    <string name="startup_notice_view">Ver</string>
 </resources>

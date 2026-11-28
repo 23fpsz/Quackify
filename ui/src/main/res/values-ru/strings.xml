@@ -816,4 +816,8 @@
     <string name="pure_black_mode_subtitle">По-настоящему чёрный фон, полностью отключающий пиксели на экранах AMOLED</string>
     <string name="logout_confirm_title">Выйти из аккаунта?</string>
     <string name="logout_confirm_message">Вы действительно хотите выйти? Аккаунт будет отключён и удалён с этого устройства.</string>
+    <string name="startup_notice_title">Пока вас не было</string>
+    <string name="startup_notice_new_releases">%1$d новых релизов</string>
+    <string name="startup_notice_new_activity">%1$d новых уведомлений</string>
+    <string name="startup_notice_view">Открыть</string>
 </resources>

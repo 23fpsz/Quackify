@@ -808,4 +808,8 @@
     <string name="pure_black_mode_subtitle">Latar belakang hitam pekat yang mematikan piksel pada layar AMOLED</string>
     <string name="logout_confirm_title">Keluar?</string>
     <string name="logout_confirm_message">Yakin ingin keluar? Akunmu akan dikeluarkan dan dihapus dari perangkat ini.</string>
+    <string name="startup_notice_title">Saat kamu pergi</string>
+    <string name="startup_notice_new_releases">%1$d rilis baru</string>
+    <string name="startup_notice_new_activity">%1$d notifikasi baru</string>
+    <string name="startup_notice_view">Lihat</string>
 </resources>
