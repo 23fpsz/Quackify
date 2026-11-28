@@ -1036,7 +1036,7 @@ if (uris.isNotEmpty()) {
 internal fun MainActivity.onSearchSubmitHandler(scope: kotlinx.coroutines.CoroutineScope, context: Context, query: String) {
 RecentSearches.recordQuery(context, query)
 submittedSearchQuery = query
-scope.launch { Search.saveRecent(context, listOf(Search.searchUriOf(query))) }
+scope.launch { saveRecentSearchOnce(Search.searchUriOf(query)) }
 }
 
 
