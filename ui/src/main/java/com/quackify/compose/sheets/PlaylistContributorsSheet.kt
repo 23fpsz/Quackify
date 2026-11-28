@@ -515,7 +515,7 @@ private fun ContributorActionsPage(
             )
             Spacer(modifier = Modifier.width(12.dp))
             Text(
-                text = member.name,
+                text = stringResource(R.string.contributors),
                 style = EncoreTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
