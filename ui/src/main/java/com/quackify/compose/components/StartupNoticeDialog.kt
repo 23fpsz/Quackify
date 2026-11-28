@@ -89,6 +89,17 @@ fun StartupNoticeDialog(
         android.content.res.Configuration.ORIENTATION_LANDSCAPE
     var expanded by remember { mutableStateOf(false) }
 
+    // While the pill sits folded — just the summary line — it is a
+    // notification, and notifications leave on their own: five seconds and
+    // it dismisses itself. Expanding it is the reader saying "I'm looking",
+    // which cancels the timer until it is folded again.
+    androidx.compose.runtime.LaunchedEffect(expanded) {
+        if (!expanded) {
+            kotlinx.coroutines.delay(5_000)
+            onDismiss()
+        }
+    }
+
     // The swipe-to-dismiss: the pill follows the finger horizontally, and
     // passing a fingertip's worth of travel either way finishes the dismiss
     // on release. The drag resets whenever the pill is re-created, so a
@@ -205,6 +216,11 @@ fun StartupNoticeDialog(
             // The detail: both sections, releases open, notifications
             // folded. Everything scrolls inside a bounded height so a busy
             // feed cannot push the pill off the screen.
+            // Section fold state lives here, above the detail container, so
+            // collapsing and re-expanding the whole pill does not reset
+            // which sections the reader had opened.
+            var releasesExpanded by remember { mutableStateOf(true) }
+            var activityExpanded by remember { mutableStateOf(false) }
             AnimatedVisibility(
                 visible = expanded,
                 enter = expandVertically(
@@ -214,8 +230,6 @@ fun StartupNoticeDialog(
                     animationSpec = tween(durationMillis = 200)
                 ) + fadeOut(animationSpec = tween(durationMillis = 200))
             ) {
-                var releasesExpanded by remember { mutableStateOf(true) }
-                var activityExpanded by remember { mutableStateOf(false) }
                 Column(
                     modifier = Modifier
                         .heightIn(max = 340.dp)
@@ -250,8 +264,10 @@ fun StartupNoticeDialog(
     }
 }
 
-/** A collapsible section of the notice detail: header row with a chevron,
- *  up to [PREVIEW_ROWS] rows when folded, the full list scrolling when open. */
+/** A collapsible section of the notice detail, as a true accordion: folded
+ *  shows only the header row, open grows the item list beneath it inside
+ *  the same animated container, so the toggle visibly adds and removes
+ *  rows instead of swapping between two similar lists. */
 @Composable
 private fun StartupNoticeSection(
     title: String,
@@ -267,7 +283,7 @@ private fun StartupNoticeSection(
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(8.dp))
                 .clickable(onClick = onToggle)
-                .padding(vertical = 4.dp)
+                .padding(vertical = 6.dp, horizontal = 4.dp)
         ) {
             Text(
                 text = title,
@@ -287,20 +303,30 @@ private fun StartupNoticeSection(
                     .rotate(chevronSpin)
             )
         }
-        Spacer(modifier = Modifier.height(4.dp))
-        val shown = if (expanded) items else items.take(PREVIEW_ROWS)
-        shown.forEach { item ->
-            StartupNoticeRow(item = item, onClick = onRowClick)
-        }
-        if (!expanded && items.size > PREVIEW_ROWS) {
-            Text(
-                text = stringResource(R.string.startup_notice_more, items.size - PREVIEW_ROWS),
-                style = EncoreTheme.typography.bodySmallBold.copy(color = EncoreColors.Green),
-                modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
-                    .clickable(onClick = onToggle)
-                    .padding(horizontal = 6.dp, vertical = 6.dp)
-            )
+        AnimatedVisibility(
+            visible = expanded,
+            enter = expandVertically(
+                animationSpec = tween(durationMillis = 240)
+            ) + fadeIn(animationSpec = tween(durationMillis = 240)),
+            exit = shrinkVertically(
+                animationSpec = tween(durationMillis = 180)
+            ) + fadeOut(animationSpec = tween(durationMillis = 180))
+        ) {
+            Column {
+                items.forEach { item ->
+                    StartupNoticeRow(item = item, onClick = onRowClick)
+                }
+                if (items.size > PREVIEW_ROWS) {
+                    Text(
+                        text = stringResource(R.string.startup_notice_more, items.size - PREVIEW_ROWS),
+                        style = EncoreTheme.typography.bodySmallBold.copy(color = EncoreColors.Green),
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .clickable(onClick = onRowClick)
+                            .padding(horizontal = 6.dp, vertical = 6.dp)
+                    )
+                }
+            }
         }
     }
 }
