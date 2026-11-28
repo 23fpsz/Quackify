@@ -657,6 +657,7 @@ private fun RecentlyPlayedSection(
     val todayLabel = stringResource(R.string.today)
     val yesterdayLabel = stringResource(R.string.yesterday)
     val earlierLabel = stringResource(R.string.earlier)
+    val expandedContexts = remember { mutableStateMapOf<String, Boolean>() }
     val groups = remember(items, todayLabel, yesterdayLabel, earlierLabel) {
         groupRecentsByDay(items, todayLabel, yesterdayLabel, earlierLabel)
     }
@@ -714,6 +715,7 @@ private fun RecentlyPlayedSection(
                 start = 16.dp, end = 16.dp, top = 8.dp, bottom = bottomPadding
             )
         ) {
+            var groupSeq = 0
             groups.forEach { (label, dayItems) ->
                 item(key = "recent-section-$label") {
                     Text(
@@ -727,18 +729,168 @@ private fun RecentlyPlayedSection(
                             .padding(top = 12.dp, bottom = 8.dp)
                     )
                 }
-                dayItems.forEach { recent ->
-                    item(key = "recent:${recent.uri}") {
-                        RecentEntityRow(
-                            item = recent,
-                            onClick = { onSelect(recent) },
-                            modifier = Modifier.animateItem()
-                        )
+                val entries = groupRecentsByContext(dayItems)
+                entries.forEach { entry ->
+                    when (entry) {
+                        is RecentContextGroup -> {
+                            val groupIndex = groupSeq++
+                            val groupKey = "$label:ctx:$groupIndex"
+                            item(key = "recent:$groupKey") {
+                                RecentContextGroupRow(
+                                    group = entry,
+                                    isExpanded = expandedContexts[groupKey] == true,
+                                    onToggle = { expandedContexts[groupKey] = !(expandedContexts[groupKey] == true) },
+                                    onSelect = onSelect,
+                                    modifier = Modifier.animateItem()
+                                )
+                            }
+                        }
+                        is RecentSingle -> item(key = "recent:${entry.item.uri}") {
+                            RecentEntityRow(
+                                item = entry.item,
+                                onClick = { onSelect(entry.item) },
+                                modifier = Modifier.animateItem()
+                            )
+                        }
                     }
                 }
             }
             item {
                 Spacer(modifier = Modifier.height(120.dp))
+            }
+        }
+    }
+}
+
+/**
+ * One rendered recents row: a lone entry, or a run of consecutive entries
+ * from the same source (playlist, album, liked songs) collapsed behind an
+ * expandable header naming that source — the same shape the local tab uses
+ * for artist runs, so both tabs teach one interaction.
+ */
+private sealed interface RecentEntry
+
+private class RecentSingle(val item: RecentItem) : RecentEntry
+
+private class RecentContextGroup(
+    val title: String,
+    val kind: RecentItemKind,
+    val imageUrl: String,
+    val items: List<RecentItem>,
+) : RecentEntry
+
+/** The source a recents row belongs to: its own identity for playlists and artists, the parent album for tracks. */
+private fun recentContextKey(item: RecentItem): String = when (item.kind) {
+    RecentItemKind.PLAYLIST, RecentItemKind.ARTIST -> item.uri
+    RecentItemKind.TRACK -> item.albumUri.takeIf { it.isNotBlank() }
+        ?: item.artistUris.firstOrNull().orEmpty().ifBlank { item.uri }
+}
+
+private fun recentContextTitle(item: RecentItem): String = when (item.kind) {
+    RecentItemKind.PLAYLIST -> item.title
+    RecentItemKind.ARTIST -> item.title
+    RecentItemKind.TRACK -> item.subtitle
+}
+
+/**
+ * Runs of 2+ consecutive entries from one source become a group headed by
+ * that source; anything else stays a plain row. Playlist plays of one list
+ * collapse together, and a run of tracks from one album reads as that album
+ * rather than five look-alike rows.
+ */
+private fun groupRecentsByContext(items: List<RecentItem>): List<RecentEntry> {
+    val out = ArrayList<RecentEntry>(items.size)
+    var i = 0
+    while (i < items.size) {
+        val head = items[i]
+        val key = recentContextKey(head)
+        var j = i + 1
+        if (key.isNotBlank()) {
+            while (j < items.size && recentContextKey(items[j]) == key) j++
+        }
+        val run = items.subList(i, j)
+        if (run.size >= 2) {
+            out += RecentContextGroup(
+                title = recentContextTitle(head).ifBlank { head.title },
+                kind = if (head.kind == RecentItemKind.ARTIST) RecentItemKind.ARTIST else RecentItemKind.PLAYLIST,
+                imageUrl = head.imageUrl,
+                items = run.toList(),
+            )
+        } else {
+            out += RecentSingle(head)
+        }
+        i = j
+    }
+    return out
+}
+
+/**
+ * An expandable source header in the recents tab: artwork, the source name,
+ * how many entries it holds, and the same chevron flip the artist groups use.
+ * Expanded, it lists the entries the way they appeared before grouping.
+ */
+@Composable
+private fun RecentContextGroupRow(
+    group: RecentContextGroup,
+    isExpanded: Boolean,
+    onToggle: () -> Unit,
+    onSelect: (RecentItem) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .animateContentSize()
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(onClick = onToggle)
+                .padding(horizontal = 16.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            EncoreArtworkImage(
+                imageUrl = group.imageUrl.takeIf { it.isNotBlank() },
+                contentDescription = group.title,
+                modifier = Modifier.size(48.dp),
+                shape = if (group.kind == RecentItemKind.ARTIST) CircleShape else RoundedCornerShape(4.dp)
+            )
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = group.title,
+                    style = EncoreTheme.typography.bodyMediumBold.copy(
+                        color = EncoreColors.TextPrimary
+                    ),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = pluralStringResource(R.plurals.song_count, group.items.size, group.items.size),
+                    style = EncoreTheme.typography.bodySmall.copy(color = EncoreColors.TextSecondary),
+                    maxLines = 1
+                )
+            }
+            Icon(
+                painter = painterResource(
+                    id = if (isExpanded) R.drawable.encore_icon_chevron_up_24
+                    else R.drawable.encore_icon_chevron_down_24
+                ),
+                contentDescription = if (isExpanded) {
+                    stringResource(R.string.collapse_group, group.title)
+                } else {
+                    stringResource(R.string.expand_group, group.title)
+                },
+                tint = EncoreColors.TextSecondary,
+                modifier = Modifier.size(20.dp)
+            )
+        }
+        if (isExpanded) {
+            group.items.forEach { recent ->
+                RecentEntityRow(
+                    item = recent,
+                    onClick = { onSelect(recent) }
+                )
             }
         }
     }

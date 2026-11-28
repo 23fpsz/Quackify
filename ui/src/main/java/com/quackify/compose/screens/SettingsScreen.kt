@@ -111,6 +111,7 @@ import com.quackify.compose.player.PlayerExtras
 import com.quackify.compose.theme.EncoreAnimation
 import com.quackify.compose.theme.EncoreColors
 import com.quackify.compose.theme.EncoreAppTheme
+import com.quackify.compose.player.LyricsAlignment
 import com.quackify.compose.player.LyricsOptions
 import com.quackify.compose.player.LYRICS_OFFSET_TENTHS_MAX
 import com.quackify.compose.player.LYRICS_OFFSET_TENTHS_MIN
@@ -477,6 +478,9 @@ fun SettingsScreen(
                             onCheckedChange = { on ->
                                 LyricsOptions.setEnabled(context, on)
                             }
+                        )
+                        LyricsAlignmentSetting(
+                            enabled = lyricsEnabled,
                         )
                         SettingsToggleRow(
                             title = stringResource(R.string.lyrics_preview),
@@ -2266,5 +2270,100 @@ private fun CachedSongsSheet(
                 }
             }
         }
+    }
+}
+
+
+/**
+ * The lyrics layout picker in settings: three picks — left, centre, right —
+ * mirroring the reader's shortcut sheet. Applying here reflows any open
+ * reader too, since both read the same option.
+ */
+@Composable
+private fun LyricsAlignmentSetting(
+    enabled: Boolean,
+) {
+    val context = LocalContext.current
+    val current = LyricsOptions.alignment
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Text(
+            text = stringResource(R.string.lyrics_alignment),
+            style = EncoreTheme.typography.bodyMedium.copy(
+                fontWeight = FontWeight.Medium,
+                color = EncoreColors.TextPrimary
+            ),
+            modifier = Modifier.padding(horizontal = 16.dp)
+        )
+        Spacer(modifier = Modifier.height(2.dp))
+        Text(
+            text = stringResource(R.string.lyrics_alignment_desc),
+            style = EncoreTheme.typography.bodySmall.copy(color = EncoreColors.TextSecondary),
+            modifier = Modifier.padding(horizontal = 16.dp)
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            LyricsAlignPick(
+                label = stringResource(R.string.lyrics_alignment_left),
+                active = current == LyricsAlignment.LEFT,
+                enabled = enabled,
+                onClick = { LyricsOptions.setAlignment(context, LyricsAlignment.LEFT) },
+                modifier = Modifier.weight(1f),
+            )
+            LyricsAlignPick(
+                label = stringResource(R.string.lyrics_alignment_center),
+                active = current == LyricsAlignment.CENTER,
+                enabled = enabled,
+                onClick = { LyricsOptions.setAlignment(context, LyricsAlignment.CENTER) },
+                modifier = Modifier.weight(1f),
+            )
+            LyricsAlignPick(
+                label = stringResource(R.string.lyrics_alignment_right),
+                active = current == LyricsAlignment.RIGHT,
+                enabled = enabled,
+                onClick = { LyricsOptions.setAlignment(context, LyricsAlignment.RIGHT) },
+                modifier = Modifier.weight(1f),
+            )
+        }
+        Spacer(modifier = Modifier.height(4.dp))
+    }
+}
+
+@Composable
+private fun LyricsAlignPick(
+    label: String,
+    active: Boolean,
+    enabled: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(10.dp))
+            .background(
+                when {
+                    !enabled -> EncoreColors.Card
+                    active -> EncoreColors.Green
+                    else -> EncoreColors.Background
+                }
+            )
+            .clickable(enabled = enabled, onClick = onClick)
+            .padding(vertical = 10.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = label,
+            style = EncoreTheme.typography.bodySmallBold.copy(
+                color = when {
+                    !enabled -> EncoreColors.TextDisabled
+                    active -> androidx.compose.ui.graphics.Color.Black
+                    else -> EncoreColors.TextPrimary
+                }
+            )
+        )
     }
 }

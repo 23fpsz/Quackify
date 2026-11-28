@@ -4278,6 +4278,19 @@ private fun FullscreenLyricsView(
     // rendering what the user was just reading while it leaves.
     val deepFeel = LyricsOptions.deepFeelEnabled
     val nextPeekEnabled = LyricsOptions.nextTrackPeek
+    // Where the reading column sits: the lines, the next-up peek and the
+    // credit line all follow it, so the whole reader leans one way.
+    val readAlignment = LyricsOptions.alignment
+    val columnAlign = when (readAlignment) {
+        LyricsAlignment.LEFT -> Alignment.Start
+        LyricsAlignment.RIGHT -> Alignment.End
+        else -> Alignment.CenterHorizontally
+    }
+    val lineTextAlign = when (readAlignment) {
+        LyricsAlignment.LEFT -> TextAlign.Left
+        LyricsAlignment.RIGHT -> TextAlign.Right
+        else -> TextAlign.Center
+    }
     var handoffExit by remember { mutableStateOf(false) }
     var heldTitle by remember { mutableStateOf(title) }
     var heldArtist by remember { mutableStateOf(artist) }
@@ -4725,7 +4738,10 @@ private fun FullscreenLyricsView(
                                 Spacer(modifier = Modifier.width(12.dp))
                             }
                         }
-                        Column(modifier = Modifier.weight(1f)) {
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            horizontalAlignment = columnAlign
+                        ) {
                             if (isCurrentLine && line.isWordSynced) {
                                 WordSyncedLyricSweepText(
                                     lyric = line,
@@ -4736,6 +4752,7 @@ private fun FullscreenLyricsView(
                                         fontSize = lineFont.sp,
                                         lineHeight = (lineFont * 1.42f).sp,
                                         fontWeight = FontWeight.Bold,
+                                        textAlign = lineTextAlign,
                                     ),
                                     modifier = Modifier.fillMaxWidth()
                                 )
@@ -4746,7 +4763,8 @@ private fun FullscreenLyricsView(
                                         fontSize = lineFont.sp,
                                         lineHeight = (lineFont * 1.42f).sp,
                                         fontWeight = FontWeight.Bold,
-                                        color = ink
+                                        color = ink,
+                                        textAlign = lineTextAlign
                                     ),
                                     modifier = Modifier.fillMaxWidth()
                                 )
@@ -4796,7 +4814,9 @@ private fun FullscreenLyricsView(
                     accent = if (deepFeel) deepFeelPalette.accent else ink,
                     deepFeel = deepFeel,
                     handoffExit = handoffExit,
-                    peekLead = peekLead
+                    peekLead = peekLead,
+                    peekAlign = columnAlign,
+                    peekTextAlign = lineTextAlign
                 )
             }
             if (sheetProvider.isNotBlank()) {
@@ -4807,7 +4827,8 @@ private fun FullscreenLyricsView(
                     Text(
                         text = stringResource(R.string.lyrics_provided_by, sheetProvider),
                         style = EncoreTheme.typography.marginal.copy(
-                            color = ink.copy(alpha = 0.45f)
+                            color = ink.copy(alpha = 0.45f),
+                            textAlign = lineTextAlign
                         ),
                         modifier = Modifier
                             .fillMaxWidth()
@@ -4846,7 +4867,9 @@ private fun NextTrackPeekReveal(
     accent: Color,
     deepFeel: Boolean,
     handoffExit: Boolean,
-    peekLead: Float
+    peekLead: Float,
+    peekAlign: Alignment.Horizontal = Alignment.CenterHorizontally,
+    peekTextAlign: TextAlign = TextAlign.Center,
 ) {
     AnimatedVisibility(
         visible = visible,
@@ -4864,6 +4887,8 @@ private fun NextTrackPeekReveal(
         NextTrackPeek(
             nextTrack = nextTrack,
             nextLyrics = nextLyrics,
+            peekAlign = peekAlign,
+            peekTextAlign = peekTextAlign,
             ink = ink,
             // In the plain reader the backdrop IS the dominant colour, so
             // tinting the eyebrow with it made the "next up" label vanish
@@ -4958,7 +4983,9 @@ private fun NextTrackPeek(
     ink: Color,
     accent: Color,
     deepFeel: Boolean,
-    leadFraction: Float = 0f
+    leadFraction: Float = 0f,
+    peekAlign: Alignment.Horizontal = Alignment.CenterHorizontally,
+    peekTextAlign: TextAlign = TextAlign.Center,
 ) {
     if (nextTrack == null || nextLyrics.isEmpty()) return
     Column(
@@ -4973,7 +5000,8 @@ private fun NextTrackPeek(
                 }
             }
             .padding(horizontal = EncoreSpacers.Looser2)
-            .padding(top = 44.dp)
+            .padding(top = 44.dp),
+        horizontalAlignment = peekAlign
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -4997,7 +5025,8 @@ private fun NextTrackPeek(
             text = stringResource(R.string.lyrics_next_track_name, nextTrack.title, nextTrack.artist),
             style = EncoreTheme.typography.bodyMedium.copy(
                 color = ink.copy(alpha = if (deepFeel) 0.8f else 0.75f),
-                fontWeight = FontWeight.Bold
+                fontWeight = FontWeight.Bold,
+                textAlign = peekTextAlign
             ),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -5017,6 +5046,7 @@ private fun NextTrackPeek(
             Text(
                 text = line.text,
                 style = EncoreTheme.typography.bodyMedium.copy(
+                    textAlign = peekTextAlign,
                     fontSize = 16.sp,
                     lineHeight = 24.sp,
                     fontWeight = FontWeight.Bold,

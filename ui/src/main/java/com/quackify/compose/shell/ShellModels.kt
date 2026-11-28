@@ -107,6 +107,7 @@ data class ShellProfileState(
     val onToggleFollow: (() -> Unit)? = null,
     val onLoad: (() -> Unit)? = null,
     val onRetry: (() -> Unit)? = null,
+    val onEditProfile: (() -> Unit)? = null,
 )
 
 /** The artist page's inputs, bundled for the same reason as [ShellProfileState]. */
