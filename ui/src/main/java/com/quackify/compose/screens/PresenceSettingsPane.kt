@@ -13,7 +13,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -24,13 +27,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.foundation.text.BasicText
 import coil.compose.AsyncImage
 import com.quackify.backend.connect.presence.LinkedAccount
 import com.quackify.backend.connect.presence.PresenceApi
@@ -44,13 +48,18 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * The "Listening activity" pane of settings: link a chat account, see who is
- * linked, and drop the link.
+ * The "Listening activity" pane of settings: link a chat account — by
+ * signing in, or by pasting a session credential when sign-in refuses to
+ * cooperate — see who is linked, and drop the link.
  *
  * The link is per-install rather than per-streaming-account on purpose — see
  * [PresenceLinkStore] for the reasoning — so this pane never mentions which
  * streaming account is active, and the card keeps its target across account
  * switches.
+ *
+ * The pane also carries a live preview of the profile card: the same shape
+ * the linked account's friends see while music plays, drawn from the same
+ * fields the publisher sends, so what you see here is what shows up there.
  */
 @Composable
 internal fun PresenceSettingsPane(
@@ -62,6 +71,13 @@ internal fun PresenceSettingsPane(
     var account by remember { mutableStateOf<LinkedAccount?>(null) }
     var checking by remember { mutableStateOf(linked != null) }
 
+    // Manual paste lane: the field, its lookup state, and what the lookup
+    // found. Kept alive whether or not a link exists, because the paste lane
+    // is also the recovery path for an account that sign-in keeps rejecting.
+    var manualToken by remember { mutableStateOf("") }
+    var manualBusy by remember { mutableStateOf(false) }
+    var manualError by remember { mutableStateOf(false) }
+
     // Confirm the stored session is still alive: a revoked login should show
     // here as unlinked, not as a card that silently never updates.
     LaunchedEffect(linked?.token) {
@@ -70,6 +86,25 @@ internal fun PresenceSettingsPane(
         checking = false
         if (account == null) {
             RichPresenceLink.unlink(context)
+        }
+    }
+
+    /** Looks a pasted credential up and links it when it checks out. */
+    fun linkWithToken(token: String) {
+        if (token.isBlank() || manualBusy) return
+        manualBusy = true
+        manualError = false
+        scope.launch {
+            val who = withContext(Dispatchers.IO) { PresenceApi.account(token) }
+            manualBusy = false
+            if (who == null) {
+                manualError = true
+            } else {
+                RichPresenceLink.retarget(context, token)
+                PresenceLinkStore.save(context, token, who.displayName, who.avatarUrl)
+                account = who
+                manualToken = ""
+            }
         }
     }
 
@@ -151,6 +186,21 @@ internal fun PresenceSettingsPane(
 
             Spacer(modifier = Modifier.height(8.dp))
 
+            // What the linked account's friends see while a track plays: the
+            // same listening card the link publishes, drawn from the same
+            // fields, in this app's own skin.
+            PresenceCardPreview(
+                name = stringResource(R.string.presence_preview_name),
+                details = stringResource(R.string.presence_preview_details),
+                state = stringResource(R.string.presence_preview_state),
+                largeText = stringResource(R.string.presence_preview_large_text),
+                artworkUrl = account?.avatarUrl,
+                elapsed = stringResource(R.string.presence_preview_elapsed),
+                buttonLabel = stringResource(R.string.presence_preview_button),
+            )
+
+            Spacer(modifier = Modifier.height(8.dp))
+
             SettingsActionCard(
                 title = stringResource(R.string.presence_unlink),
                 subtitle = stringResource(R.string.presence_unlink_subtitle),
@@ -162,7 +212,240 @@ internal fun PresenceSettingsPane(
                 destructive = true
             )
         }
+
+        // The paste lane always sits at the bottom: sign-in on this device
+        // can refuse to finish (passkey flows in an embedded view are the
+        // usual suspect), and a credential lifted from a signed-in browser
+        // is a full recovery path that needs no page at all.
+        Spacer(modifier = Modifier.height(12.dp))
+        SettingsInfoText(text = stringResource(R.string.presence_manual_hint))
+        Spacer(modifier = Modifier.height(6.dp))
+        TokenPasteField(
+            value = manualToken,
+            onValueChange = { manualToken = it },
+            placeholder = stringResource(R.string.presence_manual_placeholder),
+            error = manualError,
+        )
+        if (manualError) {
+            Spacer(modifier = Modifier.height(4.dp))
+            SettingsInfoText(text = stringResource(R.string.presence_manual_invalid))
+        }
+        Spacer(modifier = Modifier.height(6.dp))
+        SettingsActionCard(
+            title = if (manualBusy) {
+                stringResource(R.string.presence_manual_checking)
+            } else {
+                stringResource(R.string.presence_manual_link)
+            },
+            subtitle = stringResource(R.string.presence_manual_subtitle),
+            onClick = { linkWithToken(manualToken.trim()) },
+            enabled = manualToken.isNotBlank() && !manualBusy,
+        )
     }
+}
+
+/**
+ * The listening card as the linked service draws it on a profile: banner,
+ * artwork, two text lines, an elapsed marker, and the button row — with the
+ * proportions and type scale of this app rather than the service's own.
+ */
+@Composable
+private fun PresenceCardPreview(
+    name: String,
+    details: String,
+    state: String,
+    largeText: String,
+    artworkUrl: String?,
+    elapsed: String,
+    buttonLabel: String,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .background(EncoreColors.Card)
+            .padding(12.dp)
+    ) {
+        BasicText(
+            text = stringResource(R.string.presence_preview_caption),
+            style = EncoreTheme.typography.marginal.copy(
+                color = EncoreColors.TextSecondary,
+                fontSize = 11.sp
+            )
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+
+        // The card body: a dark inner slab so it reads as "the card inside
+        // the app", not as another settings row.
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(10.dp))
+                .background(
+                    Brush.horizontalGradient(
+                        listOf(
+                            EncoreColors.Card.copy(alpha = 0.9f),
+                            Color(0xFF1a1523).copy(alpha = 0.95f),
+                        )
+                    )
+                )
+                .padding(12.dp)
+        ) {
+            BasicText(
+                text = name,
+                style = EncoreTheme.typography.bodyMedium.copy(
+                    color = EncoreColors.TextPrimary,
+                    fontWeight = FontWeight.Bold
+                )
+            )
+            Spacer(modifier = Modifier.height(10.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (artworkUrl != null) {
+                    AsyncImage(
+                        model = artworkUrl,
+                        contentDescription = null,
+                        modifier = Modifier
+                            .size(56.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                    )
+                } else {
+                    Box(
+                        modifier = Modifier
+                            .size(56.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(EncoreColors.GreenLight.copy(alpha = 0.35f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        BasicText(
+                            text = "♫",
+                            style = EncoreTheme.typography.titleMedium.copy(
+                                color = Color.White
+                            )
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.width(12.dp))
+                Column {
+                    BasicText(
+                        text = details,
+                        style = EncoreTheme.typography.bodyMedium.copy(
+                            color = EncoreColors.TextPrimary,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 14.sp
+                        ),
+                        maxLines = 1,
+                    )
+                    Spacer(modifier = Modifier.height(2.dp))
+                    BasicText(
+                        text = state,
+                        style = EncoreTheme.typography.marginal.copy(
+                            color = EncoreColors.TextSecondary,
+                            fontSize = 12.sp
+                        ),
+                        maxLines = 1,
+                    )
+                    Spacer(modifier = Modifier.height(2.dp))
+                    BasicText(
+                        text = largeText,
+                        style = EncoreTheme.typography.marginal.copy(
+                            color = EncoreColors.TextSecondary,
+                            fontSize = 11.sp
+                        ),
+                        maxLines = 1,
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(10.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier
+                        .size(8.dp)
+                        .clip(CircleShape)
+                        .background(EncoreColors.GreenLight)
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                BasicText(
+                    text = elapsed,
+                    style = EncoreTheme.typography.marginal.copy(
+                        color = EncoreColors.TextSecondary,
+                        fontSize = 11.sp
+                    )
+                )
+                Spacer(modifier = Modifier.weight(1f))
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(4.dp))
+                        .background(EncoreColors.Card)
+                        .border(
+                            width = 1.dp,
+                            color = EncoreColors.TextSecondary.copy(alpha = 0.35f),
+                            shape = RoundedCornerShape(4.dp),
+                        )
+                        .padding(horizontal = 10.dp, vertical = 4.dp)
+                ) {
+                    BasicText(
+                        text = buttonLabel,
+                        style = EncoreTheme.typography.marginal.copy(
+                            color = EncoreColors.TextPrimary,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Medium
+                        )
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** Single-line credential field with a paste-friendly size and error tint. */
+@Composable
+private fun TokenPasteField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    placeholder: String,
+    error: Boolean,
+) {
+    BasicTextField(
+        value = value,
+        onValueChange = onValueChange,
+        singleLine = true,
+        textStyle = TextStyle(
+            color = EncoreColors.TextPrimary,
+            fontSize = 13.sp,
+        ),
+        cursorBrush = Brush.verticalGradient(
+            listOf(EncoreColors.GreenLight, EncoreColors.GreenLight)
+        ),
+        decorationBox = { inner ->
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(EncoreColors.Card)
+                    .border(
+                        width = 1.dp,
+                        color = when {
+                            error -> EncoreColors.Error
+                            value.isNotBlank() -> EncoreColors.GreenLight.copy(alpha = 0.6f)
+                            else -> EncoreColors.TextSecondary.copy(alpha = 0.2f)
+                        },
+                        shape = RoundedCornerShape(10.dp),
+                    )
+                    .padding(horizontal = 14.dp, vertical = 12.dp)
+            ) {
+                if (value.isBlank()) {
+                    BasicText(
+                        text = placeholder,
+                        style = EncoreTheme.typography.bodyMedium.copy(
+                            color = EncoreColors.TextSecondary.copy(alpha = 0.6f),
+                            fontSize = 13.sp
+                        )
+                    )
+                }
+                inner()
+            }
+        }
+    )
 }
 
 @Composable

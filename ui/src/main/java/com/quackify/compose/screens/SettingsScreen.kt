@@ -1364,19 +1364,31 @@ fun SettingsScreen(
     )
 
     if (presenceLoginOpen) {
-        com.quackify.compose.screens.PresenceLoginScreen(
-            onLinked = { token ->
-                presenceLoginOpen = false
-                val app = context.applicationContext
-                com.quackify.backend.connect.presence.RichPresenceLink.retarget(app, token)
-                // Store immediately; the name/avatar refresh when the pane recomposes.
-                com.quackify.backend.connect.presence.PresenceLinkStore.save(
-                    app, token, "", null
-                )
-                category = 4
-            },
-            onClose = { presenceLoginOpen = false }
-        )
+        // A full-screen window, not an in-place swap: the sign-in page has
+        // to own the whole display (no nav bar, no mini player behind it)
+        // both because passkey sheets inside an embedded view refuse to
+        // finish, and because a login page floating above the app's own
+        // chrome reads as a mistake.
+        androidx.compose.ui.window.Dialog(
+            onDismissRequest = { presenceLoginOpen = false },
+            properties = androidx.compose.ui.window.DialogProperties(
+                usePlatformDefaultWidth = false,
+            ),
+        ) {
+            com.quackify.compose.screens.PresenceLoginScreen(
+                onLinked = { token ->
+                    presenceLoginOpen = false
+                    val app = context.applicationContext
+                    com.quackify.backend.connect.presence.RichPresenceLink.retarget(app, token)
+                    // Store immediately; the name/avatar refresh when the pane recomposes.
+                    com.quackify.backend.connect.presence.PresenceLinkStore.save(
+                        app, token, "", null
+                    )
+                    category = 4
+                },
+                onClose = { presenceLoginOpen = false }
+            )
+        }
     }
 }
 
