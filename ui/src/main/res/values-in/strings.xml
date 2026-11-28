@@ -531,6 +531,7 @@
 <string name="playing_from_queue">Diputar dari antrean</string>
 <string name="next_up">Berikutnya</string>
 <string name="playing_from_playlist">Diputar dari playlist</string>
+    <string name="playing_from_show">Diputar dari acara</string>
 <string name="nothing_playing">Tidak ada yang sedang diputar</string>
 <string name="pick_a_song_to_get_started">Pilih lagu untuk memulai</string>
 <string name="playing_from_search">Diputar dari pencarian</string>

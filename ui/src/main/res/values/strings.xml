@@ -612,6 +612,7 @@
     <string name="playing_from_queue">Playing from Queue</string>
     <string name="next_up">Next up</string>
     <string name="playing_from_playlist">Playing from playlist</string>
+    <string name="playing_from_show">Playing from show</string>
     <string name="nothing_playing">Nothing playing</string>
     <string name="pick_a_song_to_get_started">Pick a song to get started</string>
     <string name="playing_from_search">Playing from search</string>
