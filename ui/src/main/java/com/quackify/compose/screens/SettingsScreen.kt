@@ -126,6 +126,7 @@ import com.quackify.compose.settings.PlayerButtonsStore
 import com.quackify.backend.library.lyrics.translationLanguageName
 import java.util.Locale
 import com.quackify.compose.theme.EncoreTheme
+import com.quackify.compose.theme.ThemeOptions
 import com.quackify.compose.theme.rememberBottomPadding
 import androidx.compose.ui.res.stringResource
 import org.json.JSONObject
@@ -671,6 +672,15 @@ fun SettingsScreen(
                 if (target == 1) {
                     item {
                         SettingsSectionHeader(title = stringResource(R.string.personalization))
+                        SettingsToggleRow(
+                            title = stringResource(R.string.pure_black_mode),
+                            subtitle = stringResource(R.string.pure_black_mode_subtitle),
+                            isChecked = ThemeOptions.pureBlack,
+                            enabled = true,
+                            onCheckedChange = { on ->
+                                ThemeOptions.setPureBlack(context, on)
+                            }
+                        )
                         SettingsToggleRow(
                             title = stringResource(R.string.home_greeting),
                             subtitle = stringResource(R.string.home_greeting_subtitle),

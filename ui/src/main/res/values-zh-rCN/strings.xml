@@ -737,4 +737,6 @@
     <string name="share_what_you_re_listening_to_on_your">在已关联的聊天账号上分享你正在听的内容</string>
     <string name="video_settings">视频设置</string>
     <string name="playback_speed">播放速度</string>
+    <string name="pure_black_mode">纯黑模式</string>
+    <string name="pure_black_mode_subtitle">纯黑背景可在 AMOLED 屏幕上完全关闭像素</string>
 </resources>

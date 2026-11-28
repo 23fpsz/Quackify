@@ -71,7 +71,8 @@ fun EncoreBrowseScreen(
     modifier: Modifier = Modifier,
 ) {
     val accent by rememberSmoothColor(target = parseHexColor(colorHex) ?: EncoreColors.Card)
-    val headerTint = remember(accent) { lerp(EncoreColors.Background, accent, HEADER_TINT_WEIGHT) }
+    val backgroundColor = EncoreColors.Background
+    val headerTint = remember(accent, backgroundColor) { lerp(backgroundColor, accent, HEADER_TINT_WEIGHT) }
 
     Column(
         modifier = modifier

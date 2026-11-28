@@ -153,9 +153,10 @@ fun EncoreHomeScreen(
     }
 
     val tintSeed = quickItems.firstOrNull()?.coverColor
-    val resolvedTint = remember(tintSeed) {
+    val fallbackTint = EncoreColors.Background
+    val resolvedTint = remember(tintSeed, fallbackTint) {
         if (tintSeed == null) {
-            EncoreColors.Background
+            fallbackTint
         } else {
             Color(
                 red = tintSeed.red * TINT_WEIGHT + SURFACE_RED * (1f - TINT_WEIGHT),
@@ -165,12 +166,12 @@ fun EncoreHomeScreen(
         }
     }
     val heroTint by rememberSmoothColor(target = resolvedTint)
-    val heroBackdropBrush = remember(heroTint) {
+    val heroBackdropBrush = remember(heroTint, fallbackTint) {
         Brush.verticalGradient(
             0f to heroTint,
             HEADER_HOLD to heroTint,
-            0.55f to EncoreColors.Background,
-            1f to EncoreColors.Background
+            0.55f to fallbackTint,
+            1f to fallbackTint
         )
     }
 

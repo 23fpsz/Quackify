@@ -739,4 +739,6 @@
     <string name="share_what_you_re_listening_to_on_your">Teile, was du hörst, auf deinem verknüpften Chat-Konto</string>
     <string name="video_settings">Videoeinstellungen</string>
     <string name="playback_speed">Wiedergabegeschwindigkeit</string>
+    <string name="pure_black_mode">Rein schwarzer Modus</string>
+    <string name="pure_black_mode_subtitle">Ein tiefschwarzer Hintergrund, der die Pixel auf AMOLED-Displays komplett ausschaltet</string>
 </resources>

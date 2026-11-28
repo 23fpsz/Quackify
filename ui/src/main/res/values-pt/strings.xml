@@ -739,4 +739,6 @@
     <string name="share_what_you_re_listening_to_on_your">Compartilhe o que você está ouvindo na sua conta de chat vinculada</string>
     <string name="video_settings">Configurações de vídeo</string>
     <string name="playback_speed">Velocidade de reprodução</string>
+    <string name="pure_black_mode">Modo preto puro</string>
+    <string name="pure_black_mode_subtitle">Um fundo preto real que desliga os pixels em telas AMOLED</string>
 </resources>

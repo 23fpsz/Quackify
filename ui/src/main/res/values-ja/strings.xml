@@ -737,4 +737,6 @@
     <string name="share_what_you_re_listening_to_on_your">リンクしたチャットアカウントで再生中の曲を共有します</string>
     <string name="video_settings">動画の設定</string>
     <string name="playback_speed">再生速度</string>
+    <string name="pure_black_mode">ピュアブラックモード</string>
+    <string name="pure_black_mode_subtitle">AMOLEDディスプレイのピクセルを完全にオフにする、真の黒の背景</string>
 </resources>
