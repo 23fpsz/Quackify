@@ -46,6 +46,8 @@ import com.quackify.compose.R
 import com.quackify.backend.model.HomeChip
 import com.quackify.compose.components.EncoreChip
 import com.quackify.compose.components.EncoreProfileAvatar
+import com.quackify.compose.components.ShimmerBlock
+import com.quackify.compose.components.ShimmerHost
 import com.quackify.compose.settings.HomeLayoutStore
 import com.quackify.compose.components.EncorePlayButton
 import com.quackify.compose.components.EncorePlayIndicator
@@ -91,7 +93,8 @@ data class ArtistCardItem(
     val name: String,
     val color: Color,
     val uri: String = "",
-    val imageUrl: String? = null
+    val imageUrl: String? = null,
+    val imagePending: Boolean = false
 )
 
 /**
@@ -668,6 +671,16 @@ private fun ArtistShelfSection(
                                 shape = CircleShape,
                                 modifier = Modifier.fillMaxSize()
                             )
+                        } else if (artist.imagePending) {
+                            // The cover is still being looked up; a shimmer
+                            // keeps the shelf calm instead of flashing the
+                            // fallback star at every arrival.
+                            ShimmerHost {
+                                ShimmerBlock(
+                                    modifier = Modifier.fillMaxSize(),
+                                    shape = CircleShape
+                                )
+                            }
                         } else {
                             Text(
                                 text = "★",
