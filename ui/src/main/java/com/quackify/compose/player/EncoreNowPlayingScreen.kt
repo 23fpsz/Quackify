@@ -569,9 +569,13 @@ fun EncoreNowPlayingScreen(
     // smallestScreenWidthDp is the device's short edge, so a phone rotated to
     // landscape still reports its portrait width (~400dp) and keeps the phone
     // layout; only real tablets (>=600dp short edge) take the fullscreen
-    // tablet arrangement.
-    val isTabletFullscreen = isLandscape &&
-        configuration.smallestScreenWidthDp >= TABLET_FULLSCREEN_MIN_WIDTH_DP
+    // tablet arrangement. The debug override can force either arrangement.
+    val isTabletFullscreen = isLandscape && when (PlayerViewOptions.fullscreenLayout) {
+        PlayerViewOptions.FullscreenLayout.TABLET -> true
+        PlayerViewOptions.FullscreenLayout.PHONE -> false
+        PlayerViewOptions.FullscreenLayout.AUTO ->
+            configuration.smallestScreenWidthDp >= TABLET_FULLSCREEN_MIN_WIDTH_DP
+    }
     val canvasImmersive = canvasActive && !videoActive && !isLandscape
     var canvasControlsRevealed by remember { mutableStateOf(true) }
     val canvasControlsShown = !canvasImmersive || canvasControlsRevealed
