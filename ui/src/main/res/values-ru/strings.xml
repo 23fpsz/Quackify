@@ -820,4 +820,6 @@
     <string name="startup_notice_new_releases">%1$d новых релизов</string>
     <string name="startup_notice_new_activity">%1$d новых уведомлений</string>
     <string name="startup_notice_view">Открыть</string>
+    <string name="debug_notice_preview">Тест уведомления при запуске</string>
+    <string name="debug_notice_preview_subtitle">Показывает всплывающее окно с примерами</string>
 </resources>
