@@ -429,21 +429,9 @@ fun EncoreArtistScreen(
                             )
                         }
 
-                        Box(
-                            modifier = Modifier
-                                .size(36.dp)
-                                .clip(CircleShape)
-                                .clickable(onClick = onArtistOptionsClick),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                painter = painterResource(id = R.drawable.encore_icon_more_android_24),
-                                contentDescription = stringResource(R.string.artist_options),
-                                tint = EncoreColors.TextSecondary,
-                                modifier = Modifier.size(22.dp)
-                            )
-                        }
-
+                        // The artist options live in the top bar's three-dot
+                        // only; a second one next to Follow offered nothing
+                        // the top bar doesn't already reach.
                         if (isBanned) {
                             Box(
                                 modifier = Modifier

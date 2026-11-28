@@ -49,6 +49,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -4686,28 +4687,55 @@ private fun FullscreenLyricsView(
                             progress = activation
                         )
                         .graphicsLayer {
-                            translationX = (swipeDrag.value * 0.22f).coerceAtMost(28.dp.toPx())
+                            // The drag nudge rides the swipe direction so a
+                            // left swipe (right layout) leans the line left.
+                            val nudge = (swipeDrag.value * 0.22f).coerceAtMost(28.dp.toPx())
+                            translationX = if (readAlignment == LyricsAlignment.RIGHT) -nudge else nudge
                             scaleX = lineScale
                             scaleY = lineScale
                             alpha = lineAlpha
-                            transformOrigin = TransformOrigin(0f, 0.5f)
+                            // DeepFeel shrinks the non-active lines; the
+                            // pivot sits where the column sits so they shrink
+                            // in place instead of leaning toward the left
+                            // edge under centre/right layouts.
+                            transformOrigin = TransformOrigin(
+                                when (readAlignment) {
+                                    LyricsAlignment.LEFT -> 0f
+                                    LyricsAlignment.RIGHT -> 1f
+                                    else -> 0.5f
+                                },
+                                0.5f
+                            )
                         }
-                        .pointerInput(selectionSwipeThresholdPx) {
+                        .pointerInput(selectionSwipeThresholdPx, deepFeel, readAlignment) {
+                            // DeepFeel is about the wash and the drift; the
+                            // swipe-to-copy gesture fights its full-bleed
+                            // lines, so it stays a plain-reader tool. In the
+                            // plain reader the swipe follows the column: a
+                            // right-aligned reader swipes LEFT toward the
+                            // edge its text hugs, everything else swipes
+                            // right as it always has.
+                            if (deepFeel) return@pointerInput
+                            val swipeFromRight = readAlignment == LyricsAlignment.RIGHT
                             coroutineScope {
-                                var swipedRight = 0f
+                                var swiped = 0f
                                 detectHorizontalDragGestures(
                                     onHorizontalDrag = { change, dragAmount ->
                                         change.consume()
-                                        swipedRight = (swipedRight + dragAmount).coerceAtLeast(0f)
-                                        launch { swipeDrag.snapTo(swipedRight) }
+                                        swiped = if (swipeFromRight) {
+                                            (swiped - dragAmount).coerceAtLeast(0f)
+                                        } else {
+                                            (swiped + dragAmount).coerceAtLeast(0f)
+                                        }
+                                        launch { swipeDrag.snapTo(swiped) }
                                     },
                                     onDragEnd = {
-                                        if (swipedRight >= selectionSwipeThresholdPx) {
+                                        if (swiped >= selectionSwipeThresholdPx) {
                                             if (!selectionMode) selectedLines.clear()
                                             selectionMode = true
                                             if (!selectedLines.remove(index)) selectedLines.add(index)
                                         }
-                                        swipedRight = 0f
+                                        swiped = 0f
                                         launch {
                                             swipeDrag.animateTo(
                                                 0f,
@@ -4719,7 +4747,7 @@ private fun FullscreenLyricsView(
                                         }
                                     },
                                     onDragCancel = {
-                                        swipedRight = 0f
+                                        swiped = 0f
                                         launch {
                                             swipeDrag.animateTo(
                                                 0f,
@@ -4748,29 +4776,43 @@ private fun FullscreenLyricsView(
                         .padding(horizontal = EncoreSpacers.Looser2)
                 ) {
                     Row(verticalAlignment = Alignment.Top) {
-                        AnimatedVisibility(
-                            visible = selectionMode,
-                            enter = fadeIn(
-                                animationSpec = tween(durationMillis = 220, easing = EncoreAnimation.DecelerateInterpolator)
-                            ) + expandHorizontally(
-                                expandFrom = Alignment.Start,
-                                animationSpec = tween(durationMillis = 220, easing = EncoreAnimation.DecelerateInterpolator)
-                            ),
-                            exit = fadeOut(
-                                animationSpec = tween(durationMillis = 160, easing = EncoreAnimation.DecelerateInterpolator)
-                            ) + shrinkHorizontally(
-                                shrinkTowards = Alignment.Start,
-                                animationSpec = tween(durationMillis = 160, easing = EncoreAnimation.DecelerateInterpolator)
-                            )
-                        ) {
-                            Row {
-                                LyricSelectionCheckbox(
-                                    checked = index in selectedLines,
-                                    ink = ink,
-                                    modifier = Modifier.padding(top = 8.dp)
+                        // The checkbox grows in from whichever edge the
+                        // reader leans on: leading for left/centre, trailing
+                        // for the right layout, so it always meets the text
+                        // where the text sits.
+                        val checkboxSlot: @Composable RowScope.() -> Unit = {
+                            AnimatedVisibility(
+                                visible = selectionMode,
+                                enter = fadeIn(
+                                    animationSpec = tween(durationMillis = 220, easing = EncoreAnimation.DecelerateInterpolator)
+                                ) + expandHorizontally(
+                                    expandFrom = if (readAlignment == LyricsAlignment.RIGHT) Alignment.End else Alignment.Start,
+                                    animationSpec = tween(durationMillis = 220, easing = EncoreAnimation.DecelerateInterpolator)
+                                ),
+                                exit = fadeOut(
+                                    animationSpec = tween(durationMillis = 160, easing = EncoreAnimation.DecelerateInterpolator)
+                                ) + shrinkHorizontally(
+                                    shrinkTowards = if (readAlignment == LyricsAlignment.RIGHT) Alignment.End else Alignment.Start,
+                                    animationSpec = tween(durationMillis = 160, easing = EncoreAnimation.DecelerateInterpolator)
                                 )
-                                Spacer(modifier = Modifier.width(12.dp))
+                            ) {
+                                Row {
+                                    if (readAlignment != LyricsAlignment.RIGHT) {
+                                        Spacer(modifier = Modifier.width(12.dp))
+                                    }
+                                    LyricSelectionCheckbox(
+                                        checked = index in selectedLines,
+                                        ink = ink,
+                                        modifier = Modifier.padding(top = 8.dp)
+                                    )
+                                    if (readAlignment == LyricsAlignment.RIGHT) {
+                                        Spacer(modifier = Modifier.width(12.dp))
+                                    }
+                                }
                             }
+                        }
+                        if (readAlignment != LyricsAlignment.RIGHT) {
+                            checkboxSlot()
                         }
                         Column(
                             modifier = Modifier.weight(1f),
@@ -4830,6 +4872,9 @@ private fun FullscreenLyricsView(
                                         .padding(top = 3.dp)
                                 )
                             }
+                        }
+                        if (readAlignment == LyricsAlignment.RIGHT) {
+                            checkboxSlot()
                         }
                     }
                 }
