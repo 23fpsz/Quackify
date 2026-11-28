@@ -40,12 +40,14 @@ data class PresenceActivity(
     val largeText: String? = null,
     val buttons: List<Pair<String, String>>? = null,
     val applicationId: String? = null,
+    val displayType: Int? = null,
 ) {
     fun toJson(): JSONObject = JSONObject().apply {
         put("name", name)
         state?.let { put("state", it) }
         details?.let { put("details", it) }
         put("type", type)
+        displayType?.let { put("status_display_type", it) }
         if (startMs != null || endMs != null) {
             put("timestamps", JSONObject().apply {
                 startMs?.let { put("start", it) }
@@ -70,6 +72,9 @@ data class PresenceActivity(
         const val TYPE_LISTENING = 2
         const val TYPE_WATCHING = 3
         const val TYPE_COMPETING = 5
+
+        /** The profile card leads with the state line under the title. */
+        const val DISPLAY_STATE = 1
     }
 }
 
@@ -77,12 +82,13 @@ data class PresenceActivity(
 data class PresencePayload(
     val activities: List<PresenceActivity> = emptyList(),
     val status: String = "online",
+    val sinceMs: Long? = null,
 ) {
     fun toJson(): JSONObject = JSONObject().apply {
         put("activities", JSONArray(activities.map { it.toJson() }))
         put("status", status)
-        put("afk", false)
-        put("since", 0)
+        put("afk", true)
+        put("since", sinceMs ?: 0L)
     }
 }
 
@@ -99,6 +105,23 @@ internal fun identifyPayload(
         .put("os", "Android")
         .put("browser", "Discord Android")
         .put("device", device))
+    // What a stock client tells the gateway about the state it opens from;
+    // a bare token with none of it reads as a client the service does not
+    // recognise and the session never comes up.
+    put("client_state", JSONObject()
+        .put("guild_versions", JSONObject())
+        .put("highest_last_message_id", "0")
+        .put("read_state_version", 0)
+        .put("user_guild_settings_version", -1)
+        .put("user_settings_version", -1)
+        .put("private_channels_version", "0")
+        .put("api_code_version", 0))
+    put("presence", JSONObject()
+        .put("status", "online")
+        .put("since", 0)
+        .put("activities", JSONArray())
+        .put("afk", false))
+    put("shard", JSONArray().put(0).put(1))
 }
 
 internal fun resumePayload(token: String, sessionId: String, seq: Int): JSONObject =

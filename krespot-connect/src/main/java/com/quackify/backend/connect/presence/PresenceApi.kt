@@ -30,6 +30,20 @@ object PresenceApi {
 
     private const val API = "https://discord.com/api/v9"
 
+    /** How many registered covers stay mapped; each is tiny but the list is unbounded without it. */
+    private const val ARTWORK_CACHE = 48
+
+    /**
+     * Registered handles by source url, so a cover the service has already
+     * seen resolves instantly on the next track change instead of paying the
+     * round trip — and the endpoint is spared a re-register per push.
+     */
+    private val artworkHandles = object : LinkedHashMap<String, String>(32, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, String>): Boolean {
+            return size > ARTWORK_CACHE
+        }
+    }
+
     /** The fingerprint of a stock Android client, base64 of its properties. */
     private val superProperties: String by lazy {
         val props = JSONObject()
@@ -102,7 +116,8 @@ object PresenceApi {
         applicationId: String,
         imageUrl: String,
     ): String? = withContext(Dispatchers.IO) {
-        runCatching {
+        synchronized(artworkHandles) { artworkHandles[imageUrl] }?.let { return@withContext it }
+        val handle = runCatching {
             val body = """{"urls":["$imageUrl"]}"""
                 .toRequestBody("application/json".toMediaType())
             val request = Request.Builder()
@@ -120,10 +135,14 @@ object PresenceApi {
                 val text = response.body?.string() ?: return@runCatching null
                 val array = org.json.JSONArray(text)
                 if (array.length() == 0) return@runCatching null
-                val handle = array.optJSONObject(0)?.optString("external_asset_path")
+                val path = array.optJSONObject(0)?.optString("external_asset_path")
                     ?.takeIf { it.isNotBlank() } ?: return@runCatching null
-                "mp:$handle"
+                "mp:$path"
             }
         }.getOrNull()
+        if (handle != null) {
+            synchronized(artworkHandles) { artworkHandles[imageUrl] = handle }
+        }
+        handle
     }
 }
