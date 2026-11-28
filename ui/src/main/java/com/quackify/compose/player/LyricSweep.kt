@@ -145,7 +145,11 @@ internal fun rememberActiveLyricIndex(
  * the draw phase to whatever fraction of the width corresponds to
  * [TimeSyncedLyric.revealedChars]. Same string, same style, same layout, so
  * the bright copy lands exactly on top of the dim one and the boundary moves
- * at a steady sub-letter rate instead of jumping a character at a time.
+ * at a steady sub-letter rate instead of jumping a character at a time. Both
+ * copies fill the layout width so a centered style (the under-cover preview)
+ * keeps them overlaid; a copy that only wrapped its own glyphs would sit at
+ * the leading edge while the other centered, and the dimmed words would drift
+ * off the highlight.
  *
  * A wrapped line is handled a visual line at a time: the ones the boundary
  * has already passed are lit whole, the one holding the boundary is cut at
@@ -174,6 +178,7 @@ internal fun WordSyncedLyricSweepText(
             maxLines = maxLines,
             overflow = TextOverflow.Ellipsis,
             onTextLayout = { layout = it },
+            modifier = Modifier.fillMaxWidth()
         )
         Text(
             text = lyric.text,

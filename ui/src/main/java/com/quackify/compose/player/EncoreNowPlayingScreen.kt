@@ -5522,7 +5522,8 @@ private fun FullscreenTranscriptView(
  * The transcript line as a karaoke sweep: same two stacked copies clipped
  * in the draw phase as the lyrics sweep, with the boundary interpolated
  * between word timings so it travels across each word rather than jumping
- * a word at a time.
+ * a word at a time. Both copies fill the layout width so a centered style
+ * keeps them overlaid, exactly as in the lyrics sweep.
  */
 @Composable
 private fun TranscriptSweepText(
@@ -5543,6 +5544,7 @@ private fun TranscriptSweepText(
             maxLines = maxLines,
             overflow = overflow,
             onTextLayout = { layout = it },
+            modifier = Modifier.fillMaxWidth()
         )
         Text(
             text = line.text,
