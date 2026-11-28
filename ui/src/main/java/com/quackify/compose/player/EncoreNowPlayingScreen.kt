@@ -180,6 +180,9 @@ import kotlin.time.Duration.Companion.milliseconds
 
 private const val LANDSCAPE_ARTWORK_PANE_WEIGHT = 0.40f
 private const val LANDSCAPE_CONTROLS_PANE_WEIGHT = 0.60f
+private const val TABLET_FULLSCREEN_MIN_WIDTH_DP = 600
+private const val TABLET_ARTWORK_PANE_WEIGHT = 0.44f
+private const val TABLET_CONTENT_PANE_WEIGHT = 0.56f
 private const val DRAG_AXIS_SLOP_PX = 6f
 private const val SNAP_BACK_FLING_VELOCITY = -100f
 private const val DISMISS_FLING_VELOCITY = 350f
@@ -208,6 +211,10 @@ private const val MAX_VISIBLE_COMMENTS = 5
 private val COMMENT_THREAD_MAX_HEIGHT = 380.dp
 
 private val LANDSCAPE_LYRICS_PEEK_HEIGHT = 200.dp
+
+private val TABLET_LYRICS_PEEK_HEIGHT = 260.dp
+
+private val TABLET_CONTROL_WIDE_MIN_WIDTH_DP = 640.dp
 
 private val InkDark = Color(0xFF191414)
 
@@ -559,6 +566,8 @@ fun EncoreNowPlayingScreen(
     val configuration = LocalConfiguration.current
     val isLandscape = !docked && !landscapeDual &&
         configuration.screenWidthDp > configuration.screenHeightDp
+    val isTabletFullscreen = isLandscape &&
+        configuration.screenWidthDp >= TABLET_FULLSCREEN_MIN_WIDTH_DP
     val canvasImmersive = canvasActive && !videoActive && !isLandscape
     var canvasControlsRevealed by remember { mutableStateOf(true) }
     val canvasControlsShown = !canvasImmersive || canvasControlsRevealed
@@ -711,12 +720,20 @@ fun EncoreNowPlayingScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .background(
-                    Brush.verticalGradient(
-                        0.0f to animatedDominantColor,
-                        0.45f to lerp(animatedDominantColor, Color(0xFF121212), 0.35f),
-                        0.80f to lerp(animatedDominantColor, Color(0xFF121212), 0.75f),
-                        1.0f to Color(0xFF121212)
-                    )
+                    if (isTabletFullscreen) {
+                        Brush.horizontalGradient(
+                            0.0f to animatedDominantColor,
+                            0.55f to lerp(animatedDominantColor, Color(0xFF121212), 0.45f),
+                            1.0f to Color(0xFF121212)
+                        )
+                    } else {
+                        Brush.verticalGradient(
+                            0.0f to animatedDominantColor,
+                            0.45f to lerp(animatedDominantColor, Color(0xFF121212), 0.35f),
+                            0.80f to lerp(animatedDominantColor, Color(0xFF121212), 0.75f),
+                            1.0f to Color(0xFF121212)
+                        )
+                    }
                 )
         )
 
@@ -744,7 +761,106 @@ fun EncoreNowPlayingScreen(
 
             val isScrollEnabled = !effectiveIsLoading
 
-            if (isLandscape) {
+            if (isTabletFullscreen) {
+                TabletFullscreenNowPlaying(
+                    title = title,
+                    artist = artist,
+                    isExplicit = isExplicit,
+                    isLiked = isLiked,
+                    isEnhancedTrack = isEnhancedTrack,
+                    isPlaying = isPlaying,
+                    isLoading = effectiveIsLoading,
+                    progress = progress,
+                    durationMs = durationMs,
+                    currentPositionMs = currentPositionMs,
+                    isEpisode = isEpisode,
+                    playbackSpeed = playbackSpeed,
+                    chapters = chapters,
+                    shuffleMode = shuffleMode,
+                    repeatMode = repeatMode,
+                    canShuffle = canShuffle,
+                    canSmartShuffle = canSmartShuffle,
+                    canRepeat = canRepeat,
+                    canSkipPrevious = canSkipPrevious,
+                    canSeek = canSeek,
+                    connectedDeviceName = connectedDeviceName,
+                    coverUrl = coverUrl,
+                    canvasFilePath = canvasFilePath,
+                    canvasActive = canvasActive,
+                    videoActive = videoActive,
+                    musicVideoAvailable = musicVideoAvailable,
+                    videoSwitching = videoSwitching,
+                    videoQualities = videoQualities,
+                    lyrics = lyrics,
+                    activeLyricIndex = activeLyricIndex,
+                    activeLyricLine = activeLyricLine,
+                    lyricClock = lyricClock,
+                    transcript = transcript,
+                    activeTranscriptIndex = activeTranscriptIndex,
+                    previewTranscriptRow = previewTranscriptRow,
+                    transcriptClock = transcriptClock,
+                    lyricsAvailable = lyricsAvailable,
+                    transcriptAvailable = transcriptAvailable,
+                    previewLyricVisible = previewLyricVisible,
+                    previewTranscriptVisible = previewTranscriptVisible,
+                    showAboutArtist = showAboutArtist,
+                    artistName = effectiveArtistName,
+                    monthlyListeners = effectiveMonthlyListeners,
+                    artistBio = effectiveArtistBio,
+                    artistImageUrl = effectiveArtistImageUrl,
+                    artistImageLoading = artistImageLoading,
+                    isFollowingArtist = effectiveIsFollowing,
+                    onFollowToggle = effectiveOnFollowToggle,
+                    nowPlayingComments = nowPlayingComments,
+                    selfUserUri = selfUserUri,
+                    onRefreshComments = { commentsRefreshTick++ },
+                    onEpisodeComment = onEpisodeComment,
+                    onLoadCommentReplies = onLoadCommentReplies,
+                    onCommentReaction = onCommentReaction,
+                    onRemoveCommentReaction = onRemoveCommentReaction,
+                    onLoadCommentReactions = onLoadCommentReactions,
+                    onDeleteComment = onDeleteComment,
+                    previousTrack = previousTrack,
+                    nextTrack = nextTrack,
+                    reveal = reveal,
+                    scrollState = scrollState,
+                    headerDragModifier = headerDragModifier,
+                    artworkGestureModifier = artworkGestureModifier,
+                    artworkSwipeModifier = artworkSwipeModifier,
+                    resolvedContextTitle = resolvedContextTitle,
+                    contextSubtitle = if (hasSubtitle) albumOrPlaylistContext else null,
+                    dominantColor = animatedDominantColor,
+                    dynamicArtworkColor = dynamicArtworkColor,
+                    onCollapseClick = onCollapseClick,
+                    onMoreClick = onMoreClick,
+                    onToggleViewLayout = onToggleViewLayout,
+                    onPlayPauseClick = onPlayPauseClick,
+                    onSkipNextClick = onSkipNextClick,
+                    onSkipPreviousClick = onSkipPreviousClick,
+                    onSkipToPreviousClick = onSkipToPreviousClick,
+                    onLikeClick = onLikeClick,
+                    onShuffleClick = onShuffleClick,
+                    onRepeatClick = onRepeatClick,
+                    onSeek = onSeek,
+                    onQueueClick = onQueueClick,
+                    onDeviceClick = onDeviceClick,
+                    onShareClick = onShareClick,
+                    onTitleClick = onTitleClick,
+                    onTitleLongClick = onTitleLongClick,
+                    onArtistClick = onArtistClick,
+                    onArtistLongClick = onArtistLongClick,
+                    onBanClick = onBanClick,
+                    onSwitchVideo = onSwitchVideo,
+                    onToggleVideoFullscreen = onToggleVideoFullscreen,
+                    onVideoQuality = onVideoQuality,
+                    onVideoSurface = onVideoSurface,
+                    onPlaybackSpeed = onPlaybackSpeed,
+                    onSkipSeek = onSkipSeek,
+                    onOpenLyrics = { isLyricsFullscreen = true },
+                    onOpenTranscript = { isTranscriptFullscreen = true },
+                    onShareLyrics = { isLyricsShareOpen = true }
+                )
+            } else if (isLandscape) {
                 Row(
                     modifier = Modifier
                         .fillMaxSize()
@@ -2950,6 +3066,815 @@ private fun NowPlayingFooterRow(
                 iconSize = 22.dp
             )
         }
+    }
+}
+
+@Composable
+private fun TabletFullscreenNowPlaying(
+    title: String,
+    artist: String,
+    isExplicit: Boolean,
+    isLiked: Boolean,
+    isEnhancedTrack: Boolean,
+    isPlaying: Boolean,
+    isLoading: Boolean,
+    progress: Float,
+    durationMs: Long,
+    currentPositionMs: Long,
+    isEpisode: Boolean,
+    playbackSpeed: Float,
+    chapters: List<ChapterMarker>,
+    shuffleMode: ShuffleMode,
+    repeatMode: RepeatMode,
+    canShuffle: Boolean,
+    canSmartShuffle: Boolean,
+    canRepeat: Boolean,
+    canSkipPrevious: Boolean,
+    canSeek: Boolean,
+    connectedDeviceName: String,
+    coverUrl: String?,
+    canvasFilePath: String?,
+    canvasActive: Boolean,
+    videoActive: Boolean,
+    musicVideoAvailable: Boolean,
+    videoSwitching: Boolean,
+    videoQualities: List<Int>,
+    lyrics: List<TimeSyncedLyric>,
+    activeLyricIndex: Int,
+    activeLyricLine: TimeSyncedLyric?,
+    lyricClock: State<Long>,
+    transcript: List<TranscriptLine>,
+    activeTranscriptIndex: Int,
+    previewTranscriptRow: TranscriptLine?,
+    transcriptClock: State<Long>,
+    lyricsAvailable: Boolean,
+    transcriptAvailable: Boolean,
+    previewLyricVisible: Boolean,
+    previewTranscriptVisible: Boolean,
+    showAboutArtist: Boolean,
+    artistName: String,
+    monthlyListeners: String,
+    artistBio: String,
+    artistImageUrl: String?,
+    artistImageLoading: Boolean,
+    isFollowingArtist: Boolean,
+    onFollowToggle: (Boolean) -> Unit,
+    nowPlayingComments: List<com.quackify.backend.model.EpisodeComment>,
+    selfUserUri: String,
+    onRefreshComments: () -> Unit,
+    onEpisodeComment: suspend (String) -> Boolean,
+    onLoadCommentReplies: suspend (String, String?) -> com.quackify.backend.model.EpisodeCommentReplies?,
+    onCommentReaction: suspend (String, String) -> Boolean,
+    onRemoveCommentReaction: suspend (String) -> Boolean,
+    onLoadCommentReactions: suspend (String) -> com.quackify.backend.model.EpisodeCommentReactions?,
+    onDeleteComment: suspend (String) -> Boolean,
+    previousTrack: TrackItem?,
+    nextTrack: TrackItem?,
+    reveal: Float,
+    scrollState: ScrollState,
+    headerDragModifier: Modifier,
+    artworkGestureModifier: Modifier,
+    artworkSwipeModifier: Modifier,
+    resolvedContextTitle: String,
+    contextSubtitle: String?,
+    dominantColor: Color,
+    dynamicArtworkColor: Color,
+    onCollapseClick: () -> Unit,
+    onMoreClick: () -> Unit,
+    onToggleViewLayout: (() -> Unit)?,
+    onPlayPauseClick: () -> Unit,
+    onSkipNextClick: () -> Unit,
+    onSkipPreviousClick: () -> Unit,
+    onSkipToPreviousClick: () -> Unit,
+    onLikeClick: () -> Unit,
+    onShuffleClick: () -> Unit,
+    onRepeatClick: () -> Unit,
+    onSeek: (Float) -> Unit,
+    onQueueClick: () -> Unit,
+    onDeviceClick: () -> Unit,
+    onShareClick: () -> Unit,
+    onTitleClick: () -> Unit,
+    onTitleLongClick: (() -> Unit)?,
+    onArtistClick: () -> Unit,
+    onArtistLongClick: (() -> Unit)?,
+    onBanClick: (() -> Unit)?,
+    onSwitchVideo: (Boolean) -> Unit,
+    onToggleVideoFullscreen: (Boolean) -> Unit,
+    onVideoQuality: (Int) -> Unit,
+    onVideoSurface: (android.view.Surface?) -> Unit,
+    onPlaybackSpeed: (Float) -> Unit,
+    onSkipSeek: (Long) -> Unit,
+    onOpenLyrics: () -> Unit,
+    onOpenTranscript: () -> Unit,
+    onShareLyrics: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .statusBarsPadding()
+            .navigationBarsPadding()
+    ) {
+        NowPlayingHeaderRow(
+            resolvedContextTitle = resolvedContextTitle,
+            contextSubtitle = contextSubtitle,
+            showCollapse = true,
+            onCollapseClick = onCollapseClick,
+            onMoreClick = onMoreClick,
+            dominantColor = dominantColor,
+            dragModifier = headerDragModifier,
+            onToggleViewLayout = onToggleViewLayout
+        )
+
+        Row(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp)
+        ) {
+            Column(
+                modifier = Modifier
+                    .weight(TABLET_ARTWORK_PANE_WEIGHT)
+                    .fillMaxHeight()
+                    .then(artworkGestureModifier),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .revealAt(reveal, REVEAL_ARTWORK_DELAY_MS / REVEAL_MS.toFloat()),
+                    contentAlignment = Alignment.Center
+                ) {
+                    if (videoActive || canvasActive) {
+                        NowPlayingArtworkCard(
+                            title = title,
+                            coverUrl = coverUrl,
+                            dominantColor = dynamicArtworkColor,
+                            backgroundColor = dominantColor,
+                            canvasFilePath = canvasFilePath,
+                            isCanvasEnabled = canvasActive,
+                            videoActive = videoActive,
+                            gestureModifier = if (canvasActive && !videoActive) artworkSwipeModifier else Modifier,
+                            videoQualities = videoQualities,
+                            onVideoQuality = onVideoQuality,
+                            onVideoSurface = onVideoSurface,
+                            onToggleVideoFullscreen = { onToggleVideoFullscreen(true) },
+                            modifier = Modifier.aspectRatio(if (videoActive) 16f / 9f else 1.0f)
+                        )
+                    } else {
+                        SwipableTrackArtwork(
+                            currentTitle = title,
+                            currentCoverUrl = coverUrl,
+                            currentDominantColor = dynamicArtworkColor,
+                            cardBackgroundColor = dominantColor,
+                            previousTrack = previousTrack,
+                            nextTrack = nextTrack,
+                            canSwipePrevious = canSkipPrevious,
+                            onSwipePrevious = onSkipToPreviousClick,
+                            onSwipeNext = onSkipNextClick,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    }
+                }
+
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .revealAt(reveal, REVEAL_INFO_DELAY_MS / REVEAL_MS.toFloat())
+                ) {
+                    NowPlayingSyncedLyricLine(
+                        lyricLine = activeLyricLine,
+                        clockMs = lyricClock,
+                        visible = previewLyricVisible,
+                        height = if (previewLyricVisible) 44.dp else 0.dp,
+                        onOpenLyrics = onOpenLyrics
+                    )
+                    NowPlayingTranscriptLine(
+                        line = previewTranscriptRow,
+                        clockMs = transcriptClock,
+                        ink = contrastInk(dynamicArtworkColor),
+                        visible = previewTranscriptVisible,
+                        height = if (previewTranscriptVisible) {
+                            if (previewTranscriptRow?.translation?.isNotBlank() == true) 62.dp else 44.dp
+                        } else {
+                            0.dp
+                        },
+                        onOpenTranscript = onOpenTranscript
+                    )
+                    MusicVideoSwitchRow(
+                        available = musicVideoAvailable,
+                        active = videoActive,
+                        switching = videoSwitching,
+                        onSwitch = onSwitchVideo
+                    )
+                    Spacer(modifier = Modifier.height(16.dp))
+                }
+            }
+
+            Column(
+                modifier = Modifier
+                    .weight(TABLET_CONTENT_PANE_WEIGHT)
+                    .fillMaxHeight()
+                    .padding(start = 24.dp)
+                    .verticalScroll(state = scrollState)
+            ) {
+                NowPlayingLyricsCard(
+                    visible = lyricsAvailable,
+                    lyrics = lyrics,
+                    activeIndex = activeLyricIndex,
+                    clockMs = lyricClock,
+                    dominantColor = dynamicArtworkColor,
+                    onOpenLyrics = onOpenLyrics,
+                    onShareLyrics = onShareLyrics,
+                    peekHeight = TABLET_LYRICS_PEEK_HEIGHT,
+                    modifier = Modifier.revealAt(reveal, REVEAL_INFO_DELAY_MS / REVEAL_MS.toFloat())
+                )
+
+                NowPlayingTranscriptCard(
+                    visible = transcriptAvailable,
+                    lines = transcript,
+                    activeIndex = activeTranscriptIndex,
+                    clockMs = transcriptClock,
+                    dominantColor = dynamicArtworkColor,
+                    onOpenTranscript = onOpenTranscript,
+                    peekHeight = TABLET_LYRICS_PEEK_HEIGHT,
+                    modifier = Modifier.revealAt(reveal, REVEAL_INFO_DELAY_MS / REVEAL_MS.toFloat())
+                )
+
+                if (!isLoading && showAboutArtist) {
+                    if (lyricsAvailable || transcriptAvailable) {
+                        Spacer(modifier = Modifier.height(EncoreSpacers.Base))
+                    }
+
+                    NowPlayingAboutArtistCard(
+                        artist = artistName,
+                        monthlyListeners = monthlyListeners,
+                        artistBio = artistBio,
+                        artistImageUrl = artistImageUrl,
+                        imageLoading = artistImageLoading && artistImageUrl.isNullOrBlank(),
+                        isFollowingArtist = isFollowingArtist,
+                        onFollowToggle = { onFollowToggle(!isFollowingArtist) },
+                        onArtistClick = onArtistClick,
+                        isPodcastPublisher = isEpisode,
+                        modifier = Modifier.revealAt(reveal, REVEAL_CONTROLS_DELAY_MS / REVEAL_MS.toFloat())
+                    )
+
+                    if (isEpisode) {
+                        Spacer(modifier = Modifier.height(EncoreSpacers.Base))
+
+                        NowPlayingEpisodeCommentsCard(
+                            comments = nowPlayingComments,
+                            onRefresh = onRefreshComments,
+                            onPostComment = onEpisodeComment,
+                            onLoadReplies = onLoadCommentReplies,
+                            onReact = onCommentReaction,
+                            onRemoveReaction = onRemoveCommentReaction,
+                            onLoadReactions = onLoadCommentReactions,
+                            selfUserUri = selfUserUri,
+                            onDeleteComment = onDeleteComment,
+                            modifier = Modifier.revealAt(reveal, REVEAL_CONTROLS_DELAY_MS / REVEAL_MS.toFloat())
+                        )
+                    }
+                }
+
+                TabletShortcutRow(
+                    connectedDeviceName = connectedDeviceName,
+                    onQueueClick = onQueueClick,
+                    onShareClick = onShareClick,
+                    onDeviceClick = onDeviceClick,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 16.dp, bottom = 24.dp)
+                        .revealAt(reveal, REVEAL_REST_DELAY_MS / REVEAL_MS.toFloat())
+                )
+            }
+        }
+
+        TabletControlCard(
+            title = title,
+            artist = artist,
+            isExplicit = isExplicit,
+            isLiked = isLiked,
+            isEnhancedTrack = isEnhancedTrack,
+            isPlaying = isPlaying,
+            isLoading = isLoading,
+            progress = progress,
+            durationMs = durationMs,
+            currentPositionMs = currentPositionMs,
+            isEpisode = isEpisode,
+            playbackSpeed = playbackSpeed,
+            chapters = chapters,
+            lyrics = lyrics,
+            shuffleMode = shuffleMode,
+            repeatMode = repeatMode,
+            canShuffle = canShuffle,
+            canSmartShuffle = canSmartShuffle,
+            canRepeat = canRepeat,
+            canSkipPrevious = canSkipPrevious,
+            canSeek = canSeek,
+            surfaceColor = lerp(dominantColor, Color(0xFF121212), 0.86f).copy(alpha = 0.94f),
+            onTitleClick = onTitleClick,
+            onTitleLongClick = onTitleLongClick,
+            onArtistClick = onArtistClick,
+            onArtistLongClick = onArtistLongClick,
+            onLikeClick = onLikeClick,
+            onBanClick = onBanClick,
+            onShuffleClick = onShuffleClick,
+            onSkipPreviousClick = onSkipPreviousClick,
+            onPlayPauseClick = onPlayPauseClick,
+            onSkipNextClick = onSkipNextClick,
+            onRepeatClick = onRepeatClick,
+            onSeek = onSeek,
+            onPlaybackSpeed = onPlaybackSpeed,
+            onSkipSeek = onSkipSeek,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp, vertical = 16.dp)
+                .revealAt(reveal, REVEAL_CONTROLS_DELAY_MS / REVEAL_MS.toFloat())
+        )
+    }
+}
+
+@Composable
+private fun TabletControlCard(
+    title: String,
+    artist: String,
+    isExplicit: Boolean,
+    isLiked: Boolean,
+    isEnhancedTrack: Boolean,
+    isPlaying: Boolean,
+    isLoading: Boolean,
+    progress: Float,
+    durationMs: Long,
+    currentPositionMs: Long,
+    isEpisode: Boolean,
+    playbackSpeed: Float,
+    chapters: List<ChapterMarker>,
+    lyrics: List<TimeSyncedLyric>,
+    shuffleMode: ShuffleMode,
+    repeatMode: RepeatMode,
+    canShuffle: Boolean,
+    canSmartShuffle: Boolean,
+    canRepeat: Boolean,
+    canSkipPrevious: Boolean,
+    canSeek: Boolean,
+    surfaceColor: Color,
+    onTitleClick: () -> Unit,
+    onTitleLongClick: (() -> Unit)?,
+    onArtistClick: () -> Unit,
+    onArtistLongClick: (() -> Unit)?,
+    onLikeClick: () -> Unit,
+    onBanClick: (() -> Unit)?,
+    onShuffleClick: () -> Unit,
+    onSkipPreviousClick: () -> Unit,
+    onPlayPauseClick: () -> Unit,
+    onSkipNextClick: () -> Unit,
+    onRepeatClick: () -> Unit,
+    onSeek: (Float) -> Unit,
+    onPlaybackSpeed: (Float) -> Unit,
+    onSkipSeek: (Long) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    BoxWithConstraints(modifier = modifier) {
+        val wide = !isEpisode && maxWidth >= TABLET_CONTROL_WIDE_MIN_WIDTH_DP
+        val shape = RoundedCornerShape(EncoreCornerRadii.Larger3)
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .shadow(elevation = 16.dp, shape = shape)
+                .clip(shape)
+                .background(surfaceColor)
+                .border(0.6.dp, Color.White.copy(alpha = 0.08f), shape)
+                .padding(horizontal = 20.dp, vertical = 16.dp)
+        ) {
+            if (wide) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(24.dp)
+                ) {
+                    TabletTrackInfo(
+                        title = title,
+                        artist = artist,
+                        isExplicit = isExplicit,
+                        isEnhancedTrack = isEnhancedTrack,
+                        isLiked = isLiked,
+                        onTitleClick = onTitleClick,
+                        onTitleLongClick = onTitleLongClick,
+                        onArtistClick = onArtistClick,
+                        onArtistLongClick = onArtistLongClick,
+                        onLikeClick = onLikeClick,
+                        onBanClick = onBanClick,
+                        modifier = Modifier.weight(1f)
+                    )
+
+                    Column(modifier = Modifier.weight(1.15f)) {
+                        TabletSeekSection(
+                            progress = progress,
+                            durationMs = durationMs,
+                            currentPositionMs = currentPositionMs,
+                            onSeek = onSeek,
+                            isLoading = isLoading,
+                            canSeek = canSeek,
+                            markers = chapterFractions(chapters, durationMs)
+                        )
+
+                        if (!isEpisode) {
+                            SongHighlightPill(
+                                lyrics = lyrics,
+                                durationMs = durationMs,
+                                currentPositionMs = currentPositionMs,
+                                onSeek = onSeek
+                            )
+                        }
+                    }
+
+                    TabletTransportControls(
+                        shuffleMode = shuffleMode,
+                        repeatMode = repeatMode,
+                        isPlaying = isPlaying,
+                        isLoading = isLoading,
+                        canShuffle = canShuffle,
+                        canRepeat = canRepeat,
+                        canSkipPrevious = canSkipPrevious,
+                        onShuffleClick = onShuffleClick,
+                        onSkipPreviousClick = onSkipPreviousClick,
+                        onPlayPauseClick = onPlayPauseClick,
+                        onSkipNextClick = onSkipNextClick,
+                        onRepeatClick = onRepeatClick
+                    )
+                }
+            } else {
+                TabletTrackInfo(
+                    title = title,
+                    artist = artist,
+                    isExplicit = isExplicit,
+                    isEnhancedTrack = isEnhancedTrack,
+                    isLiked = isLiked,
+                    onTitleClick = onTitleClick,
+                    onTitleLongClick = onTitleLongClick,
+                    onArtistClick = onArtistClick,
+                    onArtistLongClick = onArtistLongClick,
+                    onLikeClick = onLikeClick,
+                    onBanClick = onBanClick,
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                TabletSeekSection(
+                    progress = progress,
+                    durationMs = durationMs,
+                    currentPositionMs = currentPositionMs,
+                    onSeek = onSeek,
+                    isLoading = isLoading,
+                    canSeek = canSeek,
+                    markers = chapterFractions(chapters, durationMs)
+                )
+
+                if (!isEpisode) {
+                    SongHighlightPill(
+                        lyrics = lyrics,
+                        durationMs = durationMs,
+                        currentPositionMs = currentPositionMs,
+                        onSeek = onSeek
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                if (isEpisode) {
+                    EpisodeControlsRow(
+                        playbackSpeed = playbackSpeed,
+                        isPlaying = isPlaying,
+                        isLoading = isLoading,
+                        onPlaybackSpeed = onPlaybackSpeed,
+                        onSkipSeek = onSkipSeek,
+                        onSkipPreviousClick = onSkipPreviousClick,
+                        onPlayPauseClick = onPlayPauseClick,
+                        onSkipNextClick = onSkipNextClick
+                    )
+                } else {
+                    NowPlayingControlsRow(
+                        shuffleMode = shuffleMode,
+                        repeatMode = repeatMode,
+                        isPlaying = isPlaying,
+                        isLoading = isLoading,
+                        canShuffle = canShuffle,
+                        canSmartShuffle = canSmartShuffle,
+                        canRepeat = canRepeat,
+                        canSkipPrevious = canSkipPrevious,
+                        onShuffleClick = onShuffleClick,
+                        onSkipPreviousClick = onSkipPreviousClick,
+                        onPlayPauseClick = onPlayPauseClick,
+                        onSkipNextClick = onSkipNextClick,
+                        onRepeatClick = onRepeatClick,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TabletTrackInfo(
+    title: String,
+    artist: String,
+    isExplicit: Boolean,
+    isEnhancedTrack: Boolean,
+    isLiked: Boolean,
+    onTitleClick: () -> Unit,
+    onTitleLongClick: (() -> Unit)?,
+    onArtistClick: () -> Unit,
+    onArtistLongClick: (() -> Unit)?,
+    onLikeClick: () -> Unit,
+    onBanClick: (() -> Unit)?,
+    modifier: Modifier = Modifier
+) {
+    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
+        Column(modifier = Modifier.weight(1f)) {
+            AnimatedContent(
+                targetState = title,
+                transitionSpec = {
+                    (slideInVertically { it / 2 } + fadeIn(tween(200)))
+                        .togetherWith(slideOutVertically { -it / 2 } + fadeOut(tween(150)))
+                },
+                label = "tabletTrackTitle"
+            ) { currentTitle ->
+                Text(
+                    text = currentTitle,
+                    style = EncoreTheme.typography.titleLarge.copy(
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White
+                    ),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.combinedClickable(
+                        onClick = onTitleClick,
+                        onLongClick = onTitleLongClick
+                    )
+                )
+            }
+
+            Spacer(modifier = Modifier.height(EncoreSpacers.Tighter4))
+
+            AnimatedContent(
+                targetState = artist,
+                transitionSpec = {
+                    (slideInVertically { it / 2 } + fadeIn(tween(200)))
+                        .togetherWith(slideOutVertically { -it / 2 } + fadeOut(tween(150)))
+                },
+                label = "tabletTrackArtist"
+            ) { currentArtist ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (isExplicit) {
+                        EncoreExplicitTag(
+                            modifier = Modifier.padding(end = 8.dp),
+                            size = 16.dp,
+                            cornerRadius = 3.dp,
+                            fontSize = 10.sp
+                        )
+                    }
+                    if (isEnhancedTrack) {
+                        Icon(
+                            painter = painterResource(id = R.drawable.encore_icon_enhance_badge_16),
+                            contentDescription = stringResource(R.string.smart_shuffle_on),
+                            tint = EncoreColors.Green,
+                            modifier = Modifier
+                                .padding(end = 6.dp)
+                                .size(14.dp)
+                        )
+                    }
+                    Text(
+                        text = currentArtist,
+                        style = EncoreTheme.typography.bodyMedium.copy(color = Color.White.copy(alpha = 0.70f)),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.combinedClickable(
+                            onClick = onArtistClick,
+                            onLongClick = onArtistLongClick
+                        )
+                    )
+                }
+            }
+        }
+
+        if (onBanClick != null) {
+            EncoreIconButton(
+                iconRes = R.drawable.encore_icon_ban_24,
+                contentDescription = stringResource(R.string.don_t_play_this),
+                onClick = onBanClick,
+                tint = Color.White.copy(alpha = 0.70f),
+                size = 44.dp,
+                iconSize = 22.dp
+            )
+        }
+
+        EncoreHeartButton(
+            isLiked = isLiked,
+            onLikeToggle = onLikeClick,
+            size = 44.dp,
+            iconSize = 26.dp
+        )
+    }
+}
+
+@Composable
+private fun TabletSeekSection(
+    progress: Float,
+    durationMs: Long,
+    currentPositionMs: Long,
+    onSeek: (Float) -> Unit,
+    isLoading: Boolean,
+    canSeek: Boolean,
+    markers: List<Float>,
+    modifier: Modifier = Modifier
+) {
+    Column(modifier = modifier.fillMaxWidth()) {
+        EncoreSeekBar(
+            progress = progress,
+            durationMs = durationMs,
+            onSeek = onSeek,
+            isLoading = isLoading,
+            enabled = canSeek,
+            markers = markers,
+            modifier = Modifier.fillMaxWidth()
+        )
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text(
+                text = formatTime(currentPositionMs),
+                style = EncoreTheme.typography.marginal.copy(
+                    fontSize = 12.sp,
+                    color = Color.White.copy(alpha = 0.70f),
+                    fontFeatureSettings = "tnum"
+                )
+            )
+            Text(
+                text = formatTime(durationMs),
+                style = EncoreTheme.typography.marginal.copy(
+                    fontSize = 12.sp,
+                    color = Color.White.copy(alpha = 0.70f),
+                    fontFeatureSettings = "tnum"
+                )
+            )
+        }
+    }
+}
+
+@Composable
+private fun TabletTransportControls(
+    shuffleMode: ShuffleMode,
+    repeatMode: RepeatMode,
+    isPlaying: Boolean,
+    isLoading: Boolean,
+    canShuffle: Boolean,
+    canRepeat: Boolean,
+    canSkipPrevious: Boolean,
+    onShuffleClick: () -> Unit,
+    onSkipPreviousClick: () -> Unit,
+    onPlayPauseClick: () -> Unit,
+    onSkipNextClick: () -> Unit,
+    onRepeatClick: () -> Unit
+) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        EncoreSmartShuffleButton(
+            mode = shuffleMode,
+            onClick = onShuffleClick,
+            size = 44.dp,
+            enabled = canShuffle
+        )
+
+        EncoreIconButton(
+            iconRes = R.drawable.encore_icon_skip_back_24,
+            contentDescription = stringResource(R.string.previous),
+            onClick = onSkipPreviousClick,
+            tint = EncoreColors.TextPrimary,
+            size = 44.dp,
+            iconSize = 28.dp,
+            enabled = canSkipPrevious
+        )
+
+        EncorePlayButton(
+            isPlaying = isPlaying,
+            onClick = onPlayPauseClick,
+            size = 56.dp,
+            iconSize = 28.dp,
+            backgroundColor = Color.White,
+            iconColor = EncoreColors.PureBlack,
+            isLoading = isLoading
+        )
+
+        EncoreIconButton(
+            iconRes = R.drawable.encore_icon_skip_forward_24,
+            contentDescription = stringResource(R.string.next),
+            onClick = onSkipNextClick,
+            tint = EncoreColors.TextPrimary,
+            size = 44.dp,
+            iconSize = 28.dp
+        )
+
+        EncoreRepeatButton(
+            mode = repeatMode,
+            onClick = onRepeatClick,
+            size = 44.dp,
+            enabled = canRepeat
+        )
+    }
+}
+
+@Composable
+private fun TabletShortcutRow(
+    connectedDeviceName: String,
+    onQueueClick: () -> Unit,
+    onShareClick: () -> Unit,
+    onDeviceClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val listeningLabel = stringResource(R.string.listening_on)
+    Row(
+        modifier = modifier.padding(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        TabletShortcutTile(
+            iconRes = R.drawable.encore_icon_queue_24,
+            label = stringResource(R.string.queue),
+            onClick = onQueueClick,
+            modifier = Modifier.weight(1f)
+        )
+
+        TabletShortcutTile(
+            iconRes = R.drawable.encore_icon_share_android_24,
+            label = stringResource(R.string.share),
+            onClick = onShareClick,
+            modifier = Modifier.weight(1f)
+        )
+
+        TabletShortcutTile(
+            iconRes = R.drawable.encore_icon_devices_24,
+            label = connectedDeviceName.ifBlank { listeningLabel },
+            onClick = onDeviceClick,
+            active = connectedDeviceName.isNotBlank(),
+            modifier = Modifier.weight(1f)
+        )
+    }
+}
+
+@Composable
+private fun TabletShortcutTile(
+    iconRes: Int,
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    active: Boolean = false
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (isPressed) EncoreAnimation.PressedScale else EncoreAnimation.DefaultScale,
+        animationSpec = tween(
+            durationMillis = EncoreAnimation.ButtonDuration,
+            easing = EncoreAnimation.ButtonInterpolator
+        ),
+        label = "tabletShortcutScale"
+    )
+    val tint = if (active) EncoreColors.Green else Color.White.copy(alpha = 0.85f)
+    val shape = RoundedCornerShape(EncoreCornerRadii.Larger3)
+
+    Row(
+        modifier = modifier
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
+            .clip(shape)
+            .background(Color.White.copy(alpha = 0.08f))
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                onClick = onClick
+            )
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Icon(
+            painter = painterResource(id = iconRes),
+            contentDescription = label,
+            tint = tint,
+            modifier = Modifier.size(20.dp)
+        )
+        Text(
+            text = label,
+            style = EncoreTheme.typography.bodyMedium.copy(color = tint),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }
 
