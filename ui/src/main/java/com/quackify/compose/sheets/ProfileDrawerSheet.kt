@@ -54,7 +54,6 @@ fun ProfileDrawerSheet(
     onNotificationsClick: (() -> Unit)? = null,
     notificationsUnread: Boolean = false,
     onFriendActivityClick: (() -> Unit)? = null,
-    onLogoutClick: (() -> Unit)? = null,
     accountsLocked: Boolean = false,
     /** A Debug sp_dc session has no diary to show: the row is greyed out. */
     listeningHistoryEnabled: Boolean = true,
@@ -205,19 +204,6 @@ fun ProfileDrawerSheet(
                     onSettingsClick()
                 }
             )
-
-            if (onLogoutClick != null) {
-                ProfileDrawerItem(
-                    title = stringResource(R.string.log_out),
-                    iconRes = R.drawable.encore_icon_arrow_left_24,
-                    destructive = true,
-                    enabled = !accountsLocked,
-                    onClick = {
-                        onDismiss()
-                        onLogoutClick()
-                    }
-                )
-            }
 
             Spacer(modifier = Modifier.height(24.dp))
         }

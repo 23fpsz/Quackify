@@ -148,7 +148,6 @@ internal fun ShellSheets(
     onProfile: () -> Unit,
     onHistory: () -> Unit,
     onSettings: () -> Unit,
-    onLogout: () -> Unit,
     onOpenAccounts: () -> Unit,
     onAddToQueue: (TrackItem) -> Unit,
     onPlayNext: ((TrackItem) -> Unit)? = null,
@@ -197,7 +196,6 @@ internal fun ShellSheets(
         onProfile = onProfile,
         onHistory = onHistory,
         onSettings = onSettings,
-        onLogout = onLogout,
     )
 
     ShellEntityOptionsSheets(
@@ -343,7 +341,6 @@ private fun ShellProfileSheets(
     onProfile: () -> Unit,
     onHistory: () -> Unit,
     onSettings: () -> Unit,
-    onLogout: () -> Unit,
 ) {
     ProfileDrawerSheet(
         isOpen = flags.profileDrawer,
@@ -356,7 +353,6 @@ private fun ShellProfileSheets(
         onNotificationsClick = onNotifications,
         notificationsUnread = notificationsUnread,
         onFriendActivityClick = onFriendActivity,
-        onLogoutClick = onLogout,
         accountsLocked = EncoreAuth.customSpDc(LocalContext.current),
         listeningHistoryEnabled = !EncoreAuth.customSpDc(LocalContext.current),
         userDisplayName = userDisplayName,

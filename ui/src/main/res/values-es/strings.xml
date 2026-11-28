@@ -743,4 +743,6 @@
     <string name="playback_speed">Velocidad de reproducción</string>
     <string name="pure_black_mode">Modo negro puro</string>
     <string name="pure_black_mode_subtitle">Un fondo negro real que apaga los píxeles en pantallas AMOLED</string>
+    <string name="logout_confirm_title">¿Cerrar sesión?</string>
+    <string name="logout_confirm_message">¿Seguro que quieres cerrar sesión? Tu cuenta se cerrará y se eliminará de este dispositivo.</string>
 </resources>

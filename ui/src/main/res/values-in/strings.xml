@@ -743,4 +743,6 @@
     <string name="playback_speed">Kecepatan pemutaran</string>
     <string name="pure_black_mode">Mode hitam pekat</string>
     <string name="pure_black_mode_subtitle">Latar belakang hitam pekat yang mematikan piksel pada layar AMOLED</string>
+    <string name="logout_confirm_title">Keluar?</string>
+    <string name="logout_confirm_message">Yakin ingin keluar? Akunmu akan dikeluarkan dan dihapus dari perangkat ini.</string>
 </resources>

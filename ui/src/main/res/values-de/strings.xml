@@ -741,4 +741,6 @@
     <string name="playback_speed">Wiedergabegeschwindigkeit</string>
     <string name="pure_black_mode">Rein schwarzer Modus</string>
     <string name="pure_black_mode_subtitle">Ein tiefschwarzer Hintergrund, der die Pixel auf AMOLED-Displays komplett ausschaltet</string>
+    <string name="logout_confirm_title">Abmelden?</string>
+    <string name="logout_confirm_message">Möchtest du dich wirklich abmelden? Dein Konto wird abgemeldet und von diesem Gerät entfernt.</string>
 </resources>

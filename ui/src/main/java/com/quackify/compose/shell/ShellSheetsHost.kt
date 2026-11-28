@@ -97,7 +97,6 @@ internal class ShellSheetsEnv(
     val onSwitchAccount: ((String) -> Unit)?,
     val onAddAccount: (() -> Unit)?,
     val onRemoveAccount: ((String) -> Unit)?,
-    val onLogout: (() -> Unit)?,
     val onArtistFollowToggle: ((String, Boolean) -> Unit)?,
     val onArtistFollowed: (suspend (String) -> Boolean?)?,
     val onArtistImage: (suspend (String) -> String?)?,
@@ -421,7 +420,6 @@ internal fun ShellSheetsHost(env: ShellSheetsEnv) {
             env.onOpenHistory?.invoke()
         },
         onSettings = env.handleOpenSettings,
-        onLogout = { env.onLogout?.invoke() },
         onAddToQueue = { track -> env.handleQueueAdd(track.uri) },
         onPlayNext = env.playerListener?.let { listener ->
             { track -> listener.onQueueAddNext(track.uri) }

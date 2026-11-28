@@ -739,4 +739,6 @@
     <string name="playback_speed">再生速度</string>
     <string name="pure_black_mode">ピュアブラックモード</string>
     <string name="pure_black_mode_subtitle">AMOLEDディスプレイのピクセルを完全にオフにする、真の黒の背景</string>
+    <string name="logout_confirm_title">ログアウトしますか？</string>
+    <string name="logout_confirm_message">本当にログアウトしますか？アカウントはこの端末からサインアウトされ、削除されます。</string>
 </resources>
