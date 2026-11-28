@@ -14,8 +14,6 @@ import android.graphics.RectF
 import android.graphics.Shader
 import android.os.Build
 import android.os.Bundle
-import android.os.Handler
-import android.os.Looper
 import android.widget.RemoteViews
 import com.quackify.app.MainActivity
 import com.quackify.app.PlaybackHost
@@ -27,37 +25,17 @@ class SquareArtWidget : AppWidgetProvider() {
 
     companion object {
 
-        private val handler = Handler(Looper.getMainLooper())
-        private var isUpdateRunning = false
-        private var appContext: Context? = null
-
-        private val updateRunnable = object : Runnable {
-            override fun run() {
-                val context = appContext
-                val bridge = PlaybackHost.bridge
-                if (context != null && bridge != null && bridge.state.isPlaying) {
-                    updateAllWidgets(context)
-                    handler.postDelayed(this, 2000L)
-                } else {
-                    isUpdateRunning = false
-                }
-            }
-        }
+        private val artLock = Any()
+        private var artUrl: String? = null
+        private var artCache: Bitmap? = null
 
         @JvmStatic
         fun updateAllWidgets(context: Context) {
-            appContext = context.applicationContext
             val appWidgetManager = AppWidgetManager.getInstance(context) ?: return
             val appWidgetIds = appWidgetManager.getAppWidgetIds(ComponentName(context, SquareArtWidget::class.java))
             if (appWidgetIds.isEmpty()) return
             for (appWidgetId in appWidgetIds) {
                 updateWidget(context, appWidgetManager, appWidgetId)
-            }
-
-            val bridge = PlaybackHost.bridge
-            if (bridge != null && bridge.state.isPlaying && !isUpdateRunning) {
-                isUpdateRunning = true
-                handler.post(updateRunnable)
             }
         }
 
@@ -68,37 +46,9 @@ class SquareArtWidget : AppWidgetProvider() {
             val live = bridge?.let { WidgetSnapshot.from(it.state, it.progress) }?.takeIf { it.hasTrack }
             val snapshot = WidgetSync.resolve(live, context)
 
-            val density = context.resources.displayMetrics.density
-
-            if (snapshot.hasTrack) {
-                val artUrl = resolveRemoteImageUrl(snapshot.coverUrl)
-                val art = artUrl?.let { url -> runCatching { WidgetArt.cached(url) }.getOrNull() }
-                if (art != null && !art.isRecycled) {
-                    try {
-                        val side = Math.min(art.width, art.height)
-                        val square = if (art.width != art.height) {
-                            val xOffset = (art.width - side) / 2
-                            val yOffset = (art.height - side) / 2
-                            Bitmap.createBitmap(art, xOffset, yOffset, side, side)
-                        } else art
-                        val maxDimension = 360
-                        val scale = Math.min(maxDimension.toFloat() / square.width, maxDimension.toFloat() / square.height)
-                        val targetW = Math.max(1, (square.width * (if (scale < 1.0f) scale else 1.0f)).toInt())
-                        val targetH = Math.max(1, (square.height * (if (scale < 1.0f) scale else 1.0f)).toInt())
-                        val scaled = Bitmap.createScaledBitmap(square, targetW, targetH, true)
-                        val rounded = roundCorners(scaled, 28f, density)
-                        remoteViews.setImageViewBitmap(R.id.img_cover, rounded)
-                    } catch (e: Throwable) {
-                        remoteViews.setImageViewResource(R.id.img_cover, R.drawable.logo_duck)
-                    }
-                } else {
-                    remoteViews.setImageViewResource(R.id.img_cover, R.drawable.logo_duck)
-                    if (artUrl != null) {
-                        WidgetArt.prefetch(context.applicationContext, artUrl) {
-                            updateAllWidgets(context)
-                        }
-                    }
-                }
+            val cover = if (snapshot.hasTrack) coverFor(context, snapshot.coverUrl) else null
+            if (cover != null) {
+                remoteViews.setImageViewBitmap(R.id.img_cover, cover)
             } else {
                 remoteViews.setImageViewResource(R.id.img_cover, R.drawable.logo_duck)
             }
@@ -120,6 +70,40 @@ class SquareArtWidget : AppWidgetProvider() {
             remoteViews.setOnClickPendingIntent(R.id.img_cover, pendingIntent)
 
             appWidgetManager.updateAppWidget(appWidgetId, remoteViews)
+        }
+
+        private fun coverFor(context: Context, rawUrl: String): Bitmap? {
+            val url = resolveRemoteImageUrl(rawUrl) ?: return null
+            synchronized(artLock) {
+                if (url == artUrl) artCache?.let { return it }
+            }
+            val art = runCatching { WidgetArt.cached(url) }.getOrNull()
+            if (art == null || art.isRecycled) {
+                WidgetArt.prefetch(context.applicationContext, url) { updateAllWidgets(context) }
+                return null
+            }
+            return runCatching {
+                val density = context.resources.displayMetrics.density
+                val side = minOf(art.width, art.height)
+                val square = if (art.width != art.height) {
+                    val xOffset = (art.width - side) / 2
+                    val yOffset = (art.height - side) / 2
+                    Bitmap.createBitmap(art, xOffset, yOffset, side, side)
+                } else art
+                val maxDimension = 360
+                val scale = minOf(maxDimension.toFloat() / square.width, maxDimension.toFloat() / square.height, 1.0f)
+                val targetW = maxOf(1, (square.width * scale).toInt())
+                val targetH = maxOf(1, (square.height * scale).toInt())
+                val scaled = Bitmap.createScaledBitmap(square, targetW, targetH, true)
+                val rounded = roundCorners(scaled, 24f, density)
+                if (square !== art && square !== scaled) square.recycle()
+                if (scaled !== art && scaled !== rounded) scaled.recycle()
+                synchronized(artLock) {
+                    artUrl = url
+                    artCache = rounded
+                }
+                rounded
+            }.getOrNull()
         }
 
         private fun roundCorners(bitmap: Bitmap, cornerRadiusDp: Float, density: Float): Bitmap {

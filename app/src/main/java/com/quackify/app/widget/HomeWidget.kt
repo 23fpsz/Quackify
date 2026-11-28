@@ -16,8 +16,6 @@ import android.graphics.Rect
 import android.graphics.RectF
 import android.os.Build
 import android.os.Bundle
-import android.os.Handler
-import android.os.Looper
 import android.os.SystemClock
 import android.text.format.DateUtils
 import android.util.DisplayMetrics
@@ -25,7 +23,6 @@ import android.util.SizeF
 import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
-import androidx.core.graphics.ColorUtils
 import com.quackify.app.MainActivity
 import com.quackify.app.PlaybackHost
 import com.quackify.app.PlaybackService
@@ -33,7 +30,6 @@ import com.quackify.app.R
 import com.quackify.compose.components.RepeatMode
 import com.quackify.compose.components.ShuffleMode
 import com.quackify.compose.components.resolveRemoteImageUrl
-import kotlin.math.roundToInt
 import com.quackify.compose.R as UiR
 
 class HomeWidget : AppWidgetProvider() {
@@ -48,9 +44,10 @@ class HomeWidget : AppWidgetProvider() {
         private const val ACTION_FAV = "com.quackify.app.widget.ADDTOFAV_ACTION"
 
         private val COLOR_ICON = Color.WHITE
-        private val COLOR_MUTED = Color.parseColor("#CCCCCC")
+        private val COLOR_MUTED = Color.parseColor("#B8FFFFFF")
         private val COLOR_ACCENT = Color.parseColor("#1DB954")
         private val COLOR_ON_PLAY = Color.BLACK
+        private val COLOR_BG_DEFAULT = Color.parseColor("#191414")
 
         // Sizes are in dp, as the launcher reports them. A two-row cell is at least 110dp, but
         // the card needs ~130dp before its cover stops being a sliver; below that the strip
@@ -58,11 +55,9 @@ class HomeWidget : AppWidgetProvider() {
         private const val CARD_MIN_HEIGHT_DP = 130f
         private const val CARD_TIMES_MIN_HEIGHT_DP = 140f
         private const val CARD_SIDE_CONTROLS_MIN_WIDTH_DP = 240f
-        // Title + artist + album need ~50dp; below that the album line would be clipped.
-        private const val CARD_ALBUM_MIN_TOP_ROW_DP = 50f
         // Narrower than this, the strip's text would only show a letter or two; hide it instead.
         private const val STRIP_TEXT_MIN_WIDTH_DP = 48f
-        // Below this the strip only has room for two lines and smaller controls.
+        // Below this the strip only has room for compact padding and slightly smaller text.
         private const val STRIP_COMPACT_HEIGHT_DP = 64f
 
         // Used before the launcher has reported any size for a freshly placed widget.
@@ -74,69 +69,36 @@ class HomeWidget : AppWidgetProvider() {
         private const val COVER_PX = 256
         private const val COVER_CORNER_FRACTION = 0.16f
 
-        // The backdrop is tiny on purpose: the ImageView stretches it, which reads as a blur.
-        private const val BACKDROP_PX = 32
-        private const val BACKDROP_BLUR_RADIUS = 3
-        // Brightest spot of the backdrop, as relative luminance. 0.08 keeps the white title and
-        // the #C2C2C2 album line above 4.5:1 contrast, so pale covers can't wash out the text.
-        private const val BACKDROP_MAX_LUMINANCE = 0.08
-        private const val BACKDROP_MIN_DIM = 0.25f
-        private const val BACKDROP_MAX_DIM = 0.85f
-
-        private val handler = Handler(Looper.getMainLooper())
-        private var isUpdateRunning = false
-        private var appContext: Context? = null
-
-        // Updates run every 2s while playing; keep the processed art instead of redoing it each time.
+        // Cached cover & Palette tint per track URL to avoid re-allocating bitmaps on sync ticks.
         private val artLock = Any()
         private var artUrl: String? = null
         private var artCache: Art? = null
 
-        private val updateRunnable = object : Runnable {
-            override fun run() {
-                val context = appContext
-                val bridge = PlaybackHost.bridge
-                if (context != null && bridge != null && bridge.state.isPlaying) {
-                    updateAllWidgets(context)
-                    handler.postDelayed(this, 2000L)
-                } else {
-                    isUpdateRunning = false
-                }
-            }
-        }
-
-        private class Art(val cover: Bitmap, val backdrop: Bitmap?)
+        private class Art(val cover: Bitmap, val tintColor: Int)
 
         private data class Frame(
             val snapshot: WidgetSnapshot,
             val repeatMode: RepeatMode,
             val shuffleMode: ShuffleMode,
             val cover: Bitmap?,
-            val backdrop: Bitmap?,
+            val tintColor: Int?,
             val openApp: PendingIntent,
         )
 
         @JvmStatic
         fun updateAllWidgets(context: Context) {
-            appContext = context.applicationContext
             val appWidgetManager = AppWidgetManager.getInstance(context) ?: return
             val appWidgetIds = appWidgetManager.getAppWidgetIds(ComponentName(context, HomeWidget::class.java))
             if (appWidgetIds.isEmpty()) return
             for (appWidgetId in appWidgetIds) {
                 updateWidget(context, appWidgetManager, appWidgetId)
             }
-
-            val bridge = PlaybackHost.bridge
-            if (bridge != null && bridge.state.isPlaying && !isUpdateRunning) {
-                isUpdateRunning = true
-                handler.post(updateRunnable)
-            }
         }
 
         private fun updateWidget(context: Context, appWidgetManager: AppWidgetManager, appWidgetId: Int) {
             val bridge = PlaybackHost.bridge
             val live = bridge
-                ?.let { WidgetSnapshot.from(it.state, it.progress, WidgetAlbumNames.nameFor(context, it)) }
+                ?.let { WidgetSnapshot.from(it.state, it.progress) }
                 ?.takeIf { it.hasTrack }
             val snapshot = WidgetSync.resolve(live, context)
             val art = if (snapshot.hasTrack) artFor(context, snapshot.coverUrl) else null
@@ -145,7 +107,7 @@ class HomeWidget : AppWidgetProvider() {
                 repeatMode = bridge?.state?.repeatMode ?: RepeatMode.OFF,
                 shuffleMode = bridge?.state?.shuffleMode ?: ShuffleMode.OFF,
                 cover = art?.cover,
-                backdrop = art?.backdrop,
+                tintColor = art?.tintColor,
                 openApp = openAppIntent(context, appWidgetId),
             )
             val options = appWidgetManager.getAppWidgetOptions(appWidgetId) ?: Bundle()
@@ -155,7 +117,7 @@ class HomeWidget : AppWidgetProvider() {
             } catch (e: Throwable) {
                 // The art can push the update past the RemoteViews size limit; retry without it.
                 try {
-                    val plain = frame.copy(cover = null, backdrop = null)
+                    val plain = frame.copy(cover = null)
                     appWidgetManager.updateAppWidget(appWidgetId, buildViews(context, options, plain))
                 } catch (ignored: Throwable) {}
             }
@@ -211,13 +173,13 @@ class HomeWidget : AppWidgetProvider() {
         private fun buildStrip(context: Context, size: SizeF, frame: Frame): RemoteViews {
             val views = RemoteViews(context.packageName, R.layout.home_widget)
             bindShared(views, context, frame, isCard = false)
+            val snapshot = frame.snapshot
 
-            // Mirrors home_widget.xml: padding, square cover, text margins, then the transport
-            // (prev 38 + play 46 + next 38 + play's margins). The buttons keep their size on
-            // compact strips; shrunk, they're too small to hit on a 1-row widget.
+            // Mirrors home_widget.xml: padding, square cover, text margins, then the transport pill
+            // (prev 34 + play 40 + next 34 + margins 6 + pill padding 8 = 122dp).
             val compact = size.height < STRIP_COMPACT_HEIGHT_DP
-            val pad = if (compact) 6f else 8f
-            val transport = 130f
+            val pad = if (compact) 7f else 10f
+            val transport = 122f
             val textWidth = size.width - 2 * pad - (size.height - 2 * pad) - 12f - 8f - transport
             // INVISIBLE, not GONE: the weighted gap keeps the controls pinned to the right edge.
             views.setViewVisibility(
@@ -225,11 +187,20 @@ class HomeWidget : AppWidgetProvider() {
                 if (textWidth >= STRIP_TEXT_MIN_WIDTH_DP) View.VISIBLE else View.INVISIBLE,
             )
 
+            val duration = if (snapshot.hasTrack) snapshot.durationMs.coerceAtLeast(0L) else 0L
+            val position = if (snapshot.hasTrack) snapshot.positionMs.coerceAtLeast(0L) else 0L
+            if (duration > 0L) {
+                val progress = (position * 1000L / duration).toInt().coerceIn(0, 1000)
+                views.setProgressBar(R.id.strip_progress, 1000, progress, false)
+                views.setViewVisibility(R.id.strip_progress, View.VISIBLE)
+            } else {
+                views.setViewVisibility(R.id.strip_progress, View.GONE)
+            }
+
             if (compact) {
                 dp(context, pad).let { views.setViewPadding(R.id.strip_content, it, it, it, it) }
-                views.setViewVisibility(R.id.txt_album, View.GONE)
-                views.setTextViewTextSize(R.id.txt_title, TypedValue.COMPLEX_UNIT_SP, 13f)
-                views.setTextViewTextSize(R.id.txt_artist, TypedValue.COMPLEX_UNIT_SP, 11f)
+                views.setTextViewTextSize(R.id.txt_title, TypedValue.COMPLEX_UNIT_SP, 13.5f)
+                views.setTextViewTextSize(R.id.txt_artist, TypedValue.COMPLEX_UNIT_SP, 11.5f)
             }
             return views
         }
@@ -288,9 +259,6 @@ class HomeWidget : AppWidgetProvider() {
             views.setTextViewText(R.id.txt_position, formatTime(position))
             views.setTextViewText(R.id.txt_duration, formatTime(duration))
 
-            // Height left for the top row: padding 24, controls 54 + 6, progress row (+ its 6 gap).
-            val topRow = size.height - 24f - 60f - if (showTimes) 19f else 9f
-            if (topRow < CARD_ALBUM_MIN_TOP_ROW_DP) views.setViewVisibility(R.id.txt_album, View.GONE)
             return views
         }
 
@@ -301,26 +269,26 @@ class HomeWidget : AppWidgetProvider() {
                 views.setTextViewText(R.id.txt_title, snapshot.title.ifBlank { context.getString(R.string.txt_notrack) })
                 views.setTextViewText(R.id.txt_artist, snapshot.artist)
                 views.setViewVisibility(R.id.txt_artist, if (snapshot.artist.isBlank()) View.GONE else View.VISIBLE)
-                views.setTextViewText(R.id.txt_album, snapshot.album)
-                views.setViewVisibility(R.id.txt_album, if (snapshot.album.isBlank()) View.GONE else View.VISIBLE)
             } else {
                 views.setTextViewText(R.id.txt_title, context.getString(R.string.txt_not_playing))
                 views.setViewVisibility(R.id.txt_artist, View.GONE)
-                views.setViewVisibility(R.id.txt_album, View.GONE)
             }
 
-            if (frame.backdrop != null) {
-                views.setImageViewBitmap(R.id.img_backdrop, frame.backdrop)
+            if (frame.tintColor != null) {
+                views.setInt(R.id.img_backdrop, "setColorFilter", frame.tintColor)
                 views.setViewVisibility(R.id.img_backdrop, View.VISIBLE)
             } else {
                 views.setViewVisibility(R.id.img_backdrop, View.GONE)
             }
 
             val playing = snapshot.hasTrack && snapshot.isPlaying
-            views.setImageViewResource(R.id.btn_play, if (playing) R.drawable.pause else R.drawable.play)
+            views.setImageViewResource(
+                R.id.btn_play,
+                if (playing) R.drawable.ic_widget_pause else R.drawable.ic_widget_play,
+            )
             views.setInt(R.id.btn_play, "setColorFilter", COLOR_ON_PLAY)
-            views.setInt(R.id.btn_prev, "setColorFilter", COLOR_ICON)
-            views.setInt(R.id.btn_next, "setColorFilter", COLOR_ICON)
+            views.setInt(R.id.btn_prev, "setColorFilter", if (snapshot.hasTrack) COLOR_ICON else COLOR_MUTED)
+            views.setInt(R.id.btn_next, "setColorFilter", if (snapshot.hasTrack) COLOR_ICON else COLOR_MUTED)
 
             views.setOnClickPendingIntent(R.id.widget_root, frame.openApp)
             views.setOnClickPendingIntent(R.id.btn_play, createPendingIntent(context, ACTION_PLAYPAUSE))
@@ -336,7 +304,10 @@ class HomeWidget : AppWidgetProvider() {
             if (!isCard) return
 
             val liked = snapshot.hasTrack && snapshot.isLiked
-            views.setImageViewResource(R.id.btn_like, if (liked) R.drawable.favon else R.drawable.favoff)
+            views.setImageViewResource(
+                R.id.btn_like,
+                if (liked) R.drawable.ic_widget_heart_filled else R.drawable.ic_widget_heart,
+            )
             views.setInt(R.id.btn_like, "setColorFilter", if (liked) COLOR_ACCENT else COLOR_MUTED)
             views.setContentDescription(
                 R.id.btn_like,
@@ -348,7 +319,7 @@ class HomeWidget : AppWidgetProvider() {
         private fun dp(context: Context, value: Float): Int =
             (value * context.resources.displayMetrics.density + 0.5f).toInt()
 
-        /** Cover and backdrop for [rawUrl]; null while the art is still downloading (a refresh follows). */
+        /** Cover and Palette-extracted tint for [rawUrl]; null while downloading (a refresh follows). */
         private fun artFor(context: Context, rawUrl: String): Art? {
             val url = resolveRemoteImageUrl(rawUrl) ?: return null
             synchronized(artLock) {
@@ -360,7 +331,8 @@ class HomeWidget : AppWidgetProvider() {
                 return null
             }
             val cover = runCatching { squareCover(source) }.getOrNull() ?: return null
-            val art = Art(cover, runCatching { backdrop(source) }.getOrNull())
+            val tint = runCatching { WidgetArt.tintFor(url, source, COLOR_BG_DEFAULT) }.getOrDefault(COLOR_BG_DEFAULT)
+            val art = Art(cover, tint)
             synchronized(artLock) {
                 artUrl = url
                 artCache = art
@@ -380,103 +352,17 @@ class HomeWidget : AppWidgetProvider() {
             canvas.drawRoundRect(bounds, radius, radius, paint)
             paint.xfermode = PorterDuffXfermode(PorterDuff.Mode.SRC_IN)
             canvas.drawBitmap(source, Rect(left, top, left + side, top + side), bounds, paint)
-            // Intrinsic size becomes 256dp on any screen, above the card's 120dp cap, so the
-            // ImageView's row height or maxHeight sizes the cover instead of the pixel count.
+            // Subtle inner frame stroke on the cover art so dark covers pop against dark cards
+            paint.xfermode = null
+            paint.style = Paint.Style.STROKE
+            paint.strokeWidth = 2f
+            paint.color = 0x26FFFFFF
+            val inset = 1f
+            val strokeBounds = RectF(inset, inset, COVER_PX - inset, COVER_PX - inset)
+            canvas.drawRoundRect(strokeBounds, radius, radius, paint)
+            // Intrinsic size becomes 256dp on any screen, so the ImageView's maxHeight/row height sizes it.
             output.density = DisplayMetrics.DENSITY_MEDIUM
             return output
-        }
-
-        /**
-         * Small, blurred and darkened copy of the cover. The darkening is measured, not fixed:
-         * the brightest spot ends at [BACKDROP_MAX_LUMINANCE], so a white cover turns mid-grey
-         * while a dark one is barely touched, and white text and buttons stay readable on both.
-         */
-        private fun backdrop(source: Bitmap): Bitmap {
-            // Skip the outer 10%: cached covers have transparent rounded corners.
-            val side = minOf(source.width, source.height)
-            val inset = side / 10
-            val left = (source.width - side) / 2 + inset
-            val top = (source.height - side) / 2 + inset
-            val crop = side - 2 * inset
-
-            // Two steps so the small image averages the cover instead of sampling a few pixels.
-            val mid = Bitmap.createBitmap(128, 128, Bitmap.Config.ARGB_8888)
-            Canvas(mid).drawBitmap(
-                source,
-                Rect(left, top, left + crop, top + crop),
-                RectF(0f, 0f, 128f, 128f),
-                Paint(Paint.FILTER_BITMAP_FLAG),
-            )
-            val small = Bitmap.createScaledBitmap(mid, BACKDROP_PX, BACKDROP_PX, true)
-
-            val n = BACKDROP_PX
-            val pixels = IntArray(n * n)
-            small.getPixels(pixels, 0, n, 0, 0, n, n)
-            if (small !== mid) small.recycle()
-            mid.recycle()
-
-            boxBlur(pixels, n, n, BACKDROP_BLUR_RADIUS)
-            boxBlur(pixels, n, n, BACKDROP_BLUR_RADIUS)
-
-            val brightest = pixels.maxByOrNull { ColorUtils.calculateLuminance(it) } ?: Color.BLACK
-            val keep = keepFactor(brightest)
-            for (i in pixels.indices) pixels[i] = dim(pixels[i], keep)
-            return Bitmap.createBitmap(pixels, n, n, Bitmap.Config.ARGB_8888)
-        }
-
-        /** Largest brightness factor that keeps [color] at or under the luminance cap. */
-        private fun keepFactor(color: Int): Float {
-            val most = 1f - BACKDROP_MIN_DIM
-            val least = 1f - BACKDROP_MAX_DIM
-            if (ColorUtils.calculateLuminance(dim(color, most)) <= BACKDROP_MAX_LUMINANCE) return most
-            var lo = least
-            var hi = most
-            repeat(12) {
-                val mid = (lo + hi) / 2f
-                if (ColorUtils.calculateLuminance(dim(color, mid)) <= BACKDROP_MAX_LUMINANCE) lo = mid else hi = mid
-            }
-            return lo
-        }
-
-        private fun dim(color: Int, keep: Float): Int = Color.rgb(
-            (Color.red(color) * keep).roundToInt(),
-            (Color.green(color) * keep).roundToInt(),
-            (Color.blue(color) * keep).roundToInt(),
-        )
-
-        /** Separable box blur with clamped edges; alpha is dropped (the backdrop is opaque). */
-        private fun boxBlur(pixels: IntArray, width: Int, height: Int, radius: Int) {
-            val temp = IntArray(pixels.size)
-            for (y in 0 until height) {
-                for (x in 0 until width) {
-                    var r = 0
-                    var g = 0
-                    var b = 0
-                    for (k in -radius..radius) {
-                        val c = pixels[y * width + (x + k).coerceIn(0, width - 1)]
-                        r += Color.red(c)
-                        g += Color.green(c)
-                        b += Color.blue(c)
-                    }
-                    val count = 2 * radius + 1
-                    temp[y * width + x] = Color.rgb(r / count, g / count, b / count)
-                }
-            }
-            for (y in 0 until height) {
-                for (x in 0 until width) {
-                    var r = 0
-                    var g = 0
-                    var b = 0
-                    for (k in -radius..radius) {
-                        val c = temp[(y + k).coerceIn(0, height - 1) * width + x]
-                        r += Color.red(c)
-                        g += Color.green(c)
-                        b += Color.blue(c)
-                    }
-                    val count = 2 * radius + 1
-                    pixels[y * width + x] = Color.rgb(r / count, g / count, b / count)
-                }
-            }
         }
 
         private fun openAppIntent(context: Context, appWidgetId: Int): PendingIntent {
@@ -517,32 +403,43 @@ class HomeWidget : AppWidgetProvider() {
         when (action) {
             ACTION_PLAYPAUSE -> {
                 val live = bridge
-                    .let { WidgetSnapshot.from(it.state, it.progress, WidgetAlbumNames.nameFor(app, it)) }
+                    .let { WidgetSnapshot.from(it.state, it.progress) }
                     .takeIf { it.hasTrack }
                 val current = WidgetSync.resolve(live, app)
                 WidgetSync.expectOptimistic(current.copy(isPlaying = !current.isPlaying))
                 bridge.listener.onPlayPause()
                 updateAllWidgets(app)
+                WidgetSync.refreshSoon(app)
             }
             ACTION_PREV -> {
                 bridge.listener.onSkipPrevious()
                 updateAllWidgets(app)
+                WidgetSync.refreshSoon(app)
             }
             ACTION_NEXT -> {
                 bridge.listener.onSkipNext()
                 updateAllWidgets(app)
+                WidgetSync.refreshSoon(app)
             }
             ACTION_REPEAT -> {
                 bridge.listener.onRepeatToggle()
                 updateAllWidgets(app)
+                WidgetSync.refreshSoon(app)
             }
             ACTION_SHUFFLE -> {
                 bridge.listener.onShuffleToggle()
                 updateAllWidgets(app)
+                WidgetSync.refreshSoon(app)
             }
             ACTION_FAV -> {
+                val live = bridge
+                    .let { WidgetSnapshot.from(it.state, it.progress) }
+                    .takeIf { it.hasTrack }
+                val current = WidgetSync.resolve(live, app)
+                WidgetSync.expectOptimistic(current.copy(isLiked = !current.isLiked))
                 bridge.listener.onLikeToggle()
                 updateAllWidgets(app)
+                WidgetSync.refreshSoon(app)
             }
         }
     }

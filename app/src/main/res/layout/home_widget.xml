@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- One-row strip: cover thumbnail, three lines of text and the transport, over a blurred and
-     darkened copy of the cover (HomeWidget makes it). Everything stretches to the cell, and
-     must: with a fixed height some launchers shrink the whole widget or float it in empty
-     space. clipToOutline rounds the backdrop to the background's corners. -->
+<!-- One-row modern Spotify-inspired strip: Palette-tinted card with vector depth sheen,
+     rounded cover, crisp typography, translucent transport pill dock, and bottom edge
+     progress indicator. Zero secondary bitmap allocation. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
@@ -15,8 +14,17 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:importantForAccessibility="no"
-        android:scaleType="centerCrop"
+        android:scaleType="fitXY"
+        android:src="@drawable/widget_bg_fill"
         android:visibility="gone" />
+
+    <ImageView
+        android:id="@+id/img_depth"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no"
+        android:scaleType="fitXY"
+        android:src="@drawable/widget_depth_overlay" />
 
     <LinearLayout
         android:id="@+id/strip_content"
@@ -25,7 +33,7 @@
         android:baselineAligned="false"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:padding="8dp">
+        android:padding="10dp">
 
         <!-- adjustViewBounds turns the row height into the width, so the cover stays square. -->
         <ImageView
@@ -52,6 +60,7 @@
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
                 android:includeFontPadding="false"
+                android:letterSpacing="-0.01"
                 android:singleLine="true"
                 android:text="@string/txt_not_playing"
                 android:textColor="#FFFFFF"
@@ -66,54 +75,68 @@
                 android:ellipsize="end"
                 android:includeFontPadding="false"
                 android:singleLine="true"
-                android:textColor="#E6E6E6"
+                android:textColor="#B8FFFFFF"
                 android:textSize="13sp"
-                android:visibility="gone" />
-
-            <TextView
-                android:id="@+id/txt_album"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:ellipsize="end"
-                android:includeFontPadding="false"
-                android:singleLine="true"
-                android:textColor="#C2C2C2"
-                android:textSize="12sp"
                 android:visibility="gone" />
         </LinearLayout>
 
-        <ImageView
-            android:id="@+id/btn_prev"
-            android:layout_width="38dp"
-            android:layout_height="38dp"
-            android:background="?android:attr/selectableItemBackgroundBorderless"
-            android:contentDescription="@string/previous"
-            android:padding="3dp"
-            android:scaleType="fitCenter"
-            android:src="@drawable/previous" />
+        <LinearLayout
+            android:id="@+id/transport_pill"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="@drawable/widget_transport_pill"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="4dp"
+            android:paddingTop="3dp"
+            android:paddingEnd="4dp"
+            android:paddingBottom="3dp">
 
-        <ImageView
-            android:id="@+id/btn_play"
-            android:layout_width="46dp"
-            android:layout_height="46dp"
-            android:layout_marginStart="4dp"
-            android:layout_marginEnd="4dp"
-            android:background="@drawable/widget_play_bg"
-            android:contentDescription="@string/play_pause"
-            android:padding="10dp"
-            android:scaleType="fitCenter"
-            android:src="@drawable/play"
-            android:tint="#000000" />
+            <ImageView
+                android:id="@+id/btn_prev"
+                android:layout_width="34dp"
+                android:layout_height="34dp"
+                android:background="?android:attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/previous"
+                android:padding="6dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_widget_skip_previous" />
 
-        <ImageView
-            android:id="@+id/btn_next"
-            android:layout_width="38dp"
-            android:layout_height="38dp"
-            android:background="?android:attr/selectableItemBackgroundBorderless"
-            android:contentDescription="@string/next"
-            android:padding="3dp"
-            android:scaleType="fitCenter"
-            android:src="@drawable/next" />
+            <ImageView
+                android:id="@+id/btn_play"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:layout_marginStart="3dp"
+                android:layout_marginEnd="3dp"
+                android:background="@drawable/widget_play_bg"
+                android:contentDescription="@string/play_pause"
+                android:padding="9dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_widget_play"
+                android:tint="#000000" />
+
+            <ImageView
+                android:id="@+id/btn_next"
+                android:layout_width="34dp"
+                android:layout_height="34dp"
+                android:background="?android:attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/next"
+                android:padding="6dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_widget_skip_next" />
+        </LinearLayout>
     </LinearLayout>
+
+    <ProgressBar
+        android:id="@+id/strip_progress"
+        style="@android:style/Widget.ProgressBar.Horizontal"
+        android:layout_width="match_parent"
+        android:layout_height="2.5dp"
+        android:layout_gravity="bottom"
+        android:layout_marginStart="14dp"
+        android:layout_marginEnd="14dp"
+        android:max="1000"
+        android:progress="0"
+        android:progressDrawable="@drawable/widget_progress_drawable"
+        android:visibility="gone" />
 </FrameLayout>

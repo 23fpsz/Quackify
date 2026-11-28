@@ -15,8 +15,9 @@ import kotlinx.coroutines.launch
 
 object WidgetSync {
 
-    private const val ACTIVE_INTERVAL_MS = 400L
-    private const val IDLE_INTERVAL_MS = 3000L
+    private const val ACTIVE_INTERVAL_MS = 1000L
+    private const val PAUSED_INTERVAL_MS = 2000L
+    private const val IDLE_INTERVAL_MS = 4000L
     private const val ERROR_BACKOFF_MS = 1000L
     private const val OPTIMISTIC_TTL_MS = 4000L
 
@@ -75,7 +76,7 @@ object WidgetSync {
                     try {
                         val bridge = PlaybackHost.bridge
                         val live = bridge
-                            ?.let { WidgetSnapshot.from(it.state, it.progress, WidgetAlbumNames.nameFor(app, it)) }
+                            ?.let { WidgetSnapshot.from(it.state, it.progress) }
                             ?.takeIf { it.hasTrack }
                         val snapshot = resolve(live, app)
                         val key = snapshot.fingerprint()
@@ -89,7 +90,12 @@ object WidgetSync {
                             }
                             refresh(app)
                         }
-                        delay(if (bridge == null) IDLE_INTERVAL_MS else ACTIVE_INTERVAL_MS)
+                        val interval = when {
+                            bridge == null -> IDLE_INTERVAL_MS
+                            snapshot.isPlaying -> ACTIVE_INTERVAL_MS
+                            else -> PAUSED_INTERVAL_MS
+                        }
+                        delay(interval)
                     } catch (canceled: CancellationException) {
                         throw canceled
                     } catch (t: Throwable) {

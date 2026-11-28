@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Two rows and up. Same blurred-cover backdrop as the strip. Nothing has a fixed total height:
-     the top row takes whatever the controls and progress leave, and the cover sizes to that row. -->
+<!-- Two rows and up: Elevated Spotify-inspired Now Playing card with Palette-tinted background,
+     vector depth sheen, compact square cover, unified action pill badge (heart + brand mark),
+     translucent transport dock, and pill progress bar. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
@@ -13,14 +14,23 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:importantForAccessibility="no"
-        android:scaleType="centerCrop"
+        android:scaleType="fitXY"
+        android:src="@drawable/widget_bg_fill"
         android:visibility="gone" />
+
+    <ImageView
+        android:id="@+id/img_depth"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no"
+        android:scaleType="fitXY"
+        android:src="@drawable/widget_depth_overlay" />
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:orientation="vertical"
-        android:padding="12dp">
+        android:padding="14dp">
 
         <LinearLayout
             android:id="@+id/top_row"
@@ -31,18 +41,14 @@
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
-            <!-- Square, as tall as the row allows but never over 120dp: on 3+ row widgets an
-                 uncapped cover eats the width the text needs. wrap_content (not match_parent)
-                 is what lets maxHeight apply; HomeWidget gives the bitmap a large intrinsic
-                 size so the row height or the cap decides, never the bitmap. -->
             <ImageView
                 android:id="@+id/img_cover"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:adjustViewBounds="true"
                 android:importantForAccessibility="no"
-                android:maxWidth="120dp"
-                android:maxHeight="120dp"
+                android:maxWidth="72dp"
+                android:maxHeight="72dp"
                 android:scaleType="centerCrop"
                 android:src="@drawable/logo_duck" />
 
@@ -51,7 +57,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="12dp"
-                android:layout_marginEnd="4dp"
+                android:layout_marginEnd="8dp"
                 android:layout_weight="1"
                 android:orientation="vertical">
 
@@ -61,6 +67,7 @@
                     android:layout_height="wrap_content"
                     android:ellipsize="end"
                     android:includeFontPadding="false"
+                    android:letterSpacing="-0.01"
                     android:singleLine="true"
                     android:text="@string/txt_not_playing"
                     android:textColor="#FFFFFF"
@@ -75,67 +82,84 @@
                     android:ellipsize="end"
                     android:includeFontPadding="false"
                     android:singleLine="true"
-                    android:textColor="#E6E6E6"
+                    android:textColor="#B8FFFFFF"
                     android:textSize="13sp"
-                    android:visibility="gone" />
-
-                <TextView
-                    android:id="@+id/txt_album"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="1dp"
-                    android:ellipsize="end"
-                    android:includeFontPadding="false"
-                    android:singleLine="true"
-                    android:textColor="#C2C2C2"
-                    android:textSize="12sp"
                     android:visibility="gone" />
             </LinearLayout>
 
-            <ImageView
-                android:id="@+id/btn_like"
-                android:layout_width="36dp"
-                android:layout_height="36dp"
-                android:background="?android:attr/selectableItemBackgroundBorderless"
-                android:contentDescription="@string/save_to_your_library"
-                android:padding="4dp"
-                android:scaleType="fitCenter"
-                android:src="@drawable/favoff"
-                android:tint="#CCCCCC" />
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="top"
+                android:background="@drawable/widget_badge_pill"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="4dp"
+                android:paddingTop="3dp"
+                android:paddingEnd="8dp"
+                android:paddingBottom="3dp">
+
+                <ImageView
+                    android:id="@+id/btn_like"
+                    android:layout_width="28dp"
+                    android:layout_height="28dp"
+                    android:background="?android:attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/save_to_your_library"
+                    android:padding="4dp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_widget_heart"
+                    android:tint="#B8FFFFFF" />
+
+                <ImageView
+                    android:id="@+id/img_brand"
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
+                    android:layout_marginStart="4dp"
+                    android:alpha="0.9"
+                    android:importantForAccessibility="no"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_stat_duck"
+                    android:tint="#FFFFFF" />
+            </LinearLayout>
         </LinearLayout>
 
-        <!-- Equal-width cells: hiding shuffle and repeat on narrow widgets re-spreads the rest. -->
+        <!-- Translucent transport dock: hiding shuffle and repeat on narrow widgets re-spreads the rest. -->
         <LinearLayout
             android:id="@+id/controls_row"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/widget_transport_pill"
             android:baselineAligned="false"
             android:gravity="center_vertical"
-            android:orientation="horizontal">
+            android:orientation="horizontal"
+            android:paddingStart="6dp"
+            android:paddingTop="4dp"
+            android:paddingEnd="6dp"
+            android:paddingBottom="4dp">
 
             <ImageView
                 android:id="@+id/btn_shuffle"
                 android:layout_width="0dp"
-                android:layout_height="36dp"
+                android:layout_height="34dp"
                 android:layout_weight="1"
                 android:background="?android:attr/selectableItemBackgroundBorderless"
                 android:contentDescription="@string/shuffle"
-                android:padding="4dp"
+                android:padding="6dp"
                 android:scaleType="fitCenter"
                 android:src="@drawable/shuffle"
-                android:tint="#CCCCCC" />
+                android:tint="#B8FFFFFF" />
 
             <ImageView
                 android:id="@+id/btn_prev"
                 android:layout_width="0dp"
-                android:layout_height="42dp"
+                android:layout_height="38dp"
                 android:layout_weight="1"
                 android:background="?android:attr/selectableItemBackgroundBorderless"
                 android:contentDescription="@string/previous"
-                android:padding="4dp"
+                android:padding="6dp"
                 android:scaleType="fitCenter"
-                android:src="@drawable/previous" />
+                android:src="@drawable/ic_widget_skip_previous" />
 
             <FrameLayout
                 android:layout_width="0dp"
@@ -144,39 +168,39 @@
 
                 <ImageView
                     android:id="@+id/btn_play"
-                    android:layout_width="54dp"
-                    android:layout_height="54dp"
+                    android:layout_width="46dp"
+                    android:layout_height="46dp"
                     android:layout_gravity="center"
                     android:background="@drawable/widget_play_bg"
                     android:contentDescription="@string/play_pause"
-                    android:padding="12dp"
+                    android:padding="10dp"
                     android:scaleType="fitCenter"
-                    android:src="@drawable/play"
+                    android:src="@drawable/ic_widget_play"
                     android:tint="#000000" />
             </FrameLayout>
 
             <ImageView
                 android:id="@+id/btn_next"
                 android:layout_width="0dp"
-                android:layout_height="42dp"
+                android:layout_height="38dp"
                 android:layout_weight="1"
                 android:background="?android:attr/selectableItemBackgroundBorderless"
                 android:contentDescription="@string/next"
-                android:padding="4dp"
+                android:padding="6dp"
                 android:scaleType="fitCenter"
-                android:src="@drawable/next" />
+                android:src="@drawable/ic_widget_skip_next" />
 
             <ImageView
                 android:id="@+id/btn_repeat"
                 android:layout_width="0dp"
-                android:layout_height="36dp"
+                android:layout_height="34dp"
                 android:layout_weight="1"
                 android:background="?android:attr/selectableItemBackgroundBorderless"
                 android:contentDescription="@string/repeat_mode"
-                android:padding="4dp"
+                android:padding="6dp"
                 android:scaleType="fitCenter"
                 android:src="@drawable/repoff"
-                android:tint="#CCCCCC" />
+                android:tint="#B8FFFFFF" />
         </LinearLayout>
 
         <LinearLayout
@@ -186,14 +210,16 @@
             android:layout_marginTop="6dp"
             android:baselineAligned="false"
             android:gravity="center_vertical"
-            android:orientation="horizontal">
+            android:orientation="horizontal"
+            android:paddingStart="4dp"
+            android:paddingEnd="4dp">
 
             <Chronometer
                 android:id="@+id/txt_position_chrono"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:includeFontPadding="false"
-                android:textColor="#E6E6E6"
+                android:textColor="#B8FFFFFF"
                 android:textSize="11sp"
                 android:visibility="gone" />
 
@@ -203,14 +229,14 @@
                 android:layout_height="wrap_content"
                 android:includeFontPadding="false"
                 android:text="0:00"
-                android:textColor="#E6E6E6"
+                android:textColor="#B8FFFFFF"
                 android:textSize="11sp" />
 
             <ProgressBar
                 android:id="@+id/progress_bar"
                 style="@android:style/Widget.ProgressBar.Horizontal"
                 android:layout_width="0dp"
-                android:layout_height="3dp"
+                android:layout_height="3.5dp"
                 android:layout_marginStart="8dp"
                 android:layout_marginEnd="8dp"
                 android:layout_weight="1"
@@ -224,7 +250,7 @@
                 android:layout_height="wrap_content"
                 android:includeFontPadding="false"
                 android:text="0:00"
-                android:textColor="#E6E6E6"
+                android:textColor="#B8FFFFFF"
                 android:textSize="11sp" />
         </LinearLayout>
     </LinearLayout>

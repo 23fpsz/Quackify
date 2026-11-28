@@ -26,6 +26,8 @@ object WidgetArt {
     private const val ROUND_FRACTION = 0.075f
     private const val CONNECT_TIMEOUT_MS = 8000
     private const val READ_TIMEOUT_MS = 8000
+    private const val SPOTIFY_DARK_BASE = 0xFF191414.toInt()
+    private const val MAX_TINT_LUMINANCE = 0.11
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
@@ -36,7 +38,12 @@ object WidgetArt {
         },
     )
 
-    private val tints = Collections.synchronizedMap(LinkedHashMap<String, Int>())
+    private val tints = Collections.synchronizedMap(
+        object : LinkedHashMap<String, Int>(32, 0.75f, true) {
+            override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Int>?): Boolean =
+                size > 24
+        },
+    )
 
     private val inFlight = mutableMapOf<String, Job>()
 
@@ -51,6 +58,8 @@ object WidgetArt {
                 synchronized(inFlight) { inFlight.remove(url) }
                 if (bitmap != null) {
                     memory[url] = bitmap
+                    // Pre-warm Palette tint on IO thread so main thread never runs Palette
+                    runCatching { tintFor(url, bitmap, SPOTIFY_DARK_BASE) }
                     withContext(Dispatchers.Main) { onLoaded() }
                 }
             }
@@ -60,9 +69,30 @@ object WidgetArt {
     fun tintFor(url: String, bitmap: Bitmap?, fallback: Int): Int {
         if (bitmap == null) return fallback
         tints[url]?.let { return it }
-        val dominant = Palette.from(bitmap).maximumColorCount(24).generate().dominantSwatch
+        val palette = Palette.from(bitmap)
+            .resizeBitmapArea(64 * 64)
+            .maximumColorCount(12)
+            .generate()
+        val swatch = palette.darkVibrantSwatch
+            ?: palette.vibrantSwatch
+            ?: palette.darkMutedSwatch
+            ?: palette.mutedSwatch
+            ?: palette.dominantSwatch
             ?: return fallback
-        val tint = ColorUtils.blendARGB(dominant.rgb, 0xFF101010.toInt(), 0.74f)
+
+        val hsl = FloatArray(3)
+        ColorUtils.colorToHSL(swatch.rgb, hsl)
+        // Boost muted saturation slightly and clamp lightness for rich Spotify Encore mood
+        if (hsl[1] > 0.08f) {
+            hsl[1] = (hsl[1] * 1.18f).coerceIn(0.22f, 0.78f)
+        }
+        hsl[2] = hsl[2].coerceIn(0.16f, 0.34f)
+        val tuned = ColorUtils.HSLToColor(hsl)
+
+        var tint = ColorUtils.blendARGB(tuned, SPOTIFY_DARK_BASE, 0.52f)
+        if (ColorUtils.calculateLuminance(tint) > MAX_TINT_LUMINANCE) {
+            tint = ColorUtils.blendARGB(tint, SPOTIFY_DARK_BASE, 0.45f)
+        }
         tints[url] = tint
         return tint
     }

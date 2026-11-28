@@ -15,8 +15,6 @@ import android.graphics.RectF
 import android.graphics.Shader
 import android.os.Build
 import android.os.Bundle
-import android.os.Handler
-import android.os.Looper
 import android.os.SystemClock
 import android.view.View
 import android.widget.RemoteViews
@@ -39,39 +37,24 @@ class MusicCardWidget : AppWidgetProvider() {
         private const val ACTION_SHUFFLE = "com.quackify.app.widget.CARD_SHUFFLE"
 
         private val COLOR_ACTIVE = Color.WHITE
-        private val COLOR_INACTIVE = Color.parseColor("#777777")
+        private val COLOR_MUTED = Color.parseColor("#B3FFFFFF")
+        private val COLOR_ACCENT = Color.parseColor("#1DB954")
+        private val COLOR_ON_PLAY = Color.BLACK
+        private val COLOR_BG_DEFAULT = Color.parseColor("#191414")
 
-        private val handler = Handler(Looper.getMainLooper())
-        private var isUpdateRunning = false
-        private var appContext: Context? = null
+        private val artLock = Any()
+        private var artUrl: String? = null
+        private var artCache: CachedArt? = null
 
-        private val updateRunnable = object : Runnable {
-            override fun run() {
-                val context = appContext
-                val bridge = PlaybackHost.bridge
-                if (context != null && bridge != null && bridge.state.isPlaying) {
-                    updateAllWidgets(context)
-                    handler.postDelayed(this, 2000L)
-                } else {
-                    isUpdateRunning = false
-                }
-            }
-        }
+        private class CachedArt(val cover: Bitmap, val tintColor: Int)
 
         @JvmStatic
         fun updateAllWidgets(context: Context) {
-            appContext = context.applicationContext
             val appWidgetManager = AppWidgetManager.getInstance(context) ?: return
             val appWidgetIds = appWidgetManager.getAppWidgetIds(ComponentName(context, MusicCardWidget::class.java))
             if (appWidgetIds.isEmpty()) return
             for (appWidgetId in appWidgetIds) {
                 updateWidget(context, appWidgetManager, appWidgetId)
-            }
-
-            val bridge = PlaybackHost.bridge
-            if (bridge != null && bridge.state.isPlaying && !isUpdateRunning) {
-                isUpdateRunning = true
-                handler.post(updateRunnable)
             }
         }
 
@@ -80,9 +63,7 @@ class MusicCardWidget : AppWidgetProvider() {
 
             val options = appWidgetManager.getAppWidgetOptions(appWidgetId)
             val minWidth = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH)
-            val minHeight = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT)
             val colSpan = if (minWidth > 0) ((minWidth + 30) / 70).coerceAtLeast(1) else 2
-            val rowSpan = if (minHeight > 0) ((minHeight + 30) / 70).coerceAtLeast(1) else 3
             // Base tile size is 2x3. Only show shuffle/repeat when widened to 3+ columns
             val isLarge = colSpan >= 3
 
@@ -92,18 +73,16 @@ class MusicCardWidget : AppWidgetProvider() {
             val repeatMode = bridge?.state?.repeatMode ?: RepeatMode.OFF
             val shuffleMode = bridge?.state?.shuffleMode ?: ShuffleMode.OFF
 
-            val density = context.resources.displayMetrics.density
-
             val (repeatRes, repeatColor) = when (repeatMode) {
-                RepeatMode.REPEAT_ONE -> Pair(R.drawable.repone, COLOR_ACTIVE)
-                RepeatMode.REPEAT_ALL -> Pair(R.drawable.repon, COLOR_ACTIVE)
-                else -> Pair(R.drawable.repoff, COLOR_INACTIVE)
+                RepeatMode.REPEAT_ONE -> Pair(R.drawable.repone, COLOR_ACCENT)
+                RepeatMode.REPEAT_ALL -> Pair(R.drawable.repon, COLOR_ACCENT)
+                else -> Pair(R.drawable.repoff, COLOR_MUTED)
             }
 
             val (shuffleRes, shuffleColor) = when (shuffleMode) {
-                ShuffleMode.SMART_SHUFFLE -> Pair(R.drawable.smart_shuffle, COLOR_ACTIVE)
-                ShuffleMode.SHUFFLE -> Pair(R.drawable.shuffle, COLOR_ACTIVE)
-                else -> Pair(R.drawable.shuffle, COLOR_INACTIVE)
+                ShuffleMode.SMART_SHUFFLE -> Pair(R.drawable.smart_shuffle, COLOR_ACCENT)
+                ShuffleMode.SHUFFLE -> Pair(R.drawable.shuffle, COLOR_ACCENT)
+                else -> Pair(R.drawable.shuffle, COLOR_MUTED)
             }
 
             if (isLarge) {
@@ -134,8 +113,11 @@ class MusicCardWidget : AppWidgetProvider() {
                     remoteViews.setViewVisibility(R.id.txt_artist, View.GONE)
                 }
 
-                remoteViews.setImageViewResource(R.id.btn_play, if (isPlaying) R.drawable.pause else R.drawable.play)
-                remoteViews.setInt(R.id.btn_play, "setColorFilter", COLOR_ACTIVE)
+                remoteViews.setImageViewResource(
+                    R.id.btn_play,
+                    if (isPlaying) R.drawable.ic_widget_pause else R.drawable.ic_widget_play,
+                )
+                remoteViews.setInt(R.id.btn_play, "setColorFilter", COLOR_ON_PLAY)
                 remoteViews.setInt(R.id.btn_prev, "setColorFilter", COLOR_ACTIVE)
                 remoteViews.setInt(R.id.btn_next, "setColorFilter", COLOR_ACTIVE)
 
@@ -159,37 +141,23 @@ class MusicCardWidget : AppWidgetProvider() {
                 val progressInt = if (duration > 0) (position * 1000L / duration).toInt().coerceIn(0, 1000) else 0
                 remoteViews.setProgressBar(R.id.progress_bar, 1000, progressInt, false)
 
-                // Rounded artwork with fallback to existing logo_duck
-                val artUrl = resolveRemoteImageUrl(snapshot.coverUrl)
-                val art = artUrl?.let { url -> runCatching { WidgetArt.cached(url) }.getOrNull() }
-                if (art != null && !art.isRecycled) {
-                    try {
-                        val maxDimension = 320
-                        val scale = Math.min(maxDimension.toFloat() / art.width, maxDimension.toFloat() / art.height)
-                        val targetW = Math.max(1, (art.width * (if (scale < 1.0f) scale else 1.0f)).toInt())
-                        val targetH = Math.max(1, (art.height * (if (scale < 1.0f) scale else 1.0f)).toInt())
-                        val scaled = Bitmap.createScaledBitmap(art, targetW, targetH, true)
-                        val rounded = roundCorners(scaled, 16f, density)
-                        remoteViews.setImageViewBitmap(R.id.img_cover, rounded)
-                    } catch (e: Throwable) {
-                        remoteViews.setImageViewResource(R.id.img_cover, R.drawable.logo_duck)
-                    }
+                val cachedArt = artFor(context, snapshot.coverUrl)
+                if (cachedArt != null) {
+                    remoteViews.setImageViewBitmap(R.id.img_cover, cachedArt.cover)
+                    remoteViews.setInt(R.id.img_backdrop, "setColorFilter", cachedArt.tintColor)
+                    remoteViews.setViewVisibility(R.id.img_backdrop, View.VISIBLE)
                 } else {
                     remoteViews.setImageViewResource(R.id.img_cover, R.drawable.logo_duck)
-                    if (artUrl != null) {
-                        WidgetArt.prefetch(context.applicationContext, artUrl) {
-                            updateAllWidgets(context)
-                        }
-                    }
+                    remoteViews.setViewVisibility(R.id.img_backdrop, View.GONE)
                 }
             } else {
                 // Idle state: "Not playing"
                 remoteViews.setTextViewText(R.id.txt_title, context.getString(R.string.txt_not_playing))
                 remoteViews.setViewVisibility(R.id.txt_artist, View.GONE)
-                remoteViews.setImageViewResource(R.id.btn_play, R.drawable.play)
-                remoteViews.setInt(R.id.btn_play, "setColorFilter", COLOR_ACTIVE)
-                remoteViews.setInt(R.id.btn_prev, "setColorFilter", COLOR_INACTIVE)
-                remoteViews.setInt(R.id.btn_next, "setColorFilter", COLOR_INACTIVE)
+                remoteViews.setImageViewResource(R.id.btn_play, R.drawable.ic_widget_play)
+                remoteViews.setInt(R.id.btn_play, "setColorFilter", COLOR_ON_PLAY)
+                remoteViews.setInt(R.id.btn_prev, "setColorFilter", COLOR_MUTED)
+                remoteViews.setInt(R.id.btn_next, "setColorFilter", COLOR_MUTED)
 
                 remoteViews.setViewVisibility(R.id.txt_position, View.VISIBLE)
                 remoteViews.setViewVisibility(R.id.txt_position_chrono, View.GONE)
@@ -199,6 +167,7 @@ class MusicCardWidget : AppWidgetProvider() {
                 remoteViews.setProgressBar(R.id.progress_bar, 1000, 0, false)
 
                 remoteViews.setImageViewResource(R.id.img_cover, R.drawable.logo_duck)
+                remoteViews.setViewVisibility(R.id.img_backdrop, View.GONE)
             }
 
             // Click Handlers
@@ -228,6 +197,33 @@ class MusicCardWidget : AppWidgetProvider() {
                     appWidgetManager.updateAppWidget(appWidgetId, fallbackViews)
                 } catch (ignored: Throwable) {}
             }
+        }
+
+        private fun artFor(context: Context, rawUrl: String): CachedArt? {
+            val url = resolveRemoteImageUrl(rawUrl) ?: return null
+            synchronized(artLock) {
+                if (url == artUrl) artCache?.let { return it }
+            }
+            val art = runCatching { WidgetArt.cached(url) }.getOrNull()
+            if (art == null || art.isRecycled) {
+                WidgetArt.prefetch(context.applicationContext, url) { updateAllWidgets(context) }
+                return null
+            }
+            val density = context.resources.displayMetrics.density
+            val maxDimension = 320
+            val scale = minOf(maxDimension.toFloat() / art.width, maxDimension.toFloat() / art.height, 1.0f)
+            val targetW = maxOf(1, (art.width * scale).toInt())
+            val targetH = maxOf(1, (art.height * scale).toInt())
+            val scaled = Bitmap.createScaledBitmap(art, targetW, targetH, true)
+            val rounded = roundCorners(scaled, 14f, density)
+            if (scaled !== art && scaled !== rounded) scaled.recycle()
+            val tint = runCatching { WidgetArt.tintFor(url, art, COLOR_BG_DEFAULT) }.getOrDefault(COLOR_BG_DEFAULT)
+            val cached = CachedArt(rounded, tint)
+            synchronized(artLock) {
+                artUrl = url
+                artCache = cached
+            }
+            return cached
         }
 
         private fun createPendingIntent(context: Context, action: String): PendingIntent {
