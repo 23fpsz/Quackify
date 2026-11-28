@@ -126,10 +126,18 @@ internal fun MainActivity.rememberHomeFeedData(): ShellHomeData {
         log.i("home quick access tiles=${quick.size}")
     }
     val shelves = remember(feed) { feed.toShelves() }
-    val historyShelves = remember(playHistory, homeArtistImages.size, episodeProgress) {
+    val historyShelves = remember(
+        playHistory,
+        homeArtistImages.size,
+        homeArtistImagesPending.size,
+        episodeProgress,
+    ) {
         listOfNotNull(
             playHistory.map { it.item }.toRecentlyPlayedShelf { episodeProgress[it] },
-            favoriteArtistsOf(playHistory).toFavoriteArtistsShelf(homeArtistImages),
+            favoriteArtistsOf(playHistory).toFavoriteArtistsShelf(
+                homeArtistImages,
+                homeArtistImagesPending,
+            ),
         )
     }
     LaunchedEffect(shelves) {
