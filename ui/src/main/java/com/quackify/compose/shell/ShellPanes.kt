@@ -269,6 +269,7 @@ internal fun ShellSettingsPane(
         country = country,
         loading = loading,
         onToggleMusicVideos = { onToggleSetting?.invoke("musicVideoDisabled", !it) },
+        onToggleStartupNotice = { onToggleSetting?.invoke("startupNoticeEnabled", it) },
         onToggleCanvas = { onToggleSetting?.invoke("canvasDisabled", !it) },
         onToggleOtherVideos = { onToggleSetting?.invoke("otherVideoDisabled", !it) },
         onToggleShowFollows = { onToggleSetting?.invoke("showFollows", !it) },

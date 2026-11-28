@@ -290,7 +290,14 @@ internal class GatewaySocket(
     private suspend fun deliver(payload: PresencePayload) {
         if (delivered == payload) return // identical frame already sent this session
         val sent = sendFrame(GatewayOp.PRESENCE_UPDATE, payload.toJson())
-        if (sent) delivered = payload
+        if (sent) {
+            delivered = payload
+            log.i("presence pushed: ${payload.activities.size} activit(ies), " +
+                    "platform=${payload.activities.firstOrNull()?.platform}"
+            )
+        } else {
+            log.w("presence push failed: no live socket")
+        }
     }
 
     private fun sendFrame(op: GatewayOp, body: JSONObject): Boolean {

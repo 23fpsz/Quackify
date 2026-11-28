@@ -851,6 +851,17 @@ if (remaining.isNotEmpty()) {
  * method under the JVM 64KB limit. */
 internal fun MainActivity.onToggleSettingHandler(scope: kotlinx.coroutines.CoroutineScope, account: EncoreAuth.Account?, field: String, value: Boolean) {
 val before = settingsSwitches
+// The startup notice toggle is a local preference, not a Spotify account
+// attribute: it flips instantly and never leaves the device.
+if (field == "startupNoticeEnabled") {
+    settingsSwitches = before.copy(startupNotice = value)
+    com.quackify.backend.core.store.AppPrefs.prefs(applicationContext, CLIENT_PREFS)
+        .edit()
+        .putBoolean("startupNoticeEnabled", value)
+        .apply()
+    log.i("settings $field -> $value (local)")
+    return
+}
 settingsSwitches = when (field) {
     "canvasDisabled" -> before.copy(canvas = !value)
     "musicVideoDisabled" -> before.copy(musicVideos = !value)
