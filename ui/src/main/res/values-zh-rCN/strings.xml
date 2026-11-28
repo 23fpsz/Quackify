@@ -808,6 +808,9 @@
     <string name="startup_notice_new_releases">%1$d 个新发行</string>
     <string name="startup_notice_new_activity">%1$d 条新通知</string>
     <string name="startup_notice_view">查看</string>
+    <string name="startup_notice_enabled">启动时播报新发行和通知</string>
+    <string name="startup_notice_enabled_subtitle">应用启动时显示“你离开期间”弹窗，包含新发行和通知</string>
+    <string name="startup_notice_more">还有 %1$d 条…</string>
     <string name="debug_notice_preview">测试启动通知</string>
     <string name="debug_notice_preview_subtitle">用示例行预览弹窗</string>
     <string name="lastfm_category_description">Scrobbling、正在播放和喜欢的歌曲</string>

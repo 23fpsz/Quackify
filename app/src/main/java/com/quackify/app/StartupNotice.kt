@@ -45,6 +45,14 @@ internal class StartupNoticeController {
     suspend fun check(context: Context) {
         if (checked) return
         checked = true
+        // The Settings > General switch owns whether this popup may exist at
+        // all; off by default, so the quiet start is what a fresh install
+        // gets.
+        val prefs = AppPrefs.prefs(context, CLIENT_PREFS)
+        if (!prefs.getBoolean(KEY_ENABLED, false)) {
+            log.i("startup notice: disabled in settings")
+            return
+        }
         val releases: List<com.quackify.backend.model.WhatsNewItem>
         val activity: List<com.quackify.backend.model.ActivityNotification>
         coroutineScope {
@@ -53,12 +61,21 @@ internal class StartupNoticeController {
             releases = releaseFeed.await()?.items.orEmpty()
             activity = activityFeed.await()?.items.orEmpty()
         }
-        val prefs = AppPrefs.prefs(context, CLIENT_PREFS)
         val lastReleaseAt = prefs.getLong(KEY_RELEASES_AT, 0L)
         val lastActivityAt = prefs.getLong(KEY_ACTIVITY_AT, 0L)
+        // Items with no readable timestamp can't be ordered against the
+        // marker, so they are announced once and then counted out by a
+        // generation counter: the same feed can't re-raise them.
+        val lastGeneration = prefs.getLong(KEY_GENERATION, 0L)
 
-        val freshReleases = releases.filter { it.isNew && isFresh(whatsNewAt(it), lastReleaseAt) }
-        val freshActivity = activity.filter { it.isNew && isFresh(activityAt(it), lastActivityAt) }
+        // Untimed items (no readable timestamp) get exactly one generation:
+        // the marker can't order them, so the generation counter stands in.
+        val freshReleases = releases.filter {
+            it.isNew && (whatsNewAt(it)?.let { at -> at > lastReleaseAt } ?: lastGeneration == 0L)
+        }
+        val freshActivity = activity.filter {
+            it.isNew && (activityAt(it)?.let { at -> at > lastActivityAt } ?: lastGeneration == 0L)
+        }
         log.i("startup notice: ${freshReleases.size} fresh release(s), " +
                 "${freshActivity.size} fresh notification(s)"
         )
@@ -84,6 +101,7 @@ internal class StartupNoticeController {
         prefs.edit()
             .putLong(KEY_RELEASES_AT, maxOf(lastReleaseAt, nextReleaseAt))
             .putLong(KEY_ACTIVITY_AT, maxOf(lastActivityAt, nextActivityAt))
+            .putLong(KEY_GENERATION, lastGeneration + 1)
             .apply()
     }
 
@@ -104,10 +122,12 @@ internal class StartupNoticeController {
     }.getOrNull()
 
     private companion object {
+        const val KEY_ENABLED = "startupNoticeEnabled"
         const val KEY_RELEASES_AT = "startupNoticeReleasesAt"
         const val KEY_ACTIVITY_AT = "startupNoticeActivityAt"
-        const val RELEASE_ROWS = 3
-        const val ACTIVITY_ROWS = 2
+        const val KEY_GENERATION = "startupNoticeGeneration"
+        const val RELEASE_ROWS = 20
+        const val ACTIVITY_ROWS = 20
     }
 }
 
