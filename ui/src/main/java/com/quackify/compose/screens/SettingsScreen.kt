@@ -337,9 +337,11 @@ fun SettingsScreen(
     }
     val appLanguage = remember { AppLocale.current(context) }
 
-    BackHandler(enabled = category != null) {
-        category = null
+    val popCategory: () -> Unit = {
+        category = if (category == 4) 2 else null
     }
+
+    BackHandler(enabled = category != null, onBack = popCategory)
 
 
     Column(
@@ -358,7 +360,7 @@ fun SettingsScreen(
                 iconRes = R.drawable.encore_icon_arrow_left_24,
                 contentDescription = stringResource(R.string.back),
                 onClick = {
-                    if (category == null) onBackClick() else category = null
+                    if (category == null) onBackClick() else popCategory()
                 },
                 tint = EncoreColors.TextPrimary
             )
