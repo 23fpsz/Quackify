@@ -351,6 +351,7 @@ class MainActivity : ComponentActivity() {
         com.quackify.compose.player.LyricsOptions.load(applicationContext)
         com.quackify.compose.player.PlayerExtras.load(applicationContext)
         com.quackify.compose.player.PlayerViewOptions.load(applicationContext)
+        com.quackify.compose.library.LibraryViewStore.load(applicationContext)
         com.quackify.compose.theme.ThemeOptions.load(applicationContext)
         syncLauncherIcon(applicationContext)
         canvasResolution = clientPrefs.getInt("canvasResolution", 1080)

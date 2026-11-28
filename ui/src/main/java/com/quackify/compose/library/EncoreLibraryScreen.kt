@@ -38,6 +38,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
@@ -117,7 +118,11 @@ fun EncoreLibraryScreen(
     modifier: Modifier = Modifier
 ) {
     var selectedFilter by remember { mutableStateOf<String?>(null) }
-    var isGridView by remember { mutableStateOf(false) }
+    // One shared, persisted flag: the tab and every folder pane read the same
+    // object, so the view survives switching tabs, leaving the screen and
+    // restarting the app.
+    val context = LocalContext.current
+    val isGridView = LibraryViewStore.gridView
     var isSearchActive by remember { mutableStateOf(false) }
     var searchFilterText by remember { mutableStateOf("") }
     val bottomPadding = rememberBottomPadding()
@@ -428,7 +433,7 @@ fun EncoreLibraryScreen(
                     EncoreIconButton(
                         iconRes = if (isGridView) R.drawable.encore_icon_list_view_24 else R.drawable.encore_icon_grid_view_24,
                         contentDescription = if (isGridView) stringResource(R.string.list_view) else stringResource(R.string.grid_view),
-                        onClick = { isGridView = !isGridView },
+                        onClick = { LibraryViewStore.setGridView(context, !isGridView) },
                         tint = EncoreColors.TextPrimary,
                         size = 32.dp,
                         iconSize = 18.dp
