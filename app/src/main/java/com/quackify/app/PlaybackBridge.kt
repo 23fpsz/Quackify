@@ -2989,6 +2989,33 @@ class PlaybackBridge(private val context: Context) {
         }
     }
 
+    /**
+     * Plays an ad-hoc track list — "Play all" on an artist page or the
+     * What's New tab — as its own context. The search: URI keeps the chain
+     * machinery honest (a made-up context would be overwritten the moment
+     * any list rendered), and [label] rides along so the queue header names
+     * what is actually playing instead of a search query nobody typed.
+     */
+    fun playCustomQueue(uris: List<String>, label: String) {
+        val rows = uris.filter { it.startsWith("spotify:track:") || it.startsWith("spotify:episode:") }
+            .distinct()
+        if (rows.isEmpty()) return
+        val context = Search.searchUriOf(label.ifBlank { "Play all" })
+        screen = rows
+        sessionQueue = emptyList()
+        sessionQueueContext = ""
+        shuffledContext = ""
+        chainRows = rows
+        chainContext = context
+        resumeRow = 0
+        rememberChain(context)
+        state = state.copy(queueContext = context, queueContextLabel = label)
+        publishQueue(connect.cluster.value)
+        scope.launch {
+            playTrack(rows.first(), context, 0)
+        }
+    }
+
     private fun primeStation(seed: String) {
         if (seed.isBlank()) return
         if (chainContext == primedStationFor && chainRows.isNotEmpty()) return

@@ -725,6 +725,17 @@ fun EncoreNowPlayingScreen(
             label = "npvDominantColorTransition"
         )
 
+        // The tablet arrangement trades its flat gradient for a living
+        // shoreline: the artwork colour still washes left to right, but the
+        // dark right edge is replaced by palette-tinted waves that roll,
+        // blur into the wash from ~75% across, and catch a light bloom under
+        // the crest. Video keeps the flat dark, as before.
+        val tabletWavePalette = rememberDeepFeelPalette(dynamicArtworkColor)
+        val tabletWavePhases = if (isTabletFullscreen && !videoActive) {
+            rememberTabletWavePhases()
+        } else {
+            null
+        }
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -742,6 +753,17 @@ fun EncoreNowPlayingScreen(
                             0.80f to lerp(animatedDominantColor, Color(0xFF121212), 0.75f),
                             1.0f to Color(0xFF121212)
                         )
+                    }
+                )
+                .then(
+                    if (isTabletFullscreen && !videoActive) {
+                        Modifier.tabletWaveBackdrop(
+                            dominantColor = animatedDominantColor,
+                            palette = tabletWavePalette,
+                            phases = tabletWavePhases
+                        )
+                    } else {
+                        Modifier
                     }
                 )
         )
@@ -3336,6 +3358,37 @@ private fun TabletFullscreenNowPlaying(
                     modifier = Modifier.revealAt(reveal, REVEAL_INFO_DELAY_MS / REVEAL_MS.toFloat())
                 )
 
+                // The action row sits between the lyrics preview and the
+                // About card: the shortcuts (queue, share, listening on and
+                // the Best part pill under them) are what the hand reaches
+                // for mid-song, the artist bio is the deeper dive.
+                Spacer(modifier = Modifier.height(EncoreSpacers.Base))
+
+                TabletShortcutRow(
+                    connectedDeviceName = connectedDeviceName,
+                    onQueueClick = onQueueClick,
+                    onShareClick = onShareClick,
+                    onDeviceClick = onDeviceClick,
+                    bestPart = {
+                        if (!isEpisode) {
+                            Spacer(modifier = Modifier.height(12.dp))
+                            SongHighlightPill(
+                                lyrics = lyrics,
+                                durationMs = durationMs,
+                                currentPositionMs = currentPositionMs,
+                                onSeek = onSeek,
+                                asTile = true,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp)
+                            )
+                        }
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .revealAt(reveal, REVEAL_REST_DELAY_MS / REVEAL_MS.toFloat())
+                )
+
                 if (!isLoading && showAboutArtist) {
                     if (lyricsAvailable || transcriptAvailable) {
                         Spacer(modifier = Modifier.height(EncoreSpacers.Base))
@@ -3372,31 +3425,6 @@ private fun TabletFullscreenNowPlaying(
                     }
                 }
 
-                TabletShortcutRow(
-                    connectedDeviceName = connectedDeviceName,
-                    onQueueClick = onQueueClick,
-                    onShareClick = onShareClick,
-                    onDeviceClick = onDeviceClick,
-                    bestPart = {
-                        if (!isEpisode) {
-                            Spacer(modifier = Modifier.height(12.dp))
-                            SongHighlightPill(
-                                lyrics = lyrics,
-                                durationMs = durationMs,
-                                currentPositionMs = currentPositionMs,
-                                onSeek = onSeek,
-                                asTile = true,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 16.dp)
-                            )
-                        }
-                    },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 16.dp, bottom = 24.dp)
-                        .revealAt(reveal, REVEAL_REST_DELAY_MS / REVEAL_MS.toFloat())
-                )
             }
         }
 

@@ -453,6 +453,14 @@
     <string name="show_settings">Show settings</string>
     <string name="shuffle">Shuffle</string>
     <string name="shuffle_artist">Shuffle artist</string>
+    <string name="play_all">Play all</string>
+    <string name="play_all_newest_first">Play all (newest first)</string>
+    <string name="play_all_most_popular">Play all (most popular)</string>
+    <string name="play_all_building_queue">Building your queue…</string>
+    <string name="play_all_discography">Plays every album, single and EP from newest to oldest, or by popularity.</string>
+    <string name="whats_new_play_all">Play all new releases</string>
+    <string name="whats_new_play_all_desc">Plays every new release from the artists you follow, newest first.</string>
+    <string name="play_all_nothing_to_play">Nothing to play yet</string>
     <string name="switch_to_dual_view">Switch to dual view</string>
     <string name="switch_to_full_view">Switch to full screen player</string>
     <string name="sign_in">Sign in</string>
