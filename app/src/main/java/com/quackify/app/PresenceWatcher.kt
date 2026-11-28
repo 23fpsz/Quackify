@@ -4,6 +4,7 @@ import android.content.Context
 import com.quackify.backend.connect.presence.PresenceLinkStore
 import com.quackify.backend.connect.presence.PresenceTrack
 import com.quackify.backend.connect.presence.RichPresenceLink
+import com.quackify.backend.core.log.Logs
 import com.quackify.compose.shell.ComposePlaybackState
 import com.quackify.compose.shell.PlaybackProgress
 import kotlinx.coroutines.CoroutineScope
@@ -31,6 +32,8 @@ import androidx.compose.runtime.snapshotFlow
  */
 object PresenceWatcher {
 
+    private val log = Logs.of(Logs.Module.PRESENCE)
+
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     private const val OPEN_URL = "https://open.spotify.com/track/"
@@ -40,6 +43,13 @@ object PresenceWatcher {
      * [readState] and [readProgress] read the same objects the UI reads, so
      * the snapshot system notifies this watcher exactly when the player
      * mutates them.
+     *
+     * The bridge handle itself is a plain volatile, invisible to snapshots:
+     * a flow that read it directly observed nothing and never re-ran once
+     * the bridge appeared. The watch instead rides [PlaybackHost.generation]
+     * — a snapshot-backed counter that bumps when a bridge is minted — so
+     * the flow re-subscribes to the live bridge's state the moment it
+     * exists, and the state object it then reads is fully observable.
      */
     fun start(
         context: Context,
@@ -52,7 +62,33 @@ object PresenceWatcher {
         // shows its card from the first play, not from the second.
         RichPresenceLink.retarget(app, PresenceLinkStore.linked(app)?.token)
 
+        // One watch at a time: a new bridge (generation bump) retires the
+        // watch on the old one so no two flows ever publish in parallel.
+        var watchJob: kotlinx.coroutines.Job? = null
         scope.launch {
+            snapshotFlow { PlaybackHost.generation.value }
+                .collect { generation ->
+                    watchJob?.cancel()
+                    watchJob = watchBridge(app, readState, readProgress)
+                    log.i("watch: generation=$generation " +
+                            "bridge=${PlaybackHost.bridge != null} " +
+                            "observing=${PlaybackHost.bridge?.state?.title?.take(24) ?: "-"}")
+                }
+        }
+    }
+
+    /**
+     * Observes the live bridge's card inputs — track, play state, rate — and
+     * publishes whenever one of them changes. The position is deliberately
+     * not among the observed keys: it ticks every second and a push per tick
+     * is far past what the service accepts; it is read fresh at publish time
+     * so the timestamps stay correct anyway.
+     */
+    private fun watchBridge(
+        app: Context,
+        readState: () -> ComposePlaybackState?,
+        readProgress: () -> PlaybackProgress?,
+    ): kotlinx.coroutines.Job = scope.launch {
             snapshotFlow {
                 val state = readState()
                 val progress = readProgress()
@@ -68,6 +104,10 @@ object PresenceWatcher {
             }
                 .conflate()
                 .collect { inputs ->
+                    log.i("watch: inputs " + (inputs?.let {
+                        "'${it.title.take(24)}' by '${it.artist.take(20)}' " +
+                            "playing=${it.isPlaying} rate=${it.rate}"
+                    } ?: "none"))
                     if (inputs == null) return@collect
                     if (PresenceLinkStore.linked(app) == null) return@collect
 
@@ -100,7 +140,6 @@ object PresenceWatcher {
                         ),
                     )
                 }
-        }
     }
 
     /** The inputs the card shows; anything else changing is not a republish. */

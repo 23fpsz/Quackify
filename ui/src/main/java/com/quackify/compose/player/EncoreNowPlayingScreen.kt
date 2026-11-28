@@ -4861,7 +4861,15 @@ private fun FullscreenLyricsView(
                             checkboxSlot()
                         }
                         Column(
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier
+                                .weight(1f)
+                                // The right layout meets its checkbox on the
+                                // left of the column, where the text column's
+                                // own alignment (End) pushes the words: a
+                                // cushion here keeps them from kissing the
+                                // mark, mirroring the spacer the other
+                                // layouts carry after theirs.
+                                .padding(start = if (readAlignment == LyricsAlignment.RIGHT) 12.dp else 0.dp),
                             horizontalAlignment = columnAlign
                         ) {
                             if (isCurrentLine && line.isWordSynced) {
