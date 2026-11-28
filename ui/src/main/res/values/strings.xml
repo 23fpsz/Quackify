@@ -739,4 +739,6 @@
     <string name="song_cache_limit_desc">Older cached songs are removed automatically when the limit is reached</string>
     <string name="cached_songs">Cached songs</string>
     <string name="clear_cache">Clear cache</string>
+    <string name="pure_black_mode">Pure black mode</string>
+    <string name="pure_black_mode_subtitle">A true black background that turns pixels off on AMOLED displays</string>
 </resources>

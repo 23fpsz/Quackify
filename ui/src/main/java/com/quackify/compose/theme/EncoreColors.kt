@@ -1,5 +1,7 @@
 package com.quackify.compose.theme
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
 
@@ -11,8 +13,28 @@ object EncoreColors {
     val GreenDark = Color(0xFF169C46)
 
     val PureBlack = Color(0xFF000000)
-    val Background = Color(0xFF121212)
-    val Surface = Color(0xFF181818)         // gray_10: Cards, quick access rows
+
+    // The static dark-gray defaults: what the dynamic properties below fall
+    // back to while Pure Black Mode is off.
+    private val DarkBackground = Color(0xFF121212)
+    private val DarkSurface = Color(0xFF181818)
+
+    /**
+     * The app background. Reads Pure Black Mode as live state, so flipping
+     * the toggle re-renders every surface that paints with it: #000000 with
+     * the mode on (AMOLED pixels fully off), the standard gray otherwise.
+     */
+    val Background: Color
+        @Composable
+        @ReadOnlyComposable
+        get() = if (ThemeOptions.pureBlack) PureBlack else DarkBackground
+
+    /** Section surface on top of the background; black too under Pure Black Mode. */
+    val Surface: Color
+        @Composable
+        @ReadOnlyComposable
+        get() = if (ThemeOptions.pureBlack) PureBlack else DarkSurface
+
     val Card = Color(0xFF282828)            // gray_15: Floating mini-player, elevated cards
     val CardElevated = Color(0xFF333333)    // gray_20: Dialogs, sheets, bottom navigation
     val Divider = Color(0xFF535353)         // gray_30: Subtle separators, outlines
@@ -31,8 +53,8 @@ object EncoreColors {
 
 @Immutable
 data class EncoreColorScheme(
-    val background: Color = EncoreColors.Background,
-    val surface: Color = EncoreColors.Surface,
+    val background: Color = Color(0xFF121212),
+    val surface: Color = Color(0xFF181818),
     val card: Color = EncoreColors.Card,
     val cardElevated: Color = EncoreColors.CardElevated,
     val primary: Color = EncoreColors.Green,

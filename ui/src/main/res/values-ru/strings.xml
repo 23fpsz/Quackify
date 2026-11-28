@@ -749,4 +749,6 @@
     <string name="share_what_you_re_listening_to_on_your">Публикуйте то, что вы слушаете, в связанном аккаунте чата</string>
     <string name="video_settings">Настройки видео</string>
     <string name="playback_speed">Скорость воспроизведения</string>
+    <string name="pure_black_mode">Режим глубокого чёрного</string>
+    <string name="pure_black_mode_subtitle">По-настоящему чёрный фон, полностью отключающий пиксели на экранах AMOLED</string>
 </resources>
