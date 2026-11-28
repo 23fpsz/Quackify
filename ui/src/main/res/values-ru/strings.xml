@@ -170,6 +170,7 @@
     <string name="now_playing">Сейчас играет</string>
     <string name="playing_from_queue">Воспроизведение из очереди</string>
     <string name="playing_from_playlist">Воспроизведение из плейлиста</string>
+    <string name="playing_from_show">Воспроизведение из шоу</string>
     <string name="playing_from_album">Воспроизведение из альбома</string>
     <string name="playing_from_artist">Воспроизведение исполнителя</string>
     <string name="playing_from_search">Воспроизведение из поиска</string>

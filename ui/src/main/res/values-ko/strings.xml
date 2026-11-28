@@ -170,6 +170,7 @@
     <string name="now_playing">재생 중</string>
     <string name="playing_from_queue">대기열에서 재생 중</string>
     <string name="playing_from_playlist">플레이리스트에서 재생 중</string>
+    <string name="playing_from_show">쇼에서 재생 중</string>
     <string name="playing_from_album">앨범에서 재생 중</string>
     <string name="playing_from_artist">아티스트에서 재생 중</string>
     <string name="playing_from_search">검색에서 재생 중</string>

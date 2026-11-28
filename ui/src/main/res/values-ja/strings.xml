@@ -170,6 +170,7 @@
     <string name="now_playing">再生中</string>
     <string name="playing_from_queue">キューから再生中</string>
     <string name="playing_from_playlist">プレイリストから再生中</string>
+    <string name="playing_from_show">番組から再生中</string>
     <string name="playing_from_album">アルバムから再生中</string>
     <string name="playing_from_artist">アーティストから再生中</string>
     <string name="playing_from_search">検索から再生中</string>

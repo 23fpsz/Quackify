@@ -170,6 +170,7 @@
     <string name="now_playing">Wird abgespielt</string>
     <string name="playing_from_queue">Wiedergabe aus der Warteschlange</string>
     <string name="playing_from_playlist">Wiedergabe aus der Playlist</string>
+    <string name="playing_from_show">Wiedergabe vom Podcast</string>
     <string name="playing_from_album">Wiedergabe aus dem Album</string>
     <string name="playing_from_artist">Wiedergabe vom Künstler</string>
     <string name="playing_from_search">Wiedergabe aus der Suche</string>

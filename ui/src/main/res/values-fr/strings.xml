@@ -170,6 +170,7 @@
     <string name="now_playing">Lecture en cours</string>
     <string name="playing_from_queue">Lecture depuis la file d\'attente</string>
     <string name="playing_from_playlist">Lecture depuis la playlist</string>
+    <string name="playing_from_show">Lecture du podcast</string>
     <string name="playing_from_album">Lecture depuis l\'album</string>
     <string name="playing_from_artist">Lecture depuis l\'artiste</string>
     <string name="playing_from_search">Lecture depuis la recherche</string>

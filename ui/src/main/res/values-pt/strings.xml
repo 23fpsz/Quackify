@@ -170,6 +170,7 @@
     <string name="now_playing">Tocando agora</string>
     <string name="playing_from_queue">Tocando pela fila</string>
     <string name="playing_from_playlist">Tocando pela playlist</string>
+    <string name="playing_from_show">Tocando pelo podcast</string>
     <string name="playing_from_album">Tocando pelo álbum</string>
     <string name="playing_from_artist">Tocando pelo artista</string>
     <string name="playing_from_search">Tocando pela busca</string>
