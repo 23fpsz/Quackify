@@ -12,6 +12,11 @@
     <string name="tools">Alat</string>
     <string name="open_logcat">Buka Logcat</string>
     <string name="open_logcat_subtitle">Penampil logcat langsung untuk aplikasi ini</string>
+    <string name="fullscreen_player_layout">Tata letak pemutar layar penuh</string>
+    <string name="fullscreen_player_layout_subtitle">Susunan lanskap pemutar yang diperluas</string>
+    <string name="layout_automatically">Otomatis</string>
+    <string name="layout_tablet">Tablet</string>
+    <string name="layout_phone">Ponsel</string>
     <string name="logcat">Logcat</string>
     <string name="logcat_line_count">%1$d baris</string>
     <string name="logcat_filter_hint">Filter log…</string>
@@ -170,9 +175,9 @@
 <string name="current_cover">Sampul saat ini</string>
 <string name="current_device">Perangkat Saat Ini</string>
 <string name="custom_order">Urutan khusus</string>
-<string name="default_order">Default</string>
+<string name="default_order">Bawaan</string>
 <string name="dark">Gelap</string>
-<string name="default_option">Default</string>
+<string name="default_option">Bawaan</string>
 <string name="delete_folder">Hapus folder</string>
 <string name="delete_folder_title">Hapus folder?</string>
 <string name="delete_playlist">Hapus playlist</string>
@@ -472,7 +477,7 @@
 <string name="az">A-Z</string>
 <string name="home">Beranda</string>
 <string name="your_library">Pustaka Anda</string>
-<string name="single">Single</string>
+<string name="single">Singel</string>
 <string name="ep">EP</string>
 <string name="fans_also_like">Penggemar juga menyukai</string>
 <string name="remove_from_liked_songs">Hapus dari Lagu yang Disukai</string>
@@ -721,7 +726,7 @@
     <string name="pipeline_declared">Dideklarasikan %1$d kbps</string>
     <string name="pipeline_no_stream">Tidak ada yang diputar</string>
     <string name="pipeline_pending">Menunggu data dekoder</string>
-    <string name="pipeline_sample_rate">Sample rate</string>
+    <string name="pipeline_sample_rate">Laju sampel</string>
     <string name="pipeline_source">Sumber</string>
     <string name="pipeline_source_spotify">Spotify</string>
     <string name="pipeline_source_video">Video musik</string>
@@ -769,6 +774,8 @@
     <string name="presence_link_subtitle">Membuka halaman masuk; sesi tetap tersimpan di perangkat ini</string>
     <string name="presence_checking">Memeriksa sesi tertaut…</string>
     <string name="presence_linked_account">Akun tertaut</string>
+    <string name="presence_status_live">Tampil langsung di profil kamu</string>
+    <string name="presence_status_connecting">Menyambungkan ke profil kamu…</string>
     <string name="presence_unlink">Berhenti membagikan</string>
     <string name="presence_unlink_subtitle">Menghapus sesi tersimpan dan mengosongkan kartu</string>
     <string name="presence_manual_hint">Masuk tidak selesai di perangkat ini? Tempelkan kredensial sesi dari browser yang sudah masuk.</string>

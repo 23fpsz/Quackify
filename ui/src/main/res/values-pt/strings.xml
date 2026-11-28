@@ -204,7 +204,7 @@
     <string name="singles_and_eps">Singles e EPs</string>
     <string name="sleep_timer">Temporizador de sono</string>
     <string name="appears_on">Aparece em</string>
-    <string name="featuring">Featuring</string>
+    <string name="featuring">Com</string>
     <string name="fans_also_like">Fãs também curtem</string>
     <string name="discovered_on">Descoberto em</string>
     <string name="more_like_this">Mais como este</string>
@@ -378,6 +378,11 @@
     <string name="tools">Ferramentas</string>
     <string name="open_logcat">Abrir Logcat</string>
     <string name="open_logcat_subtitle">Visualizador de logcat ao vivo para este app</string>
+    <string name="fullscreen_player_layout">Layout do player em tela cheia</string>
+    <string name="fullscreen_player_layout_subtitle">Disposição em paisagem do player expandido</string>
+    <string name="layout_automatically">Automaticamente</string>
+    <string name="layout_tablet">Tablet</string>
+    <string name="layout_phone">Telefone</string>
     <string name="logcat">Logcat</string>
     <string name="logcat_line_count">%1$d linhas</string>
     <string name="logcat_filter_hint">Filtrar registros…</string>
@@ -767,6 +772,8 @@
     <string name="presence_link_subtitle">Abre uma página de login; a sessão fica neste dispositivo</string>
     <string name="presence_checking">Verificando a sessão vinculada…</string>
     <string name="presence_linked_account">Conta vinculada</string>
+    <string name="presence_status_live">Ao vivo no seu perfil</string>
+    <string name="presence_status_connecting">Conectando ao seu perfil…</string>
     <string name="presence_unlink">Parar de compartilhar</string>
     <string name="presence_unlink_subtitle">Remove a sessão salva e limpa o cartão</string>
     <string name="presence_manual_hint">O login não termina neste aparelho? Cole uma credencial de sessão de um navegador conectado.</string>

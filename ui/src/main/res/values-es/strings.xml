@@ -509,7 +509,7 @@
     <string name="add_to_liked_songs">Añadir a Canciones que te gustan</string>
     <string name="see_more">Ver más</string>
     <string name="appears_on">Aparece en</string>
-    <string name="featuring">Featuring</string>
+    <string name="featuring">Con</string>
     <string name="discovered_on">Descubierto en</string>
     <string name="type_year">Tipo • Año</string>
     <string name="shuffle_off">Aleatorio desactivado</string>
@@ -719,6 +719,11 @@
     <string name="tools">Herramientas</string>
     <string name="open_logcat">Abrir Logcat</string>
     <string name="open_logcat_subtitle">Visor de logcat en vivo para esta app</string>
+    <string name="fullscreen_player_layout">Diseño del reproductor a pantalla completa</string>
+    <string name="fullscreen_player_layout_subtitle">Disposición en horizontal del reproductor ampliado</string>
+    <string name="layout_automatically">Automáticamente</string>
+    <string name="layout_tablet">Tableta</string>
+    <string name="layout_phone">Teléfono</string>
     <string name="logcat">Logcat</string>
     <string name="logcat_line_count">%1$d líneas</string>
     <string name="logcat_filter_hint">Filtrar registros…</string>
@@ -769,6 +774,8 @@
     <string name="presence_link_subtitle">Abre una página de inicio de sesión; la sesión se queda en este dispositivo</string>
     <string name="presence_checking">Comprobando la sesión vinculada…</string>
     <string name="presence_linked_account">Cuenta vinculada</string>
+    <string name="presence_status_live">En vivo en tu perfil</string>
+    <string name="presence_status_connecting">Conectando con tu perfil…</string>
     <string name="presence_unlink">Dejar de compartir</string>
     <string name="presence_unlink_subtitle">Elimina la sesión guardada y borra la tarjeta</string>
     <string name="presence_manual_hint">¿El inicio de sesión no termina en este dispositivo? Pega una credencial de sesión de un navegador con sesión iniciada.</string>

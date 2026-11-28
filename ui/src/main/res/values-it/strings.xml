@@ -509,7 +509,7 @@
     <string name="add_to_liked_songs">Aggiungi ai brani preferiti</string>
     <string name="see_more">Vedi altro</string>
     <string name="appears_on">Compare in</string>
-    <string name="featuring">Featuring</string>
+    <string name="featuring">Con</string>
     <string name="discovered_on">Scoperto su</string>
     <string name="type_year">Tipo • Anno</string>
     <string name="shuffle_off">Casuale disattivato</string>
@@ -717,6 +717,11 @@
     <string name="tools">Strumenti</string>
     <string name="open_logcat">Apri Logcat</string>
     <string name="open_logcat_subtitle">Visualizzatore logcat in tempo reale per questa app</string>
+    <string name="fullscreen_player_layout">Layout del player a schermo intero</string>
+    <string name="fullscreen_player_layout_subtitle">Disposizione in orizzontale del player espanso</string>
+    <string name="layout_automatically">Automaticamente</string>
+    <string name="layout_tablet">Tablet</string>
+    <string name="layout_phone">Telefono</string>
     <string name="logcat">Logcat</string>
     <string name="logcat_line_count">%1$d righe</string>
     <string name="logcat_filter_hint">Filtra i log…</string>
@@ -767,6 +772,8 @@
     <string name="presence_link_subtitle">Apre una pagina di accesso; la sessione resta su questo dispositivo</string>
     <string name="presence_checking">Verifica della sessione collegata…</string>
     <string name="presence_linked_account">Account collegato</string>
+    <string name="presence_status_live">In diretta sul tuo profilo</string>
+    <string name="presence_status_connecting">Connessione al tuo profilo…</string>
     <string name="presence_unlink">Smetti di condividere</string>
     <string name="presence_unlink_subtitle">Rimuove la sessione salvata e cancella la card</string>
     <string name="presence_manual_hint">L\'accesso non si conclude su questo dispositivo? Incolla invece una credenziale di sessione da un browser connesso.</string>
