@@ -13,6 +13,7 @@ import com.quackify.backend.core.log.Logs
 import com.quackify.backend.core.store.AppPrefs
 import com.quackify.compose.components.StartupNoticeDialog
 import com.quackify.compose.components.StartupNoticeItem
+import androidx.compose.animation.core.tween
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -160,10 +161,24 @@ internal fun StartupNoticeEffects(
         visible = true
     }
     val notice = controller.prompt
-    if (visible && notice != null) {
+    androidx.compose.animation.AnimatedVisibility(
+        visible = visible && notice != null,
+        enter = androidx.compose.animation.slideInVertically(
+            initialOffsetY = { -it },
+            animationSpec = tween(durationMillis = 320)
+        ) + androidx.compose.animation.fadeIn(
+            animationSpec = tween(durationMillis = 320)
+        ),
+        exit = androidx.compose.animation.slideOutVertically(
+            targetOffsetY = { -it },
+            animationSpec = tween(durationMillis = 240)
+        ) + androidx.compose.animation.fadeOut(
+            animationSpec = tween(durationMillis = 240)
+        )
+    ) {
         StartupNoticeDialog(
-            releases = notice.releases,
-            activityItems = notice.activityItems,
+            releases = notice?.releases.orEmpty(),
+            activityItems = notice?.activityItems.orEmpty(),
             onViewWhatsNew = {
                 controller.dismiss()
                 onOpenWhatsNew()

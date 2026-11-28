@@ -815,6 +815,9 @@
     <string name="startup_notice_enabled">Umumkan rilis baru dan notifikasi saat startup</string>
     <string name="startup_notice_enabled_subtitle">Menampilkan popup "Sementara kamu pergi" berisi rilis baru dan notifikasi saat aplikasi dimulai</string>
     <string name="startup_notice_more">%1$d lagi…</string>
+    <string name="startup_notice_pill_releases">Ada rilis baru untukmu</string>
+    <string name="startup_notice_pill_activity">Ada notifikasi untukmu</string>
+    <string name="startup_notice_pill_both">Ada rilis dan notifikasi untukmu</string>
     <string name="lastfm_category_description">Pencatatan lagu, Sedang Diputar, dan lagu yang disukai</string>
     <string name="lastfm_api_key">Kunci API Last.fm</string>
     <string name="lastfm_shared_secret">Rahasia bersama Last.fm</string>

@@ -813,6 +813,9 @@
     <string name="startup_notice_enabled">Anunciar lançamentos e notificações na inicialização</string>
     <string name="startup_notice_enabled_subtitle">Mostra na inicialização o popup "Enquanto você estava fora" com novos lançamentos e notificações</string>
     <string name="startup_notice_more">+%1$d…</string>
+    <string name="startup_notice_pill_releases">Temos lançamentos novos para você</string>
+    <string name="startup_notice_pill_activity">Temos notificações para você</string>
+    <string name="startup_notice_pill_both">Temos lançamentos e notificações para você</string>
     <string name="debug_notice_preview">Testar aviso de início</string>
     <string name="debug_notice_preview_subtitle">Mostra o popup com linhas de exemplo</string>
     <string name="lastfm_category_description">Scrobbling, Tocando agora e músicas curtidas</string>
