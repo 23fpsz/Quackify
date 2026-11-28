@@ -410,7 +410,6 @@ fun EncoreAppShell(
     val activityFeed = activityState?.feed.orEmpty()
     val activityLoading = activityState?.loading == true
     val activityFailed = activityState?.failed == true
-    val activitySelf = activityState?.self
     val activityUnread = activityState?.unread == true
     val onOpenActivity = activityState?.onOpen
     val onRetryActivity = activityState?.onRetry
@@ -1158,7 +1157,6 @@ fun EncoreAppShell(
                         notifications = activityFeed,
                         loading = activityLoading,
                         loadFailed = activityFailed,
-                        self = activitySelf,
                         onRetry = onRetryActivity,
                         onLeave = onLeaveActivity,
                     )

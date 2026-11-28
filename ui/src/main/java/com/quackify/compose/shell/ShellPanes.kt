@@ -75,7 +75,6 @@ import com.quackify.backend.model.ProfileTopTrack
 import com.quackify.backend.model.RecentItem
 import com.quackify.backend.model.ActivityNotification
 import com.quackify.backend.model.FriendActivityEntry
-import com.quackify.backend.model.SelfProfile
 import com.quackify.backend.model.UserProfile
 import com.quackify.backend.model.SearchHit
 import com.quackify.backend.model.SearchKind
@@ -310,9 +309,6 @@ internal fun ShellActivityPane(
     loading: Boolean,
     loadFailed: Boolean,
     onRetry: () -> Unit,
-    self: SelfProfile?,
-    fallbackName: String,
-    fallbackAvatarUrl: String,
     onOpenNotification: (ActivityNotification) -> Unit,
     onLeave: () -> Unit = {}
 ) {
@@ -328,9 +324,6 @@ internal fun ShellActivityPane(
         loading = loading,
         loadFailed = loadFailed,
         onRetry = onRetry,
-        selfName = self?.name?.takeIf { it.isNotBlank() } ?: fallbackName,
-        selfAvatarUrl = self?.avatarUrl?.takeIf { it.isNotBlank() } ?: fallbackAvatarUrl,
-        selfAvatarColor = self?.avatarBackgroundColor ?: 0,
         onOpenNotification = onOpenNotification
     )
 }
