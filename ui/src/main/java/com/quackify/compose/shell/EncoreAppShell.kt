@@ -357,7 +357,8 @@ fun EncoreAppShell(
     onOpenUserProfile: ((String, String) -> Unit)? = null,
     userDisplayName: String = "Duck User",
     userAvatarUrl: String = "",
-    userProfileColorHex: String = ""
+    userProfileColorHex: String = "",
+    lastFmSection: (@Composable () -> Unit)? = null,
 ) {
     // Feature bundles, unrolled back into the names the body was written
     // against. The bundles exist to keep this call inside a DEX invoke's
@@ -1163,6 +1164,7 @@ fun EncoreAppShell(
                         onCheckUpdates = onCheckUpdates,
                         onLogout = onLogout,
                         onSpDcSignedIn = onSpDcSignedIn,
+                        lastFmSection = lastFmSection,
                     )
     
                     ShellScreen.NOTIFICATIONS -> ShellNotificationsRoute(
