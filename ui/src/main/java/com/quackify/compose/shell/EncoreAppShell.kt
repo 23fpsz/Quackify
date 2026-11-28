@@ -544,6 +544,11 @@ fun EncoreAppShell(
                 currentScreen = ShellScreen.SEARCH
                 onDeeplinkSearch?.invoke(link.query)
             }
+            "notifications" -> {
+                navController.pushCurrentState()
+                navController.currentScreen = ShellScreen.NOTIFICATIONS
+            }
+            "activity" -> navController.openActivity()
         }
     }
 

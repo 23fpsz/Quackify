@@ -804,4 +804,8 @@
     <string name="pure_black_mode_subtitle">AMOLED 디스플레이에서 픽셀이 완전히 꺼지는 진짜 검정 배경</string>
     <string name="logout_confirm_title">로그아웃할까요?</string>
     <string name="logout_confirm_message">정말 로그아웃할까요? 계정이 로그아웃되고 이 기기에서 삭제됩니다.</string>
+    <string name="startup_notice_title">머무는 동안</string>
+    <string name="startup_notice_new_releases">새 릴리스 %1$d개</string>
+    <string name="startup_notice_new_activity">새 알림 %1$d개</string>
+    <string name="startup_notice_view">보기</string>
 </resources>

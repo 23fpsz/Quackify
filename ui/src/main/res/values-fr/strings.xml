@@ -807,4 +807,8 @@
     <string name="pure_black_mode_subtitle">Un arrière-plan d\'un noir profond qui éteint les pixels sur les écrans AMOLED</string>
     <string name="logout_confirm_title">Se déconnecter ?</string>
     <string name="logout_confirm_message">Veux-tu vraiment te déconnecter ? Ton compte sera déconnecté et supprimé de cet appareil.</string>
+    <string name="startup_notice_title">Pendant votre absence</string>
+    <string name="startup_notice_new_releases">%1$d nouveautés</string>
+    <string name="startup_notice_new_activity">%1$d nouvelles notifications</string>
+    <string name="startup_notice_view">Consulter</string>
 </resources>
