@@ -270,6 +270,9 @@ class MainActivity : ComponentActivity() {
     internal var folderItems by mutableStateOf<List<LibraryItem>?>(null)
     internal var libraryItems by mutableStateOf<List<LibraryItem>?>(null)
     internal var whatsNew by mutableStateOf<List<EncoreNotification>>(emptyList())
+    // "Play all" builds its queue from the discography / What's New feed, which
+    // takes a few network round-trips: the pill spins while that runs.
+    internal var playAllBusy by mutableStateOf(false)
     internal var recentlyPlayed by mutableStateOf<List<RecentItem>>(emptyList())
     internal var profileDetail by mutableStateOf<UserProfile?>(null)
     internal var profileTop by mutableStateOf<ProfileTopContent?>(null)

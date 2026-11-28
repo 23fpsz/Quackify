@@ -127,6 +127,10 @@ data class ShellArtistState(
     val onImage: (suspend (artistUri: String) -> String?)? = null,
     val onRadio: (suspend (artistUri: String) -> String?)? = null,
     val onRetry: (() -> Unit)? = null,
+    /** Plays the artist's whole discography through the queue; the Boolean
+     *  picks newest-first (true) or most-popular (false) ordering. */
+    val onPlayAll: ((artistUri: String, newestFirst: Boolean) -> Unit)? = null,
+    val playAllInProgress: Boolean = false,
 )
 
 /** The album page's inputs, bundled for the same reason as [ShellProfileState]. */

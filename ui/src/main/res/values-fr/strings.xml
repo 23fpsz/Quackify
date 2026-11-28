@@ -618,6 +618,14 @@
     <string name="show_progress_bar">Afficher la barre de progression</string>
     <string name="show_settings">Afficher les paramètres</string>
     <string name="shuffle_artist">Artiste en aléatoire</string>
+    <string name="play_all">Tout lire</string>
+    <string name="play_all_newest_first">Tout lire (plus récent d\'abord)</string>
+    <string name="play_all_most_popular">Tout lire (plus populaires)</string>
+    <string name="play_all_building_queue">Création de la file…</string>
+    <string name="play_all_discography">Lit tous les albums, singles et EP du plus récent au plus ancien, ou par popularité.</string>
+    <string name="whats_new_play_all">Lire toutes les nouveautés</string>
+    <string name="whats_new_play_all_desc">Lit toutes les nouveautés des artistes que tu suis, de la plus récente à la plus ancienne.</string>
+    <string name="play_all_nothing_to_play">Rien à lire pour le moment</string>
     <string name="switch_to_dual_view">Passer à la double vue</string>
     <string name="switch_to_full_view">Passer au lecteur plein écran</string>
     <string name="sign_in">Se connecter</string>

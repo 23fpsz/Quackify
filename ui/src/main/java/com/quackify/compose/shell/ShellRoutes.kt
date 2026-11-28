@@ -420,6 +420,8 @@ internal fun ShellArtistRoute(
     artistBanned: Boolean? = null,
     onArtistUnban: ((String) -> Unit)? = null,
     onArtistFollowToggle: ((String, Boolean) -> Unit)?,
+    onPlayAll: ((String, Boolean) -> Unit)? = null,
+    playAllInProgress: Boolean = false,
 ) {
     ShellArtistPane(
         artistName = env.active.artistName,
@@ -470,7 +472,13 @@ internal fun ShellArtistRoute(
         },
         onAboutClick = { env.flags.isArtistAboutOpen = true },
         onDiscographyClick = { env.flags.isDiscographyOpen = true },
-        onOptionsClick = { env.flags.isArtistOptionsOpen = true }
+        onOptionsClick = { env.flags.isArtistOptionsOpen = true },
+        onPlayAllClick = { newestFirst ->
+            if (env.active.artistUri.startsWith("spotify:artist:")) {
+                onPlayAll?.invoke(env.active.artistUri, newestFirst)
+            }
+        },
+        playAllInProgress = playAllInProgress
     )
 }
 
@@ -564,6 +572,8 @@ internal fun ShellNotificationsRoute(
     onRefresh: (() -> Unit)?,
     onLoadPlaylist: ((String) -> Unit)?,
     onOpenEpisode: ((String) -> Unit)?,
+    onPlayAll: (() -> Unit)? = null,
+    playAllInProgress: Boolean = false,
 ) {
     ShellNotificationsPane(
         onBackClick = env.handleBack,
@@ -588,7 +598,9 @@ internal fun ShellNotificationsRoute(
                     if (onLoadPlaylist != null) onLoadPlaylist?.invoke(item.uri) else env.playerListener?.onLoadPlaylist(item.uri)
                 }
             }
-        }
+        },
+        onPlayAll = onPlayAll,
+        playAllInProgress = playAllInProgress
     )
 }
 

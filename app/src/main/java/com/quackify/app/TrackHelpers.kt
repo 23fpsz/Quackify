@@ -58,6 +58,7 @@ import com.quackify.backend.model.ProfileUser
 import com.quackify.backend.model.SearchHit
 import com.quackify.backend.model.SearchKind
 import com.quackify.backend.model.SearchResults
+import com.quackify.backend.model.ShelfItem
 import com.quackify.backend.model.ShelfKind
 import com.quackify.backend.model.ShowDetail
 import com.quackify.backend.model.TrackLyrics
@@ -207,6 +208,77 @@ internal suspend fun resolveProfileContexts(
             else -> null
         }
     }
+}
+
+/** How a whole-artist playthrough walks the discography. */
+enum class ArtistPlayAllOrder(internal val key: String) {
+    NEWEST_FIRST("newest"),
+    MOST_POPULAR("popular");
+
+    internal companion object {
+        fun fromKey(key: String?): ArtistPlayAllOrder =
+            entries.firstOrNull { it.key == key } ?: NEWEST_FIRST
+    }
+}
+
+/**
+ * Flattens an artist's discography — albums, singles and EPs alike — into one
+ * track queue. [order] NEWEST_FIRST walks the releases newest to oldest and
+ * keeps each release's own track order; MOST_POPULAR sorts the releases by
+ * how many plays their tracks carry (the same signal the artist page sorts
+ * its popular list by) and still keeps the tracks inside a release together.
+ * Pagination walks every discography page so a long career is not cut off
+ * after the first 20 releases.
+ */
+internal suspend fun buildArtistPlayAllQueue(
+    context: Context,
+    artistUri: String,
+    order: ArtistPlayAllOrder,
+): List<String> {
+    if (!artistUri.startsWith("spotify:artist:")) return emptyList()
+    val releases = ArrayList<ShelfItem>()
+    var offset = 0
+    while (true) {
+        val page = runCatching {
+            Krespot.artists.discography(context, artistUri, "all", offset = offset)
+        }.getOrNull() ?: break
+        releases += page.rows
+        if (!page.hasMore) break
+        offset += page.fetched
+    }
+    // Fetched once, reused by both the popularity scoring and the queue
+    // building: one album round-trip per release, not two.
+    val albumByUri = HashMap<String, AlbumDetail?>(releases.size)
+    suspend fun albumOf(uri: String): AlbumDetail? =
+        albumByUri.getOrPut(uri) {
+            runCatching { Krespot.albums.album(context, uri) }.getOrNull()
+        }
+    val ordered = when (order) {
+        ArtistPlayAllOrder.NEWEST_FIRST -> releases
+        ArtistPlayAllOrder.MOST_POPULAR -> {
+            // Playcount lives on the track rows, so score each release by the
+            // total plays of the tracks it carries; releases with no play
+            // data keep the newest-first relative order.
+            val scored = releases.map { release ->
+                val plays = albumOf(release.uri)?.tracks?.sumOf { it.plays } ?: 0L
+                release to plays
+            }
+            val newestRank = releases.withIndex().associate { (i, r) -> r.uri to i }
+            scored.sortedWith(
+                compareByDescending<Pair<ShelfItem, Long>> { it.second }
+                    .thenBy { newestRank[it.first.uri] ?: Int.MAX_VALUE }
+            ).map { it.first }
+        }
+    }
+    val queue = ArrayList<String>(ordered.size * 10)
+    for (release in ordered) {
+        if (!release.uri.startsWith("spotify:album:")) continue
+        val detail = albumOf(release.uri) ?: continue
+        for (track in detail.tracks) {
+            if (track.uri.isNotBlank()) queue += track.uri
+        }
+    }
+    return queue.distinct()
 }
 
 internal suspend fun withSavedStates(context: Context, rows: List<TrackItem>): List<TrackItem> {

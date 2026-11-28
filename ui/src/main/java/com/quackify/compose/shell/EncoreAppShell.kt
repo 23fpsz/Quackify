@@ -234,6 +234,8 @@ fun EncoreAppShell(
     notificationsLoading: Boolean = false,
     notificationsFailed: Boolean = false,
     onRefreshWhatsNew: (() -> Unit)? = null,
+    onPlayAllWhatsNew: (() -> Unit)? = null,
+    notificationsPlayAllInProgress: Boolean = false,
     activityState: ActivityFeedState? = null,
     friendActivityState: FriendActivityState? = null,
     historyToday: List<TrackItem> = emptyList(),
@@ -392,6 +394,8 @@ fun EncoreAppShell(
     val onArtistImage = artistState?.onImage
     val onArtistRadio = artistState?.onRadio
     val onRetryArtist = artistState?.onRetry
+    val onArtistPlayAll = artistState?.onPlayAll
+    val artistPlayAllInProgress = artistState?.playAllInProgress == true
     val albumTracks = albumState?.tracks
     val albumDetail = albumState?.detail
     val albumLoading = albumState?.loading == true
@@ -1126,6 +1130,8 @@ fun EncoreAppShell(
                         artistBanned = artistBanned,
                         onArtistUnban = onArtistUnban,
                         onArtistFollowToggle = onArtistFollowToggle,
+                        onPlayAll = onArtistPlayAll,
+                        playAllInProgress = artistPlayAllInProgress,
                     )
     
                     ShellScreen.CATEGORY -> ShellCategoryRoute(
@@ -1162,6 +1168,8 @@ fun EncoreAppShell(
                         onRefresh = onRefreshWhatsNew,
                         onLoadPlaylist = onLoadPlaylist,
                         onOpenEpisode = onOpenEpisode,
+                        onPlayAll = onPlayAllWhatsNew,
+                        playAllInProgress = notificationsPlayAllInProgress,
                     )
     
                     ShellScreen.ACTIVITY -> ShellActivityRoute(

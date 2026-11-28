@@ -27,6 +27,9 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -136,6 +139,8 @@ fun EncoreArtistScreen(
     onShelfClick: (String, String) -> Unit = { _, _ -> },
     onAboutClick: () -> Unit = {},
     onDiscographyClick: () -> Unit = {},
+    onPlayAllClick: (newestFirst: Boolean) -> Unit = {},
+    playAllInProgress: Boolean = false,
     modifier: Modifier = Modifier,
     headerImageUrl: String? = null,
     biography: String = "",
@@ -170,6 +175,8 @@ fun EncoreArtistScreen(
     }
     var popularExpanded by remember { mutableStateOf(false) }
     val visiblePopular = if (popularExpanded) popularTracks else popularTracks.take(POPULAR_PREVIEW_COUNT)
+    var playAllMenuOpen by remember { mutableStateOf(false) }
+    val hasDiscography = albums.isNotEmpty() || singles.isNotEmpty() || releases.isNotEmpty()
 
     val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val toolbarHeight = 54.dp
@@ -488,6 +495,92 @@ fun EncoreArtistScreen(
                                     iconSize = 24.dp,
                                     showShuffleBadge = false
                                 )
+                            }
+                        }
+
+                        // "Play all" walks the whole discography — albums,
+                        // singles and EPs — through the queue. The pill runs
+                        // it newest-first; the chevron beside it flips the
+                        // order to most popular instead.
+                        if (hasDiscography) {
+                            Box {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(EncoreCornerRadii.FollowPill))
+                                        .background(EncoreColors.Green)
+                                        .clickable(enabled = !playAllInProgress) {
+                                            onPlayAllClick(true)
+                                        }
+                                        .padding(start = 14.dp, end = if (playAllInProgress) 14.dp else 4.dp, top = 6.dp, bottom = 6.dp)
+                                ) {
+                                    if (playAllInProgress) {
+                                        CircularProgressIndicator(
+                                            color = Color.Black,
+                                            strokeWidth = 2.dp,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                        Spacer(modifier = Modifier.width(8.dp))
+                                    } else {
+                                        Icon(
+                                            painter = painterResource(id = R.drawable.encore_icon_play_16),
+                                            contentDescription = null,
+                                            tint = Color.Black,
+                                            modifier = Modifier.size(14.dp)
+                                        )
+                                    }
+                                    Text(
+                                        text = stringResource(R.string.play_all),
+                                        style = EncoreTheme.typography.bodySmallBold.copy(color = Color.Black)
+                                    )
+                                    if (!playAllInProgress) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(24.dp)
+                                                .clip(CircleShape)
+                                                .clickable { playAllMenuOpen = true },
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Icon(
+                                                painter = painterResource(id = R.drawable.encore_icon_chevron_down_24),
+                                                contentDescription = stringResource(R.string.play_all),
+                                                tint = Color.Black,
+                                                modifier = Modifier.size(14.dp)
+                                            )
+                                        }
+                                    }
+                                }
+                                DropdownMenu(
+                                    expanded = playAllMenuOpen,
+                                    onDismissRequest = { playAllMenuOpen = false },
+                                    modifier = Modifier.background(EncoreColors.CardElevated)
+                                ) {
+                                    DropdownMenuItem(
+                                        text = {
+                                            Text(
+                                                text = stringResource(R.string.play_all_newest_first),
+                                                style = EncoreTheme.typography.bodyMedium
+                                            )
+                                        },
+                                        onClick = {
+                                            playAllMenuOpen = false
+                                            onPlayAllClick(true)
+                                        }
+                                    )
+                                    DropdownMenuItem(
+                                        text = {
+                                            Text(
+                                                text = stringResource(R.string.play_all_most_popular),
+                                                style = EncoreTheme.typography.bodyMedium
+                                            )
+                                        },
+                                        onClick = {
+                                            playAllMenuOpen = false
+                                            onPlayAllClick(false)
+                                        }
+                                    )
+                                }
                             }
                         }
                     }

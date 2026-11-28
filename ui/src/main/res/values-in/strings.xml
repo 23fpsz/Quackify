@@ -389,6 +389,14 @@
 <string name="show_settings">Tampilkan pengaturan</string>
 <string name="shuffle">Acak</string>
 <string name="shuffle_artist">Putar lagu artis secara acak</string>
+    <string name="play_all">Putar semua</string>
+    <string name="play_all_newest_first">Putar semua (terbaru dulu)</string>
+    <string name="play_all_most_popular">Putar semua (terpopuler)</string>
+    <string name="play_all_building_queue">Menyusun antrean…</string>
+    <string name="play_all_discography">Memutar semua album, single, dan EP dari terbaru ke terlama, atau berdasarkan popularitas.</string>
+    <string name="whats_new_play_all">Putar semua rilis baru</string>
+    <string name="whats_new_play_all_desc">Memutar semua rilis baru dari artis yang kamu ikuti, terbaru lebih dulu.</string>
+    <string name="play_all_nothing_to_play">Belum ada yang bisa diputar</string>
 <string name="switch_to_dual_view">Beralih ke tampilan ganda</string>
 <string name="switch_to_full_view">Beralih ke pemutar layar penuh</string>
 <string name="sign_in">Masuk</string>
