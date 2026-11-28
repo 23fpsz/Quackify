@@ -16,6 +16,9 @@ const val TRANSLATION_DEVICE_LANGUAGE = "device"
 const val LYRICS_OFFSET_TENTHS_MIN = -100
 const val LYRICS_OFFSET_TENTHS_MAX = 100
 
+/** Which third of the screen the fullscreen lyrics column occupies. */
+enum class LyricsAlignment { LEFT, CENTER, RIGHT }
+
 object LyricsOptions {
 
     private const val PREFS = "quackify.client"
@@ -44,6 +47,9 @@ object LyricsOptions {
 
     /** The fullscreen reader ends with a blurred sneak peek of the next track's opening lines. */
     private const val KEY_NEXT_TRACK_PEEK = "lyricsNextTrackPeek"
+
+    /** Where the fullscreen reader's column sits: left, centre or right of the screen. */
+    private const val KEY_ALIGNMENT = "lyricsAlignment"
 
     private const val KEY_TRANSCRIPT_SMOOTH_SWEEP = "transcriptSmoothSweepEnabled"
 
@@ -93,6 +99,10 @@ object LyricsOptions {
     var nextTrackPeek by mutableStateOf(true)
         private set
 
+    /** Where the reader's column sits; the peek and credit line follow it. */
+    var alignment by mutableStateOf(LyricsAlignment.CENTER)
+        private set
+
     var transcriptSmoothSweep by mutableStateOf(true)
         private set
 
@@ -123,6 +133,9 @@ object LyricsOptions {
         keepScreenOn = prefs.getBoolean(KEY_KEEP_SCREEN_ON, false)
         deepFeelEnabled = prefs.getBoolean(KEY_DEEP_FEEL, false)
         nextTrackPeek = prefs.getBoolean(KEY_NEXT_TRACK_PEEK, true)
+        alignment = prefs.getString(KEY_ALIGNMENT, null)
+            ?.let { saved -> LyricsAlignment.entries.firstOrNull { it.name == saved } }
+            ?: LyricsAlignment.CENTER
         transcriptSmoothSweep = prefs.getBoolean(KEY_TRANSCRIPT_SMOOTH_SWEEP, true)
         transcriptOffsetTenths = prefs.getInt(KEY_TRANSCRIPT_OFFSET_TENTHS, 0)
             .coerceIn(LYRICS_OFFSET_TENTHS_MIN, LYRICS_OFFSET_TENTHS_MAX)
@@ -212,6 +225,11 @@ object LyricsOptions {
     fun setNextTrackPeek(context: Context, value: Boolean) {
         nextTrackPeek = value
         AppPrefs.edit(context, PREFS).putBoolean(KEY_NEXT_TRACK_PEEK, value).apply()
+    }
+
+    fun setAlignment(context: Context, value: LyricsAlignment) {
+        alignment = value
+        AppPrefs.edit(context, PREFS).putString(KEY_ALIGNMENT, value.name).apply()
     }
 
     fun setTranscriptSmoothSweep(context: Context, value: Boolean) {

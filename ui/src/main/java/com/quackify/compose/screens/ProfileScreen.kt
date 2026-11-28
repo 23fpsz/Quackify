@@ -107,6 +107,7 @@ fun EncoreProfileScreen(
     isFollowBusy: Boolean = false,
     followsYou: Boolean = false,
     onFollowUserClick: (() -> Unit)? = null,
+    onEditProfileClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val listState = rememberLazyListState()
@@ -184,7 +185,8 @@ fun EncoreProfileScreen(
                         isFollowingUser = isFollowingUser,
                         isFollowBusy = isFollowBusy,
                         followsYou = followsYou,
-                        onFollowUserClick = onFollowUserClick
+                        onFollowUserClick = onFollowUserClick,
+                        onEditProfileClick = if (profile?.isCurrentUser == true) onEditProfileClick else null
                     )
                 }
                 val topArtists = topContent?.topArtists.orEmpty()
@@ -335,6 +337,7 @@ private fun ProfileHeader(
     isFollowBusy: Boolean = false,
     followsYou: Boolean = false,
     onFollowUserClick: (() -> Unit)? = null,
+    onEditProfileClick: (() -> Unit)? = null,
 ) {
     Column(
         modifier = Modifier
@@ -407,6 +410,31 @@ private fun ProfileHeader(
                             .padding(horizontal = 8.dp, vertical = 4.dp)
                     )
                 }
+            }
+        }
+        if (onEditProfileClick != null) {
+            Spacer(modifier = Modifier.height(12.dp))
+            Row(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(24.dp))
+                    .background(EncoreColors.Card)
+                    .clickable(onClick = onEditProfileClick)
+                    .padding(horizontal = 24.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.encore_icon_edit_24),
+                    contentDescription = null,
+                    tint = EncoreColors.TextPrimary,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = stringResource(R.string.profile_edit_button),
+                    style = EncoreTheme.typography.bodyMediumBold.copy(
+                        color = EncoreColors.TextPrimary
+                    )
+                )
             }
         }
         if (onFollowUserClick != null && profile?.isCurrentUser == false) {

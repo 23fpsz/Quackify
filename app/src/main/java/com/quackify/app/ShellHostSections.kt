@@ -728,7 +728,8 @@ onRemoveAccount = { id -> onRemoveAccountHandler(context, account, onSignedOut, 
             onLoadFollows = { profileFollowFetch++ },
             onToggleFollow = { onToggleProfileFollowHandler() },
             onLoad = { onLoadProfileHandler() },
-            onRetry = { onRetryProfileHandler() }
+            onRetry = { onRetryProfileHandler() },
+            onEditProfile = { onProfileEditedHandler() }
         ),
         artistState = ShellArtistState(
             detail = artistDetail,
@@ -1103,6 +1104,17 @@ profileContexts = emptyList()
 profileFetch++
 }
 
+
+/** A save from the profile edit sheet: what it wrote shows up only after a
+ *  re-read, and the display name/avatar ride the same refreshed profile. */
+internal fun MainActivity.onProfileEditedHandler() {
+profileUserId = ""
+profileDetail = null
+profileTop = null
+profileTopUnavailable = false
+profileContexts = emptyList()
+profileFetch++
+}
 
 /** Extracted from the EncoreAppShell wiring to keep the composable
  * method under the JVM 64KB limit. */

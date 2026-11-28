@@ -376,6 +376,7 @@ fun EncoreAppShell(
     val onToggleProfileFollow = profileState?.onToggleFollow
     val onLoadProfile = profileState?.onLoad
     val onRetryProfile = profileState?.onRetry
+    val onEditProfile = profileState?.onEditProfile
     val artistDetail = artistState?.detail
     val artistLoading = artistState?.loading == true
     val artistFailed = artistState?.failed == true
@@ -1253,6 +1254,7 @@ fun EncoreAppShell(
                         onFollowUser = onToggleProfileFollow,
                         onRetry = onRetryProfile,
                         onLoadProfileFollows = onLoadProfileFollows,
+                        onEditProfile = onEditProfile,
                     )
                 }
             }
