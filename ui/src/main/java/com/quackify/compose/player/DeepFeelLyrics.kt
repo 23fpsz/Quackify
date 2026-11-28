@@ -497,14 +497,17 @@ internal fun Modifier.tabletWaveBackdrop(
         val poolColors = listOf(palette.base, palette.accent, palette.glow, dominantColor)
         for (i in poolColors.indices) {
             val phase = clock * DEEP_FEEL_TAU + i * (DEEP_FEEL_TAU / 4f)
-            val cx = w * (0.30f + 0.28f * sin(phase * 0.9f + i * 1.7f))
-            val cy = h * (0.28f + 0.30f * sin(phase * 1.3f + i * 2.4f))
-            val r = w * (0.34f + 0.10f * sin(phase * 0.7f + i))
-            val poolAlpha = 0.10f + 0.06f * (0.5f + 0.5f * sin(phase * 1.1f))
+            val cx = w * (0.28f + 0.30f * sin(phase * 0.9f + i * 1.7f))
+            val cy = h * (0.26f + 0.32f * sin(phase * 1.3f + i * 2.4f))
+            val r = w * (0.42f + 0.12f * sin(phase * 0.7f + i))
+            // Each pool blooms to a third alpha and holds most of it deep
+            // into the radius: the overlaps carry real colour now, so the
+            // mesh reads as a moving wash instead of a hint.
+            val poolAlpha = 0.20f + 0.10f * (0.5f + 0.5f * sin(phase * 1.1f))
             drawRect(
                 brush = Brush.radialGradient(
                     0.0f to poolColors[i].copy(alpha = poolAlpha),
-                    0.55f to poolColors[i].copy(alpha = poolAlpha * 0.45f),
+                    0.62f to poolColors[i].copy(alpha = poolAlpha * 0.55f),
                     1.0f to poolColors[i].copy(alpha = 0f),
                     center = Offset(cx, cy),
                     radius = r
@@ -512,16 +515,17 @@ internal fun Modifier.tabletWaveBackdrop(
             )
         }
         // The shimmer sweep: a band of light running diagonally across the
-        // mesh, one pass per two wave loops, never brighter than a whisper.
+        // mesh, one pass per two wave loops. Brighter and wider than the
+        // first pass — it should be the first thing the eye catches.
         val sweepPhase = (clock % 0.5f) / 0.5f
         val sweepCenterX = w * (-0.3f + 1.6f * sweepPhase)
         drawRect(
             brush = Brush.linearGradient(
                 0.0f to Color.White.copy(alpha = 0f),
-                0.5f to Color.White.copy(alpha = 0.045f),
+                0.5f to Color.White.copy(alpha = 0.10f),
                 1.0f to Color.White.copy(alpha = 0f),
-                start = Offset(sweepCenterX - w * 0.25f, 0f),
-                end = Offset(sweepCenterX + w * 0.25f, h)
+                start = Offset(sweepCenterX - w * 0.35f, 0f),
+                end = Offset(sweepCenterX + w * 0.35f, h)
             )
         )
     }
