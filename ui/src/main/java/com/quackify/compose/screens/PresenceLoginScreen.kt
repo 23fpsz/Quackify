@@ -104,6 +104,7 @@ fun PresenceLoginScreen(
     var canGoBack by remember { mutableStateOf(false) }
 
     Scaffold(
+        modifier = Modifier.fillMaxSize(),
         containerColor = EncoreColors.Background,
         topBar = {
             TopAppBar(
