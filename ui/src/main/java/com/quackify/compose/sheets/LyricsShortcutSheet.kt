@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.sp
 import com.quackify.backend.core.store.StreamSource
 import com.quackify.backend.library.lyrics.translationLanguageName
 import com.quackify.compose.R
+import com.quackify.compose.player.LyricsAlignment
 import com.quackify.compose.player.LyricsOptions
 import com.quackify.compose.player.LYRICS_OFFSET_TENTHS_MAX
 import com.quackify.compose.player.LYRICS_OFFSET_TENTHS_MIN
@@ -157,6 +158,13 @@ fun LyricsShortcutSheet(
                 onCheckedChange = { on ->
                     onDismiss()
                     LyricsOptions.setNextTrackPeek(context, on)
+                }
+            )
+
+            ShortcutAlignmentRow(
+                selected = LyricsOptions.alignment,
+                onPick = { choice ->
+                    LyricsOptions.setAlignment(context, choice)
                 }
             )
 
@@ -390,6 +398,80 @@ private fun ShortcutValueRow(
             text = value,
             style = EncoreTheme.typography.bodySmallBold.copy(
                 color = if (enabled) EncoreColors.Green else EncoreColors.TextSecondary
+            )
+        )
+    }
+}
+
+
+/**
+ * Where the reading column sits: one row of three picks — left, centre,
+ * right — applying the moment one is tapped. The reader behind this sheet
+ * reflows immediately, since it reads the same option.
+ */
+@Composable
+private fun ShortcutAlignmentRow(
+    selected: LyricsAlignment,
+    onPick: (LyricsAlignment) -> Unit,
+) {
+    Column(modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp)) {
+        Text(
+            text = stringResource(R.string.lyrics_alignment),
+            style = EncoreTheme.typography.bodyMedium.copy(
+                fontWeight = FontWeight.Medium,
+                color = EncoreColors.TextPrimary
+            )
+        )
+        Text(
+            text = stringResource(R.string.lyrics_alignment_desc),
+            style = EncoreTheme.typography.bodySmall.copy(color = EncoreColors.TextSecondary)
+        )
+        Spacer(modifier = Modifier.height(10.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            AlignmentPick(
+                label = stringResource(R.string.lyrics_alignment_left),
+                active = selected == LyricsAlignment.LEFT,
+                onClick = { onPick(LyricsAlignment.LEFT) },
+                modifier = Modifier.weight(1f),
+            )
+            AlignmentPick(
+                label = stringResource(R.string.lyrics_alignment_center),
+                active = selected == LyricsAlignment.CENTER,
+                onClick = { onPick(LyricsAlignment.CENTER) },
+                modifier = Modifier.weight(1f),
+            )
+            AlignmentPick(
+                label = stringResource(R.string.lyrics_alignment_right),
+                active = selected == LyricsAlignment.RIGHT,
+                onClick = { onPick(LyricsAlignment.RIGHT) },
+                modifier = Modifier.weight(1f),
+            )
+        }
+    }
+}
+
+@Composable
+private fun AlignmentPick(
+    label: String,
+    active: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(10.dp))
+            .background(if (active) EncoreColors.Green else EncoreColors.Background)
+            .clickable(onClick = onClick)
+            .padding(vertical = 10.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = label,
+            style = EncoreTheme.typography.bodySmallBold.copy(
+                color = if (active) Color.Black else EncoreColors.TextPrimary
             )
         )
     }

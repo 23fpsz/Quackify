@@ -1,6 +1,10 @@
 package com.quackify.compose.shell
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.focus.FocusRequester
 import com.quackify.backend.model.ActivityNotification
 import com.quackify.backend.model.AlbumDetail
@@ -909,7 +913,23 @@ internal fun ShellProfileRoute(
     onFollowUser: (() -> Unit)? = null,
     onRetry: (() -> Unit)?,
     onLoadProfileFollows: (() -> Unit)?,
+    onEditProfile: (() -> Unit)? = null,
 ) {
+    // The edit sheet lives here rather than inside the screen so saving can
+    // bounce the whole profile state, the same way the follow button does.
+    var editOpen by remember { mutableStateOf(false) }
+    if (editOpen && profile?.isCurrentUser == true) {
+        com.quackify.compose.sheets.ProfileEditSheet(
+            currentName = profile.name,
+            currentAvatarUrl = profile.avatarUrl,
+            hasAvatar = profile.avatarUrl.isNotBlank(),
+            onDismiss = { editOpen = false },
+            onSaved = { changed ->
+                editOpen = false
+                if (changed) onEditProfile?.invoke()
+            },
+        )
+    }
     ShellProfilePane(
         profile = profile,
         topContent = topContent,
@@ -921,6 +941,7 @@ internal fun ShellProfileRoute(
         isFollowBusy = isFollowBusy,
         followsYou = followsYou,
         onFollowUserClick = onFollowUser,
+        onEditProfileClick = { editOpen = true },
         onRetry = { onRetry?.invoke() },
         onBack = env.handleBack,
         currentTrackUri = env.playbackState?.trackUri.orEmpty(),
