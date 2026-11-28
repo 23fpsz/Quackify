@@ -208,6 +208,7 @@ internal class ShellHosts(
         actions = actions,
         shellScope = shellScope,
         playbackState = playbackState,
+        progressState = progressState,
         playerListener = playerListener,
         currentTrackTitle = currentTrackTitle,
         currentArtist = currentArtist,
