@@ -811,8 +811,8 @@
     <string name="startup_notice_new_releases">%1$d nouveautés</string>
     <string name="startup_notice_new_activity">%1$d nouvelles notifications</string>
     <string name="startup_notice_view">Consulter</string>
-    <string name="debug_notice_preview">Tester l'avis de démarrage</string>
-    <string name="debug_notice_preview_subtitle">Affiche la popup avec des lignes d'exemple</string>
+    <string name="debug_notice_preview">Tester l\'avis de démarrage</string>
+    <string name="debug_notice_preview_subtitle">Affiche la popup avec des lignes d\'exemple</string>
     <string name="lastfm_category_description">Scrobbling, en cours de lecture et titres aimés</string>
     <string name="lastfm_api_key">Clé API Last.fm</string>
     <string name="lastfm_shared_secret">Secret partagé Last.fm</string>
