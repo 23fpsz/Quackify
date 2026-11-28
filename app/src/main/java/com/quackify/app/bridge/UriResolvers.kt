@@ -44,3 +44,16 @@ fun albumUriOf(uri: String, sources: UriSources): String {
         ?.let { return it.albumUri }
     return ""
 }
+
+fun albumNameOf(uri: String, sources: UriSources): String {
+    if (uri.isBlank()) return ""
+    sources.cluster?.let { at ->
+        if (at.track.uri == uri && at.track.albumTitle.isNotBlank()) return at.track.albumTitle
+        at.window().firstOrNull { it.uri == uri && it.albumTitle.isNotBlank() }?.let { return it.albumTitle }
+    }
+    sources.decorated[uri]?.let { if (it.albumName.isNotBlank()) return it.albumName }
+    (sources.queue + sources.queueFromContext)
+        .firstOrNull { it.uri == uri && it.albumName.isNotBlank() }
+        ?.let { return it.albumName }
+    return ""
+}

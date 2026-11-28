@@ -61,6 +61,7 @@ internal class ShellRouteEnv(
     val actions: ShellActions,
     val shellScope: CoroutineScope,
     val playbackState: ComposePlaybackState?,
+    val progressState: PlaybackProgress? = null,
     val playerListener: ComposePlayerListener?,
     val currentTrackTitle: String,
     val currentArtist: String,
@@ -560,6 +561,8 @@ internal fun ShellSettingsRoute(
         onCheckUpdates = { onCheckUpdates?.invoke() },
         toastState = env.toastState,
         activeStreamKey = env.playbackState?.streamSource.orEmpty(),
+        playbackState = env.playbackState,
+        progressState = env.progressState,
     )
 }
 

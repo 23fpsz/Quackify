@@ -795,6 +795,7 @@
     <string name="presence_preview_large_text">Notion</string>
     <string name="presence_preview_elapsed">01:23 経過</string>
     <string name="presence_preview_button">聴く</string>
+    <string name="presence_preview_idle">再生中の曲はありません</string>
     <string name="discord_presence">プロフィールアクティビティ</string>
     <string name="share_what_you_re_listening_to_on_your">リンクしたチャットアカウントで再生中の曲を共有します</string>
     <string name="video_settings">動画の設定</string>

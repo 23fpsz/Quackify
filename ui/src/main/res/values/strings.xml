@@ -236,6 +236,7 @@
     <string name="presence_preview_large_text">Notion</string>
     <string name="presence_preview_elapsed">01:23 elapsed</string>
     <string name="presence_preview_button">Listen</string>
+    <string name="presence_preview_idle">Nothing playing right now</string>
     <string name="discord_presence">Profile activity</string>
     <string name="share_what_you_re_listening_to_on_your">Share what you\'re listening to on your linked chat account</string>
     <string name="video_settings">Video settings</string>
