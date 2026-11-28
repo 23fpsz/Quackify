@@ -186,7 +186,10 @@ fun List<TrackItem>.toRecentlyPlayedShelf(
 }
 
 /** The history's favorite artists, each as its most recent track, as the home favorites shelf. */
-fun List<TrackItem>.toFavoriteArtistsShelf(artistImages: Map<String, String> = emptyMap()): HomeShelf? {
+fun List<TrackItem>.toFavoriteArtistsShelf(
+    artistImages: Map<String, String> = emptyMap(),
+    pendingImages: Set<String> = emptySet(),
+): HomeShelf? {
     if (isEmpty()) return null
     return HomeShelf(
         id = LOCAL_FAVORITE_ARTISTS_SHELF_ID,
@@ -197,6 +200,7 @@ fun List<TrackItem>.toFavoriteArtistsShelf(artistImages: Map<String, String> = e
                 color = FallbackCardColor,
                 uri = track.artistUri,
                 imageUrl = artistImages[track.artistUri],
+                imagePending = track.artistUri in pendingImages,
             )
         },
     )
