@@ -189,6 +189,7 @@ fun SettingsScreen(
     activeStreamKey: String = "",
     playbackState: com.quackify.compose.shell.ComposePlaybackState? = null,
     progressState: com.quackify.compose.shell.PlaybackProgress? = null,
+    lastFmSection: (@Composable () -> Unit)? = null,
 ) {
     val bottomPadding = rememberBottomPadding()
     val context = LocalContext.current
@@ -377,6 +378,7 @@ fun SettingsScreen(
                     2 -> stringResource(R.string.more)
                     3 -> stringResource(R.string.debug)
                     4 -> stringResource(R.string.listening_activity)
+                    5 -> "Last.fm"
                     else -> stringResource(R.string.settings)
                 },
                 style = EncoreTheme.typography.titleLarge.copy(fontSize = 20.sp)
@@ -430,6 +432,13 @@ fun SettingsScreen(
                             description = stringResource(R.string.playback_and_app_information),
                             onClick = { category = 2 }
                         )
+                        if (lastFmSection != null) {
+                            SettingsCategoryRow(
+                                title = "Last.fm",
+                                description = stringResource(R.string.lastfm_category_description),
+                                onClick = { category = 5 }
+                            )
+                        }
                         if (debugUnlocked) {
                             SettingsCategoryRow(
                                 title = stringResource(R.string.debug),
@@ -1294,6 +1303,12 @@ fun SettingsScreen(
                                 modifier = Modifier.size(20.dp)
                             )
                         }
+                    }
+                }
+
+                if (target == 5) {
+                    item {
+                        lastFmSection?.invoke()
                     }
                 }
             }
