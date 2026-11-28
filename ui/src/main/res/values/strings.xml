@@ -741,7 +741,7 @@
     <string name="cached_songs">Cached songs</string>
     <string name="clear_cache">Clear cache</string>
     <string name="cache_cleared">Cache cleared</string>
-    <string name="cache_clear_failed">Couldn't clear the cache</string>
+    <string name="cache_clear_failed">Couldn\'t clear the cache</string>
     <string name="pure_black_mode">Pure black mode</string>
     <string name="pure_black_mode_subtitle">A true black background that turns pixels off on AMOLED displays</string>
     <string name="logout_confirm_title">Log out?</string>
