@@ -142,6 +142,11 @@ internal fun ShellSheetsHost(env: ShellSheetsEnv) {
             ?: env.artistDetail?.imageUrl?.takeIf { it.isNotBlank() }
             ?: env.artistDetail?.headerImageUrl?.takeIf { it.isNotBlank() }
     }
+    var sheetArtistAvatarLoading by remember { mutableStateOf(false) }
+    // On the artist page the sheet reuses the page's own detail fetch, so the
+    // photo is loading while that answer is still on its way.
+    val artistPageLoading = !sheetArtistFromPlayer && sheetArtistAvatarUrl.isNullOrBlank() &&
+        env.artistDetail == null && sheetArtistUri.startsWith("spotify:artist:")
     val artistRadioTitle = stringResource(R.string.radio_title, sheetArtistName)
     var artistBannedState by remember { mutableStateOf<Boolean?>(null) }
     // The privacy flip rides the loaded playlist detail; the override keeps
@@ -183,15 +188,24 @@ internal fun ShellSheetsHost(env: ShellSheetsEnv) {
             local.artistOptionsFollowed = env.onArtistFollowed?.invoke(sheetArtistUri)
         }
     }
-    // The picker sheet's three-dot hands over an artist the local state knows
-    // nothing about, so the avatar arrives here instead of riding it in.
+    // The picker sheet's three-dot and the player's artist long-press hand
+    // over an artist whose image the local state may not carry yet, so the
+    // avatar arrives here instead of riding it in — with a shimmer while it
+    // is being fetched.
     LaunchedEffect(flags.isArtistOptionsOpen, sheetArtistUri) {
         if (!flags.isArtistOptionsOpen) return@LaunchedEffect
-        if (!flags.isArtistOptionsFromList) return@LaunchedEffect
-        if (!sheetArtistUri.startsWith("spotify:artist:")) return@LaunchedEffect
-        if (local.artistOptionsAvatarUrl.isNullOrBlank()) {
-            local.artistOptionsAvatarUrl = env.onArtistImage?.invoke(sheetArtistUri)
+        if (!sheetArtistFromPlayer) {
+            sheetArtistAvatarLoading = false
+            return@LaunchedEffect
         }
+        if (!sheetArtistUri.startsWith("spotify:artist:")) return@LaunchedEffect
+        if (!local.artistOptionsAvatarUrl.isNullOrBlank()) {
+            sheetArtistAvatarLoading = false
+            return@LaunchedEffect
+        }
+        sheetArtistAvatarLoading = true
+        local.artistOptionsAvatarUrl = env.onArtistImage?.invoke(sheetArtistUri)
+        sheetArtistAvatarLoading = false
     }
 
     val playlistEntity = if (active.playlistUri.isBlank() && active.playlistTitle.isBlank()) null
@@ -267,6 +281,7 @@ internal fun ShellSheetsHost(env: ShellSheetsEnv) {
         artistName = sheetArtistName,
         artistAvatarUrl = sheetArtistAvatarUrl,
         artistUri = sheetArtistUri,
+        artistAvatarLoading = sheetArtistAvatarLoading || artistPageLoading,
         artistFollowing = if (sheetArtistFromPlayer) local.artistOptionsFollowed == true
         else env.artistFollowed == true,
         artistBanned = artistBannedState == true,
