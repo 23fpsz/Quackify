@@ -17,9 +17,13 @@ import androidx.compose.runtime.snapshotFlow
  * Feeds the listening-presence publisher from the live playback state.
  *
  * The card is refreshed only when something it shows changes — track, play
- * state, rate — never on a timer. Each publish carries absolute timestamps
- * built from the current position, so the countdown the service draws stays
- * correct for the rest of the track on its own clock.
+ * state, rate — never on a timer, and never on the position: the position
+ * ticks every second, and a push per tick is far past what the service
+ * accepts, so a watcher that keyed on it drowned the session in updates and
+ * the card never stuck. The position is instead read fresh at publish time,
+ * and each publish carries absolute timestamps built from it, so the
+ * countdown the service draws stays correct for the rest of the track on
+ * its own clock.
  *
  * The link is per-install (see [PresenceLinkStore]): playback from any app
  * account lands on the one linked chat session, which is what makes the
@@ -59,7 +63,6 @@ object PresenceWatcher {
                     coverUrl = state.coverUrl,
                     isPlaying = state.isPlaying && !state.isBuffering,
                     rate = state.playbackSpeed,
-                    positionMs = progress?.positionMs ?: 0L,
                     durationMs = progress?.durationMs ?: 0L,
                 )
             }
@@ -76,6 +79,10 @@ object PresenceWatcher {
                         return@collect
                     }
 
+                    // Read outside the observed keys: the position is an
+                    // input to the timestamps, not something the card shows
+                    // on its own, so it must not be what re-triggers a push.
+                    val progress = readProgress()
                     RichPresenceLink.publish(
                         context = app,
                         track = PresenceTrack(
@@ -87,7 +94,7 @@ object PresenceWatcher {
                                 ?.removePrefix("spotify:track:")
                                 ?.takeIf { it.isNotBlank() }
                                 ?.let { OPEN_URL + it },
-                            positionMs = inputs.positionMs,
+                            positionMs = progress?.positionMs ?: 0L,
                             durationMs = inputs.durationMs,
                             rate = inputs.rate,
                         ),
@@ -104,7 +111,6 @@ object PresenceWatcher {
         val coverUrl: String,
         val isPlaying: Boolean,
         val rate: Float,
-        val positionMs: Long,
         val durationMs: Long,
     )
 }
