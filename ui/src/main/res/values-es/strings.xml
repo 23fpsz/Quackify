@@ -808,4 +808,8 @@
     <string name="pure_black_mode_subtitle">Un fondo negro real que apaga los píxeles en pantallas AMOLED</string>
     <string name="logout_confirm_title">¿Cerrar sesión?</string>
     <string name="logout_confirm_message">¿Seguro que quieres cerrar sesión? Tu cuenta se cerrará y se eliminará de este dispositivo.</string>
+    <string name="startup_notice_title">Mientras no estabas</string>
+    <string name="startup_notice_new_releases">%1$d lanzamientos nuevos</string>
+    <string name="startup_notice_new_activity">%1$d notificaciones nuevas</string>
+    <string name="startup_notice_view">Ver</string>
 </resources>

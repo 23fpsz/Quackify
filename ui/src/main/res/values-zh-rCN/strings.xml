@@ -804,4 +804,8 @@
     <string name="pure_black_mode_subtitle">纯黑背景可在 AMOLED 屏幕上完全关闭像素</string>
     <string name="logout_confirm_title">退出登录？</string>
     <string name="logout_confirm_message">确定要退出登录吗？账号将退出登录并从此设备中移除。</string>
+    <string name="startup_notice_title">在你离开期间</string>
+    <string name="startup_notice_new_releases">%1$d 个新发行</string>
+    <string name="startup_notice_new_activity">%1$d 条新通知</string>
+    <string name="startup_notice_view">查看</string>
 </resources>

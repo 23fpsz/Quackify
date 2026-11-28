@@ -394,6 +394,7 @@ class MainActivity : ComponentActivity() {
                 val context = LocalContext.current
                 var loggedIn by remember { mutableStateOf(EncoreAuth.isLoggedIn(context)) }
                 val updates = rememberUpdateController()
+                val notices = rememberStartupNoticeController()
                 UpdateEffects(updates)
                 val sessionToast = rememberQuackifyToastState()
                 val sessionExpiredText = context.getString(ComposeR.string.session_expired_toast)
@@ -431,6 +432,14 @@ class MainActivity : ComponentActivity() {
                             !EncoreAuth.tokenExpired(context)
                         mutableStateOf(Pathfinder.shouldCapture(context, tokenUsable))
                     }
+                    // The startup notice rides the same deeplink channel spot
+                    // links use: the popup's buttons name the screen they open
+                    // and the shell routes them like any other link.
+                    StartupNoticeEffects(
+                        controller = notices,
+                        onOpenWhatsNew = { pendingLink = SpotLink("notifications", "spotify:notifications") },
+                        onOpenActivity = { pendingLink = SpotLink("activity", "spotify:activity") },
+                    )
                     remember(loggedIn, capturing) {
                         val ttl = EncoreAuth.tokenRemainingMs(context)
                             .let { if (it < 0L) "unknown" else "${it / 1000}s" }

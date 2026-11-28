@@ -804,4 +804,8 @@
     <string name="pure_black_mode_subtitle">AMOLEDディスプレイのピクセルを完全にオフにする、真の黒の背景</string>
     <string name="logout_confirm_title">ログアウトしますか？</string>
     <string name="logout_confirm_message">本当にログアウトしますか？アカウントはこの端末からサインアウトされ、削除されます。</string>
+    <string name="startup_notice_title">いない間に</string>
+    <string name="startup_notice_new_releases">新しいリリースが%1$d件</string>
+    <string name="startup_notice_new_activity">新しい通知が%1$d件</string>
+    <string name="startup_notice_view">表示</string>
 </resources>

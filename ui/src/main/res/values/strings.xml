@@ -806,4 +806,8 @@
     <string name="pure_black_mode_subtitle">A true black background that turns pixels off on AMOLED displays</string>
     <string name="logout_confirm_title">Log out?</string>
     <string name="logout_confirm_message">Are you sure you want to log out? Your account will be signed out and removed from this device.</string>
+    <string name="startup_notice_title">While you were away</string>
+    <string name="startup_notice_new_releases">%1$d new releases</string>
+    <string name="startup_notice_new_activity">%1$d new notifications</string>
+    <string name="startup_notice_view">View</string>
 </resources>
