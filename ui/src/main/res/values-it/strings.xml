@@ -394,6 +394,14 @@
     <string name="show_settings">Mostra impostazioni</string>
     <string name="shuffle">Casuale</string>
     <string name="shuffle_artist">Artista casuale</string>
+    <string name="play_all">Riproduci tutto</string>
+    <string name="play_all_newest_first">Riproduci tutto (prima le più recenti)</string>
+    <string name="play_all_most_popular">Riproduci tutto (le più popolari)</string>
+    <string name="play_all_building_queue">Preparando la coda…</string>
+    <string name="play_all_discography">Riproduce tutti gli album, singoli ed EP dal più recente al meno recente, o per popolarità.</string>
+    <string name="whats_new_play_all">Riproduci tutte le novità</string>
+    <string name="whats_new_play_all_desc">Riproduce tutte le novità degli artisti che segui, dalla più recente alla meno recente.</string>
+    <string name="play_all_nothing_to_play">Ancora nulla da riprodurre</string>
     <string name="switch_to_dual_view">Passa alla doppia vista</string>
     <string name="switch_to_full_view">Passa al player a schermo intero</string>
     <string name="sign_in">Accedi</string>

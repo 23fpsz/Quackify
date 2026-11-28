@@ -21,7 +21,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -45,6 +47,7 @@ import com.quackify.compose.components.EncoreArtworkImage
 import com.quackify.compose.components.TrackListSkeleton
 import com.quackify.compose.theme.EncoreColors
 import com.quackify.compose.theme.EncoreAppTheme
+import com.quackify.compose.theme.EncoreCornerRadii
 import com.quackify.compose.theme.EncoreTheme
 import com.quackify.compose.theme.rememberBottomPadding
 import androidx.compose.ui.res.stringResource
@@ -67,6 +70,8 @@ data class EncoreNotification(
 fun NotificationsScreen(
     onBackClick: () -> Unit,
     onPlayClick: (EncoreNotification) -> Unit = {},
+    onPlayAllClick: (() -> Unit)? = null,
+    playAllInProgress: Boolean = false,
     notifications: List<EncoreNotification> = emptyList(),
     loading: Boolean = false,
     loadFailed: Boolean = false,
@@ -108,6 +113,41 @@ fun NotificationsScreen(
                 text = stringResource(R.string.whats_new),
                 style = EncoreTheme.typography.titleLarge.copy(fontSize = 20.sp)
             )
+
+            // One tap walks every new release from the followed artists,
+            // newest first — the whole point of the tab in a single play.
+            val hasMusic = filtered.any { it.isMusic && it.uri.startsWith("spotify:album:") }
+            if (hasMusic && onPlayAllClick != null) {
+                Spacer(modifier = Modifier.weight(1f))
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(EncoreCornerRadii.FollowPill))
+                        .background(EncoreColors.Green)
+                        .clickable(enabled = !playAllInProgress) { onPlayAllClick() }
+                        .padding(horizontal = 14.dp, vertical = 7.dp)
+                ) {
+                    if (playAllInProgress) {
+                        CircularProgressIndicator(
+                            color = Color.Black,
+                            strokeWidth = 2.dp,
+                            modifier = Modifier.size(14.dp)
+                        )
+                    } else {
+                        Icon(
+                            painter = painterResource(id = R.drawable.encore_icon_play_16),
+                            contentDescription = null,
+                            tint = Color.Black,
+                            modifier = Modifier.size(13.dp)
+                        )
+                    }
+                    Text(
+                        text = stringResource(R.string.play_all),
+                        style = EncoreTheme.typography.bodySmallBold.copy(color = Color.Black)
+                    )
+                }
+            }
         }
 
         LazyRow(

@@ -615,6 +615,14 @@
     <string name="show_progress_bar">显示进度条</string>
     <string name="show_settings">显示设置</string>
     <string name="shuffle_artist">随机播放艺人</string>
+    <string name="play_all">播放全部</string>
+    <string name="play_all_newest_first">全部播放（最新优先）</string>
+    <string name="play_all_most_popular">全部播放（按热度）</string>
+    <string name="play_all_building_queue">正在生成队列…</string>
+    <string name="play_all_discography">按从新到旧或按热度播放全部专辑、单曲和 EP。</string>
+    <string name="whats_new_play_all">播放全部新发行</string>
+    <string name="whats_new_play_all_desc">按从新到旧播放你关注的艺人的全部新发行。</string>
+    <string name="play_all_nothing_to_play">还没有可播放的内容</string>
     <string name="switch_to_dual_view">切换到双栏视图</string>
     <string name="switch_to_full_view">切换到全屏播放器</string>
     <string name="sign_in">登录</string>
