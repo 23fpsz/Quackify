@@ -388,6 +388,11 @@
     <string name="tools">Инструменты</string>
     <string name="open_logcat">Открыть Logcat</string>
     <string name="open_logcat_subtitle">Просмотр logcat в реальном времени для этого приложения</string>
+    <string name="fullscreen_player_layout">Раскладка плеера на весь экран</string>
+    <string name="fullscreen_player_layout_subtitle">Альбомная раскладка развёрнутого плеера</string>
+    <string name="layout_automatically">Автоматически</string>
+    <string name="layout_tablet">Планшет</string>
+    <string name="layout_phone">Телефон</string>
     <string name="logcat">Logcat</string>
     <string name="logcat_line_count">Строк: %1$d</string>
     <string name="logcat_filter_hint">Фильтровать лог…</string>
@@ -777,6 +782,8 @@
     <string name="presence_link_subtitle">Открывает страницу входа; сессия остаётся на этом устройстве</string>
     <string name="presence_checking">Проверка связанной сессии…</string>
     <string name="presence_linked_account">Привязанный аккаунт</string>
+    <string name="presence_status_live">Отображается в вашем профиле</string>
+    <string name="presence_status_connecting">Подключение к вашему профилю…</string>
     <string name="presence_unlink">Прекратить публикацию</string>
     <string name="presence_unlink_subtitle">Удаляет сохранённую сессию и убирает карточку</string>
     <string name="presence_manual_hint">Вход не завершается на этом устройстве? Вставьте вместо этого данные сессии из браузера, где вы вошли.</string>
