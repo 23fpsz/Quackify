@@ -18,7 +18,6 @@ import com.quackify.backend.model.ProfileTopContent
 import com.quackify.backend.model.SearchHit
 import com.quackify.backend.model.SearchKind
 import com.quackify.backend.model.SearchResults
-import com.quackify.backend.model.SelfProfile
 import com.quackify.backend.model.ShowDetail
 import com.quackify.backend.model.UserProfile
 import com.quackify.compose.home.HomeShelf
@@ -595,7 +594,6 @@ internal fun ShellActivityRoute(
     notifications: List<ActivityNotification>,
     loading: Boolean,
     loadFailed: Boolean,
-    self: SelfProfile?,
     onRetry: (() -> Unit)?,
     onLeave: (() -> Unit)?,
 ) {
@@ -605,9 +603,6 @@ internal fun ShellActivityRoute(
         loading = loading,
         loadFailed = loadFailed,
         onRetry = { onRetry?.invoke() },
-        self = self,
-        fallbackName = env.userDisplayName,
-        fallbackAvatarUrl = env.userAvatarUrl,
         onOpenNotification = { item ->
             when {
                 item.actionUri.startsWith("spotify:playlist:") ->

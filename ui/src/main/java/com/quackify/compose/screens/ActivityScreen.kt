@@ -22,7 +22,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -58,16 +57,10 @@ fun ActivityScreen(
     loading: Boolean = false,
     loadFailed: Boolean = false,
     onRetry: () -> Unit = {},
-    selfName: String = "",
-    selfAvatarUrl: String = "",
-    selfAvatarColor: Int = 0,
     onOpenNotification: (ActivityNotification) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val bottomPadding = rememberBottomPadding()
-    val selfColor = remember(selfAvatarColor) {
-        if (selfAvatarColor != 0) Color(0xFF000000.toInt() or selfAvatarColor) else EncoreColors.CardElevated
-    }
 
     Column(
         modifier = modifier
@@ -94,15 +87,6 @@ fun ActivityScreen(
                     .weight(1f)
                     .padding(start = 8.dp)
             )
-            if (selfName.isNotBlank()) {
-                ProfileAvatar(
-                    displayName = selfName,
-                    avatarUrl = selfAvatarUrl,
-                    size = 32.dp,
-                    backgroundColor = selfColor
-                )
-                Spacer(modifier = Modifier.width(16.dp))
-            }
         }
 
         when {
