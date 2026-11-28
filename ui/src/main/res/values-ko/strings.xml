@@ -376,6 +376,11 @@
     <string name="tools">도구</string>
     <string name="open_logcat">Logcat 열기</string>
     <string name="open_logcat_subtitle">이 앱의 실시간 logcat 뷰어</string>
+    <string name="fullscreen_player_layout">전체 화면 플레이어 레이아웃</string>
+    <string name="fullscreen_player_layout_subtitle">확장된 플레이어의 가로 배치</string>
+    <string name="layout_automatically">자동</string>
+    <string name="layout_tablet">태블릿</string>
+    <string name="layout_phone">휴대전화</string>
     <string name="logcat">Logcat</string>
     <string name="logcat_line_count">%1$d줄</string>
     <string name="logcat_filter_hint">로그 필터…</string>
@@ -765,6 +770,8 @@
     <string name="presence_link_subtitle">로그인 페이지를 엽니다. 세션은 이 기기에만 저장됩니다</string>
     <string name="presence_checking">연결된 세션 확인 중…</string>
     <string name="presence_linked_account">연결된 계정</string>
+    <string name="presence_status_live">프로필에 표시 중</string>
+    <string name="presence_status_connecting">프로필에 연결하는 중…</string>
     <string name="presence_unlink">공유 중지</string>
     <string name="presence_unlink_subtitle">저장된 세션을 삭제하고 카드를 지웁니다</string>
     <string name="presence_manual_hint">이 기기에서 로그인이 끝나지 않나요? 로그인된 브라우저의 세션 자격 증명을 붙여넣으세요.</string>

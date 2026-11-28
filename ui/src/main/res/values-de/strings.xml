@@ -204,7 +204,7 @@
     <string name="singles_and_eps">Singles &amp; EPs</string>
     <string name="sleep_timer">Einschlaf-Timer</string>
     <string name="appears_on">Erscheint auf</string>
-    <string name="featuring">Featuring</string>
+    <string name="featuring">Mit</string>
     <string name="fans_also_like">Fans mögen auch</string>
     <string name="discovered_on">Entdeckt auf</string>
     <string name="more_like_this">Mehr davon</string>
@@ -378,6 +378,11 @@
     <string name="tools">Werkzeuge</string>
     <string name="open_logcat">Logcat öffnen</string>
     <string name="open_logcat_subtitle">Live-Logcat-Viewer für diese App</string>
+    <string name="fullscreen_player_layout">Vollbild-Player-Layout</string>
+    <string name="fullscreen_player_layout_subtitle">Querformat-Anordnung des erweiterten Players</string>
+    <string name="layout_automatically">Automatisch</string>
+    <string name="layout_tablet">Tablet</string>
+    <string name="layout_phone">Handy</string>
     <string name="logcat">Logcat</string>
     <string name="logcat_line_count">%1$d Zeilen</string>
     <string name="logcat_filter_hint">Protokoll filtern…</string>
@@ -767,6 +772,8 @@
     <string name="presence_link_subtitle">Öffnet eine Anmeldeseite; die Sitzung bleibt auf diesem Gerät</string>
     <string name="presence_checking">Verknüpfte Sitzung wird geprüft…</string>
     <string name="presence_linked_account">Verknüpftes Konto</string>
+    <string name="presence_status_live">Live auf deinem Profil</string>
+    <string name="presence_status_connecting">Verbindung zu deinem Profil…</string>
     <string name="presence_unlink">Nicht mehr teilen</string>
     <string name="presence_unlink_subtitle">Entfernt die gespeicherte Sitzung und leert die Karte</string>
     <string name="presence_manual_hint">Die Anmeldung kommt auf diesem Gerät nicht durch? Füge stattdessen eine Sitzungsanmeldedaten eines angemeldeten Browsers ein.</string>
