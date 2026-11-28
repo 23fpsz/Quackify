@@ -108,6 +108,7 @@ import com.quackify.backend.player.SongCache
 import com.quackify.compose.components.EncoreIconButton
 import com.quackify.compose.components.QuackifyToastState
 import com.quackify.compose.player.PlayerExtras
+import com.quackify.compose.player.PlayerViewOptions
 import com.quackify.compose.theme.EncoreAnimation
 import com.quackify.compose.theme.EncoreColors
 import com.quackify.compose.theme.EncoreAppTheme
@@ -275,6 +276,7 @@ fun SettingsScreen(
     var debugLogging by remember {
         mutableStateOf(clientPrefs.getBoolean("debugLogging", false))
     }
+    var fullscreenLayout by remember { mutableStateOf(PlayerViewOptions.fullscreenLayout) }
     var versionTaps by remember { mutableIntStateOf(0) }
     val versionCopiedLabel = stringResource(R.string.version_copied)
     val debugUnlockedLabel = stringResource(R.string.debug_unlocked)
@@ -1173,6 +1175,40 @@ fun SettingsScreen(
                                 contentDescription = null,
                                 tint = EncoreColors.TextSecondary,
                                 modifier = Modifier.size(20.dp)
+                            )
+                        }
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 6.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(EncoreColors.Card)
+                                .clickable {
+                                    val next = PlayerViewOptions.FullscreenLayout.entries
+                                        .let { it[(it.indexOf(fullscreenLayout) + 1) % it.size] }
+                                    fullscreenLayout = next
+                                    PlayerViewOptions.setFullscreenLayout(context, next)
+                                }
+                                .padding(horizontal = 14.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = stringResource(R.string.fullscreen_player_layout),
+                                    style = EncoreTheme.typography.bodyMediumBold
+                                )
+                                Text(
+                                    text = stringResource(R.string.fullscreen_player_layout_subtitle),
+                                    style = EncoreTheme.typography.bodySmall.copy(color = EncoreColors.TextSecondary)
+                                )
+                            }
+                            Text(
+                                text = when (fullscreenLayout) {
+                                    PlayerViewOptions.FullscreenLayout.AUTO -> stringResource(R.string.layout_automatically)
+                                    PlayerViewOptions.FullscreenLayout.TABLET -> stringResource(R.string.layout_tablet)
+                                    PlayerViewOptions.FullscreenLayout.PHONE -> stringResource(R.string.layout_phone)
+                                },
+                                style = EncoreTheme.typography.bodyMediumBold.copy(color = EncoreColors.Green)
                             )
                         }
                         Row(
