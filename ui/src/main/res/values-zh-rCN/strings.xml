@@ -739,4 +739,6 @@
     <string name="playback_speed">播放速度</string>
     <string name="pure_black_mode">纯黑模式</string>
     <string name="pure_black_mode_subtitle">纯黑背景可在 AMOLED 屏幕上完全关闭像素</string>
+    <string name="logout_confirm_title">退出登录？</string>
+    <string name="logout_confirm_message">确定要退出登录吗？账号将退出登录并从此设备中移除。</string>
 </resources>

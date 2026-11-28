@@ -956,7 +956,6 @@ fun EncoreAppShell(
             onSwitchAccount = onSwitchAccount,
             onAddAccount = onAddAccount,
             onRemoveAccount = onRemoveAccount,
-            onLogout = onLogout,
             onArtistRadio = onArtistRadio,
             onCanvasResolution = onCanvasResolution,
             onPlaylistDefaultName = onPlaylistDefaultName,
