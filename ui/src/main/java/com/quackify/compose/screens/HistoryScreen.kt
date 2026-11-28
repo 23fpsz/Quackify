@@ -22,7 +22,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -289,40 +288,12 @@ fun HistoryScreen(
     }
 
     if (showClearDialog) {
-        AlertDialog(
-            onDismissRequest = { showClearDialog = false },
-            containerColor = EncoreColors.CardElevated,
-            title = {
-                Text(
-                    text = stringResource(R.string.clear_listening_history),
-                    color = EncoreColors.Error
-                )
-            },
-            text = {
-                Text(
-                    text = stringResource(R.string.clear_listening_history_warning),
-                    color = EncoreColors.TextSecondary
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    showClearDialog = false
-                    onClearHistory?.invoke()
-                }) {
-                    Text(
-                        text = stringResource(R.string.clear_listening_history_confirm),
-                        color = EncoreColors.Error
-                    )
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showClearDialog = false }) {
-                    Text(
-                        text = stringResource(R.string.cancel),
-                        color = EncoreColors.TextPrimary
-                    )
-                }
-            }
+        com.quackify.compose.sheets.DeleteConfirmDialog(
+            title = stringResource(R.string.clear_listening_history),
+            message = stringResource(R.string.clear_listening_history_warning),
+            confirmLabel = stringResource(R.string.clear_listening_history_confirm),
+            onConfirm = { onClearHistory?.invoke() },
+            onDismiss = { showClearDialog = false }
         )
     }
 }
