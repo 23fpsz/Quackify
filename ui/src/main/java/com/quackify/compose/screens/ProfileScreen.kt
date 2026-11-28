@@ -1,5 +1,8 @@
 package com.quackify.compose.screens
 
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -34,6 +37,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -113,6 +117,13 @@ fun EncoreProfileScreen(
     val topBarColor by rememberSmoothColor(
         if (topBarRaised) EncoreColors.Background else Color.Transparent
     )
+    val topBarNameAlpha by animateFloatAsState(
+        targetValue = if (topBarRaised) 1f else 0f,
+        animationSpec = tween(durationMillis = 650, easing = FastOutSlowInEasing),
+        label = "profileTopBarNameAlpha"
+    )
+    val profileName = profile?.name?.takeIf { it.isNotBlank() }
+        ?: fallbackName.ifBlank { stringResource(R.string.quackify) }
 
     val hasData = profile != null || topContent != null || contexts.isNotEmpty()
 
@@ -280,19 +291,35 @@ fun EncoreProfileScreen(
             }
         }
 
-        Row(
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(topBarColor)
                 .statusBarsPadding()
-                .padding(horizontal = 8.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
+                .padding(horizontal = 8.dp, vertical = 8.dp)
         ) {
+            Text(
+                text = profileName,
+                style = EncoreTheme.typography.titleMedium.copy(
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 17.sp
+                ),
+                color = EncoreColors.TextPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .fillMaxWidth()
+                    .padding(horizontal = 56.dp)
+                    .graphicsLayer { alpha = topBarNameAlpha }
+            )
             EncoreIconButton(
                 iconRes = R.drawable.encore_icon_arrow_left_24,
                 contentDescription = stringResource(R.string.back),
                 onClick = onBackClick,
-                tint = EncoreColors.TextPrimary
+                tint = EncoreColors.TextPrimary,
+                modifier = Modifier.align(Alignment.CenterStart)
             )
         }
     }
