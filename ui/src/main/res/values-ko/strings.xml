@@ -722,6 +722,8 @@
     <string name="song_cache_limit_desc">한도에 도달하면 오래된 노래부터 먼저 삭제됩니다</string>
     <string name="cached_songs">캐시된 노래</string>
     <string name="clear_cache">캐시 지우기</string>
+    <string name="cache_cleared">캐시가 삭제되었습니다</string>
+    <string name="cache_clear_failed">캐시를 삭제하지 못했습니다</string>
     <string name="jump_to_best_part">베스트 파트</string>
     <string name="best_part_jump">노래의 베스트 파트로 건너뛰기</string>
     <string name="best_part_jump_desc">플레이어에 버튼을 표시해 노래에서 가장 많이 반복 재생되는 구간으로 건너뜁니다</string>

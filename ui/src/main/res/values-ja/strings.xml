@@ -722,6 +722,8 @@
     <string name="song_cache_limit_desc">上限に達すると、古い楽曲から順に削除されます</string>
     <string name="cached_songs">キャッシュ済みの楽曲</string>
     <string name="clear_cache">キャッシュを削除</string>
+    <string name="cache_cleared">キャッシュを削除しました</string>
+    <string name="cache_clear_failed">キャッシュを削除できませんでした</string>
     <string name="jump_to_best_part">ベストパート</string>
     <string name="best_part_jump">楽曲のベストパートへスキップ</string>
     <string name="best_part_jump_desc">再生画面にボタンを表示し、楽曲の中で最もリプレイされる区間へスキップします</string>
