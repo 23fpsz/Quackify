@@ -228,6 +228,8 @@ data class ComposePlaybackState(
     /** Names paired with [artistUris]; blank until the credits answer lands. */
     val artistNames: List<String> = emptyList(),
     val albumUri: String = "",
+    /** The playing track's album name; blank until a source that carries it lands. */
+    val albumName: String = "",
     val activeDeviceName: String = "",
     val activeDeviceId: String = "",
     val controllingRemote: Boolean = false,

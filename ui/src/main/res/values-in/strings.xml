@@ -799,6 +799,7 @@
     <string name="presence_preview_large_text">Notion</string>
     <string name="presence_preview_elapsed">01:23 berjalan</string>
     <string name="presence_preview_button">Dengarkan</string>
+    <string name="presence_preview_idle">Tidak ada yang diputar saat ini</string>
     <string name="discord_presence">Aktivitas profil</string>
     <string name="share_what_you_re_listening_to_on_your">Bagikan apa yang kamu dengarkan di akun chat yang ditautkan</string>
     <string name="video_settings">Pengaturan video</string>

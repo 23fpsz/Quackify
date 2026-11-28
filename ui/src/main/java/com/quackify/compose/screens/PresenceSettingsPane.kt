@@ -43,6 +43,8 @@ import com.quackify.backend.connect.presence.PresenceLinkStore
 import com.quackify.backend.connect.presence.PresencePhase
 import com.quackify.backend.connect.presence.RichPresenceLink
 import com.quackify.compose.R
+import com.quackify.compose.shell.ComposePlaybackState
+import com.quackify.compose.shell.PlaybackProgress
 import com.quackify.compose.theme.EncoreColors
 import com.quackify.compose.theme.EncoreTheme
 import kotlinx.coroutines.Dispatchers
@@ -66,6 +68,8 @@ import kotlinx.coroutines.withContext
 @Composable
 internal fun PresenceSettingsPane(
     onLinkAccount: () -> Unit,
+    playbackState: ComposePlaybackState? = null,
+    progressState: PlaybackProgress? = null,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -267,15 +271,20 @@ internal fun PresenceSettingsPane(
 
             // What the linked account's friends see while a track plays: the
             // same listening card the link publishes, drawn from the same
-            // fields, in this app's own skin.
+            // fields, in this app's own skin — and fed by the playback this
+            // device is running right now, so play, pause, skip or stop and
+            // the preview follows along instead of quoting a sample.
+            val live = playbackState?.takeIf { it.title.isNotBlank() || it.artist.isNotBlank() }
             PresenceCardPreview(
-                name = stringResource(R.string.presence_preview_name),
-                details = stringResource(R.string.presence_preview_details),
-                state = stringResource(R.string.presence_preview_state),
-                largeText = stringResource(R.string.presence_preview_large_text),
-                artworkUrl = account?.avatarUrl,
-                elapsed = stringResource(R.string.presence_preview_elapsed),
-                buttonLabel = stringResource(R.string.presence_preview_button),
+                name = account?.displayName?.takeIf { it.isNotBlank() }
+                    ?: stringResource(R.string.presence_preview_name),
+                details = live?.title ?: stringResource(R.string.presence_preview_idle),
+                state = live?.artist.orEmpty(),
+                largeText = live?.albumName.orEmpty(),
+                artworkUrl = live?.coverUrl?.takeIf { it.isNotBlank() },
+                elapsed = live?.let { presenceClock(progressState) }.orEmpty(),
+                buttonLabel = live?.let { stringResource(R.string.presence_preview_button) },
+                playing = live != null && live.isPlaying && !live.isBuffering,
             )
 
             Spacer(modifier = Modifier.height(8.dp))
@@ -294,6 +303,8 @@ internal fun PresenceSettingsPane(
  * The listening card as the linked service draws it on a profile: banner,
  * artwork, two text lines, an elapsed marker, and the button row — with the
  * proportions and type scale of this app rather than the service's own.
+ * Blank lines fold away, so an idle preview shows one honest sentence
+ * instead of empty placeholders.
  */
 @Composable
 private fun PresenceCardPreview(
@@ -303,7 +314,8 @@ private fun PresenceCardPreview(
     largeText: String,
     artworkUrl: String?,
     elapsed: String,
-    buttonLabel: String,
+    buttonLabel: String?,
+    playing: Boolean,
 ) {
     Column(
         modifier = Modifier
@@ -381,62 +393,76 @@ private fun PresenceCardPreview(
                         ),
                         maxLines = 1,
                     )
-                    Spacer(modifier = Modifier.height(2.dp))
-                    BasicText(
-                        text = state,
-                        style = EncoreTheme.typography.marginal.copy(
-                            color = EncoreColors.TextSecondary,
-                            fontSize = 12.sp
-                        ),
-                        maxLines = 1,
-                    )
-                    Spacer(modifier = Modifier.height(2.dp))
-                    BasicText(
-                        text = largeText,
-                        style = EncoreTheme.typography.marginal.copy(
-                            color = EncoreColors.TextSecondary,
-                            fontSize = 11.sp
-                        ),
-                        maxLines = 1,
-                    )
+                    if (state.isNotBlank()) {
+                        Spacer(modifier = Modifier.height(2.dp))
+                        BasicText(
+                            text = state,
+                            style = EncoreTheme.typography.marginal.copy(
+                                color = EncoreColors.TextSecondary,
+                                fontSize = 12.sp
+                            ),
+                            maxLines = 1,
+                        )
+                    }
+                    if (largeText.isNotBlank()) {
+                        Spacer(modifier = Modifier.height(2.dp))
+                        BasicText(
+                            text = largeText,
+                            style = EncoreTheme.typography.marginal.copy(
+                                color = EncoreColors.TextSecondary,
+                                fontSize = 11.sp
+                            ),
+                            maxLines = 1,
+                        )
+                    }
                 }
             }
             Spacer(modifier = Modifier.height(10.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    modifier = Modifier
-                        .size(8.dp)
-                        .clip(CircleShape)
-                        .background(EncoreColors.GreenLight)
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-                BasicText(
-                    text = elapsed,
-                    style = EncoreTheme.typography.marginal.copy(
-                        color = EncoreColors.TextSecondary,
-                        fontSize = 11.sp
+                if (elapsed.isNotBlank()) {
+                    Box(
+                        modifier = Modifier
+                            .size(8.dp)
+                            .clip(CircleShape)
+                            .background(
+                                if (playing) {
+                                    EncoreColors.GreenLight
+                                } else {
+                                    EncoreColors.TextSecondary.copy(alpha = 0.5f)
+                                }
+                            )
                     )
-                )
-                Spacer(modifier = Modifier.weight(1f))
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(4.dp))
-                        .background(EncoreColors.Card)
-                        .border(
-                            width = 1.dp,
-                            color = EncoreColors.TextSecondary.copy(alpha = 0.35f),
-                            shape = RoundedCornerShape(4.dp),
-                        )
-                        .padding(horizontal = 10.dp, vertical = 4.dp)
-                ) {
+                    Spacer(modifier = Modifier.width(6.dp))
                     BasicText(
-                        text = buttonLabel,
+                        text = elapsed,
                         style = EncoreTheme.typography.marginal.copy(
-                            color = EncoreColors.TextPrimary,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Medium
+                            color = EncoreColors.TextSecondary,
+                            fontSize = 11.sp
                         )
                     )
+                }
+                Spacer(modifier = Modifier.weight(1f))
+                if (buttonLabel != null) {
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(4.dp))
+                            .background(EncoreColors.Card)
+                            .border(
+                                width = 1.dp,
+                                color = EncoreColors.TextSecondary.copy(alpha = 0.35f),
+                                shape = RoundedCornerShape(4.dp),
+                            )
+                            .padding(horizontal = 10.dp, vertical = 4.dp)
+                    ) {
+                        BasicText(
+                            text = buttonLabel,
+                            style = EncoreTheme.typography.marginal.copy(
+                                color = EncoreColors.TextPrimary,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Medium
+                            )
+                        )
+                    }
                 }
             }
         }
@@ -492,6 +518,26 @@ private fun TokenPasteField(
             }
         }
     )
+}
+
+/** Position over duration, the same clock the card's countdown runs on. */
+private fun presenceClock(progress: PlaybackProgress?): String {
+    val position = progress?.positionMs ?: 0L
+    val duration = progress?.durationMs ?: 0L
+    if (duration <= 0L) return presenceTime(position)
+    return "${presenceTime(position)} / ${presenceTime(duration)}"
+}
+
+private fun presenceTime(ms: Long): String {
+    val totalSeconds = (ms / 1000L).toInt().coerceAtLeast(0)
+    val seconds = totalSeconds % 60
+    val minutes = totalSeconds / 60 % 60
+    val hours = totalSeconds / 3600
+    return if (hours > 0) {
+        "%d:%02d:%02d".format(hours, minutes, seconds)
+    } else {
+        "%d:%02d".format(minutes, seconds)
+    }
 }
 
 @Composable

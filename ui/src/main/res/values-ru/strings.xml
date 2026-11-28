@@ -807,6 +807,7 @@
     <string name="presence_preview_large_text">Notion</string>
     <string name="presence_preview_elapsed">01:23 прошло</string>
     <string name="presence_preview_button">Слушать</string>
+    <string name="presence_preview_idle">Сейчас ничего не воспроизводится</string>
     <string name="discord_presence">Активность в профиле</string>
     <string name="share_what_you_re_listening_to_on_your">Публикуйте то, что вы слушаете, в связанном аккаунте чата</string>
     <string name="video_settings">Настройки видео</string>
