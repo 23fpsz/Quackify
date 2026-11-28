@@ -107,6 +107,8 @@ import com.quackify.backend.core.store.StreamSources
 import com.quackify.backend.player.SongCache
 import com.quackify.compose.components.EncoreIconButton
 import com.quackify.compose.components.QuackifyToastState
+import com.quackify.compose.components.StartupNoticeDialog
+import com.quackify.compose.components.StartupNoticeItem
 import com.quackify.compose.player.PlayerExtras
 import com.quackify.compose.player.PlayerViewOptions
 import com.quackify.compose.theme.EncoreAnimation
@@ -297,6 +299,7 @@ fun SettingsScreen(
     var spDcDialogOpen by remember { mutableStateOf(false) }
     var spDcExportWarnOpen by remember { mutableStateOf(false) }
     var logoutConfirmOpen by remember { mutableStateOf(false) }
+    var noticePreviewOpen by remember { mutableStateOf(false) }
     // Holds the sp_dc that could not be checked while the user decides
     // whether to keep it anyway; blank when no decision is pending.
     var spDcUnchecked by remember { mutableStateOf<String?>(null) }
@@ -1234,6 +1237,33 @@ fun SettingsScreen(
                                 .padding(vertical = 6.dp)
                                 .clip(RoundedCornerShape(10.dp))
                                 .background(EncoreColors.Card)
+                                .clickable { noticePreviewOpen = true }
+                                .padding(horizontal = 14.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = stringResource(R.string.debug_notice_preview),
+                                    style = EncoreTheme.typography.bodyMediumBold
+                                )
+                                Text(
+                                    text = stringResource(R.string.debug_notice_preview_subtitle),
+                                    style = EncoreTheme.typography.bodySmall.copy(color = EncoreColors.TextSecondary)
+                                )
+                            }
+                            Icon(
+                                painter = painterResource(R.drawable.encore_icon_chevron_right_24),
+                                contentDescription = null,
+                                tint = EncoreColors.TextSecondary,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 6.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(EncoreColors.Card)
                                 .clickable { spDcDialogOpen = true }
                                 .padding(horizontal = 14.dp, vertical = 12.dp),
                             verticalAlignment = Alignment.CenterVertically
@@ -1313,6 +1343,34 @@ fun SettingsScreen(
                 }
             }
         }
+    }
+
+    if (noticePreviewOpen) {
+        StartupNoticeDialog(
+            releases = listOf(
+                StartupNoticeItem(
+                    title = "Dopamine",
+                    subtitle = "PinkPantheress",
+                ),
+                StartupNoticeItem(
+                    title = "Blue Rev",
+                    subtitle = "Alvvays",
+                ),
+                StartupNoticeItem(
+                    title = "The Car",
+                    subtitle = "Arctic Monkeys",
+                ),
+            ),
+            activityItems = listOf(
+                StartupNoticeItem(
+                    title = stringResource(R.string.startup_notice_new_activity, 2),
+                    subtitle = stringResource(R.string.lastfm_connected, "example"),
+                ),
+            ),
+            onViewWhatsNew = { noticePreviewOpen = false },
+            onViewActivity = { noticePreviewOpen = false },
+            onDismiss = { noticePreviewOpen = false },
+        )
     }
 
     if (logoutConfirmOpen) {

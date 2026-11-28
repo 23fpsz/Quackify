@@ -808,4 +808,6 @@
     <string name="startup_notice_new_releases">新しいリリースが%1$d件</string>
     <string name="startup_notice_new_activity">新しい通知が%1$d件</string>
     <string name="startup_notice_view">表示</string>
+    <string name="debug_notice_preview">起動時通知をテスト</string>
+    <string name="debug_notice_preview_subtitle">サンプル行でポップアップを表示</string>
 </resources>

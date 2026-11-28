@@ -810,4 +810,6 @@
     <string name="startup_notice_new_releases">%1$d neue Veröffentlichungen</string>
     <string name="startup_notice_new_activity">%1$d neue Benachrichtigungen</string>
     <string name="startup_notice_view">Ansehen</string>
+    <string name="debug_notice_preview">Startbenachrichtigung testen</string>
+    <string name="debug_notice_preview_subtitle">Zeigt das Popup mit Beispielzeilen an</string>
 </resources>
