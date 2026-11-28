@@ -253,6 +253,10 @@ class MainActivity : ComponentActivity() {
     private var recentsSyncedAccount by mutableStateOf<String?>(null)
     private var recentsSyncedAt = 0L
     internal var submittedSearchQuery by mutableStateOf<String?>(null)
+    // The last recent-search uri this session saved and when, so the settle
+    // timer and an Enter submit never post the same query twice.
+    internal var searchRecentSavedUri by mutableStateOf("")
+    internal var searchRecentSavedAt by mutableStateOf(0L)
     internal var showDetail by mutableStateOf<ShowDetail?>(null)
     internal var episodeDetail by mutableStateOf<EpisodeDetail?>(null)
     internal var browsePage by mutableStateOf<BrowsePage?>(null)
@@ -1115,17 +1119,32 @@ class MainActivity : ComponentActivity() {
                                 submittedSearchQuery = term
                             }
                             val results = searched.first
-                            if (results != null && results.savedCandidates.isNotEmpty()) {
-                                val saved = Library.saved(applicationContext, results.savedCandidates)
+                            val suggestEntities = searched.second
+                                .filter { it.kind != SearchKind.QUERY && it.uri.isNotBlank() }
+                            if (results != null || suggestEntities.isNotEmpty()) {
+                                // One combined library pass right after the first
+                                // paint: a second sequential round trip here held
+                                // the saved markers back behind the suggestions.
+                                val saved = Library.saved(
+                                    applicationContext,
+                                    (results?.savedCandidates.orEmpty() + suggestEntities.map { it.uri })
+                                        .filter { it.isNotBlank() }
+                                        .distinct()
+                                )
                                 val current = searchData
                                 if (saved.isNotEmpty() && current != null && current.query == term) {
                                     searchData = current.withSaved(saved)
+                                }
+                                if (saved.isNotEmpty()) {
+                                    searchHits = searched.second.map {
+                                        if (it.uri in saved) it.copy(saved = true) else it
+                                    }
                                 }
                             }
                             if (results != null) {
                                 delay(RECENT_SEARCH_SETTLE_MS)
                                 if (searchTerm.trim() == term) {
-                                    Search.saveRecent(context, listOf(Search.searchUriOf(term)))
+                                    saveRecentSearchOnce(Search.searchUriOf(term))
                                 }
                             }
                         }
@@ -1534,6 +1553,17 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /** Saves a recent-search uri unless this session just saved the same one,
+     * so the settle timer and an Enter submit never post it twice. */
+    internal suspend fun saveRecentSearchOnce(uri: String) {
+        if (uri.isBlank()) return
+        val now = System.currentTimeMillis()
+        if (searchRecentSavedUri == uri && now - searchRecentSavedAt < RECENT_SAVE_DEDUPE_MS) return
+        searchRecentSavedUri = uri
+        searchRecentSavedAt = now
+        Search.saveRecent(applicationContext, listOf(uri))
+    }
+
     internal fun buildHistoryStats(
         stats: PlayStatsSnapshot,
         history: List<PlayedTrack>,
@@ -1788,6 +1818,7 @@ class MainActivity : ComponentActivity() {
         const val STARTUP_REFRESH_TIMEOUT_MS = 35_000L
         const val RECENTS_SYNC_THROTTLE_MS = 5 * 60_000L
         const val RECENT_SEARCH_SETTLE_MS = 4_000L
+        const val RECENT_SAVE_DEDUPE_MS = 60_000L
         const val VIDEO_AUTO_EXIT_MIN_MS = 1_500L
         const val VIDEO_AUTO_EXIT_MAX_MS = 3_000L
     }
