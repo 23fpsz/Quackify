@@ -725,6 +725,8 @@
     <string name="song_cache_limit_desc">Les titres les plus anciens sont supprimés en premier quand le cache est plein</string>
     <string name="cached_songs">Titres en cache</string>
     <string name="clear_cache">Vider le cache</string>
+    <string name="cache_cleared">Cache vidé</string>
+    <string name="cache_clear_failed">Impossible de vider le cache</string>
     <string name="jump_to_best_part">Meilleur passage</string>
     <string name="best_part_jump">Aller au meilleur passage d\'un titre</string>
     <string name="best_part_jump_desc">Affiche un bouton dans le lecteur qui saute au passage le plus réécouté d\'un titre</string>

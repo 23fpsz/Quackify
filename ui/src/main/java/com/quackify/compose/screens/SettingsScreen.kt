@@ -1024,6 +1024,7 @@ fun SettingsScreen(
                             CachedSongsSheet(
                                 entries = songCacheEntries,
                                 context = context,
+                                toastState = toastState,
                                 onDismiss = { songCacheSheetOpen = false }
                             )
                         }
@@ -2185,9 +2186,12 @@ private fun SettingsInfoRow(
 private fun CachedSongsSheet(
     entries: List<SongCache.Entry>,
     context: Context,
+    toastState: QuackifyToastState?,
     onDismiss: () -> Unit,
 ) {
     var rows by remember { mutableStateOf(entries) }
+    val clearedLabel = stringResource(R.string.cache_cleared)
+    val clearFailedLabel = stringResource(R.string.cache_clear_failed)
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Text(
             text = stringResource(R.string.cached_songs),
@@ -2238,8 +2242,9 @@ private fun CachedSongsSheet(
             item {
                 TextButton(
                     onClick = {
-                        SongCache.clear(context)
+                        val cleared = SongCache.clear(context)
                         rows = emptyList()
+                        toastState?.show(if (cleared) clearedLabel else clearFailedLabel)
                     },
                     modifier = Modifier.padding(horizontal = 16.dp)
                 ) {

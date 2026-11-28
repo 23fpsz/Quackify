@@ -734,6 +734,8 @@
     <string name="song_cache_limit_desc">При заполнении кэша первыми удаляются старые песни</string>
     <string name="cached_songs">Кэшированные песни</string>
     <string name="clear_cache">Очистить кэш</string>
+    <string name="cache_cleared">Кэш очищен</string>
+    <string name="cache_clear_failed">Не удалось очистить кэш</string>
     <string name="jump_to_best_part">Лучший момент</string>
     <string name="best_part_jump">Переходить к лучшему моменту песни</string>
     <string name="best_part_jump_desc">Показывает кнопку в плеере, которая переходит к самому переслушиваемому фрагменту песни</string>
