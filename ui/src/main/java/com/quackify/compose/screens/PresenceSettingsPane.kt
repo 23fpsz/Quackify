@@ -283,7 +283,10 @@ internal fun PresenceSettingsPane(
                 largeText = live?.albumName.orEmpty(),
                 artworkUrl = live?.coverUrl?.takeIf { it.isNotBlank() },
                 elapsed = live?.let { presenceClock(progressState) }.orEmpty(),
-                buttonLabel = live?.let { stringResource(R.string.presence_preview_button) },
+                buttonLabels = listOfNotNull(
+                    live?.let { stringResource(R.string.presence_preview_button) },
+                    stringResource(R.string.presence_preview_button_get),
+                ),
                 playing = live != null && live.isPlaying && !live.isBuffering,
             )
 
@@ -314,7 +317,7 @@ private fun PresenceCardPreview(
     largeText: String,
     artworkUrl: String?,
     elapsed: String,
-    buttonLabel: String?,
+    buttonLabels: List<String>,
     playing: Boolean,
 ) {
     Column(
@@ -442,7 +445,10 @@ private fun PresenceCardPreview(
                     )
                 }
                 Spacer(modifier = Modifier.weight(1f))
-                if (buttonLabel != null) {
+                // The action row, drawn as the linked service draws it: every
+                // button in its own pill, side by side with a hair of space.
+                buttonLabels.forEachIndexed { index, label ->
+                    if (index > 0) Spacer(modifier = Modifier.width(6.dp))
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(4.dp))
@@ -455,7 +461,7 @@ private fun PresenceCardPreview(
                             .padding(horizontal = 10.dp, vertical = 4.dp)
                     ) {
                         BasicText(
-                            text = buttonLabel,
+                            text = label,
                             style = EncoreTheme.typography.marginal.copy(
                                 color = EncoreColors.TextPrimary,
                                 fontSize = 11.sp,
