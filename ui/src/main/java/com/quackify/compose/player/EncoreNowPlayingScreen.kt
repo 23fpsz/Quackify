@@ -1027,6 +1027,7 @@ fun EncoreNowPlayingScreen(
                                             onSeek = onSeek,
                                             modifier = Modifier.align(Alignment.CenterHorizontally)
                                         )
+                                        Spacer(modifier = Modifier.height(12.dp))
                                     }
 
                                     if (isEpisode) {
