@@ -53,6 +53,15 @@ object RichPresenceLink {
     /** The application the card presents itself as. */
     private const val APPLICATION_ID = "1543679166967193620"
 
+    /** Where the app's card points readers who want the app itself. */
+    private const val REPO_URL = "https://github.com/23fpsz/Quackify"
+
+    /** The card's call to action for the app, matching the app's own name. */
+    private const val GET_BUTTON = "Get Quackify"
+
+    /** The name on the card: this app, not the project it grew from. */
+    private const val CARD_NAME = "Quackify"
+
     private var socket: GatewaySocket? = null
     private var linkedToken: String? = null
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -149,15 +158,19 @@ object RichPresenceLink {
                 track.title
             }
 
+            // The card's button row, in the order a reader meets them: first
+            // where the song lives, then where the app does. A missing open
+            // url (a local file, say) leaves the app button standing alone.
             val buttons = buildList {
-                track.openUrl?.let { add("Listen" to it) }
+                track.openUrl?.let { add("Listen on Quackify" to it) }
+                add(GET_BUTTON to REPO_URL)
             }
 
             link.publish(
                 PresencePayload(
                     activities = listOf(
                         PresenceActivity(
-                            name = "SpotiDuck",
+                            name = CARD_NAME,
                             state = track.artist,
                             details = title,
                             type = PresenceActivity.TYPE_LISTENING,
