@@ -808,4 +808,6 @@
     <string name="startup_notice_new_releases">새 릴리스 %1$d개</string>
     <string name="startup_notice_new_activity">새 알림 %1$d개</string>
     <string name="startup_notice_view">보기</string>
+    <string name="debug_notice_preview">시작 알림 테스트</string>
+    <string name="debug_notice_preview_subtitle">예시 행으로 팝업 표시</string>
 </resources>

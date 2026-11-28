@@ -808,4 +808,6 @@
     <string name="startup_notice_new_releases">%1$d 个新发行</string>
     <string name="startup_notice_new_activity">%1$d 条新通知</string>
     <string name="startup_notice_view">查看</string>
+    <string name="debug_notice_preview">测试启动通知</string>
+    <string name="debug_notice_preview_subtitle">用示例行预览弹窗</string>
 </resources>

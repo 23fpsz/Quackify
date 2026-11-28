@@ -836,4 +836,6 @@
     <string name="lastfm_sync_likes_description">Sukai atau batalkan suka lagu di Last.fm saat Anda melakukan tindakan yang sama di Quackify</string>
     <string name="lastfm_scrobble_threshold">Ambang pencatatan</string>
     <string name="lastfm_scrobble_threshold_description">Catat lagu setelah persentase pemutaran ini tercapai</string>
+    <string name="debug_notice_preview">Uji notifikasi awal</string>
+    <string name="debug_notice_preview_subtitle">Tampilkan popup dengan baris contoh</string>
 </resources>
