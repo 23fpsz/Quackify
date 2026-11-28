@@ -1420,11 +1420,11 @@ fun SettingsScreen(
                     presenceLoginOpen = false
                     val app = context.applicationContext
                     com.quackify.backend.connect.presence.RichPresenceLink.retarget(app, token)
-                    // Store immediately; the name/avatar refresh when the pane recomposes.
+                    // Stored now; the pane behind this dialog watches the
+                    // store, so the account row appears the moment it lands.
                     com.quackify.backend.connect.presence.PresenceLinkStore.save(
                         app, token, "", null
                     )
-                    category = 4
                 },
                 onClose = { presenceLoginOpen = false }
             )
