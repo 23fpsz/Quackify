@@ -2251,7 +2251,13 @@ class PlaybackBridge(private val context: Context) {
                 log.i("toggle: another device is playing, this one stays quiet")
                 return
             }
-            val from = command.currentState?.initialPositionMs ?: 0L
+            // A parked freeze point beats the cluster's last-reported spot:
+            // it is where a stream that died actually stopped, and the
+            // replay owes the listener that spot, not wherever the last
+            // periodic report happened to land.
+            val from = resumePositionFor(state.trackUri)
+                ?: command.currentState?.initialPositionMs
+                ?: 0L
             log.i("toggle: nothing loaded, starting '${track.name}' from=${from}ms")
             player.play(track, connect.spclientHost, from)
             return

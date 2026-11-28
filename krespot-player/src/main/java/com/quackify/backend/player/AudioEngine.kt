@@ -61,6 +61,9 @@ private const val PROGRESS_MS = 500L
 /** A buffer that neither advances nor errors for this long while play is wanted is a dead stream. */
 private const val STALL_LIMIT_MS = 4_000L
 
+/** How long an initial load may buffer with no READY before it counts as dead. */
+private const val LOAD_STALL_LIMIT_MS = 30_000L
+
 /** Position movement below this counts as standing still. */
 private const val STALL_JITTER_MS = 250L
 
@@ -339,6 +342,7 @@ internal class AudioEngine(
             live.playWhenReady = autoplay
             started = autoplay
             loaded = true
+            if (started) startProgress()
             log.i("audio engine ready '${source.fileId.take(12)}' ${totalMs}ms at ${fromMs}ms " +
                     "autoplay=$autoplay reused=${player !== live}"
             )
@@ -512,6 +516,7 @@ internal class AudioEngine(
             live.playWhenReady = autoplay
             started = autoplay
             loaded = true
+            if (started) startProgress()
             applyVolume()
             log.i("audio engine ready on the alternate '${stream.videoId}' ${totalMs}ms at ${fromMs}ms " +
                     "autoplay=$autoplay reused=${player !== live}"
@@ -615,6 +620,7 @@ internal class AudioEngine(
             live.playWhenReady = autoplay
             started = autoplay
             loaded = true
+            if (started) startProgress()
             applyVolume()
             log.i("audio engine ready on the direct url at ${bounded}ms " +
                     "autoplay=$autoplay reused=${player !== live}"
@@ -840,7 +846,7 @@ internal class AudioEngine(
             stallNotified = false
             return
         }
-        if (stallNotified || !playWhenReady || playbackState != Player.STATE_BUFFERING || !announced) {
+        if (stallNotified || !playWhenReady || playbackState != Player.STATE_BUFFERING) {
             stallSinceWallMs = 0L
             return
         }
@@ -849,7 +855,12 @@ internal class AudioEngine(
             stallSinceWallMs = now
             return
         }
-        if (now - stallSinceWallMs < STALL_LIMIT_MS) return
+        // A load that has not announced yet still owes a READY, and it gets a
+        // far longer leash than a mid-song stall — a licence round trip on a
+        // bad network is slow — but not an infinite one, or a stream that
+        // drips bytes holds the controls hostage with nothing to hear.
+        val limitMs = if (announced) STALL_LIMIT_MS else LOAD_STALL_LIMIT_MS
+        if (now - stallSinceWallMs < limitMs) return
         stallNotified = true
         log.w(
             "the stream stalled at ${position}ms for ${(now - stallSinceWallMs) / 1000}s, " +
@@ -960,6 +971,11 @@ internal class AudioEngine(
                     log.w("dropped the offline licence for '${lastItemUri.takeLast(12)}' after a drm error")
                 }
             }
+            // The session player lands in IDLE on an error and nothing here
+            // re-prepares it; with the flag left up, every control path kept
+            // treating the corpse as a live source — play resumed nothing,
+            // seek moved nothing — until a track change rebuilt the engine.
+            loaded = false
             onEvent(PlayerEvent.Failed("${error.errorCodeName}: ${error.message ?: "audio error"}"))
         }
     }

@@ -303,7 +303,19 @@ internal object YtMusicStreams {
     private val expiresAt = HashMap<String, Long>()
 
     suspend fun resolve(context: Context, track: CommandTrack): YtStream? {
-        cached(track.uri)?.let { return it }
+        cached(track.uri)?.let { warm ->
+            // A url that served when it was warmed can be dead minutes later,
+            // and a divert must not commit a stream nobody re-checked. The
+            // probe is the same one a fresh resolve pays, and it re-seeds the
+            // stream buffer on the way past.
+            if (probe(warm.url, warm.headers) != null) {
+                return warm
+            }
+            log.w("the warmed url for '${track.name.ifBlank { track.uri.takeLast(12) }}' " +
+                    "stopped serving, resolving fresh"
+            )
+            forget(track.uri)
+        }
         val remembered = recallVideo(context, track.uri)
         if (remembered != null) {
             val stream = streamOf(context, track, YtCandidate(remembered.videoId, track.name), remembered.visitor)
@@ -450,6 +462,14 @@ internal object YtMusicStreams {
                 streamFor.remove(oldest)
                 expiresAt.remove(oldest)
             }
+        }
+    }
+
+    /** Drops a cached stream whose url stopped serving, so the next resolve pays for a fresh one. */
+    private fun forget(trackUri: String) {
+        synchronized(streamFor) {
+            streamFor.remove(trackUri)
+            expiresAt.remove(trackUri)
         }
     }
 
