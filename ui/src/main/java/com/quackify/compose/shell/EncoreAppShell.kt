@@ -279,14 +279,6 @@ fun EncoreAppShell(
     onRefreshRecommendations: (() -> Unit)? = null,
     onAddRecommended: ((TrackItem) -> Unit)? = null,
     onSavePlaylistOrder: ((String, List<TrackItem>) -> Unit)? = null,
-    albumTracks: List<TrackItem>? = null,
-    albumDetail: AlbumDetail? = null,
-    albumLoading: Boolean = false,
-    albumFailed: Boolean = false,
-    albumHasMore: Boolean = false,
-    albumLoadingMore: Boolean = false,
-    onLoadMoreAlbumTracks: (() -> Unit)? = null,
-    onRetryAlbum: (() -> Unit)? = null,
     nowPlayingArtistBio: String = "",
     nowPlayingArtistLoading: Boolean = false,
     nowPlayingMonthlyListeners: String = "",
@@ -315,10 +307,6 @@ fun EncoreAppShell(
     onCanvasToggle: ((Boolean) -> Unit)? = null,
     canvasResolution: Int = 1080,
     onCanvasResolution: ((Int) -> Unit)? = null,
-    artistDetail: ArtistDetail? = null,
-    artistLoading: Boolean = false,
-    artistFailed: Boolean = false,
-    onRetryArtist: (() -> Unit)? = null,
     trackCredits: Credits? = null,
     addToPlaylistChoices: List<PlaylistChoice>? = null,
     addTracksSongs: List<TrackItem> = emptyList(),
@@ -360,41 +348,60 @@ fun EncoreAppShell(
     onRenameFolder: ((uri: String, name: String) -> Unit)? = null,
     onDeleteFolder: ((uri: String) -> Unit)? = null,
     onMoveToFolder: ((playlistUri: String, folderUri: String) -> Unit)? = null,
-    artistTracks: List<PopularTrack>? = null,
-    artistReleases: List<ArtistRelease>? = null,
-    artistMonthlyListeners: String? = null,
-    artistFollowed: Boolean? = null,
-    artistBanned: Boolean? = null,
-    onArtistUnban: ((String) -> Unit)? = null,
-    onArtistBanChanged: ((String, Boolean) -> Unit)? = null,
-    onArtistFollowToggle: ((artistUri: String, follow: Boolean) -> Unit)? = null,
-    onArtistFollowed: (suspend (artistUri: String) -> Boolean?)? = null,
-    onArtistImage: (suspend (artistUri: String) -> String?)? = null,
     onShowFollowToggle: ((showUri: String, follow: Boolean) -> Unit)? = null,
-    albumSaved: Boolean? = null,
-    onAlbumSavedToggle: ((uri: String, saved: Boolean) -> Unit)? = null,
-    onArtistRadio: (suspend (artistUri: String) -> String?)? = null,
-    profile: UserProfile? = null,
-    profileTop: ProfileTopContent? = null,
-    profileTopUnavailable: Boolean = false,
-    profileContexts: List<ProfileContextCard> = emptyList(),
-    profileLoading: Boolean = false,
-    profileFailed: Boolean = false,
-    profileIsFollowing: Boolean = false,
-    profileFollowBusy: Boolean = false,
-    profileFollowsYou: Boolean = false,
-    onToggleProfileFollow: (() -> Unit)? = null,
-    onLoadProfile: (() -> Unit)? = null,
-    onRetryProfile: (() -> Unit)? = null,
+    profileState: ShellProfileState? = null,
+    artistState: ShellArtistState? = null,
+    albumState: ShellAlbumState? = null,
     onOpenUserProfile: ((String, String) -> Unit)? = null,
-    profileFollowers: List<ProfileUser> = emptyList(),
-    profileFollowing: List<ProfileUser> = emptyList(),
-    profileFollowLoading: Boolean = false,
-    onLoadProfileFollows: (() -> Unit)? = null,
     userDisplayName: String = "Duck User",
     userAvatarUrl: String = "",
     userProfileColorHex: String = ""
 ) {
+    // Feature bundles, unrolled back into the names the body was written
+    // against. The bundles exist to keep this call inside a DEX invoke's
+    // 255-argument limit; nothing below this block needs to know that.
+    val profile = profileState?.profile
+    val profileTop = profileState?.top
+    val profileTopUnavailable = profileState?.topUnavailable == true
+    val profileContexts: List<ProfileContextCard> = profileState?.contexts.orEmpty()
+    val profileLoading = profileState?.loading == true
+    val profileFailed = profileState?.failed == true
+    val profileIsFollowing = profileState?.isFollowing == true
+    val profileFollowBusy = profileState?.followBusy == true
+    val profileFollowsYou = profileState?.followsYou == true
+    val profileFollowers: List<ProfileUser> = profileState?.followers.orEmpty()
+    val profileFollowing: List<ProfileUser> = profileState?.following.orEmpty()
+    val profileFollowLoading = profileState?.followLoading == true
+    val onLoadProfileFollows = profileState?.onLoadFollows
+    val onToggleProfileFollow = profileState?.onToggleFollow
+    val onLoadProfile = profileState?.onLoad
+    val onRetryProfile = profileState?.onRetry
+    val artistDetail = artistState?.detail
+    val artistLoading = artistState?.loading == true
+    val artistFailed = artistState?.failed == true
+    val artistTracks = artistState?.tracks
+    val artistReleases = artistState?.releases
+    val artistMonthlyListeners = artistState?.monthlyListeners
+    val artistFollowed = artistState?.followed
+    val artistBanned = artistState?.banned
+    val onArtistUnban = artistState?.onUnban
+    val onArtistBanChanged = artistState?.onBanChanged
+    val onArtistFollowToggle = artistState?.onFollowToggle
+    val onArtistFollowed = artistState?.onFollowed
+    val onArtistImage = artistState?.onImage
+    val onArtistRadio = artistState?.onRadio
+    val onRetryArtist = artistState?.onRetry
+    val albumTracks = albumState?.tracks
+    val albumDetail = albumState?.detail
+    val albumLoading = albumState?.loading == true
+    val albumFailed = albumState?.failed == true
+    val albumHasMore = albumState?.hasMore == true
+    val albumLoadingMore = albumState?.loadingMore == true
+    val albumSaved = albumState?.saved
+    val onAlbumSavedToggle = albumState?.onSavedToggle
+    val onLoadMoreAlbumTracks = albumState?.onLoadMore
+    val onRetryAlbum = albumState?.onRetry
+
     val flags = remember { ShellUiFlags() }
     val active = remember { ShellActiveEntity() }
     val navState = remember { ShellNavState() }

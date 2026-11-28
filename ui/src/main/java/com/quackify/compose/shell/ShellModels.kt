@@ -15,6 +15,14 @@ import com.quackify.backend.model.ConnectDevice
 import com.quackify.backend.model.FriendActivityEntry
 import com.quackify.backend.model.SelfProfile
 import com.quackify.compose.components.RepeatMode
+import com.quackify.backend.model.AlbumDetail
+import com.quackify.backend.model.ArtistDetail
+import com.quackify.compose.screens.ArtistRelease
+import com.quackify.compose.screens.PopularTrack
+import com.quackify.compose.screens.ProfileContextCard
+import com.quackify.backend.model.ProfileTopContent
+import com.quackify.backend.model.ProfileUser
+import com.quackify.backend.model.UserProfile
 import com.quackify.compose.components.ShuffleMode
 import com.quackify.compose.library.LibraryItem
 import com.quackify.compose.playlist.TrackItem
@@ -69,6 +77,69 @@ data class ActivityFeedState(
     val onRetry: () -> Unit = {},
     val onLeave: () -> Unit = {},
     val onDrawerOpened: () -> Unit = {},
+)
+
+/**
+ * The profile screen's inputs, bundled.
+ *
+ * Not a convenience: [EncoreAppShell] grew past the point where its call can
+ * be encoded — a DEX invoke instruction counts its arguments in a single
+ * byte, and once parameters plus the Compose compiler's synthetic slots
+ * passed 255 the count silently wrapped (260 and 256 both read as 4), which
+ * the verifier rejects with a VerifyError at class load. Bundling whole
+ * feature areas into one parameter each keeps the call inside the limit with
+ * room to spare.
+ */
+data class ShellProfileState(
+    val profile: UserProfile? = null,
+    val top: ProfileTopContent? = null,
+    val topUnavailable: Boolean = false,
+    val contexts: List<ProfileContextCard> = emptyList(),
+    val loading: Boolean = false,
+    val failed: Boolean = false,
+    val isFollowing: Boolean = false,
+    val followBusy: Boolean = false,
+    val followsYou: Boolean = false,
+    val followers: List<ProfileUser> = emptyList(),
+    val following: List<ProfileUser> = emptyList(),
+    val followLoading: Boolean = false,
+    val onLoadFollows: () -> Unit = {},
+    val onToggleFollow: (() -> Unit)? = null,
+    val onLoad: (() -> Unit)? = null,
+    val onRetry: (() -> Unit)? = null,
+)
+
+/** The artist page's inputs, bundled for the same reason as [ShellProfileState]. */
+data class ShellArtistState(
+    val detail: ArtistDetail? = null,
+    val loading: Boolean = false,
+    val failed: Boolean = false,
+    val tracks: List<PopularTrack>? = null,
+    val releases: List<ArtistRelease>? = null,
+    val monthlyListeners: String? = null,
+    val followed: Boolean? = null,
+    val banned: Boolean? = null,
+    val onUnban: ((String) -> Unit)? = null,
+    val onBanChanged: ((String, Boolean) -> Unit)? = null,
+    val onFollowToggle: ((artistUri: String, follow: Boolean) -> Unit)? = null,
+    val onFollowed: (suspend (artistUri: String) -> Boolean?)? = null,
+    val onImage: (suspend (artistUri: String) -> String?)? = null,
+    val onRadio: (suspend (artistUri: String) -> String?)? = null,
+    val onRetry: (() -> Unit)? = null,
+)
+
+/** The album page's inputs, bundled for the same reason as [ShellProfileState]. */
+data class ShellAlbumState(
+    val tracks: List<TrackItem>? = null,
+    val detail: AlbumDetail? = null,
+    val loading: Boolean = false,
+    val failed: Boolean = false,
+    val hasMore: Boolean = false,
+    val loadingMore: Boolean = false,
+    val saved: Boolean? = null,
+    val onSavedToggle: ((uri: String, saved: Boolean) -> Unit)? = null,
+    val onLoadMore: (() -> Unit)? = null,
+    val onRetry: (() -> Unit)? = null,
 )
 
 data class FriendActivityState(
