@@ -789,6 +789,7 @@
     <string name="presence_preview_large_text">Notion</string>
     <string name="presence_preview_elapsed">01:23 vergangen</string>
     <string name="presence_preview_button">Anhören</string>
+    <string name="presence_preview_idle">Gerade läuft nichts</string>
     <string name="discord_presence">Profilaktivität</string>
     <string name="share_what_you_re_listening_to_on_your">Teile, was du hörst, auf deinem verknüpften Chat-Konto</string>
     <string name="video_settings">Videoeinstellungen</string>

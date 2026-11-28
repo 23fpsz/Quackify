@@ -256,6 +256,8 @@ internal fun ShellSettingsPane(
     onCheckUpdates: () -> Unit = {},
     toastState: QuackifyToastState? = null,
     activeStreamKey: String = "",
+    playbackState: ComposePlaybackState? = null,
+    progressState: PlaybackProgress? = null,
 ) {
     SettingsScreen(
         onBackClick = onBackClick,
@@ -279,7 +281,9 @@ internal fun ShellSettingsPane(
         updateVersion = updateVersion,
         onCheckUpdates = onCheckUpdates,
         toastState = toastState,
-        activeStreamKey = activeStreamKey
+        activeStreamKey = activeStreamKey,
+        playbackState = playbackState,
+        progressState = progressState,
     )
 }
 

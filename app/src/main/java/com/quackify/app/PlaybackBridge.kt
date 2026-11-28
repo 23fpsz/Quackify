@@ -17,6 +17,7 @@ import androidx.compose.runtime.snapshotFlow
 import com.quackify.app.bridge.QueueNavigatorState
 import com.quackify.app.bridge.QueueTarget
 import com.quackify.app.bridge.UriSources
+import com.quackify.app.bridge.albumNameOf
 import com.quackify.app.bridge.albumUriOf
 import com.quackify.app.bridge.artistUriOf
 import com.quackify.app.bridge.artistUrisOf
@@ -981,6 +982,7 @@ class PlaybackBridge(private val context: Context) {
                     durationMs = track.durationMs,
                     isExplicit = track.explicit,
                     albumUri = track.albumUri,
+                    albumName = track.album,
                     artistUri = track.artistUri,
                     artistUris = track.artistUris,
                     hasVideo = track.video,
@@ -997,6 +999,7 @@ class PlaybackBridge(private val context: Context) {
                         coverUrl = currentDecorated.imageUrl,
                         title = state.title.ifBlank { currentDecorated.title },
                         artist = state.artist.ifBlank { currentDecorated.artists },
+                        albumName = currentDecorated.album.ifBlank { state.albumName },
                     )
                 }
             }
@@ -1260,6 +1263,13 @@ class PlaybackBridge(private val context: Context) {
                         albumUri = if (engineOwns && engineUri != state.trackUri) {
                             candidate?.albumUri?.takeIf { it.isNotBlank() } ?: albumUriOf(engineUri)
                         } else state.albumUri,
+                        albumName = when {
+                            local && waiting != null && waiting.album.isNotBlank() -> waiting.album
+                            engineOwns && engineUri != state.trackUri -> {
+                                candidate?.albumName?.takeIf { it.isNotBlank() } ?: albumNameOf(engineUri)
+                            }
+                            else -> state.albumName
+                        },
                         explicit = if (sameTrack) state.explicit else candidate?.isExplicit ?: false,
                         isPlaying = if (engineOwns) playing.playing else state.isPlaying,
                         isBuffering = if (engineOwns) playing.buffering else false,
@@ -2833,6 +2843,7 @@ class PlaybackBridge(private val context: Context) {
                     artistUri = found.artistUri,
                     imageUrl = found.imageUrl,
                     albumUri = found.albumUri,
+                    albumTitle = found.album,
                     durationMs = if (found.durationMs > 0L) found.durationMs else row.durationMs,
                     explicit = found.explicit,
                 )
@@ -2844,6 +2855,7 @@ class PlaybackBridge(private val context: Context) {
                     durationMs = found.durationMs,
                     isExplicit = found.explicit,
                     albumUri = found.albumUri,
+                    albumName = found.album,
                     artistUri = found.artistUri,
                     artistUris = found.artistUris,
                     hasVideo = found.video,
@@ -2865,6 +2877,7 @@ class PlaybackBridge(private val context: Context) {
             artistUris = nextUris,
             artistNames = state.artistNames.takeIf { nextUris == state.artistUris }.orEmpty(),
             albumUri = row.albumUri.ifBlank { state.albumUri.takeIf { state.trackUri == row.uri }.orEmpty() },
+            albumName = row.albumTitle.ifBlank { state.albumName.takeIf { state.trackUri == row.uri }.orEmpty() },
             explicit = row.explicit,
             isPlaying = playing,
             isBuffering = playing,
@@ -3261,6 +3274,7 @@ class PlaybackBridge(private val context: Context) {
         val position = if (moved) command.seekToMs else progress.positionMs
         val nextArtistUri = if (track.uri != state.trackUri) artistUriOf(track.uri) else state.artistUri
         val nextAlbumUri = if (track.uri != state.trackUri) albumUriOf(track.uri) else state.albumUri
+        val nextAlbumName = if (track.uri != state.trackUri) albumNameOf(track.uri) else state.albumName
         val nextUris = if (track.uri != state.trackUri) {
             (decorated[track.uri]?.artistUris).orEmpty().ifEmpty {
                 state.artistUris.takeIf { state.artistUri == nextArtistUri && it.isNotEmpty() }.orEmpty()
@@ -3277,6 +3291,7 @@ class PlaybackBridge(private val context: Context) {
             artistUris = nextUris,
             artistNames = state.artistNames.takeIf { nextUris == state.artistUris }.orEmpty(),
             albumUri = nextAlbumUri,
+            albumName = track.album.ifBlank { nextAlbumName },
             isPlaying = if (loaded == track.uri && player.hasSource) player.isPlaying
             else !command.paused,
             isBuffering = if (loaded == track.uri && player.hasSource) state.isBuffering else false,
@@ -3916,6 +3931,7 @@ class PlaybackBridge(private val context: Context) {
             artist = track.artists,
             coverUrl = track.imageUrl,
             trackUri = track.uri,
+            albumName = track.album,
             explicit = track.explicit,
             isPlaying = false,
             isBuffering = false,
@@ -4055,6 +4071,7 @@ class PlaybackBridge(private val context: Context) {
                 durationMs = row.durationMs,
                 isExplicit = row.explicit,
                 albumUri = row.albumUri,
+                albumName = row.album,
                 artistUri = row.artistUri,
                 artistUris = row.artistUris,
                 hasVideo = row.video,
@@ -4067,6 +4084,7 @@ class PlaybackBridge(private val context: Context) {
                 artistUri = row.artistUri.ifBlank { state.artistUri.takeIf { state.trackUri == uri }.orEmpty() },
                 artistUris = row.artistUris.ifEmpty { state.artistUris.takeIf { state.trackUri == uri }.orEmpty() },
                 albumUri = row.albumUri.ifBlank { state.albumUri.takeIf { state.trackUri == uri }.orEmpty() },
+                albumName = row.album.ifBlank { state.albumName.takeIf { state.trackUri == uri }.orEmpty() },
             )
             refreshVideoFlags()
         }
@@ -4077,6 +4095,8 @@ class PlaybackBridge(private val context: Context) {
     private fun artistUrisOf(uri: String): List<String> = artistUrisOf(uri, uriSources())
 
     private fun albumUriOf(uri: String): String = albumUriOf(uri, uriSources())
+
+    private fun albumNameOf(uri: String): String = albumNameOf(uri, uriSources())
 
     private fun uriSources(): UriSources = UriSources(
         cluster = cluster,
@@ -4295,6 +4315,9 @@ class PlaybackBridge(private val context: Context) {
             albumUri = cluster.track.albumUri
                 .ifBlank { if (sameTrack) state.albumUri else "" }
                 .ifBlank { albumUriOf(cluster.track.uri) },
+            albumName = cluster.track.albumTitle
+                .ifBlank { decorated[cluster.track.uri]?.albumName.orEmpty() }
+                .ifBlank { if (sameTrack) state.albumName else "" },
             isPlaying = if (local) player.isPlaying else (intent ?: followPlaying),
             isBuffering = if (local) player.state.value.buffering else false,
             explicit = if (sameTrack) state.explicit else cluster.track.explicit,
@@ -4810,6 +4833,7 @@ class PlaybackBridge(private val context: Context) {
                     durationMs = track.durationMs,
                     isExplicit = track.explicit,
                     albumUri = track.albumUri,
+                    albumName = track.album,
                     artistUri = track.artistUri,
                     artistUris = track.artistUris,
                     hasVideo = track.video,
@@ -4826,6 +4850,7 @@ class PlaybackBridge(private val context: Context) {
                         coverUrl = currentDecorated.imageUrl,
                         title = state.title.ifBlank { currentDecorated.title },
                         artist = state.artist.ifBlank { currentDecorated.artists },
+                        albumName = currentDecorated.album.ifBlank { state.albumName },
                     )
                 }
             }
@@ -5143,6 +5168,7 @@ class PlaybackBridge(private val context: Context) {
         val duration = track.durationMs.takeIf { it > 0L } ?: progress.durationMs
         val nextArtistUri = if (track.uri != state.trackUri) artistUriOf(track.uri) else state.artistUri
         val nextAlbumUri = if (track.uri != state.trackUri) albumUriOf(track.uri) else state.albumUri
+        val nextAlbumName = if (track.uri != state.trackUri) albumNameOf(track.uri) else state.albumName
         val nextUris = if (track.uri != state.trackUri) {
             (decorated[track.uri]?.artistUris).orEmpty().ifEmpty {
                 state.artistUris.takeIf { state.artistUri == nextArtistUri && it.isNotEmpty() }.orEmpty()
@@ -5159,6 +5185,7 @@ class PlaybackBridge(private val context: Context) {
             artistUris = nextUris,
             artistNames = state.artistNames.takeIf { nextUris == state.artistUris }.orEmpty(),
             albumUri = nextAlbumUri,
+            albumName = track.album.ifBlank { nextAlbumName },
             isPlaying = if (local) player.isPlaying else !command.paused,
             isBuffering = if (local) player.state.value.buffering else false,
             explicit = track.explicit,
@@ -5194,6 +5221,7 @@ class PlaybackBridge(private val context: Context) {
                     durationMs = row.durationMs,
                     isExplicit = row.explicit,
                     albumUri = row.albumUri,
+                    albumName = row.album,
                     artistUri = if (row.uri.startsWith("spotify:episode:")) row.albumUri else "",
                 )
             }

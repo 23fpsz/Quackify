@@ -787,6 +787,7 @@
     <string name="presence_preview_large_text">Notion</string>
     <string name="presence_preview_elapsed">已播放 01:23</string>
     <string name="presence_preview_button">去听</string>
+    <string name="presence_preview_idle">当前没有播放内容</string>
     <string name="discord_presence">资料页动态</string>
     <string name="share_what_you_re_listening_to_on_your">在已关联的聊天账号上分享你正在听的内容</string>
     <string name="video_settings">视频设置</string>

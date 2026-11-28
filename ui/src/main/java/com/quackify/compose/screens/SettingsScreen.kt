@@ -187,6 +187,8 @@ fun SettingsScreen(
     onSpDcSignedIn: () -> Unit = {},
     toastState: QuackifyToastState? = null,
     activeStreamKey: String = "",
+    playbackState: com.quackify.compose.shell.ComposePlaybackState? = null,
+    progressState: com.quackify.compose.shell.PlaybackProgress? = null,
 ) {
     val bottomPadding = rememberBottomPadding()
     val context = LocalContext.current
@@ -1128,7 +1130,9 @@ fun SettingsScreen(
                 if (target == 4) {
                     item {
                         PresenceSettingsPane(
-                            onLinkAccount = { presenceLoginOpen = true }
+                            onLinkAccount = { presenceLoginOpen = true },
+                            playbackState = playbackState,
+                            progressState = progressState,
                         )
                     }
                 }
