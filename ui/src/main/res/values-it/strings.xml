@@ -571,6 +571,7 @@
     <string name="playing_from_queue">Riproduzione dalla coda</string>
     <string name="next_up">Prossimo</string>
     <string name="playing_from_playlist">Riproduzione dalla playlist</string>
+    <string name="playing_from_show">Riproduzione dal podcast</string>
     <string name="nothing_playing">Niente in riproduzione</string>
     <string name="pick_a_song_to_get_started">Scegli un brano per iniziare</string>
     <string name="playing_from_search">Riproduzione dalla ricerca</string>

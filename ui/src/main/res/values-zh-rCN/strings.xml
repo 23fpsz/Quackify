@@ -170,6 +170,7 @@
     <string name="now_playing">正在播放</string>
     <string name="playing_from_queue">正在从播放队列播放</string>
     <string name="playing_from_playlist">正在从歌单播放</string>
+    <string name="playing_from_show">正在从节目播放</string>
     <string name="playing_from_album">正在从专辑播放</string>
     <string name="playing_from_artist">正在从艺人页面播放</string>
     <string name="playing_from_search">正在从搜索播放</string>

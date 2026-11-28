@@ -164,11 +164,11 @@ internal fun nowPlayingContext(
     @Composable
     fun searchSub(query: String): String {
         val q = query.trim()
-        return if (q.isBlank()) stringResource(R.string.search) else "$q in Search"
+        return if (q.isBlank() || q.startsWith("spotify:")) stringResource(R.string.search) else "$q in Search"
     }
     @Composable
     fun playlistContext(label: String): Pair<String, String> =
-        if (label.isBlank()) stringResource(R.string.playing_from_queue) to stringResource(R.string.next_up)
+        if (label.isBlank() || label.startsWith("spotify:")) stringResource(R.string.playing_from_queue) to stringResource(R.string.next_up)
         else stringResource(R.string.playing_from_playlist) to label
     val uri = contextUri.orEmpty()
     return when {
@@ -180,6 +180,7 @@ internal fun nowPlayingContext(
         }
         uri.startsWith("spotify:album:") -> stringResource(R.string.playing_from_album) to contextLabel.ifBlank { if (origin?.screen == ShellScreen.ALBUM) origin.label else "" }
         uri.startsWith("spotify:artist:") -> stringResource(R.string.playing_from_artist) to contextLabel.ifBlank { if (origin?.screen == ShellScreen.ARTIST) origin.label else "" }
+        uri.startsWith("spotify:show:") -> stringResource(R.string.playing_from_show) to contextLabel.takeUnless { it.startsWith("spotify:") }.orEmpty()
         origin != null && (
             uri.isBlank() ||
             uri.startsWith("spotify:track:") ||
@@ -188,7 +189,8 @@ internal fun nowPlayingContext(
                 !uri.startsWith("spotify:playlist:") &&
                 !uri.startsWith("spotify:album:") &&
                 !uri.startsWith("spotify:artist:") &&
-                !uri.startsWith("spotify:collection:")) ||
+                !uri.startsWith("spotify:collection:") &&
+                !uri.startsWith("spotify:show:")) ||
             (origin.screen == ShellScreen.PLAYLIST && (uri.startsWith("spotify:playlist:") || uri.startsWith("spotify:collection:"))) ||
             (origin.screen == ShellScreen.ALBUM && uri.startsWith("spotify:album:")) ||
             (origin.screen == ShellScreen.ARTIST && uri.startsWith("spotify:artist:"))
