@@ -8,6 +8,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -23,6 +25,18 @@ data class PresenceTrack(
     val durationMs: Long,
     val rate: Float = 1f,
 )
+
+/** Where the publisher stands with the linked session. */
+enum class PresencePhase {
+    /** Nothing is linked; there is nothing to publish. */
+    Idle,
+
+    /** A session is linked but its gateway connection is not up yet. */
+    Connecting,
+
+    /** A live session could carry a card right now. */
+    Live,
+}
 
 /**
  * The process-wide publisher for the "listening to" card.
@@ -44,8 +58,13 @@ object RichPresenceLink {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val swap = Mutex()
 
+    private val phaseState = MutableStateFlow(PresencePhase.Idle)
+
     /** Whether a session is linked and its socket is in a publishable state. */
     val connected: Boolean get() = socket != null
+
+    /** The link's connection state, so a screen can say more than "linked". */
+    val phase: StateFlow<PresencePhase> get() = phaseState
 
     /**
      * Points the publisher at a linked session token, or drops the link.
@@ -55,42 +74,65 @@ object RichPresenceLink {
      * the user no longer wants published to.
      */
     fun retarget(context: Context, token: String?) {
-        val app = context.applicationContext
-        scope.launch {
-            swap.withLock {
-                if (token == linkedToken) return@withLock
-                socket?.shutdown()
-                socket = null
-                linkedToken = token
-                if (token.isNullOrBlank()) return@withLock
-                val fresh = GatewaySocket(
-                    token = token,
-                    device = Build.DEVICE,
-                    onReady = {},
-                )
-                socket = fresh
-                fresh.start()
-                log.i("publisher retargeted")
-            }
+        scope.launch { swap.withLock { socketForLocked(token) } }
+    }
+
+    /**
+     * The socket carrying [token], rebuilt when the target moved.
+     *
+     * Runs under the swap lock so a publish that lands a heartbeat after a
+     * fresh link still finds its socket: the old flow read the field outside
+     * the lock and could drop the first push of a session on the floor.
+     */
+    private fun socketForLocked(token: String?): GatewaySocket? {
+        if (token == linkedToken) {
+            socket?.let { return it }
+            if (token == null) return null
+        }
+        socket?.shutdown()
+        socket = null
+        linkedToken = token
+        if (token.isNullOrBlank()) {
+            phaseState.value = PresencePhase.Idle
+            return null
+        }
+        phaseState.value = PresencePhase.Connecting
+        val fresh = GatewaySocket(
+            token = token,
+            device = Build.DEVICE,
+            onSession = ::onSocketSession,
+        )
+        socket = fresh
+        fresh.start()
+        log.i("publisher retargeted")
+        return fresh
+    }
+
+    private fun onSocketSession(up: Boolean) {
+        phaseState.value = when {
+            up -> PresencePhase.Live
+            phaseState.value == PresencePhase.Live -> PresencePhase.Connecting
+            else -> phaseState.value
         }
     }
 
     /** Publishes a playing track as the live card. */
     fun publish(context: Context, track: PresenceTrack) {
-        val token = linkedToken ?: PresenceLinkStore.linked(context)?.token ?: return
-        val status = PresenceLinkStore.linked(context)?.statusOverride ?: "online"
-        val app = context.applicationContext
-        retargetIfChanged(app, token)
-        val link = socket ?: return
+        val linked = PresenceLinkStore.linked(context) ?: return
         scope.launch {
+            val link = swap.withLock { socketForLocked(linked.token) } ?: return@launch
             val now = System.currentTimeMillis()
             val rate = track.rate.takeIf { it > 0f } ?: 1f
-            val consumedWallMs = (track.positionMs / rate).toLong()
-            val leftWallMs = ((track.durationMs - track.positionMs).coerceAtLeast(0) / rate).toLong()
+            // Whole seconds only: the card draws no finer grain, and rounding
+            // keeps two pushes of the same track identical so the socket's
+            // own dedupe absorbs a repeat instead of spending a frame on it.
+            val consumedWallMs = (track.positionMs / rate).toLong() / 1000L * 1000L
+            val leftWallMs = ((track.durationMs - track.positionMs).coerceAtLeast(0) / rate)
+                .toLong() / 1000L * 1000L
 
             val artwork = track.artworkUrl
                 ?.takeIf { it.startsWith("http") }
-                ?.let { PresenceApi.registerArtwork(token, APPLICATION_ID, it) }
+                ?.let { PresenceApi.registerArtwork(linked.token, APPLICATION_ID, it) }
 
             val title = if (rate != 1f) {
                 "${track.title} [${"%.2fx".format(rate)}]"
@@ -114,10 +156,12 @@ object RichPresenceLink {
                             endMs = now + leftWallMs,
                             largeImage = artwork,
                             buttons = buttons.takeIf { it.isNotEmpty() },
-                            applicationId = APPLICATION_ID.takeIf { buttons.isNotEmpty() },
+                            applicationId = APPLICATION_ID,
+                            displayType = PresenceActivity.DISPLAY_STATE,
                         ),
                     ),
-                    status = status,
+                    status = linked.statusOverride.ifBlank { "online" },
+                    sinceMs = now,
                 ),
             )
         }
@@ -138,10 +182,6 @@ object RichPresenceLink {
     fun unlink(context: Context) {
         PresenceLinkStore.clear(context)
         retarget(context, null)
-    }
-
-    private fun retargetIfChanged(context: Context, token: String) {
-        if (token != linkedToken) retarget(context, token)
     }
 
     fun shutdown() {

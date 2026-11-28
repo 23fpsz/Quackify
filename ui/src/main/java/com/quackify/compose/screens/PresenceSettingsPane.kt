@@ -40,6 +40,7 @@ import coil.compose.AsyncImage
 import com.quackify.backend.connect.presence.LinkedAccount
 import com.quackify.backend.connect.presence.PresenceApi
 import com.quackify.backend.connect.presence.PresenceLinkStore
+import com.quackify.backend.connect.presence.PresencePhase
 import com.quackify.backend.connect.presence.RichPresenceLink
 import com.quackify.compose.R
 import com.quackify.compose.theme.EncoreColors
@@ -77,6 +78,9 @@ internal fun PresenceSettingsPane(
     // the same pane reuses the lookup the link itself already paid for.
     var accountForToken by remember { mutableStateOf<String?>(null) }
     val checking = linked != null && account == null
+    // Whether the gateway session behind the link is up: the honest answer
+    // to "did linking do anything" while a track plays.
+    val phase by RichPresenceLink.phase.collectAsState()
 
     // Manual paste lane: the field, its lookup state, and what the lookup
     // found. Shown only while nothing is linked; once an account is in, the
@@ -223,6 +227,40 @@ internal fun PresenceSettingsPane(
                         )
                     }
                 }
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            // The live state of the gateway session, not a guess: the dot
+            // turns green the moment the service accepts the link, so a
+            // session that keeps rejecting its credential says so here.
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier
+                        .size(8.dp)
+                        .clip(CircleShape)
+                        .background(
+                            if (phase == PresencePhase.Live) {
+                                EncoreColors.GreenLight
+                            } else {
+                                EncoreColors.TextSecondary.copy(alpha = 0.5f)
+                            }
+                        )
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                BasicText(
+                    text = stringResource(
+                        if (phase == PresencePhase.Live) {
+                            R.string.presence_status_live
+                        } else {
+                            R.string.presence_status_connecting
+                        }
+                    ),
+                    style = EncoreTheme.typography.marginal.copy(
+                        color = EncoreColors.TextSecondary,
+                        fontSize = 11.sp
+                    )
+                )
             }
 
             Spacer(modifier = Modifier.height(8.dp))
