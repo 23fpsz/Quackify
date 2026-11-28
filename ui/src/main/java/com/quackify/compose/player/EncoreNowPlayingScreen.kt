@@ -2906,6 +2906,10 @@ private fun SpeedPill(
  * pill can appear the moment lyrics land. Songs without synced lyrics fall
  * back to a fixed share of the duration, which still beats "somewhere in the
  * middle" for the common case of a long intro.
+ *
+ * [asTile] stretches it into the tablet shortcut row's tile metrics — full
+ * width, the tiles' corner radius, tint and paddings — so the row of action
+ * tiles and the full-width jump button below read as one group.
  */
 @Composable
 private fun SongHighlightPill(
@@ -2913,7 +2917,8 @@ private fun SongHighlightPill(
     durationMs: Long,
     currentPositionMs: Long,
     onSeek: (Float) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    asTile: Boolean = false
 ) {
     if (!PlayerExtras.highlightJumpEnabled) return
     if (durationMs <= 0L) return
@@ -2925,26 +2930,40 @@ private fun SongHighlightPill(
         currentPositionMs < highlight.startMs + 30_000L
     if (withinHighlight) return
 
+    val ink = if (asTile) Color.White.copy(alpha = 0.85f) else EncoreColors.TextPrimary
     Row(
         modifier = modifier
-            .clip(RoundedCornerShape(999.dp))
-            .background(Color.White.copy(alpha = 0.10f))
+            .then(if (asTile) Modifier.fillMaxWidth() else Modifier)
+            .clip(
+                if (asTile) RoundedCornerShape(EncoreCornerRadii.Larger3)
+                else RoundedCornerShape(999.dp)
+            )
+            .background(Color.White.copy(alpha = if (asTile) 0.08f else 0.10f))
             .clickable {
                 onSeek(highlight.startMs.toFloat() / durationMs.toFloat())
             }
-            .padding(horizontal = 12.dp, vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically
+            .padding(
+                horizontal = if (asTile) 16.dp else 12.dp,
+                vertical = if (asTile) 14.dp else 6.dp
+            ),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(if (asTile) 10.dp else 6.dp)
     ) {
         Icon(
             painter = painterResource(R.drawable.encore_icon_deepfeel_24),
             contentDescription = null,
-            tint = EncoreColors.TextPrimary,
-            modifier = Modifier.size(14.dp)
+            tint = ink,
+            modifier = Modifier.size(if (asTile) 20.dp else 14.dp)
         )
-        Spacer(modifier = Modifier.width(6.dp))
         Text(
             text = stringResource(R.string.jump_to_best_part),
-            style = EncoreTheme.typography.marginal.copy(color = EncoreColors.TextPrimary)
+            style = if (asTile) {
+                EncoreTheme.typography.bodyMedium.copy(color = ink)
+            } else {
+                EncoreTheme.typography.marginal.copy(color = ink)
+            },
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
         )
     }
 }
@@ -3359,11 +3378,16 @@ private fun TabletFullscreenNowPlaying(
                     onDeviceClick = onDeviceClick,
                     bestPart = {
                         if (!isEpisode) {
+                            Spacer(modifier = Modifier.height(12.dp))
                             SongHighlightPill(
                                 lyrics = lyrics,
                                 durationMs = durationMs,
                                 currentPositionMs = currentPositionMs,
-                                onSeek = onSeek
+                                onSeek = onSeek,
+                                asTile = true,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp)
                             )
                         }
                     },
@@ -3814,32 +3838,36 @@ private fun TabletShortcutRow(
     modifier: Modifier = Modifier
 ) {
     val listeningLabel = stringResource(R.string.listening_on)
-    Row(
-        modifier = modifier.padding(horizontal = 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        TabletShortcutTile(
-            iconRes = R.drawable.encore_icon_queue_24,
-            label = stringResource(R.string.queue),
-            onClick = onQueueClick,
-            modifier = Modifier.weight(1f)
-        )
+    Column(modifier = modifier) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            TabletShortcutTile(
+                iconRes = R.drawable.encore_icon_queue_24,
+                label = stringResource(R.string.queue),
+                onClick = onQueueClick,
+                modifier = Modifier.weight(1f)
+            )
 
-        TabletShortcutTile(
-            iconRes = R.drawable.encore_icon_share_android_24,
-            label = stringResource(R.string.share),
-            onClick = onShareClick,
-            modifier = Modifier.weight(1f)
-        )
+            TabletShortcutTile(
+                iconRes = R.drawable.encore_icon_share_android_24,
+                label = stringResource(R.string.share),
+                onClick = onShareClick,
+                modifier = Modifier.weight(1f)
+            )
 
-        TabletShortcutTile(
-            iconRes = R.drawable.encore_icon_devices_24,
-            label = connectedDeviceName.ifBlank { listeningLabel },
-            onClick = onDeviceClick,
-            active = connectedDeviceName.isNotBlank(),
-            modifier = Modifier.weight(1f)
-        )
+            TabletShortcutTile(
+                iconRes = R.drawable.encore_icon_devices_24,
+                label = connectedDeviceName.ifBlank { listeningLabel },
+                onClick = onDeviceClick,
+                active = connectedDeviceName.isNotBlank(),
+                modifier = Modifier.weight(1f)
+            )
+        }
 
         bestPart()
     }
