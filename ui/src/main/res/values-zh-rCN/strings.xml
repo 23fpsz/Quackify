@@ -620,6 +620,7 @@
     <string name="play_all_most_popular">全部播放（按热度）</string>
     <string name="play_all_building_queue">正在生成队列…</string>
     <string name="play_all_discography">按从新到旧或按热度播放全部专辑、单曲和 EP。</string>
+    <string name="play_button_long_press_hint">Hold for full discography</string>
     <string name="whats_new_play_all">播放全部新发行</string>
     <string name="whats_new_play_all_desc">按从新到旧播放你关注的艺人的全部新发行。</string>
     <string name="play_all_nothing_to_play">还没有可播放的内容</string>
