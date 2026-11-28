@@ -973,9 +973,15 @@ class KrespotPlayer(private val context: Context) {
         playingTrack = track
         queuedNextUri = ""
         queuedNextTrack = null
+        // The spot playback will start from, stamped up front: if this load
+        // dies, the bridge parks its resume point from the state — and that
+        // point must be where the track resumes, not a zero the fresh state
+        // would otherwise carry.
+        val wantedMs = (if (pendingSeekMs >= 0L) pendingSeekMs else fromMs).coerceAtLeast(0L)
         _state.value = PlayerState(
             playing = true,
             buffering = true,
+            positionMs = wantedMs,
             durationMs = track.durationMs,
             trackUri = track.uri,
         )
@@ -1287,9 +1293,22 @@ class KrespotPlayer(private val context: Context) {
         val id = ++generation
         pendingPause = false
         playingTrack = track
+        // The resume point rides the track's timeline; the stream is the
+        // alternate cut's, so fold it across before anything reads it — a
+        // handover at 2:00 of a 3:00 track must not land at 2:00 of a 3:20
+        // edit. Stamped on the state up front so a bridge that parks a
+        // resume point when this load dies holds the handover spot, not zero.
+        val requestedMs = if (parked >= 0L) parked else fromMs
+        val startAtMs = replant(requestedMs, track.durationMs, stream.lengthMs)
+        if (startAtMs != requestedMs) {
+            log.i("resume ${requestedMs}ms folds to ${startAtMs}ms: the stream runs " +
+                    "${stream.lengthMs}ms against the track's ${track.durationMs}ms"
+            )
+        }
         _state.value = PlayerState(
             playing = true,
             buffering = true,
+            positionMs = startAtMs.coerceAtLeast(0L),
             durationMs = stream.lengthMs,
             bitrate = stream.bitrate,
             trackUri = track.uri,
@@ -1302,17 +1321,6 @@ class KrespotPlayer(private val context: Context) {
         job = scope.launch {
             var player: AudioEngine? = null
             try {
-                // The resume point rides the track's timeline; the stream is
-                // the alternate cut's, so fold it across before the engine
-                // seeks — a handover at 2:00 of a 3:00 track must not land at
-                // 2:00 of a 3:20 edit.
-                val requestedMs = if (parked >= 0L) parked else fromMs
-                val startAtMs = replant(requestedMs, track.durationMs, stream.lengthMs)
-                if (startAtMs != requestedMs) {
-                    log.i("resume ${requestedMs}ms folds to ${startAtMs}ms: the stream runs " +
-                            "${stream.lengthMs}ms against the track's ${track.durationMs}ms"
-                    )
-                }
                 // The alternate rides the same session player as the catalogue
                 // files, so the queue, the crossfade and the blends keep
                 // working across a handover instead of restarting between two
@@ -1352,6 +1360,7 @@ class KrespotPlayer(private val context: Context) {
                 throw cancellation
             } catch (failure: Throwable) {
                 log.e("play youtube music failed ${failure.javaClass.simpleName}: ${failure.message}")
+                settleStopped()
                 _events.emit(PlayerEvent.Failed(failure.message.orEmpty()))
             }
         }
