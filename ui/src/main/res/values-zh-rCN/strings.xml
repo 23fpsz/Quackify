@@ -376,6 +376,11 @@
     <string name="tools">工具</string>
     <string name="open_logcat">打开 Logcat</string>
     <string name="open_logcat_subtitle">此应用的实时 logcat 查看器</string>
+    <string name="fullscreen_player_layout">全屏播放器布局</string>
+    <string name="fullscreen_player_layout_subtitle">展开播放器的横屏布局</string>
+    <string name="layout_automatically">自动</string>
+    <string name="layout_tablet">平板</string>
+    <string name="layout_phone">手机</string>
     <string name="logcat">Logcat</string>
     <string name="logcat_line_count">%1$d 行</string>
     <string name="logcat_filter_hint">筛选日志…</string>
@@ -765,6 +770,8 @@
     <string name="presence_link_subtitle">打开登录页面；会话仅保留在本设备上</string>
     <string name="presence_checking">正在检查已关联的会话…</string>
     <string name="presence_linked_account">已关联的账号</string>
+    <string name="presence_status_live">实时显示在你的资料页上</string>
+    <string name="presence_status_connecting">正在连接到你的资料页…</string>
     <string name="presence_unlink">停止分享</string>
     <string name="presence_unlink_subtitle">移除已保存的会话并清空卡片</string>
     <string name="presence_manual_hint">在此设备上无法完成登录？改为粘贴已登录浏览器中的会话凭据。</string>

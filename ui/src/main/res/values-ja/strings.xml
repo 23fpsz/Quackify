@@ -376,6 +376,11 @@
     <string name="tools">ツール</string>
     <string name="open_logcat">Logcat を開く</string>
     <string name="open_logcat_subtitle">このアプリのリアルタイム logcat ビューア</string>
+    <string name="fullscreen_player_layout">全画面プレーヤーのレイアウト</string>
+    <string name="fullscreen_player_layout_subtitle">拡大プレーヤーの横画面時の配置</string>
+    <string name="layout_automatically">自動</string>
+    <string name="layout_tablet">タブレット</string>
+    <string name="layout_phone">スマートフォン</string>
     <string name="logcat">Logcat</string>
     <string name="logcat_line_count">%1$d 行</string>
     <string name="logcat_filter_hint">ログを絞り込む…</string>
@@ -765,6 +770,8 @@
     <string name="presence_link_subtitle">ログインページを開きます。セッションはこの端末に保存されます</string>
     <string name="presence_checking">リンクされたセッションを確認中…</string>
     <string name="presence_linked_account">リンク済みアカウント</string>
+    <string name="presence_status_live">プロフィールで公開中</string>
+    <string name="presence_status_connecting">プロフィールに接続中…</string>
     <string name="presence_unlink">共有を停止</string>
     <string name="presence_unlink_subtitle">保存されたセッションを削除し、カードを消去します</string>
     <string name="presence_manual_hint">この端末でサインインが完了しない場合は、サインイン済みブラウザのセッション資格情報を貼り付けてください。</string>

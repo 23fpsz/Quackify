@@ -204,7 +204,7 @@
     <string name="singles_and_eps">Singles et EP</string>
     <string name="sleep_timer">Minuterie d\'arrêt</string>
     <string name="appears_on">Présent sur</string>
-    <string name="featuring">Featuring</string>
+    <string name="featuring">Avec</string>
     <string name="fans_also_like">Les fans aiment aussi</string>
     <string name="discovered_on">Découvert sur</string>
     <string name="more_like_this">Plus du même genre</string>
@@ -379,6 +379,11 @@
     <string name="tools">Outils</string>
     <string name="open_logcat">Ouvrir Logcat</string>
     <string name="open_logcat_subtitle">Visionneuse logcat en direct pour cette app</string>
+    <string name="fullscreen_player_layout">Disposition du lecteur plein écran</string>
+    <string name="fullscreen_player_layout_subtitle">Disposition en paysage du lecteur développé</string>
+    <string name="layout_automatically">Automatique</string>
+    <string name="layout_tablet">Tablette</string>
+    <string name="layout_phone">Téléphone</string>
     <string name="logcat">Logcat</string>
     <string name="logcat_line_count">%1$d lignes</string>
     <string name="logcat_filter_hint">Filtrer les logs…</string>
@@ -768,6 +773,8 @@
     <string name="presence_link_subtitle">Ouvre une page de connexion ; la session reste sur cet appareil</string>
     <string name="presence_checking">Vérification de la session liée…</string>
     <string name="presence_linked_account">Compte associé</string>
+    <string name="presence_status_live">En direct sur votre profil</string>
+    <string name="presence_status_connecting">Connexion à votre profil…</string>
     <string name="presence_unlink">Arrêter le partage</string>
     <string name="presence_unlink_subtitle">Supprime la session enregistrée et efface la carte</string>
     <string name="presence_manual_hint">La connexion ne se termine pas sur cet appareil ? Collez plutôt un identifiant de session d\'un navigateur connecté.</string>
