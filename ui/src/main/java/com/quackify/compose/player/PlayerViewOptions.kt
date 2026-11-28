@@ -17,15 +17,43 @@ object PlayerViewOptions {
 
     private const val KEY_LANDSCAPE_DUAL = "landscapeDualViewEnabled"
 
+    private const val KEY_FULLSCREEN_LAYOUT = "fullscreenLandscapeLayout"
+
+    /**
+     * Which arrangement the landscape fullscreen player uses. [FullscreenLayout.AUTO]
+     * follows the device class (tablets take the tablet arrangement, phones the
+     * two-pane one); the other two force one arrangement regardless of the device.
+     */
+    enum class FullscreenLayout {
+        AUTO,
+        TABLET,
+        PHONE;
+
+        companion object {
+            fun fromName(name: String?): FullscreenLayout =
+                entries.firstOrNull { it.name == name } ?: AUTO
+        }
+    }
+
     var landscapeDualView by mutableStateOf(true)
         private set
 
+    var fullscreenLayout by mutableStateOf(FullscreenLayout.AUTO)
+        private set
+
     fun load(context: Context) {
-        landscapeDualView = AppPrefs.prefs(context, PREFS).getBoolean(KEY_LANDSCAPE_DUAL, true)
+        val prefs = AppPrefs.prefs(context, PREFS)
+        landscapeDualView = prefs.getBoolean(KEY_LANDSCAPE_DUAL, true)
+        fullscreenLayout = FullscreenLayout.fromName(prefs.getString(KEY_FULLSCREEN_LAYOUT, null))
     }
 
     fun setLandscapeDualView(context: Context, value: Boolean) {
         landscapeDualView = value
         AppPrefs.edit(context, PREFS).putBoolean(KEY_LANDSCAPE_DUAL, value).apply()
+    }
+
+    fun setFullscreenLayout(context: Context, value: FullscreenLayout) {
+        fullscreenLayout = value
+        AppPrefs.edit(context, PREFS).putString(KEY_FULLSCREEN_LAYOUT, value.name).apply()
     }
 }

@@ -12,6 +12,11 @@
     <string name="tools">Tools</string>
     <string name="open_logcat">Open Logcat</string>
     <string name="open_logcat_subtitle">Live logcat viewer for this app</string>
+    <string name="fullscreen_player_layout">Fullscreen player layout</string>
+    <string name="fullscreen_player_layout_subtitle">Landscape arrangement used by the expanded player</string>
+    <string name="layout_automatically">Automatically</string>
+    <string name="layout_tablet">Tablet</string>
+    <string name="layout_phone">Phone</string>
     <string name="logcat">Logcat</string>
     <string name="logcat_line_count">%1$d lines</string>
     <string name="logcat_filter_hint">Filter logs…</string>
