@@ -157,7 +157,7 @@ object RichPresenceLink {
                             largeImage = artwork,
                             buttons = buttons.takeIf { it.isNotEmpty() },
                             applicationId = APPLICATION_ID,
-                            displayType = PresenceActivity.DISPLAY_STATE,
+                            platform = PresenceActivity.PLATFORM_ANDROID,
                         ),
                     ),
                     status = linked.statusOverride.ifBlank { "online" },

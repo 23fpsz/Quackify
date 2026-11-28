@@ -812,6 +812,9 @@
     <string name="startup_notice_new_releases">%1$d lanzamientos nuevos</string>
     <string name="startup_notice_new_activity">%1$d notificaciones nuevas</string>
     <string name="startup_notice_view">Ver</string>
+    <string name="startup_notice_enabled">Anunciar novedades y notificaciones al iniciar</string>
+    <string name="startup_notice_enabled_subtitle">Muestra al iniciar la app el popup «Mientras no estabas» con nuevos lanzamientos y notificaciones</string>
+    <string name="startup_notice_more">%1$d más…</string>
     <string name="debug_notice_preview">Probar aviso de inicio</string>
     <string name="debug_notice_preview_subtitle">Muestra el popup con filas de ejemplo</string>
     <string name="lastfm_category_description">Scrobbling, Suena ahora y canciones que te gustaron</string>

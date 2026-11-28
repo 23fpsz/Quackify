@@ -810,6 +810,9 @@
     <string name="startup_notice_new_releases">%1$d nuove uscite</string>
     <string name="startup_notice_new_activity">%1$d nuove notifiche</string>
     <string name="startup_notice_view">Visualizza</string>
+    <string name="startup_notice_enabled">Annuncia nuove uscite e notifiche all\'avvio</string>
+    <string name="startup_notice_enabled_subtitle">Mostra all\'avvio il popup «Mentre eri via» con nuove uscite e notifiche</string>
+    <string name="startup_notice_more">%1$d altri…</string>
     <string name="debug_notice_preview">Prova avviso di avvio</string>
     <string name="debug_notice_preview_subtitle">Mostra il popup con righe di esempio</string>
     <string name="lastfm_category_description">Scrobbling, in riproduzione e brani piaciuti</string>

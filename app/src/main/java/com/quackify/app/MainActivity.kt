@@ -561,6 +561,14 @@ class MainActivity : ComponentActivity() {
 
                         LaunchedEffect(Unit) {
                             settingsLoading = true
+                            // Local-only switches ride the same object; the
+                            // startup notice default is off until the user
+                            // asks for it in Settings > General.
+                            settingsSwitches = settingsSwitches.copy(
+                                startupNotice = com.quackify.backend.core.store.AppPrefs
+                                    .prefs(context, CLIENT_PREFS)
+                                    .getBoolean("startupNoticeEnabled", false)
+                            )
                             val attrs = Settings.attributes(context)
                             if (attrs != null) {
                                 settingsSwitches = SettingsSwitches(
