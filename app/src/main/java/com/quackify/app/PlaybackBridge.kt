@@ -3136,6 +3136,7 @@ class PlaybackBridge(private val context: Context) {
         val chainTail = chainFor()
             .drop(rowOf(chainFor(), state.trackUri).coerceAtLeast(-1) + 1)
             .filterNot { it in queuedUris }
+            .distinct()
             .take(PUBLISH_TAIL_MAX)
         val context = when {
             // The locally arranged order (shuffled, restored, or reduced by a
@@ -4662,7 +4663,8 @@ class PlaybackBridge(private val context: Context) {
                 else -> -1
             }
             if (from >= 0) {
-                chain.drop(from).filterNot { it in queuedUris }.filterNot { bannedCachedUri(it) }.take(20)
+                chain.drop(from).filterNot { it in queuedUris }.filterNot { bannedCachedUri(it) }
+                    .distinct().take(20)
             } else {
                 emptyList()
             }
@@ -4695,8 +4697,16 @@ class PlaybackBridge(private val context: Context) {
                 tailRowsFilled)
                 .filterNot { it.uri == anchor }
         }
+        // The queue sheet shows one flat list, so the same track must never
+        // land twice: server echoes, tail publishing and shuffled arrangements
+        // can each hand back a row the other section already carries.
+        val queuedShown = queued.distinctBy { it.uri }
+        val queuedUrisShown = queuedShown.mapTo(HashSet()) { it.uri }
+        val upcomingShown = upcoming
+            .filterNot { it.uri in queuedUrisShown }
+            .distinctBy { it.uri }
         val previousRow = previousRowFor(anchor)
-        val nextRow = (queued.filter { it.uri != anchor } + upcoming).firstOrNull()
+        val nextRow = (queuedShown.filter { it.uri != anchor } + upcomingShown).firstOrNull()
         val sparse = ((if (enhancedTail.isNotEmpty()) emptyList() else contextRows) + queued)
             .filter { it.title.isBlank() }.map { it.uri }
         val missing = (sparse + tailUris.filterNot { it in knownUpcoming } +
@@ -4704,21 +4714,21 @@ class PlaybackBridge(private val context: Context) {
             .filterNot { decorated.containsKey(it) || it in undecoratable }
             .distinct()
         if (missing.isNotEmpty()) scheduleDecorate(missing)
-        if (queued == state.queue && upcoming == state.queueFromContext &&
+        if (queuedShown == state.queue && upcomingShown == state.queueFromContext &&
             context == state.queueContext && label == state.queueContextLabel &&
             previousRow == state.previousTrack && nextRow == state.nextTrack
         ) {
             return
         }
         state = state.copy(
-            queue = queued,
-            queueFromContext = upcoming,
+            queue = queuedShown,
+            queueFromContext = upcomingShown,
             queueContext = context,
             queueContextLabel = label,
             previousTrack = previousRow,
             nextTrack = nextRow,
         )
-        log.i("queue ${queued.size} queued + ${upcoming.size} next from " +
+        log.i("queue ${queuedShown.size} queued + ${upcomingShown.size} next from " +
                 "'${label.ifBlank { context.ifBlank { "?" } }}' " +
                 if (server) "the server" else "the list on screen"
         )
