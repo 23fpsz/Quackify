@@ -128,12 +128,16 @@ object SongCache {
     }
 
     @Synchronized
-    fun clear(context: Context) {
+    fun clear(context: Context): Boolean {
+        var allRemoved = true
         cache?.let { instance ->
-            instance.keys.toList().forEach { removeResource(instance, it) }
+            instance.keys.toList().forEach { key ->
+                if (!removeResource(instance, key)) allRemoved = false
+            }
         }
         writeMeta(context, JSONObject())
         log.i("song cache cleared")
+        return allRemoved
     }
 
     @Synchronized
@@ -149,8 +153,8 @@ object SongCache {
         AppPrefs.prefs(context, META_PREFS).edit().putString("meta", meta.toString()).apply()
     }
 
-    private fun removeResource(instance: SimpleCache, key: String) {
+    private fun removeResource(instance: SimpleCache, key: String): Boolean =
         runCatching { instance.removeResource(key) }
             .onFailure { log.w("song cache could not drop '$key': ${it.message}") }
-    }
+            .isSuccess
 }

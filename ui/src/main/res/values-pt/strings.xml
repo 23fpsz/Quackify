@@ -724,6 +724,8 @@
     <string name="song_cache_limit_desc">As músicas mais antigas são removidas primeiro ao atingir o limite</string>
     <string name="cached_songs">Músicas em cache</string>
     <string name="clear_cache">Limpar cache</string>
+    <string name="cache_cleared">Cache limpo</string>
+    <string name="cache_clear_failed">Não foi possível limpar o cache</string>
     <string name="jump_to_best_part">Melhor parte</string>
     <string name="best_part_jump">Ir para a melhor parte da música</string>
     <string name="best_part_jump_desc">Mostra um botão no player que vai para o trecho mais reproduzido da música</string>

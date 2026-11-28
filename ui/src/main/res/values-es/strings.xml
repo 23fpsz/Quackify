@@ -726,6 +726,8 @@
     <string name="song_cache_limit_desc">Las canciones más antiguas se borran primero al alcanzar el límite</string>
     <string name="cached_songs">Canciones en caché</string>
     <string name="clear_cache">Borrar caché</string>
+    <string name="cache_cleared">Caché borrada</string>
+    <string name="cache_clear_failed">No se pudo borrar la caché</string>
     <string name="jump_to_best_part">Mejor parte</string>
     <string name="best_part_jump">Saltar a la mejor parte de una canción</string>
     <string name="best_part_jump_desc">Muestra un botón en el reproductor que salta al fragmento más repetido de una canción</string>

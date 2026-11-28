@@ -722,6 +722,8 @@
     <string name="song_cache_limit_desc">达到上限时会先删除最早缓存的歌曲</string>
     <string name="cached_songs">已缓存的歌曲</string>
     <string name="clear_cache">清除缓存</string>
+    <string name="cache_cleared">已清除缓存</string>
+    <string name="cache_clear_failed">无法清除缓存</string>
     <string name="jump_to_best_part">最佳部分</string>
     <string name="best_part_jump">跳到歌曲的最佳部分</string>
     <string name="best_part_jump_desc">在播放器中显示按钮，可跳到歌曲中被重播最多的段落</string>
