@@ -1020,7 +1020,8 @@ fun EncoreNowPlayingScreen(
                                             lyrics = lyrics,
                                             durationMs = durationMs,
                                             currentPositionMs = currentPositionMs,
-                                            onSeek = onSeek
+                                            onSeek = onSeek,
+                                            modifier = Modifier.align(Alignment.CenterHorizontally)
                                         )
                                     }
 
