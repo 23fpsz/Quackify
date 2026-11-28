@@ -810,6 +810,9 @@
     <string name="startup_notice_new_releases">%1$d neue Veröffentlichungen</string>
     <string name="startup_notice_new_activity">%1$d neue Benachrichtigungen</string>
     <string name="startup_notice_view">Ansehen</string>
+    <string name="startup_notice_enabled">Neue Veröffentlichungen und Benachrichtigungen beim Start ankündigen</string>
+    <string name="startup_notice_enabled_subtitle">Zeigt beim App-Start das Popup „Solange du weg warst“ mit neuen Veröffentlichungen und Benachrichtigungen</string>
+    <string name="startup_notice_more">%1$d weitere…</string>
     <string name="debug_notice_preview">Startbenachrichtigung testen</string>
     <string name="debug_notice_preview_subtitle">Zeigt das Popup mit Beispielzeilen an</string>
     <string name="lastfm_category_description">Scrobbeln, Aktueller Titel und gelikte Titel</string>

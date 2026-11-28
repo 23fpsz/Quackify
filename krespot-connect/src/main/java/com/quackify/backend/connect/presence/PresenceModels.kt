@@ -40,14 +40,17 @@ data class PresenceActivity(
     val largeText: String? = null,
     val buttons: List<Pair<String, String>>? = null,
     val applicationId: String? = null,
-    val displayType: Int? = null,
+    /** Which client surface the card claims to come from. The service
+     *  drops activities that carry no platform: every stock client names
+     *  one, and the profile card draws its platform badge from it. */
+    val platform: String = PLATFORM_ANDROID,
 ) {
     fun toJson(): JSONObject = JSONObject().apply {
         put("name", name)
         state?.let { put("state", it) }
         details?.let { put("details", it) }
         put("type", type)
-        displayType?.let { put("status_display_type", it) }
+        put("platform", platform)
         if (startMs != null || endMs != null) {
             put("timestamps", JSONObject().apply {
                 startMs?.let { put("start", it) }
@@ -73,8 +76,10 @@ data class PresenceActivity(
         const val TYPE_WATCHING = 3
         const val TYPE_COMPETING = 5
 
-        /** The profile card leads with the state line under the title. */
-        const val DISPLAY_STATE = 1
+        /** Platform names the service accepts on an activity. */
+        const val PLATFORM_DESKTOP = "desktop"
+        const val PLATFORM_ANDROID = "android"
+        const val PLATFORM_IOS = "ios"
     }
 }
 

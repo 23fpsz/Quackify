@@ -17,10 +17,16 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -97,39 +103,39 @@ fun StartupNoticeDialog(
                     )
                 }
                 Spacer(modifier = Modifier.height(12.dp))
+                // Sections keep their own collapse state: releases open
+                // (they are the headline), notifications folded (they are
+                // the footnote). Collapsed shows up to three rows plus a
+                // "N more" tap target; expanded lists everything in a
+                // scroll, so a busy week never grows the dialog past the
+                // screen.
+                var releasesExpanded by remember { mutableStateOf(true) }
+                var activityExpanded by remember { mutableStateOf(false) }
                 Column(
                     modifier = Modifier
-                        .heightIn(max = 300.dp)
+                        .heightIn(max = 330.dp)
                         .verticalScroll(rememberScrollState())
                 ) {
                     if (releases.isNotEmpty()) {
-                        Text(
-                            text = stringResource(R.string.startup_notice_new_releases, releases.size),
-                            style = EncoreTheme.typography.bodySmallBold.copy(color = EncoreColors.TextSecondary)
+                        StartupNoticeSection(
+                            title = stringResource(R.string.startup_notice_new_releases, releases.size),
+                            items = releases,
+                            expanded = releasesExpanded,
+                            onToggle = { releasesExpanded = !releasesExpanded },
+                            onRowClick = onViewWhatsNew
                         )
-                        Spacer(modifier = Modifier.height(6.dp))
-                        releases.forEach { item ->
-                            StartupNoticeRow(
-                                item = item,
-                                onClick = onViewWhatsNew
-                            )
-                        }
                     }
                     if (activityItems.isNotEmpty()) {
                         if (releases.isNotEmpty()) {
-                            Spacer(modifier = Modifier.height(14.dp))
+                            Spacer(modifier = Modifier.height(10.dp))
                         }
-                        Text(
-                            text = stringResource(R.string.startup_notice_new_activity, activityItems.size),
-                            style = EncoreTheme.typography.bodySmallBold.copy(color = EncoreColors.TextSecondary)
+                        StartupNoticeSection(
+                            title = stringResource(R.string.startup_notice_new_activity, activityItems.size),
+                            items = activityItems,
+                            expanded = activityExpanded,
+                            onToggle = { activityExpanded = !activityExpanded },
+                            onRowClick = onViewActivity
                         )
-                        Spacer(modifier = Modifier.height(6.dp))
-                        activityItems.forEach { item ->
-                            StartupNoticeRow(
-                                item = item,
-                                onClick = onViewActivity
-                            )
-                        }
                     }
                 }
                 Spacer(modifier = Modifier.height(14.dp))
@@ -166,6 +172,63 @@ fun StartupNoticeDialog(
         }
     }
 }
+
+/** A collapsible section of the startup notice: header row with a chevron,
+ *  up to [PREVIEW_ROWS] rows when folded, the full list scrolling when open. */
+@Composable
+private fun StartupNoticeSection(
+    title: String,
+    items: List<StartupNoticeItem>,
+    expanded: Boolean,
+    onToggle: () -> Unit,
+    onRowClick: () -> Unit,
+) {
+    Column {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(8.dp))
+                .clickable(onClick = onToggle)
+                .padding(vertical = 4.dp)
+        ) {
+            Text(
+                text = title,
+                style = EncoreTheme.typography.bodySmallBold.copy(color = EncoreColors.TextSecondary),
+                modifier = Modifier.weight(1f)
+            )
+            val chevronSpin by animateFloatAsState(
+                targetValue = if (expanded) 180f else 0f,
+                label = "noticeChevronSpin"
+            )
+            Icon(
+                painter = painterResource(R.drawable.encore_icon_chevron_down_24),
+                contentDescription = null,
+                tint = EncoreColors.TextSecondary,
+                modifier = Modifier
+                    .size(18.dp)
+                    .rotate(chevronSpin)
+            )
+        }
+        Spacer(modifier = Modifier.height(4.dp))
+        val shown = if (expanded) items else items.take(PREVIEW_ROWS)
+        shown.forEach { item ->
+            StartupNoticeRow(item = item, onClick = onRowClick)
+        }
+        if (!expanded && items.size > PREVIEW_ROWS) {
+            Text(
+                text = stringResource(R.string.startup_notice_more, items.size - PREVIEW_ROWS),
+                style = EncoreTheme.typography.bodySmallBold.copy(color = EncoreColors.Green),
+                modifier = Modifier
+                    .clip(RoundedCornerShape(8.dp))
+                    .clickable(onClick = onToggle)
+                    .padding(horizontal = 6.dp, vertical = 6.dp)
+            )
+        }
+    }
+}
+
+private const val PREVIEW_ROWS = 3
 
 @Composable
 private fun StartupNoticeRow(

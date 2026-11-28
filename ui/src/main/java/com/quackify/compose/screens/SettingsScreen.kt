@@ -148,6 +148,9 @@ data class SettingsSwitches(
     val otherVideos: Boolean = true,
     val showFollows: Boolean = true,
     val showPlaylists: Boolean = true,
+    /** Local-only: the "While you were away" startup popup. Off by
+     *  default — the quiet start is the polite default. */
+    val startupNotice: Boolean = false,
 )
 
 data class SettingsLocks(
@@ -175,6 +178,7 @@ fun SettingsScreen(
     country: String = "",
     loading: Boolean = false,
     onToggleMusicVideos: (Boolean) -> Unit = {},
+    onToggleStartupNotice: (Boolean) -> Unit = {},
     onToggleCanvas: (Boolean) -> Unit = {},
     onToggleOtherVideos: (Boolean) -> Unit = {},
     onToggleShowFollows: (Boolean) -> Unit = {},
@@ -467,6 +471,13 @@ fun SettingsScreen(
                             isChecked = switches.musicVideos,
                             enabled = !locks.musicVideos && !loading,
                             onCheckedChange = onToggleMusicVideos
+                        )
+                        SettingsToggleRow(
+                            title = stringResource(R.string.startup_notice_enabled),
+                            subtitle = stringResource(R.string.startup_notice_enabled_subtitle),
+                            isChecked = switches.startupNotice,
+                            enabled = !loading,
+                            onCheckedChange = onToggleStartupNotice
                         )
                         SettingsToggleRow(
                             title = stringResource(R.string.canvas),

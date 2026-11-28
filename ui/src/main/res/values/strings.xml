@@ -810,6 +810,9 @@
     <string name="startup_notice_new_releases">%1$d new releases</string>
     <string name="startup_notice_new_activity">%1$d new notifications</string>
     <string name="startup_notice_view">View</string>
+    <string name="startup_notice_enabled">Announce fresh releases and notifications in startup</string>
+    <string name="startup_notice_enabled_subtitle">Show the "While you were away" popup with new releases and notifications when the app starts</string>
+    <string name="startup_notice_more">%1$d more…</string>
     <string name="lastfm_category_description">Scrobbling, Now Playing, and liked tracks</string>
     <string name="lastfm_api_key">Last.fm API key</string>
     <string name="lastfm_shared_secret">Last.fm shared secret</string>

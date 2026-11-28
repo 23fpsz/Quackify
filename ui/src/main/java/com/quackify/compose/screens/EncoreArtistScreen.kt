@@ -3,7 +3,9 @@ package com.quackify.compose.screens
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,8 +30,11 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -105,6 +110,7 @@ private const val POPULAR_PREVIEW_COUNT = 5
  * - Popular Releases carousel plus dedicated Albums and Singles & EPs carousels
  * - stringResource(R.string.gallery) photo strip and stringResource(R.string.about_the_artist) biography card
  */
+@OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun EncoreArtistScreen(
     artistName: String,
@@ -175,7 +181,7 @@ fun EncoreArtistScreen(
     }
     var popularExpanded by remember { mutableStateOf(false) }
     val visiblePopular = if (popularExpanded) popularTracks else popularTracks.take(POPULAR_PREVIEW_COUNT)
-    var playAllMenuOpen by remember { mutableStateOf(false) }
+    var playAllSheetOpen by remember { mutableStateOf(false) }
     val hasDiscography = albums.isNotEmpty() || singles.isNotEmpty() || releases.isNotEmpty()
 
     val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
@@ -488,97 +494,44 @@ fun EncoreArtistScreen(
                             contentAlignment = Alignment.Center
                         ) {
                             if (!isPlayButtonSlotMeasured || playButtonSlotYInRoot > toolbarBottomPx) {
-                                EncorePlayButton(
-                                    isPlaying = isPlaying,
-                                    onClick = onPlayPauseClick,
-                                    size = playButtonSize,
-                                    iconSize = 24.dp,
-                                    showShuffleBadge = false
-                                )
-                            }
-                        }
-
-                        // "Play all" walks the whole discography — albums,
-                        // singles and EPs — through the queue. The pill runs
-                        // it newest-first; the chevron beside it flips the
-                        // order to most popular instead.
-                        if (hasDiscography) {
-                            Box {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(2.dp),
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(EncoreCornerRadii.FollowPill))
-                                        .background(EncoreColors.Green)
-                                        .clickable(enabled = !playAllInProgress) {
-                                            onPlayAllClick(true)
-                                        }
-                                        .padding(start = 14.dp, end = if (playAllInProgress) 14.dp else 4.dp, top = 6.dp, bottom = 6.dp)
-                                ) {
-                                    if (playAllInProgress) {
-                                        CircularProgressIndicator(
-                                            color = Color.Black,
-                                            strokeWidth = 2.dp,
-                                            modifier = Modifier.size(16.dp)
-                                        )
-                                        Spacer(modifier = Modifier.width(8.dp))
-                                    } else {
-                                        Icon(
-                                            painter = painterResource(id = R.drawable.encore_icon_play_16),
-                                            contentDescription = null,
-                                            tint = Color.Black,
-                                            modifier = Modifier.size(14.dp)
-                                        )
-                                    }
-                                    Text(
-                                        text = stringResource(R.string.play_all),
-                                        style = EncoreTheme.typography.bodySmallBold.copy(color = Color.Black)
-                                    )
-                                    if (!playAllInProgress) {
-                                        Box(
-                                            modifier = Modifier
-                                                .size(24.dp)
-                                                .clip(CircleShape)
-                                                .clickable { playAllMenuOpen = true },
-                                            contentAlignment = Alignment.Center
-                                        ) {
-                                            Icon(
-                                                painter = painterResource(id = R.drawable.encore_icon_chevron_down_24),
-                                                contentDescription = stringResource(R.string.play_all),
-                                                tint = Color.Black,
-                                                modifier = Modifier.size(14.dp)
+                                // A plain tap plays as before; a long press
+                                // opens the discography sheet — "Play all"
+                                // walks every album, single and EP through
+                                // the queue, newest-first or by popularity.
+                                if (hasDiscography && onPlayAllClick != null) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(playButtonSize)
+                                            .clip(CircleShape)
+                                            .combinedClickable(
+                                                onClick = onPlayPauseClick,
+                                                onLongClick = { playAllSheetOpen = true }
+                                            ),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        if (playAllInProgress) {
+                                            CircularProgressIndicator(
+                                                color = EncoreColors.Green,
+                                                strokeWidth = 3.dp,
+                                                modifier = Modifier.size(28.dp)
+                                            )
+                                        } else {
+                                            EncorePlayButton(
+                                                isPlaying = isPlaying,
+                                                onClick = onPlayPauseClick,
+                                                size = playButtonSize,
+                                                iconSize = 24.dp,
+                                                showShuffleBadge = false
                                             )
                                         }
                                     }
-                                }
-                                DropdownMenu(
-                                    expanded = playAllMenuOpen,
-                                    onDismissRequest = { playAllMenuOpen = false },
-                                    modifier = Modifier.background(EncoreColors.CardElevated)
-                                ) {
-                                    DropdownMenuItem(
-                                        text = {
-                                            Text(
-                                                text = stringResource(R.string.play_all_newest_first),
-                                                style = EncoreTheme.typography.bodyMedium
-                                            )
-                                        },
-                                        onClick = {
-                                            playAllMenuOpen = false
-                                            onPlayAllClick(true)
-                                        }
-                                    )
-                                    DropdownMenuItem(
-                                        text = {
-                                            Text(
-                                                text = stringResource(R.string.play_all_most_popular),
-                                                style = EncoreTheme.typography.bodyMedium
-                                            )
-                                        },
-                                        onClick = {
-                                            playAllMenuOpen = false
-                                            onPlayAllClick(false)
-                                        }
+                                } else {
+                                    EncorePlayButton(
+                                        isPlaying = isPlaying,
+                                        onClick = onPlayPauseClick,
+                                        size = playButtonSize,
+                                        iconSize = 24.dp,
+                                        showShuffleBadge = false
                                     )
                                 }
                             }
@@ -1007,6 +960,95 @@ fun EncoreArtistScreen(
                     size = playButtonSize,
                     iconSize = 24.dp,
                     showShuffleBadge = false
+                )
+            }
+        }
+
+        // Long-pressing the play button opens this sheet: the discography
+        // playthrough order lives here instead of a separate pill.
+        if (playAllSheetOpen && hasDiscography) {
+            val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+            ModalBottomSheet(
+                onDismissRequest = { playAllSheetOpen = false },
+                sheetState = sheetState,
+                containerColor = EncoreColors.Card
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 8.dp)
+                        .padding(bottom = 24.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.play_all),
+                        style = EncoreTheme.typography.titleMedium.copy(
+                            fontWeight = FontWeight.Bold,
+                            color = EncoreColors.TextPrimary
+                        ),
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                    )
+                    Text(
+                        text = stringResource(R.string.play_all_discography),
+                        style = EncoreTheme.typography.bodySmall.copy(color = EncoreColors.TextSecondary),
+                        modifier = Modifier.padding(horizontal = 16.dp)
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    SheetOptionRow(
+                        iconRes = R.drawable.encore_icon_play_24,
+                        title = stringResource(R.string.play_all_newest_first),
+                        subtitle = "",
+                        onClick = {
+                            playAllSheetOpen = false
+                            onPlayAllClick(true)
+                        }
+                    )
+                    SheetOptionRow(
+                        iconRes = R.drawable.encore_icon_play_24,
+                        title = stringResource(R.string.play_all_most_popular),
+                        subtitle = "",
+                        onClick = {
+                            playAllSheetOpen = false
+                            onPlayAllClick(false)
+                        }
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** One option row of the play-all sheet: leading icon, bold title, tap ripple. */
+@Composable
+private fun SheetOptionRow(
+    iconRes: Int,
+    title: String,
+    subtitle: String,
+    onClick: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(10.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            painter = painterResource(iconRes),
+            contentDescription = null,
+            tint = EncoreColors.Green,
+            modifier = Modifier.size(22.dp)
+        )
+        Spacer(modifier = Modifier.width(14.dp))
+        Column {
+            Text(
+                text = title,
+                style = EncoreTheme.typography.bodyMediumBold.copy(color = EncoreColors.TextPrimary)
+            )
+            if (subtitle.isNotBlank()) {
+                Text(
+                    text = subtitle,
+                    style = EncoreTheme.typography.bodySmall.copy(color = EncoreColors.TextSecondary)
                 )
             }
         }

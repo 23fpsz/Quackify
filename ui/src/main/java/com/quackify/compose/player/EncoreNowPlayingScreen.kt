@@ -4826,7 +4826,7 @@ private fun FullscreenLyricsView(
                             ) {
                                 Row {
                                     if (readAlignment != LyricsAlignment.RIGHT) {
-                                        Spacer(modifier = Modifier.width(12.dp))
+                                        Spacer(modifier = Modifier.width(20.dp))
                                     }
                                     LyricSelectionCheckbox(
                                         checked = index in selectedLines,
@@ -4834,7 +4834,7 @@ private fun FullscreenLyricsView(
                                         modifier = Modifier.padding(top = 8.dp)
                                     )
                                     if (readAlignment == LyricsAlignment.RIGHT) {
-                                        Spacer(modifier = Modifier.width(12.dp))
+                                        Spacer(modifier = Modifier.width(20.dp))
                                     }
                                 }
                             }
