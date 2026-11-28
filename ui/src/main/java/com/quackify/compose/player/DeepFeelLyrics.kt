@@ -312,14 +312,17 @@ internal fun Modifier.deepFeelBackdrop(
  * texture draw. No allocations happen in the draw path.
  */
 internal class TabletWaveSheet(
-    /** The baked, pre-blurred sheet: a Bitmap of sheetW x sheetH. */
-    val bitmap: android.graphics.Bitmap,
-    /** How far down the screen the sheet is anchored, 0..1 of height. */
-    val anchor: Float,
+    /** The baked, pre-blurred sheet variants: Bitmaps of sheetW x sheetH.
+     *  Several are baked per layer so the crest itself can morph — each
+     *  variant bends the sine differently, and the draw cross-fades around
+     *  the ring continuously, which reads as the wave reshaping itself. */
+    val variants: List<android.graphics.Bitmap>,
     /** Fraction of screen width the sheet covers from the right edge. */
     val widthFraction: Float,
-    /** Vertical travel speed; sign gives the roll direction. */
-    val driftPerSec: Float,
+    /** Vertical travel per wave loop; sign gives the roll direction. */
+    val driftPerLoop: Float,
+    /** How fast the crest morphs around its variant ring, loops per wave loop. */
+    val morphPerLoop: Float,
     /** Peak alpha of the gradient opacity, breathed over time. */
     val maxAlpha: Float,
     /** Phase offset so the layers never breathe in unison. */
@@ -337,6 +340,9 @@ internal class TabletWavePhases(
  * (sheet widths, speeds, anchors) is drawn from a fixed seed so it is
  * "random but orderly": every layer differs, but the same every frame.
  */
+/** One full pass of the wave loop, in milliseconds. */
+private const val WAVE_LOOP_MS = 18_000
+
 @Composable
 internal fun rememberTabletWavePhases(
     palette: DeepFeelPalette,
@@ -344,11 +350,15 @@ internal fun rememberTabletWavePhases(
     viewHeightPx: Int,
 ): TabletWavePhases? {
     val transition = rememberInfiniteTransition(label = "tabletWave")
+    // 0..1, restarting forever: the whole shore is a function of this one
+    // loop fraction — the roll, the morph and the breathe all read it, so
+    // they stay locked together and the loop seam never shows.
     val clock = transition.animateFloat(
         initialValue = 0f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 26_000, easing = LinearEasing)
+            animation = tween(durationMillis = WAVE_LOOP_MS, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
         ),
         label = "tabletWaveClock"
     )
@@ -359,27 +369,40 @@ internal fun rememberTabletWavePhases(
         val sheets = colors.mapIndexed { index, color ->
             val widthFraction = (0.26f + random.nextFloat() * 0.14f) *
                 (1f - index * 0.18f).coerceAtLeast(0.45f)
-            bakeWaveSheet(
-                color = color,
-                sheetW = (viewWidthPx * widthFraction).toInt().coerceAtLeast(8),
-                sheetH = (viewHeightPx * 1.6f).toInt().coerceAtLeast(8),
-                blurPx = (10f + index * 7f),
-                maxAlpha = 0.22f + index * 0.10f,
-            ).let { baked ->
-                TabletWaveSheet(
-                    bitmap = baked,
-                    anchor = 0f,
-                    widthFraction = widthFraction,
-                    driftPerSec = (0.010f + random.nextFloat() * 0.012f) *
-                        (if (index % 2 == 0) 1f else -1f),
-                    maxAlpha = 0.22f + index * 0.10f,
-                    breathePhase = random.nextFloat() * DEEP_FEEL_TAU,
+            val sheetW = (viewWidthPx * widthFraction).toInt().coerceAtLeast(8)
+            val sheetH = (viewHeightPx * 1.6f).toInt().coerceAtLeast(8)
+            val maxAlpha = 0.22f + index * 0.10f
+            // Three baked variants per layer: same fill and rhythm, the
+            // crest bent differently in each, for the morph cross-fade.
+            val variants = (0 until WAVE_VARIANTS).map { v ->
+                bakeWaveSheet(
+                    color = color,
+                    sheetW = sheetW,
+                    sheetH = sheetH,
+                    blurPx = (10f + index * 7f),
+                    maxAlpha = maxAlpha,
+                    seed = random.nextLong(),
                 )
             }
+            TabletWaveSheet(
+                variants = variants,
+                widthFraction = widthFraction,
+                // A whole sheet-height of roll per few loops, downward for
+                // the front layers and upward for the back ones so the
+                // shore reads as sheets sliding past each other.
+                driftPerLoop = (0.5f + random.nextFloat() * 0.4f) *
+                    (if (index % 2 == 0) 1f else -1f),
+                morphPerLoop = 1f + random.nextFloat() * 0.6f,
+                maxAlpha = maxAlpha,
+                breathePhase = random.nextFloat() * DEEP_FEEL_TAU,
+            )
         }
         TabletWavePhases(clock, sheets)
     }
 }
+
+/** Baked crest shapes per layer; more is a smoother morph, costlier a bake. */
+private const val WAVE_VARIANTS = 3
 
 /**
  * Bakes one wave sheet: a sine crest running vertically down the bitmap,
@@ -394,11 +417,12 @@ private fun bakeWaveSheet(
     sheetH: Int,
     blurPx: Float,
     maxAlpha: Float,
+    seed: Long,
 ): android.graphics.Bitmap {
     val bitmap = android.graphics.Bitmap.createBitmap(sheetW, sheetH,
         android.graphics.Bitmap.Config.ARGB_8888)
     val canvas = android.graphics.Canvas(bitmap)
-    val random = Random(sheetW * 31L + sheetH)
+    val random = Random(seed)
     val mainAmp = sheetW * (0.16f + random.nextFloat() * 0.10f)
     val chopAmp = sheetW * (0.05f + random.nextFloat() * 0.04f)
     val wavelength = sheetH / (1.6f + random.nextFloat() * 1.4f)
@@ -460,34 +484,108 @@ internal fun Modifier.tabletWaveBackdrop(
             1.0f to Color(0xFF08080A)
         )
     )
+
+    // The mesh gradient shimmer: four soft colour pools from the artwork
+    // palette drifting on lissajous paths, their overlaps reading as one
+    // blended mesh. Each is a radial gradient that dissolves before its
+    // edge, drawn additively by hand (nothing exotic: just layered radial
+    // rects), so the wash stays smooth through any palette change. A slow
+    // diagonal shimmer then sweeps the whole backdrop, like light catching
+    // the fabric of the mesh.
+    if (phases != null) {
+        val clock = phases.clock.value
+        val poolColors = listOf(palette.base, palette.accent, palette.glow, dominantColor)
+        for (i in poolColors.indices) {
+            val phase = clock * DEEP_FEEL_TAU + i * (DEEP_FEEL_TAU / 4f)
+            val cx = w * (0.30f + 0.28f * sin(phase * 0.9f + i * 1.7f))
+            val cy = h * (0.28f + 0.30f * sin(phase * 1.3f + i * 2.4f))
+            val r = w * (0.34f + 0.10f * sin(phase * 0.7f + i))
+            val poolAlpha = 0.10f + 0.06f * (0.5f + 0.5f * sin(phase * 1.1f))
+            drawRect(
+                brush = Brush.radialGradient(
+                    0.0f to poolColors[i].copy(alpha = poolAlpha),
+                    0.55f to poolColors[i].copy(alpha = poolAlpha * 0.45f),
+                    1.0f to poolColors[i].copy(alpha = 0f),
+                    center = Offset(cx, cy),
+                    radius = r
+                )
+            )
+        }
+        // The shimmer sweep: a band of light running diagonally across the
+        // mesh, one pass per two wave loops, never brighter than a whisper.
+        val sweepPhase = (clock % 0.5f) / 0.5f
+        val sweepCenterX = w * (-0.3f + 1.6f * sweepPhase)
+        drawRect(
+            brush = Brush.linearGradient(
+                0.0f to Color.White.copy(alpha = 0f),
+                0.5f to Color.White.copy(alpha = 0.045f),
+                1.0f to Color.White.copy(alpha = 0f),
+                start = Offset(sweepCenterX - w * 0.25f, 0f),
+                end = Offset(sweepCenterX + w * 0.25f, h)
+            )
+        )
+    }
     if (phases == null) return@drawBehind
 
     val clock = phases.clock.value
     for (sheet in phases.sheets) {
-        val bmp = sheet.bitmap
         val sheetW = w * sheet.widthFraction
         val sheetH = h * 1.6f
-        // Vertical roll: the baked sheet drifts up or down, wrapping around
-        // so the seam never shows (the sheet is 1.6x the screen height and
-        // drawn twice, one full sheet apart).
-        val travel = (clock * sheet.driftPerSec) % 1f
-        val top = -sheetH * (if (travel < 0f) travel + 1f else travel)
+
+        // The roll: the whole sheet travels top to bottom (or the reverse),
+        // wrapping seamlessly — the sheet is 1.6x the screen and each copy
+        // is drawn twice, one full sheet apart, so the seam stays off-screen.
+        val travel = (clock * sheet.driftPerLoop) % 1f
+        val wrapped = if (travel < 0f) travel + 1f else travel
+        val top = -sheetH * wrapped
+
+        // The morph: the crest cross-fades around its baked variant ring.
+        // Position (which pair) and blend (how far between them) both come
+        // off the same clock, so the loop restarts mid-blend on the pair
+        // that ends where the first began — seamless with the wave loop.
+        val morphPos = clock * sheet.morphPerLoop
+        val ringIdx = morphPos.toInt() % sheet.variants.size
+        val nextIdx = (ringIdx + 1) % sheet.variants.size
+        val blend = morphPos - morphPos.toInt()
+
+        // The sway: a slow side-to-side lean, so the shore breathes
+        // horizontally as well as rolling vertically.
+        val sway = sin(clock * DEEP_FEEL_TAU + sheet.breathePhase) * 10.dp.toPx()
+        val left = (w - sheetW).toInt() + sway.toInt()
+
+        // The breathe: each layer's gradient opacity swells and settles out
+        // of phase with its neighbours.
         val breathe = 0.62f + 0.38f *
             (0.5f + 0.5f * sin(clock * DEEP_FEEL_TAU + sheet.breathePhase))
         val alpha = (sheet.maxAlpha * breathe).coerceIn(0f, 1f)
+
+        // Both variants drawn in the same pass, blended by alpha: the
+        // outgoing fades as the incoming swells, and the sum stays capped
+        // because each variant already carries the layer's gradient fill.
+        val from = sheet.variants[ringIdx].asImageBitmap()
+        val to = sheet.variants[nextIdx].asImageBitmap()
+        val fromAlpha = alpha * (1f - blend)
+        val toAlpha = alpha * blend
         // Draw twice for the wrap: the seam between copies falls off-screen.
-        drawImage(
-            image = bmp.asImageBitmap(),
-            dstOffset = IntOffset((w - sheetW).toInt(), top.toInt()),
-            dstSize = IntSize(sheetW.toInt(), sheetH.toInt()),
-            alpha = alpha
-        )
-        drawImage(
-            image = bmp.asImageBitmap(),
-            dstOffset = IntOffset((w - sheetW).toInt(), (top + sheetH).toInt()),
-            dstSize = IntSize(sheetW.toInt(), sheetH.toInt()),
-            alpha = alpha
-        )
+        for (copy in 0..1) {
+            val copyTop = top + copy * sheetH
+            if (fromAlpha > 0.01f) {
+                drawImage(
+                    image = from,
+                    dstOffset = IntOffset(left, copyTop.toInt()),
+                    dstSize = IntSize(sheetW.toInt(), sheetH.toInt()),
+                    alpha = fromAlpha
+                )
+            }
+            if (toAlpha > 0.01f) {
+                drawImage(
+                    image = to,
+                    dstOffset = IntOffset(left, copyTop.toInt()),
+                    dstSize = IntSize(sheetW.toInt(), sheetH.toInt()),
+                    alpha = toAlpha
+                )
+            }
+        }
     }
 
     // The light bloom: a soft glow that breathes against the right edge,
