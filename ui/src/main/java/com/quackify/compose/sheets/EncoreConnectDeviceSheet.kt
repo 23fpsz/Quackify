@@ -1,6 +1,13 @@
 package com.quackify.compose.sheets
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import android.os.Build
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -47,6 +54,7 @@ import com.quackify.backend.model.DeviceKind
 import com.quackify.compose.components.EncoreIconButton
 import com.quackify.compose.components.EncorePlayIndicator
 import com.quackify.compose.theme.EncoreColors
+import com.quackify.compose.theme.EncoreAnimation
 import com.quackify.compose.theme.EncoreCornerRadii
 import com.quackify.compose.theme.EncoreSpacers
 import com.quackify.compose.theme.EncoreAppTheme
@@ -100,144 +108,169 @@ fun EncoreConnectDeviceSheet(
         BackHandler {
             if (showBluetoothStatus) showBluetoothStatus = false else onDismissRequest()
         }
-        if (showBluetoothStatus && bluetoothStatus != null) {
-            BluetoothAudioStatusPage(
-                status = bluetoothStatus,
-                onBack = { showBluetoothStatus = false }
-            )
-            return@ModalBottomSheet
-        }
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .padding(vertical = EncoreSpacers.Base)
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = EncoreSpacers.Base),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = stringResource(R.string.listening_on),
-                    style = EncoreTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+        // The status page swaps in with the same rhythm as the sheet itself:
+        // it rises from the bottom edge like a nested sheet and retracts the
+        // same way on back, instead of appearing in one frame.
+        AnimatedContent(
+            targetState = if (showBluetoothStatus) bluetoothStatus else null,
+            transitionSpec = {
+                if (targetState != null) {
+                    (slideInVertically(
+                        tween(EncoreAnimation.ScreenEnterDuration, easing = EncoreAnimation.BoxInterpolator)
+                    ) { it } + fadeIn(tween(EncoreAnimation.ScreenEnterDuration))) togetherWith
+                        (slideOutVertically(
+                            tween(EncoreAnimation.ScreenExitDuration, easing = EncoreAnimation.BoxInterpolator)
+                        ) { -it / 5 } + fadeOut(tween(EncoreAnimation.ScreenExitDuration)))
+                } else {
+                    (slideInVertically(
+                        tween(EncoreAnimation.ScreenEnterDuration, easing = EncoreAnimation.BoxInterpolator)
+                    ) { -it / 5 } + fadeIn(tween(EncoreAnimation.ScreenEnterDuration))) togetherWith
+                        (slideOutVertically(
+                            tween(EncoreAnimation.ScreenExitDuration, easing = EncoreAnimation.BoxInterpolator)
+                        ) { it } + fadeOut(tween(EncoreAnimation.ScreenExitDuration)))
+                }
+            },
+            label = "bluetoothStatusPage"
+        ) { page ->
+            if (page != null) {
+                BluetoothAudioStatusPage(
+                    status = page,
+                    onBack = { showBluetoothStatus = false }
                 )
-
-                EncoreIconButton(
-                    iconRes = R.drawable.encore_icon_x_24,
-                    contentDescription = stringResource(R.string.close),
-                    onClick = onDismissRequest,
-                    tint = EncoreColors.TextPrimary,
-                    size = 36.dp,
-                    iconSize = 20.dp
-                )
+                return@AnimatedContent
             }
-
-            Spacer(modifier = Modifier.height(EncoreSpacers.Base))
-
-            Row(
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = EncoreSpacers.Base)
-                    .clip(RoundedCornerShape(EncoreCornerRadii.Larger2))
-                    .background(Color(0xFF242424))
-                    .padding(EncoreSpacers.Base),
-                verticalAlignment = Alignment.CenterVertically
+                    .navigationBarsPadding()
+                    .padding(vertical = EncoreSpacers.Base)
             ) {
-                Column(modifier = Modifier.weight(1f)) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = EncoreSpacers.Base),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     Text(
-                        text = currentDeviceName.ifBlank { stringResource(R.string.this_phone) },
-                        style = EncoreTheme.typography.bodyMediumBold.copy(color = EncoreColors.TextPrimary)
+                        text = stringResource(R.string.listening_on),
+                        style = EncoreTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                     )
-                    if (currentDeviceLocal || currentTrackTitle.isNotBlank()) {
-                        Spacer(modifier = Modifier.height(2.dp))
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            EncorePlayIndicator(
-                                isPlaying = true,
-                                color = EncoreColors.Green,
-                                size = 12.dp
-                            )
-                            Spacer(modifier = Modifier.width(EncoreSpacers.Tighter4))
-                            Text(
-                                text = when {
-                                    currentTrackTitle.isBlank() -> Build.MODEL
-                                    currentDeviceLocal ->
-                                        stringResource(R.string.track_on_device, Build.MODEL, currentTrackTitle)
-                                    else ->
-                                        stringResource(R.string.track_on_device, currentTrackTitle, currentDeviceName)
-                                },
-                                style = EncoreTheme.typography.marginal.copy(color = EncoreColors.TextSecondary),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
-                    }
+
+                    EncoreIconButton(
+                        iconRes = R.drawable.encore_icon_x_24,
+                        contentDescription = stringResource(R.string.close),
+                        onClick = onDismissRequest,
+                        tint = EncoreColors.TextPrimary,
+                        size = 36.dp,
+                        iconSize = 20.dp
+                    )
                 }
 
-                Spacer(modifier = Modifier.width(EncoreSpacers.Base))
-
-                Icon(
-                    painter = painterResource(id = currentDeviceIconRes(currentDeviceKind, currentDeviceLocal)),
-                    contentDescription = stringResource(R.string.active_device),
-                    tint = EncoreColors.TextPrimary,
-                    modifier = Modifier.size(36.dp)
-                )
-            }
-
-            if (bluetoothStatus != null) {
                 Spacer(modifier = Modifier.height(EncoreSpacers.Base))
-                BluetoothStatusRow(
-                    status = bluetoothStatus,
-                    onClick = { showBluetoothStatus = true }
-                )
-            }
 
-            Spacer(modifier = Modifier.height(EncoreSpacers.Looser2))
-
-            Text(
-                text = stringResource(R.string.select_another_device),
-                style = EncoreTheme.typography.bodySmallBold.copy(color = EncoreColors.TextSecondary),
-                modifier = Modifier.padding(horizontal = EncoreSpacers.Base)
-            )
-
-            Spacer(modifier = Modifier.height(EncoreSpacers.Tighter2))
-
-            val playingRemote = devices.any { it.isCurrent && !it.local }
-            val otherDevices = devices.filter { !it.isCurrent && (!it.local || playingRemote) }
-            if (otherDevices.isEmpty()) {
-                Box(
+                Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = EncoreSpacers.Base)
                         .clip(RoundedCornerShape(EncoreCornerRadii.Larger2))
                         .background(Color(0xFF242424))
                         .padding(EncoreSpacers.Base),
-                    contentAlignment = Alignment.Center
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
-                        text = stringResource(R.string.connect_no_devices),
-                        style = EncoreTheme.typography.bodyMedium.copy(color = EncoreColors.TextSecondary),
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth()
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = currentDeviceName.ifBlank { stringResource(R.string.this_phone) },
+                            style = EncoreTheme.typography.bodyMediumBold.copy(color = EncoreColors.TextPrimary)
+                        )
+                        if (currentDeviceLocal || currentTrackTitle.isNotBlank()) {
+                            Spacer(modifier = Modifier.height(2.dp))
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                EncorePlayIndicator(
+                                    isPlaying = true,
+                                    color = EncoreColors.Green,
+                                    size = 12.dp
+                                )
+                                Spacer(modifier = Modifier.width(EncoreSpacers.Tighter4))
+                                Text(
+                                    text = when {
+                                        currentTrackTitle.isBlank() -> Build.MODEL
+                                        currentDeviceLocal ->
+                                            stringResource(R.string.track_on_device, Build.MODEL, currentTrackTitle)
+                                        else ->
+                                            stringResource(R.string.track_on_device, currentTrackTitle, currentDeviceName)
+                                    },
+                                    style = EncoreTheme.typography.marginal.copy(color = EncoreColors.TextSecondary),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.width(EncoreSpacers.Base))
+
+                    Icon(
+                        painter = painterResource(id = currentDeviceIconRes(currentDeviceKind, currentDeviceLocal)),
+                        contentDescription = stringResource(R.string.active_device),
+                        tint = EncoreColors.TextPrimary,
+                        modifier = Modifier.size(36.dp)
                     )
                 }
-            } else {
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(max = LocalConfiguration.current.screenHeightDp.dp * 0.85f)
-                ) {
-                    items(
-                        otherDevices,
-                        key = { it.id }
-                    ) { device ->
-                        DeviceRow(
-                            device = device,
-                            onClick = { onSelectDevice(device) }
+
+                if (bluetoothStatus != null) {
+                    Spacer(modifier = Modifier.height(EncoreSpacers.Base))
+                    BluetoothStatusRow(
+                        status = bluetoothStatus,
+                        onClick = { showBluetoothStatus = true }
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(EncoreSpacers.Looser2))
+
+                Text(
+                    text = stringResource(R.string.select_another_device),
+                    style = EncoreTheme.typography.bodySmallBold.copy(color = EncoreColors.TextSecondary),
+                    modifier = Modifier.padding(horizontal = EncoreSpacers.Base)
+                )
+
+                Spacer(modifier = Modifier.height(EncoreSpacers.Tighter2))
+
+                val playingRemote = devices.any { it.isCurrent && !it.local }
+                val otherDevices = devices.filter { !it.isCurrent && (!it.local || playingRemote) }
+                if (otherDevices.isEmpty()) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = EncoreSpacers.Base)
+                            .clip(RoundedCornerShape(EncoreCornerRadii.Larger2))
+                            .background(Color(0xFF242424))
+                            .padding(EncoreSpacers.Base),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = stringResource(R.string.connect_no_devices),
+                            style = EncoreTheme.typography.bodyMedium.copy(color = EncoreColors.TextSecondary),
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth()
                         )
+                    }
+                } else {
+                    LazyColumn(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = LocalConfiguration.current.screenHeightDp.dp * 0.85f)
+                    ) {
+                        items(
+                            otherDevices,
+                            key = { it.id }
+                        ) { device ->
+                            DeviceRow(
+                                device = device,
+                                onClick = { onSelectDevice(device) }
+                            )
+                        }
                     }
                 }
             }
