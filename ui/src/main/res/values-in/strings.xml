@@ -741,4 +741,6 @@
     <string name="share_what_you_re_listening_to_on_your">Bagikan apa yang kamu dengarkan di akun chat yang ditautkan</string>
     <string name="video_settings">Pengaturan video</string>
     <string name="playback_speed">Kecepatan pemutaran</string>
+    <string name="pure_black_mode">Mode hitam pekat</string>
+    <string name="pure_black_mode_subtitle">Latar belakang hitam pekat yang mematikan piksel pada layar AMOLED</string>
 </resources>

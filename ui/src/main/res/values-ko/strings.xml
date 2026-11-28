@@ -737,4 +737,6 @@
     <string name="share_what_you_re_listening_to_on_your">연결한 채팅 계정에 지금 듣는 음악을 공유합니다</string>
     <string name="video_settings">동영상 설정</string>
     <string name="playback_speed">재생 속도</string>
+    <string name="pure_black_mode">퓨어 블랙 모드</string>
+    <string name="pure_black_mode_subtitle">AMOLED 디스플레이에서 픽셀이 완전히 꺼지는 진짜 검정 배경</string>
 </resources>
