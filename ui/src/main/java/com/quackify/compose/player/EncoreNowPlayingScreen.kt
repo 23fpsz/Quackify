@@ -132,6 +132,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -731,8 +733,15 @@ fun EncoreNowPlayingScreen(
         // blur into the wash from ~75% across, and catch a light bloom under
         // the crest. Video keeps the flat dark, as before.
         val tabletWavePalette = rememberDeepFeelPalette(dynamicArtworkColor)
+        // The wave sheets are baked once per palette + screen size, so the
+        // view's pixel size has to be known before they can exist.
+        var waveViewSize by remember { mutableStateOf(IntSize.Zero) }
         val tabletWavePhases = if (isTabletFullscreen && !videoActive) {
-            rememberTabletWavePhases()
+            rememberTabletWavePhases(
+                palette = tabletWavePalette,
+                viewWidthPx = waveViewSize.width,
+                viewHeightPx = waveViewSize.height,
+            )
         } else {
             null
         }
@@ -755,6 +764,7 @@ fun EncoreNowPlayingScreen(
                         )
                     }
                 )
+                .onSizeChanged { waveViewSize = it }
                 .then(
                     if (isTabletFullscreen && !videoActive) {
                         Modifier.tabletWaveBackdrop(
@@ -4824,17 +4834,25 @@ private fun FullscreenLyricsView(
                                     animationSpec = tween(durationMillis = 160, easing = EncoreAnimation.DecelerateInterpolator)
                                 )
                             ) {
+                                // Fixed rhythm on both sides of the mark: a
+                                // 12dp cushion against the reading column so
+                                // the mark never kisses the lyrics, and a
+                                // 12dp cushion against the screen edge so it
+                                // never feels glued to the bezel either.
                                 Row {
                                     if (readAlignment != LyricsAlignment.RIGHT) {
-                                        Spacer(modifier = Modifier.width(20.dp))
+                                        Spacer(modifier = Modifier.width(12.dp))
                                     }
                                     LyricSelectionCheckbox(
                                         checked = index in selectedLines,
                                         ink = ink,
                                         modifier = Modifier.padding(top = 8.dp)
                                     )
+                                    if (readAlignment != LyricsAlignment.RIGHT) {
+                                        Spacer(modifier = Modifier.width(12.dp))
+                                    }
                                     if (readAlignment == LyricsAlignment.RIGHT) {
-                                        Spacer(modifier = Modifier.width(20.dp))
+                                        Spacer(modifier = Modifier.width(12.dp))
                                     }
                                 }
                             }

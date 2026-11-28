@@ -118,7 +118,12 @@ object RichPresenceLink {
 
     /** Publishes a playing track as the live card. */
     fun publish(context: Context, track: PresenceTrack) {
-        val linked = PresenceLinkStore.linked(context) ?: return
+        val linked = PresenceLinkStore.linked(context) ?: run {
+            log.i("publish skipped: no linked session")
+            return
+        }
+        log.i("publishing '${track.title}' by '${track.artist}' " +
+                "pos=${track.positionMs}/${track.durationMs} rate=${track.rate}")
         scope.launch {
             val link = swap.withLock { socketForLocked(linked.token) } ?: return@launch
             val now = System.currentTimeMillis()
@@ -132,7 +137,11 @@ object RichPresenceLink {
 
             val artwork = track.artworkUrl
                 ?.takeIf { it.startsWith("http") }
-                ?.let { PresenceApi.registerArtwork(linked.token, APPLICATION_ID, it) }
+                ?.let {
+                    val handle = PresenceApi.registerArtwork(linked.token, APPLICATION_ID, it)
+                    log.i("artwork ${if (handle != null) "registered" else "refused"} for $it")
+                    handle
+                }
 
             val title = if (rate != 1f) {
                 "${track.title} [${"%.2fx".format(rate)}]"
@@ -157,7 +166,7 @@ object RichPresenceLink {
                             largeImage = artwork,
                             buttons = buttons.takeIf { it.isNotEmpty() },
                             applicationId = APPLICATION_ID,
-                            platform = PresenceActivity.PLATFORM_ANDROID,
+                            displayType = PresenceActivity.DISPLAY_STATE,
                         ),
                     ),
                     status = linked.statusOverride.ifBlank { "online" },

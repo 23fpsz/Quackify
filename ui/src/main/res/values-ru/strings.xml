@@ -823,6 +823,9 @@
     <string name="startup_notice_enabled">Сообщать о новинках и уведомлениях при запуске</string>
     <string name="startup_notice_enabled_subtitle">Показывает при запуске окно «Пока вас не было» с новинками и уведомлениями</string>
     <string name="startup_notice_more">Ещё %1$d…</string>
+    <string name="startup_notice_pill_releases">Для тебя есть новинки</string>
+    <string name="startup_notice_pill_activity">Для тебя есть уведомления</string>
+    <string name="startup_notice_pill_both">Для тебя есть новинки и уведомления</string>
     <string name="debug_notice_preview">Тест уведомления при запуске</string>
     <string name="debug_notice_preview_subtitle">Показывает всплывающее окно с примерами</string>
     <string name="lastfm_category_description">Скробблинг, «Сейчас играет» и любимые треки</string>

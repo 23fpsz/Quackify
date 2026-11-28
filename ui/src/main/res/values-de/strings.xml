@@ -813,6 +813,9 @@
     <string name="startup_notice_enabled">Neue Veröffentlichungen und Benachrichtigungen beim Start ankündigen</string>
     <string name="startup_notice_enabled_subtitle">Zeigt beim App-Start das Popup „Solange du weg warst“ mit neuen Veröffentlichungen und Benachrichtigungen</string>
     <string name="startup_notice_more">%1$d weitere…</string>
+    <string name="startup_notice_pill_releases">Wir haben neue Veröffentlichungen für dich</string>
+    <string name="startup_notice_pill_activity">Wir haben Benachrichtigungen für dich</string>
+    <string name="startup_notice_pill_both">Wir haben Veröffentlichungen und Benachrichtigungen für dich</string>
     <string name="debug_notice_preview">Startbenachrichtigung testen</string>
     <string name="debug_notice_preview_subtitle">Zeigt das Popup mit Beispielzeilen an</string>
     <string name="lastfm_category_description">Scrobbeln, Aktueller Titel und gelikte Titel</string>

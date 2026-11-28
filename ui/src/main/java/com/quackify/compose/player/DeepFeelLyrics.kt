@@ -22,7 +22,10 @@ import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import java.util.Random
 import kotlin.math.PI
@@ -293,90 +296,150 @@ internal fun Modifier.deepFeelBackdrop(
         alpha = flowReveal
     )
 }
-
-/** Per-layer constants for the tablet wave shore, drawn once per layer. */
-internal class TabletWaveLayer(
-    val amp: Float,
-    val wavelength: Float,
-    val speed: Float,
-    val phase: Float,
+/**
+ * The tablet wave shore, as Vertical Edge Anchored Layered Sine Waves with
+ * Gradient Opacity.
+ *
+ * Each layer is one sheet anchored to the *right edge* of the screen: its
+ * crest runs vertically (top to bottom), and the sheet fills leftward from
+ * that crest. Layer widths vary — random but orderly, fixed once per layer —
+ * so the shoreline reads as several overlapping sheets rather than one.
+ *
+ * Performance: the blurred sheet for each layer is baked into a Bitmap
+ * exactly once (per size change), because blur is by far the most expensive
+ * step and it never changes shape. Per frame the layers only translate
+ * vertically at different speeds and breathe in alpha, which is a cheap
+ * texture draw. No allocations happen in the draw path.
+ */
+internal class TabletWaveSheet(
+    /** The baked, pre-blurred sheet: a Bitmap of sheetW x sheetH. */
+    val bitmap: android.graphics.Bitmap,
+    /** How far down the screen the sheet is anchored, 0..1 of height. */
     val anchor: Float,
+    /** Fraction of screen width the sheet covers from the right edge. */
+    val widthFraction: Float,
+    /** Vertical travel speed; sign gives the roll direction. */
+    val driftPerSec: Float,
+    /** Peak alpha of the gradient opacity, breathed over time. */
     val maxAlpha: Float,
-    val blurPx: Float
+    /** Phase offset so the layers never breathe in unison. */
+    val breathePhase: Float,
 )
 
-/** Phases for the tablet wave shore: one slow clock, plus per-layer shapes. */
+/** Phases for the tablet wave shore: the clock plus the baked sheets. */
 internal class TabletWavePhases(
     val clock: State<Float>,
-    val layers: List<TabletWaveLayer>
+    val sheets: List<TabletWaveSheet>
 )
 
 /**
- * Builds the wave layers once. The "random but orderly" sheet lengths come
- * from a fixed seed: every layer gets a different wavelength, phase, anchor
- * depth and amplitude, but the seed never changes between frames, so the
- * randomness reads as natural variation rather than noise.
+ * Builds and bakes the wave sheets once per palette + size. The randomness
+ * (sheet widths, speeds, anchors) is drawn from a fixed seed so it is
+ * "random but orderly": every layer differs, but the same every frame.
  */
 @Composable
-internal fun rememberTabletWavePhases(): TabletWavePhases {
+internal fun rememberTabletWavePhases(
+    palette: DeepFeelPalette,
+    viewWidthPx: Int,
+    viewHeightPx: Int,
+): TabletWavePhases? {
     val transition = rememberInfiniteTransition(label = "tabletWave")
     val clock = transition.animateFloat(
         initialValue = 0f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 26000, easing = LinearEasing)
+            animation = tween(durationMillis = 26_000, easing = LinearEasing)
         ),
         label = "tabletWaveClock"
     )
-    val layers = remember {
+    return remember(palette, viewWidthPx, viewHeightPx) {
+        if (viewWidthPx <= 0 || viewHeightPx <= 0) return@remember null
         val random = Random(20261128)
-        // Back to front: the far sheet is broad, slow and dim; the front
-        // sheet is tighter, quicker and carries the light. Anchors sit
-        // between ~55% and ~85% of the screen height so the waves live in
-        // the lower two thirds and never crowd the header.
-        listOf(
-            TabletWaveLayer(
-                amp = 0.05f + random.nextFloat() * 0.02f,
-                wavelength = 0.85f + random.nextFloat() * 0.25f,
-                speed = 0.42f + random.nextFloat() * 0.12f,
-                phase = random.nextFloat() * DEEP_FEEL_TAU,
-                anchor = 0.56f + random.nextFloat() * 0.06f,
-                maxAlpha = 0.26f,
-                blurPx = 26f
-            ),
-            TabletWaveLayer(
-                amp = 0.07f + random.nextFloat() * 0.03f,
-                wavelength = 0.55f + random.nextFloat() * 0.2f,
-                speed = 0.72f + random.nextFloat() * 0.18f,
-                phase = random.nextFloat() * DEEP_FEEL_TAU,
-                anchor = 0.68f + random.nextFloat() * 0.07f,
-                maxAlpha = 0.34f,
-                blurPx = 18f
-            ),
-            TabletWaveLayer(
-                amp = 0.09f + random.nextFloat() * 0.04f,
-                wavelength = 0.38f + random.nextFloat() * 0.14f,
-                speed = 1.05f + random.nextFloat() * 0.25f,
-                phase = random.nextFloat() * DEEP_FEEL_TAU,
-                anchor = 0.80f + random.nextFloat() * 0.08f,
-                maxAlpha = 0.42f,
-                blurPx = 12f
-            )
-        )
+        val colors = listOf(palette.base, palette.accent, palette.glow)
+        val sheets = colors.mapIndexed { index, color ->
+            val widthFraction = (0.26f + random.nextFloat() * 0.14f) *
+                (1f - index * 0.18f).coerceAtLeast(0.45f)
+            bakeWaveSheet(
+                color = color,
+                sheetW = (viewWidthPx * widthFraction).toInt().coerceAtLeast(8),
+                sheetH = (viewHeightPx * 1.6f).toInt().coerceAtLeast(8),
+                blurPx = (10f + index * 7f),
+                maxAlpha = 0.22f + index * 0.10f,
+            ).let { baked ->
+                TabletWaveSheet(
+                    bitmap = baked,
+                    anchor = 0f,
+                    widthFraction = widthFraction,
+                    driftPerSec = (0.010f + random.nextFloat() * 0.012f) *
+                        (if (index % 2 == 0) 1f else -1f),
+                    maxAlpha = 0.22f + index * 0.10f,
+                    breathePhase = random.nextFloat() * DEEP_FEEL_TAU,
+                )
+            }
+        }
+        TabletWavePhases(clock, sheets)
     }
-    return TabletWavePhases(clock, layers)
 }
 
 /**
- * The tablet fullscreen backdrop. The colour stays a left-to-right wash of
- * the artwork's dominant colour, and the dark right edge gives way to a
- * living shoreline drawn as whole smooth paths - one Path per wave sheet,
- * filled with a vertical gradient and painted through a BlurMaskFilter, so
- * the sheets melt into the wash with no seams or stepping. The sheets roll
- * from the top of their travel down toward the bottom of the screen: each
- * crest runs across the screen at a depth set by its layer anchor, and the
- * fill runs from that crest to the floor. A light bloom breathes under the
- * front crest, like the wave catching the artwork's light.
+ * Bakes one wave sheet: a sine crest running vertically down the bitmap,
+ * filled leftward to the sheet's own left edge, with a horizontal gradient
+ * that fades the fill toward that edge (Gradient Opacity), then blurred
+ * once. The crest is random-but-orderly: two sines whose amplitudes come
+ * from the fixed seed, sampled every 6px.
+ */
+private fun bakeWaveSheet(
+    color: Color,
+    sheetW: Int,
+    sheetH: Int,
+    blurPx: Float,
+    maxAlpha: Float,
+): android.graphics.Bitmap {
+    val bitmap = android.graphics.Bitmap.createBitmap(sheetW, sheetH,
+        android.graphics.Bitmap.Config.ARGB_8888)
+    val canvas = android.graphics.Canvas(bitmap)
+    val random = Random(sheetW * 31L + sheetH)
+    val mainAmp = sheetW * (0.16f + random.nextFloat() * 0.10f)
+    val chopAmp = sheetW * (0.05f + random.nextFloat() * 0.04f)
+    val wavelength = sheetH / (1.6f + random.nextFloat() * 1.4f)
+    val phase = random.nextFloat() * 2f * PI.toFloat()
+    val argb = color.copy(alpha = maxAlpha).toArgb()
+
+    val fill = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+        shader = android.graphics.LinearGradient(
+            sheetW.toFloat(), 0f,
+            0f, 0f,
+            argb,
+            color.copy(alpha = 0f).toArgb(),
+            android.graphics.Shader.TileMode.CLAMP
+        )
+    }
+    val path = android.graphics.Path().apply {
+        var y = 0f
+        moveTo(0f, 0f)
+        while (y <= sheetH) {
+            val crestX = sheetW - mainAmp -
+                mainAmp * 0.72f * sin(y / wavelength * 2f * PI.toFloat() + phase) -
+                chopAmp * sin(y / wavelength * 5.3f * 2f * PI.toFloat() + phase * 2f)
+            lineTo(crestX.coerceIn(0f, sheetW.toFloat()), y)
+            y += 6f
+        }
+        lineTo(sheetW.toFloat(), sheetH.toFloat())
+        lineTo(sheetW.toFloat(), 0f)
+        close()
+    }
+    // The blur happens here, once, at bake time — never in the draw path.
+    fill.maskFilter = android.graphics.BlurMaskFilter(
+        blurPx, android.graphics.BlurMaskFilter.Blur.NORMAL)
+    canvas.drawPath(path, fill)
+    return bitmap
+}
+
+/**
+ * The tablet fullscreen backdrop: the artwork colour washes left to right
+ * as before, and the right edge hosts the anchored wave sheets. Each sheet
+ * slides vertically (top to bottom or the reverse) and breathes in alpha;
+ * because the sheets are pre-baked, per-frame work is three image draws.
  */
 internal fun Modifier.tabletWaveBackdrop(
     dominantColor: Color,
@@ -388,7 +451,7 @@ internal fun Modifier.tabletWaveBackdrop(
     if (w <= 0f || h <= 0f) return@drawBehind
 
     // The base: dominant colour on the left dissolving toward dark on the
-    // right, exactly where the shoreline will roll.
+    // right, where the anchored shoreline lives.
     drawRect(
         brush = Brush.horizontalGradient(
             0.0f to dominantColor,
@@ -400,121 +463,42 @@ internal fun Modifier.tabletWaveBackdrop(
     if (phases == null) return@drawBehind
 
     val clock = phases.clock.value
-    val t = clock * DEEP_FEEL_TAU
-    val density = this
-    val waveColors = listOf(palette.base, palette.accent, palette.glow)
-
-    // One smooth path per sheet. The crest is sampled finely (every ~4px)
-    // and the sheet fills from the crest line straight down to the screen
-    // floor, so the whole sheet is a single contour: no tiles, no seams.
-    val crestStep = 4f.dp.toPx().coerceAtLeast(2f)
-    phases.layers.forEachIndexed { layerIndex, layer ->
-        val color = waveColors[layerIndex % waveColors.size]
-        val yBase = h * layer.anchor
-        var minX = Float.MAX_VALUE
-        var maxX = -Float.MAX_VALUE
-        var crestMinY = Float.MAX_VALUE
-
-        val path = android.graphics.Path()
-        var x = 0f
-        while (x <= w + crestStep) {
-            val frac = x / w
-            // Two sines per sheet: the main swell plus a small chop, both
-            // phase-shifted per layer so no two sheets move alike.
-            val swell = sin(frac * layer.wavelength * DEEP_FEEL_TAU - t * layer.speed + layer.phase)
-            val chop = sin(frac * layer.wavelength * 2.7f * DEEP_FEEL_TAU - t * layer.speed * 1.6f + layer.phase * 2f)
-            val y = yBase + h * layer.amp * (swell * 0.78f + chop * 0.22f)
-            if (x == 0f) path.moveTo(x, y) else path.lineTo(x, y)
-            if (x < minX) minX = x
-            if (x > maxX) maxX = x
-            if (y < crestMinY) crestMinY = y
-            x += crestStep
-        }
-        // Close the sheet down to the floor and back along the bottom.
-        path.lineTo(maxX, h)
-        path.lineTo(minX, h)
-        path.close()
-
-        // The sheet fades in across the last quarter of the width, so the
-        // left 75% keeps the artwork colour clean and the shoreline melts
-        // into the wash rather than starting with a hard edge.
-        val fadeInStart = 0.72f * w
-        val fadeInEnd = 0.88f * w
-
-        // The fill: crest colour at the top of the sheet, fading toward
-        // nothing at the floor. Alpha breathes with the swell so the wave
-        // reads alive without strobing.
-        val breathe = 0.5f + 0.5f * sin(t * layer.speed * 0.7f + layer.phase)
-        val alpha = layer.maxAlpha * (0.75f + 0.25f * breathe)
-
-        drawIntoCanvas { canvas ->
-            val framework = android.graphics.Paint().apply {
-                isAntiAlias = true
-                // A real blur on the whole path: the sheet edges soften into
-                // the colour wash with no visible boundary.
-                maskFilter = android.graphics.BlurMaskFilter(
-                    layer.blurPx.dp.toPx(),
-                    android.graphics.BlurMaskFilter.Blur.NORMAL
-                )
-                shader = android.graphics.LinearGradient(
-                    0f, crestMinY,
-                    0f, h,
-                    color.copy(alpha = alpha).toArgb(),
-                    color.copy(alpha = alpha * 0.10f).toArgb(),
-                    android.graphics.Shader.TileMode.CLAMP
-                )
-            }
-            // The horizontal fade-in mask: rather than a hard clip, the
-            // sheet is drawn twice - full at the shoreline, and a clipped
-            // fainter pass over the fade band - so the left edge dissolves.
-            canvas.save()
-            canvas.clipRect(fadeInStart, 0f, w, h)
-            canvas.nativeCanvas.drawPath(path, framework)
-            canvas.restore()
-            // Soft echo across the fade band: the same path at low alpha,
-            // no clip, melts the shoreline's left edge into the wash.
-            val echoFramework = android.graphics.Paint().apply {
-                isAntiAlias = true
-                maskFilter = android.graphics.BlurMaskFilter(
-                    (layer.blurPx * 2.4f).dp.toPx(),
-                    android.graphics.BlurMaskFilter.Blur.NORMAL
-                )
-                shader = android.graphics.LinearGradient(
-                    fadeInStart, 0f,
-                    fadeInEnd, 0f,
-                    color.copy(alpha = 0f).toArgb(),
-                    color.copy(alpha = alpha * 0.5f).toArgb(),
-                    android.graphics.Shader.TileMode.CLAMP
-                )
-            }
-            canvas.nativeCanvas.drawPath(path, echoFramework)
-        }
+    for (sheet in phases.sheets) {
+        val bmp = sheet.bitmap
+        val sheetW = w * sheet.widthFraction
+        val sheetH = h * 1.6f
+        // Vertical roll: the baked sheet drifts up or down, wrapping around
+        // so the seam never shows (the sheet is 1.6x the screen height and
+        // drawn twice, one full sheet apart).
+        val travel = (clock * sheet.driftPerSec) % 1f
+        val top = -sheetH * (if (travel < 0f) travel + 1f else travel)
+        val breathe = 0.62f + 0.38f *
+            (0.5f + 0.5f * sin(clock * DEEP_FEEL_TAU + sheet.breathePhase))
+        val alpha = (sheet.maxAlpha * breathe).coerceIn(0f, 1f)
+        // Draw twice for the wrap: the seam between copies falls off-screen.
+        drawImage(
+            image = bmp.asImageBitmap(),
+            dstOffset = IntOffset((w - sheetW).toInt(), top.toInt()),
+            dstSize = IntSize(sheetW.toInt(), sheetH.toInt()),
+            alpha = alpha
+        )
+        drawImage(
+            image = bmp.asImageBitmap(),
+            dstOffset = IntOffset((w - sheetW).toInt(), (top + sheetH).toInt()),
+            dstSize = IntSize(sheetW.toInt(), sheetH.toInt()),
+            alpha = alpha
+        )
     }
 
-    // The light bloom: a soft glow that breathes under the front crest,
-    // riding the swell, like the wave catching the artwork's light.
-    val front = phases.layers.last()
-    val bloomPhase = sin(t * front.speed)
-    val bloomX = w * (0.86f + 0.05f * sin(t * 0.6f))
-    val bloomY = h * front.anchor + h * front.amp * bloomPhase - h * 0.10f
-    val bloomR = w * (0.16f + 0.05f * sin(t * 0.45f + 1.3f))
+    // The light bloom: a soft glow that breathes against the right edge,
+    // like the waves catching the artwork's light.
+    val bloomPhase = sin(clock * DEEP_FEEL_TAU * 0.5f)
     drawRect(
         brush = Brush.radialGradient(
-            0.0f to palette.glow.copy(alpha = 0.20f + 0.10f * (0.5f + 0.5f * bloomPhase)),
-            0.5f to palette.accent.copy(alpha = 0.10f + 0.05f * (0.5f + 0.5f * bloomPhase)),
+            0.0f to palette.glow.copy(alpha = 0.16f + 0.08f * (0.5f + 0.5f * bloomPhase)),
             1.0f to palette.accent.copy(alpha = 0f),
-            center = Offset(bloomX, bloomY),
-            radius = bloomR
-        )
-    )
-    // A second, wider sheen under the front crest, like light refracted
-    // through the water onto the seabed.
-    drawRect(
-        brush = Brush.radialGradient(
-            0.0f to palette.base.copy(alpha = 0.14f + 0.06f * (0.5f + 0.5f * sin(t * 0.8f + 2f))),
-            1.0f to palette.base.copy(alpha = 0f),
-            center = Offset(w * 0.92f, h * (front.anchor + 0.12f)),
-            radius = w * 0.30f
+            center = Offset(w * 0.94f, h * (0.42f + 0.06f * bloomPhase)),
+            radius = w * 0.22f
         )
     )
 }

@@ -1,7 +1,19 @@
 package com.quackify.compose.components
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -11,13 +23,16 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -28,13 +43,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.zIndex
 import coil.compose.AsyncImage
 import com.quackify.compose.R
 import com.quackify.compose.theme.EncoreColors
@@ -48,10 +65,17 @@ data class StartupNoticeItem(
 )
 
 /**
- * The startup notice popup: what landed while the user was away — new
- * releases from the What's New feed and unread activity notifications —
- * drawn in this app's own dialog skin. Tapping a section (or View) opens
- * the screen that holds the full list; Later simply closes it.
+ * The startup notice, redrawn as a floating top pill.
+ *
+ * The pill slides in under the status bar and floats over the library: a
+ * bell, one line that says what arrived (two at most, ellipsized), and an
+ * expand chevron. Expanded, the detail sections (releases open,
+ * notifications folded) grow beneath the summary inside the same pill. A
+ * horizontal swipe — either way — or the chevron's neighbour (tap on the
+ * summary) dismisses it with the same slide it arrived on.
+ *
+ * Width follows the orientation: full width with margins in portrait, a
+ * wrapped card capped at 480dp in landscape so it never spans a widescreen.
  */
 @Composable
 fun StartupNoticeDialog(
@@ -61,60 +85,143 @@ fun StartupNoticeDialog(
     onViewActivity: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false),
+    val isLandscape = LocalConfiguration.current.orientation ==
+        android.content.res.Configuration.ORIENTATION_LANDSCAPE
+    var expanded by remember { mutableStateOf(false) }
+
+    // The swipe-to-dismiss: the pill follows the finger horizontally, and
+    // passing a fingertip's worth of travel either way finishes the dismiss
+    // on release. The drag resets whenever the pill is re-created, so a
+    // second showing starts centered again.
+    var dragX by remember { mutableStateOf(0f) }
+    androidx.compose.runtime.LaunchedEffect(Unit) { dragX = 0f }
+    val dragAnim by animateFloatAsState(
+        targetValue = dragX,
+        animationSpec = spring(dampingRatio = 0.72f),
+        label = "noticePillDrag"
+    )
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .zIndex(60f)
+            .statusBarsPadding()
+            .padding(horizontal = if (isLandscape) 24.dp else 12.dp, vertical = 8.dp),
+        contentAlignment = Alignment.TopCenter
     ) {
-        Box(
+        Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 18.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Column(
-                modifier = Modifier
-                    .widthIn(max = 360.dp)
-                    .clip(RoundedCornerShape(20.dp))
-                    .background(EncoreColors.CardElevated)
-                    .padding(18.dp)
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        modifier = Modifier
-                            .size(34.dp)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(EncoreColors.Green.copy(alpha = 0.16f)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.encore_icon_notification_new_24),
-                            contentDescription = null,
-                            tint = EncoreColors.Green,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-                    Spacer(modifier = Modifier.padding(start = 12.dp))
-                    Text(
-                        text = stringResource(R.string.startup_notice_title),
-                        style = EncoreTheme.typography.titleSmall.copy(
-                            fontWeight = FontWeight.Bold,
-                            color = EncoreColors.TextPrimary
-                        )
+                .then(
+                    if (isLandscape) Modifier.widthIn(max = 480.dp)
+                    else Modifier.fillMaxWidth()
+                )
+                .graphicsLayer {
+                    translationX = dragAnim
+                    val gone = kotlin.math.abs(dragAnim) > 240f
+                    alpha = if (gone) 0f else 1f
+                }
+                .clip(RoundedCornerShape(18.dp))
+                .background(EncoreColors.CardElevated)
+                .pointerInput(Unit) {
+                    detectHorizontalDragGestures(
+                        onHorizontalDrag = { change, amount ->
+                            change.consume()
+                            dragX += amount
+                        },
+                        onDragEnd = {
+                            if (kotlin.math.abs(dragX) > 160f) {
+                                onDismiss()
+                            } else {
+                                dragX = 0f
+                            }
+                        },
+                        onDragCancel = { dragX = 0f }
                     )
                 }
-                Spacer(modifier = Modifier.height(12.dp))
-                // Sections keep their own collapse state: releases open
-                // (they are the headline), notifications folded (they are
-                // the footnote). Collapsed shows up to three rows plus a
-                // "N more" tap target; expanded lists everything in a
-                // scroll, so a busy week never grows the dialog past the
-                // screen.
+        ) {
+            // The summary row: bell, headline (2 lines max), chevron.
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { expanded = !expanded }
+                    .padding(horizontal = 14.dp, vertical = 12.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(30.dp)
+                        .clip(CircleShape)
+                        .background(EncoreColors.Green.copy(alpha = 0.16f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.encore_icon_notification_new_24),
+                        contentDescription = null,
+                        tint = EncoreColors.Green,
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
+                Spacer(modifier = Modifier.width(12.dp))
+                Text(
+                    text = when {
+                        releases.isNotEmpty() && activityItems.isNotEmpty() ->
+                            stringResource(R.string.startup_notice_pill_both)
+                        releases.isNotEmpty() ->
+                            stringResource(R.string.startup_notice_pill_releases)
+                        else -> stringResource(R.string.startup_notice_pill_activity)
+                    },
+                    style = EncoreTheme.typography.bodyMedium.copy(
+                        fontWeight = FontWeight.Bold,
+                        color = EncoreColors.TextPrimary
+                    ),
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+                Spacer(modifier = Modifier.width(10.dp))
+                val chevronSpin by animateFloatAsState(
+                    targetValue = if (expanded) 180f else 0f,
+                    animationSpec = tween(durationMillis = 220),
+                    label = "noticePillChevron"
+                )
+                Box(
+                    modifier = Modifier
+                        .size(30.dp)
+                        .clip(CircleShape)
+                        .background(EncoreColors.Card),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.encore_icon_chevron_down_24),
+                        contentDescription = stringResource(R.string.startup_notice_view),
+                        tint = EncoreColors.TextSecondary,
+                        modifier = Modifier
+                            .size(16.dp)
+                            .rotate(chevronSpin)
+                    )
+                }
+            }
+
+            // The detail: both sections, releases open, notifications
+            // folded. Everything scrolls inside a bounded height so a busy
+            // feed cannot push the pill off the screen.
+            AnimatedVisibility(
+                visible = expanded,
+                enter = expandVertically(
+                    animationSpec = tween(durationMillis = 260)
+                ) + fadeIn(animationSpec = tween(durationMillis = 260)),
+                exit = shrinkVertically(
+                    animationSpec = tween(durationMillis = 200)
+                ) + fadeOut(animationSpec = tween(durationMillis = 200))
+            ) {
                 var releasesExpanded by remember { mutableStateOf(true) }
                 var activityExpanded by remember { mutableStateOf(false) }
                 Column(
                     modifier = Modifier
-                        .heightIn(max = 330.dp)
+                        .heightIn(max = 340.dp)
                         .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 10.dp)
+                        .padding(bottom = 10.dp)
                 ) {
                     if (releases.isNotEmpty()) {
                         StartupNoticeSection(
@@ -127,7 +234,7 @@ fun StartupNoticeDialog(
                     }
                     if (activityItems.isNotEmpty()) {
                         if (releases.isNotEmpty()) {
-                            Spacer(modifier = Modifier.height(10.dp))
+                            Spacer(modifier = Modifier.height(8.dp))
                         }
                         StartupNoticeSection(
                             title = stringResource(R.string.startup_notice_new_activity, activityItems.size),
@@ -138,42 +245,12 @@ fun StartupNoticeDialog(
                         )
                     }
                 }
-                Spacer(modifier = Modifier.height(14.dp))
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(
-                        text = stringResource(R.string.later),
-                        style = EncoreTheme.typography.bodySmall.copy(
-                            fontWeight = FontWeight.Bold,
-                            color = EncoreColors.TextSecondary
-                        ),
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(10.dp))
-                            .clickable { onDismiss() }
-                            .padding(horizontal = 14.dp, vertical = 9.dp)
-                    )
-                    Spacer(modifier = Modifier.weight(1f))
-                    Text(
-                        text = stringResource(R.string.startup_notice_view),
-                        style = EncoreTheme.typography.bodySmall.copy(
-                            fontWeight = FontWeight.Bold,
-                            color = Color.White
-                        ),
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(EncoreColors.Green)
-                            .clickable { if (releases.isNotEmpty()) onViewWhatsNew() else onViewActivity() }
-                            .padding(horizontal = 20.dp, vertical = 9.dp)
-                    )
-                }
             }
         }
     }
 }
 
-/** A collapsible section of the startup notice: header row with a chevron,
+/** A collapsible section of the notice detail: header row with a chevron,
  *  up to [PREVIEW_ROWS] rows when folded, the full list scrolling when open. */
 @Composable
 private fun StartupNoticeSection(
@@ -199,7 +276,7 @@ private fun StartupNoticeSection(
             )
             val chevronSpin by animateFloatAsState(
                 targetValue = if (expanded) 180f else 0f,
-                label = "noticeChevronSpin"
+                label = "noticeSectionChevron"
             )
             Icon(
                 painter = painterResource(R.drawable.encore_icon_chevron_down_24),
