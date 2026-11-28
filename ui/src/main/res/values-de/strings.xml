@@ -724,6 +724,8 @@
     <string name="song_cache_limit_desc">Ältere Songs werden zuerst entfernt, wenn das Limit erreicht ist</string>
     <string name="cached_songs">Zwischengespeicherte Songs</string>
     <string name="clear_cache">Cache leeren</string>
+    <string name="cache_cleared">Cache geleert</string>
+    <string name="cache_clear_failed">Cache konnte nicht geleert werden</string>
     <string name="jump_to_best_part">Bester Teil</string>
     <string name="best_part_jump">Zum besten Teil eines Songs springen</string>
     <string name="best_part_jump_desc">Zeigt im Player eine Schaltfläche, die zum meist wiederholten Abschnitt eines Songs springt</string>

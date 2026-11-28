@@ -726,6 +726,8 @@
     <string name="song_cache_limit_desc">Lagu terlama dihapus lebih dulu saat batas tercapai</string>
     <string name="cached_songs">Lagu ter-cache</string>
     <string name="clear_cache">Hapus cache</string>
+    <string name="cache_cleared">Cache dihapus</string>
+    <string name="cache_clear_failed">Gagal menghapus cache</string>
     <string name="jump_to_best_part">Bagian terbaik</string>
     <string name="best_part_jump">Lompat ke bagian terbaik lagu</string>
     <string name="best_part_jump_desc">Menampilkan tombol di pemutar yang lompat ke bagian lagu yang paling sering diputar ulang</string>
