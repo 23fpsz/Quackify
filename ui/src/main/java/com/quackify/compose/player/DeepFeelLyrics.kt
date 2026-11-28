@@ -495,6 +495,16 @@ internal fun Modifier.tabletWaveBackdrop(
     if (phases != null) {
         val clock = phases.clock.value
         val poolColors = listOf(palette.base, palette.accent, palette.glow, dominantColor)
+        // How light the backdrop already is: the pools and the white sweep
+        // vanish into a near-white palette, so the sweep carries a shadow
+        // tint there instead — darker than what it crosses, so the pass
+        // always reads against both dark and light palettes alike.
+        val backdropLuma = listOf(
+            palette.base, palette.accent, palette.glow, dominantColor
+        ).map { 0.299f * it.red + 0.587f * it.green + 0.114f * it.blue }.average().toFloat()
+        val brightBackdrop = backdropLuma > 0.66f
+        val sweepTint = if (brightBackdrop) Color(0xFF0A0A0C) else Color.White
+        val sweepAlpha = if (brightBackdrop) 0.14f else 0.10f
         for (i in poolColors.indices) {
             val phase = clock * DEEP_FEEL_TAU + i * (DEEP_FEEL_TAU / 4f)
             val cx = w * (0.28f + 0.30f * sin(phase * 0.9f + i * 1.7f))
@@ -516,14 +526,16 @@ internal fun Modifier.tabletWaveBackdrop(
         }
         // The shimmer sweep: a band of light running diagonally across the
         // mesh, one pass per two wave loops. Brighter and wider than the
-        // first pass — it should be the first thing the eye catches.
+        // first pass — it should be the first thing the eye catches. Over a
+        // light palette the band flips to a shadow pass: same geometry,
+        // dark tint, so the shimmer stays visible against near-white art.
         val sweepPhase = (clock % 0.5f) / 0.5f
         val sweepCenterX = w * (-0.3f + 1.6f * sweepPhase)
         drawRect(
             brush = Brush.linearGradient(
-                0.0f to Color.White.copy(alpha = 0f),
-                0.5f to Color.White.copy(alpha = 0.10f),
-                1.0f to Color.White.copy(alpha = 0f),
+                0.0f to sweepTint.copy(alpha = 0f),
+                0.5f to sweepTint.copy(alpha = sweepAlpha),
+                1.0f to sweepTint.copy(alpha = 0f),
                 start = Offset(sweepCenterX - w * 0.35f, 0f),
                 end = Offset(sweepCenterX + w * 0.35f, h)
             )

@@ -399,6 +399,7 @@
     <string name="play_all_most_popular">Riproduci tutto (le più popolari)</string>
     <string name="play_all_building_queue">Preparando la coda…</string>
     <string name="play_all_discography">Riproduce tutti gli album, singoli ed EP dal più recente al meno recente, o per popolarità.</string>
+    <string name="play_button_long_press_hint">Hold for full discography</string>
     <string name="whats_new_play_all">Riproduci tutte le novità</string>
     <string name="whats_new_play_all_desc">Riproduce tutte le novità degli artisti che segui, dalla più recente alla meno recente.</string>
     <string name="play_all_nothing_to_play">Ancora nulla da riprodurre</string>

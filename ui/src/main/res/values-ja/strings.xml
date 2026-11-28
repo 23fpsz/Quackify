@@ -620,6 +620,7 @@
     <string name="play_all_most_popular">すべて再生（人気順）</string>
     <string name="play_all_building_queue">キューを作成中…</string>
     <string name="play_all_discography">アルバム、シングル、EPを新しい順、または人気順にすべて再生します。</string>
+    <string name="play_button_long_press_hint">Hold for full discography</string>
     <string name="whats_new_play_all">新しいリリースをすべて再生</string>
     <string name="whats_new_play_all_desc">フォロー中のアーティストの新しいリリースを新しい順に再生します。</string>
     <string name="play_all_nothing_to_play">再生できるものがまだありません</string>

@@ -139,6 +139,38 @@ fun EncorePlayButton(
             }
         }
 
+        // A long-press affordance: when the button carries one, a small
+        // album badge sits at its corner (mirroring the shuffle badge's
+        // spot) so the extra gesture is visible before it is found by
+        // accident. Held a beat, the badge itself leans in.
+        if (onLongClick != null && !isLoading) {
+            val badgeScale by animateFloatAsState(
+                targetValue = if (isPressed) 1.15f else 1f,
+                animationSpec = tween(
+                    durationMillis = EncoreAnimation.ButtonDuration,
+                    easing = EncoreAnimation.ButtonInterpolator
+                ),
+                label = "playBtnLongPressBadgeScale"
+            )
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(1.dp)
+                    .scale(badgeScale)
+                    .size(14.dp)
+                    .clip(CircleShape)
+                    .background(Color.White),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    painter = painterResource(id = R.drawable.encore_icon_album_24),
+                    contentDescription = stringResource(R.string.play_button_long_press_hint),
+                    tint = Color.Black,
+                    modifier = Modifier.size(9.dp)
+                )
+            }
+        }
+
         if (showShuffleBadge) {
             Box(
                 modifier = Modifier
