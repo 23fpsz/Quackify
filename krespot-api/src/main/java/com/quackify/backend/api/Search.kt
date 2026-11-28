@@ -74,15 +74,14 @@ object Search {
         if (trimmed.isEmpty()) return emptyList()
         val json = call(context, OP_SUGGESTIONS, suggestionVariables(trimmed, limit)) ?: return emptyList()
         val hits = withResolvedUserHits(context, trimmed, topHits(json).take(limit))
-        val entities = hits.filter { it.kind != SearchKind.QUERY && it.uri.isNotBlank() }
-        val saved = if (entities.isEmpty()) emptySet() else Library.saved(context, entities.map { it.uri })
-        val marked = if (saved.isEmpty()) hits else hits.map { if (it.uri in saved) it.copy(saved = true) else it }
+        // The library flags ride the caller's single combined lookup: marking
+        // them here parked the suggestions behind an extra round trip.
         log.i("suggest '$trimmed' -> ${hits.size} hits " +
                 "queries=${hits.count { it.kind == SearchKind.QUERY }} " +
                 "entities=${hits.count { it.kind != SearchKind.QUERY }} " +
                 hits.map { it.title }.take(4)
         )
-        return marked
+        return hits
     }
 
     private val SECTION_OPS = mapOf(

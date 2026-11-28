@@ -24,6 +24,9 @@ import android.content.Context
 import com.quackify.backend.core.auth.EncoreAuth
 import java.util.UUID
 import com.quackify.backend.core.log.Logs
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import org.json.JSONArray
 import org.json.JSONObject
 import com.quackify.backend.core.net.Pathfinder
@@ -56,16 +59,25 @@ object Library {
             log.w("saved: no token")
             return emptySet()
         }
-        val out = LinkedHashSet<String>()
-        unique.chunked(BATCH).forEach { chunk ->
-            val variables = JSONObject().put("uris", JSONArray(chunk)).toString()
-            val json = Pathfinder.queryPost(context, token, OP_SAVED, variables) ?: return@forEach
-            val lookup = json.optJSONObject("data")?.optJSONArray("lookup") ?: return@forEach
-            chunk.forEachIndexed { i, uri ->
-                val entry = lookup.optJSONObject(i)?.optJSONObject("data") ?: return@forEachIndexed
-                if (entry.optBoolean("saved", false)) out.add(uri)
-            }
-        }
+        // Batches fly together: a 60+ row lookup waited on every chunk in
+        // sequence, which stacked a full round trip per extra batch.
+        val out = coroutineScope {
+            unique.chunked(BATCH).map { chunk ->
+                async {
+                    val variables = JSONObject().put("uris", JSONArray(chunk)).toString()
+                    val json = Pathfinder.queryPost(context, token, OP_SAVED, variables)
+                        ?: return@async emptySet<String>()
+                    val lookup = json.optJSONObject("data")?.optJSONArray("lookup")
+                        ?: return@async emptySet<String>()
+                    buildSet {
+                        chunk.forEachIndexed { i, uri ->
+                            val entry = lookup.optJSONObject(i)?.optJSONObject("data") ?: return@forEachIndexed
+                            if (entry.optBoolean("saved", false)) add(uri)
+                        }
+                    }
+                }
+            }.awaitAll()
+        }.flatten().toSet()
         log.i("saved: ${out.size} of ${unique.size} (${unique.size / BATCH + 1} batch max)")
         return out
     }
