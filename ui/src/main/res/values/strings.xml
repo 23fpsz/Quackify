@@ -460,6 +460,7 @@
     <string name="play_all_most_popular">Play all (most popular)</string>
     <string name="play_all_building_queue">Building your queue…</string>
     <string name="play_all_discography">Plays every album, single and EP from newest to oldest, or by popularity.</string>
+    <string name="play_button_long_press_hint">Hold for full discography</string>
     <string name="whats_new_play_all">Play all new releases</string>
     <string name="whats_new_play_all_desc">Plays every new release from the artists you follow, newest first.</string>
     <string name="play_all_nothing_to_play">Nothing to play yet</string>

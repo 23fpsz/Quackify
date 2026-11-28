@@ -622,6 +622,7 @@
     <string name="play_all_most_popular">Tocar tudo (mais populares)</string>
     <string name="play_all_building_queue">Criando sua fila…</string>
     <string name="play_all_discography">Toca todos os álbuns, singles e EPs do mais novo ao mais antigo, ou por popularidade.</string>
+    <string name="play_button_long_press_hint">Hold for full discography</string>
     <string name="whats_new_play_all">Tocar todos os lançamentos novos</string>
     <string name="whats_new_play_all_desc">Toca todos os lançamentos novos dos artistas que você segue, do mais recente ao mais antigo.</string>
     <string name="play_all_nothing_to_play">Ainda não há nada para tocar</string>

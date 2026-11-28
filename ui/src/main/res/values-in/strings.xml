@@ -394,6 +394,7 @@
     <string name="play_all_most_popular">Putar semua (terpopuler)</string>
     <string name="play_all_building_queue">Menyusun antrean…</string>
     <string name="play_all_discography">Memutar semua album, single, dan EP dari terbaru ke terlama, atau berdasarkan popularitas.</string>
+    <string name="play_button_long_press_hint">Hold for full discography</string>
     <string name="whats_new_play_all">Putar semua rilis baru</string>
     <string name="whats_new_play_all_desc">Memutar semua rilis baru dari artis yang kamu ikuti, terbaru lebih dulu.</string>
     <string name="play_all_nothing_to_play">Belum ada yang bisa diputar</string>

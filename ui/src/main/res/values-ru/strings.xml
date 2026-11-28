@@ -632,6 +632,7 @@
     <string name="play_all_most_popular">Слушать всё (по популярности)</string>
     <string name="play_all_building_queue">Собираем очередь…</string>
     <string name="play_all_discography">Проигрывает все альбомы, синглы и EP от новых к старым или по популярности.</string>
+    <string name="play_button_long_press_hint">Hold for full discography</string>
     <string name="whats_new_play_all">Слушать все новинки</string>
     <string name="whats_new_play_all_desc">Проигрывает все новинки артистов, на которых вы подписаны, от новых к старым.</string>
     <string name="play_all_nothing_to_play">Пока нечего проигрывать</string>

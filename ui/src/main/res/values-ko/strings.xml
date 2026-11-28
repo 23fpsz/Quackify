@@ -620,6 +620,7 @@
     <string name="play_all_most_popular">전체 재생 (인기순)</string>
     <string name="play_all_building_queue">대기열 생성 중…</string>
     <string name="play_all_discography">모든 앨범, 싱글, EP를 최신순 또는 인기순으로 재생합니다.</string>
+    <string name="play_button_long_press_hint">Hold for full discography</string>
     <string name="whats_new_play_all">새 릴리스 전체 재생</string>
     <string name="whats_new_play_all_desc">팔로우하는 아티스트의 새 릴리스를 최신순으로 재생합니다.</string>
     <string name="play_all_nothing_to_play">아직 재생할 항목이 없습니다</string>
