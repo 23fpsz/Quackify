@@ -741,4 +741,6 @@
     <string name="playback_speed">Velocidade de reprodução</string>
     <string name="pure_black_mode">Modo preto puro</string>
     <string name="pure_black_mode_subtitle">Um fundo preto real que desliga os pixels em telas AMOLED</string>
+    <string name="logout_confirm_title">Sair?</string>
+    <string name="logout_confirm_message">Tem certeza de que quer sair? Sua conta será desconectada e removida deste dispositivo.</string>
 </resources>

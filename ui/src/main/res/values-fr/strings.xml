@@ -742,4 +742,6 @@
     <string name="playback_speed">Vitesse de lecture</string>
     <string name="pure_black_mode">Mode noir pur</string>
     <string name="pure_black_mode_subtitle">Un arrière-plan d\'un noir profond qui éteint les pixels sur les écrans AMOLED</string>
+    <string name="logout_confirm_title">Se déconnecter ?</string>
+    <string name="logout_confirm_message">Veux-tu vraiment te déconnecter ? Ton compte sera déconnecté et supprimé de cet appareil.</string>
 </resources>

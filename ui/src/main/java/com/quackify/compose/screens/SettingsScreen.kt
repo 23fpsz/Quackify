@@ -116,6 +116,7 @@ import com.quackify.compose.player.LYRICS_OFFSET_TENTHS_MAX
 import com.quackify.compose.player.LYRICS_OFFSET_TENTHS_MIN
 import com.quackify.compose.player.TRANSLATION_DEVICE_LANGUAGE
 import com.quackify.compose.sheets.AppLanguageSheet
+import com.quackify.compose.sheets.DeleteConfirmDialog
 import com.quackify.compose.sheets.LyricsProviderSheet
 import com.quackify.compose.sheets.PlayerButtonsConfigSheet
 import com.quackify.compose.sheets.StreamSourcesSheet
@@ -289,6 +290,7 @@ fun SettingsScreen(
     var presenceLoginOpen by remember { mutableStateOf(false) }
     var spDcDialogOpen by remember { mutableStateOf(false) }
     var spDcExportWarnOpen by remember { mutableStateOf(false) }
+    var logoutConfirmOpen by remember { mutableStateOf(false) }
     // Holds the sp_dc that could not be checked while the user decides
     // whether to keep it anyway; blank when no decision is pending.
     var spDcUnchecked by remember { mutableStateOf<String?>(null) }
@@ -823,7 +825,7 @@ fun SettingsScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(8.dp))
-                                .clickable(enabled = activeSpDc.isBlank()) { onLogout() }
+                                .clickable(enabled = activeSpDc.isBlank()) { logoutConfirmOpen = true }
                                 .padding(vertical = 12.dp)
                         )
                     }
@@ -1249,6 +1251,16 @@ fun SettingsScreen(
                 }
             }
         }
+    }
+
+    if (logoutConfirmOpen) {
+        DeleteConfirmDialog(
+            title = stringResource(R.string.logout_confirm_title),
+            message = stringResource(R.string.logout_confirm_message),
+            confirmLabel = stringResource(R.string.log_out),
+            onConfirm = onLogout,
+            onDismiss = { logoutConfirmOpen = false }
+        )
     }
 
     SpDcSignInDialog(

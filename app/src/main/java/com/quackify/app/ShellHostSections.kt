@@ -810,16 +810,22 @@ switchAccountNow(id)
  * method under the JVM 64KB limit. */
 internal fun MainActivity.onLogoutHandler(context: Context) {
 log.i("logout tapped")
+// Same contract as removing the account from the account manager: the
+// session is revoked server-side first, while its snapshot still exists,
+// and the account leaves the saved list with the local logout below.
+val active = EncoreAuth.activeAccountId(context)
+if (active.isNotBlank()) {
+    AccountSignOut.begin(context, active)
+}
+resetHomeSplash()
 PlaybackHost.reset(context)
 EncoreAuth.logout(context)
 Krespot.library.invalidate()
 val remaining = EncoreAuth.savedAccounts(context)
 if (remaining.isNotEmpty()) {
     EncoreAuth.switchAccount(context, remaining.last().id)
-    (context as? Activity)?.recreate()
-} else {
-    (context as? Activity)?.recreate()
 }
+(context as? Activity)?.recreate()
 }
 
 

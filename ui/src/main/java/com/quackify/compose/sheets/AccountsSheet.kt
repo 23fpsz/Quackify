@@ -44,10 +44,10 @@ import androidx.compose.ui.res.stringResource
 /**
  * Account switcher sheet opened from the profile drawer: lists every account
  * saved on this device, marks the active one, offers adding another account
- * and deleting the saved ones. The delete control only appears while more
- * than one account exists — a single remaining account has nothing to switch
- * to after a delete, so it stays undeletable from here — and every delete
- * first asks for confirmation, because it also signs the account out.
+ * and deleting the saved ones. Deleting mirrors the Settings logout one for
+ * one — the account is signed out everywhere and dropped from this device,
+ * and deleting the last one lands on the login screen — so every delete
+ * first asks for confirmation.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -64,7 +64,6 @@ fun AccountsSheet(
     if (!isOpen) return
 
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val canDelete = accounts.size > 1
     var removeAsk by remember { mutableStateOf<EncoreAuth.Account?>(null) }
 
     ModalBottomSheet(
@@ -161,23 +160,21 @@ fun AccountsSheet(
                         )
                     }
 
-                    if (canDelete) {
-                        if (isActive) {
-                            Spacer(modifier = Modifier.width(12.dp))
-                        }
-                        Icon(
-                            painter = painterResource(id = R.drawable.encore_icon_trash_24),
-                            contentDescription = "Delete ${account.name}",
-                            tint = EncoreColors.TextSecondary,
-                            modifier = Modifier
-                                .size(22.dp)
-                                .clip(RoundedCornerShape(999.dp))
-                                .clickable {
-                                    removeAsk = account
-                                }
-                                .padding(3.dp)
-                        )
+                    if (isActive) {
+                        Spacer(modifier = Modifier.width(12.dp))
                     }
+                    Icon(
+                        painter = painterResource(id = R.drawable.encore_icon_trash_24),
+                        contentDescription = "Delete ${account.name}",
+                        tint = EncoreColors.TextSecondary,
+                        modifier = Modifier
+                            .size(22.dp)
+                            .clip(RoundedCornerShape(999.dp))
+                            .clickable {
+                                removeAsk = account
+                            }
+                            .padding(3.dp)
+                    )
                 }
             }
 
