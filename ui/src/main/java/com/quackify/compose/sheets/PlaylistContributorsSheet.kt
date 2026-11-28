@@ -1,5 +1,12 @@
 package com.quackify.compose.sheets
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -48,11 +55,13 @@ import com.quackify.backend.model.PlaylistPermissions
 import com.quackify.backend.model.SearchHit
 import com.quackify.backend.model.SearchKind
 import com.quackify.compose.R
+import com.quackify.compose.components.EncoreIconButton
 import com.quackify.compose.components.EncoreProfileAvatar
 import com.quackify.compose.components.InlineLoadingDots
 import com.quackify.compose.components.ShimmerBlock
 import com.quackify.compose.components.ShimmerHost
 import com.quackify.compose.components.ShimmerText
+import com.quackify.compose.theme.EncoreAnimation
 import com.quackify.compose.theme.EncoreColors
 import com.quackify.compose.theme.EncoreAppTheme
 import com.quackify.compose.theme.EncoreTheme
@@ -83,6 +92,9 @@ fun PlaylistContributorsSheet(
     var query by remember { mutableStateOf("") }
     var searching by remember { mutableStateOf(false) }
     var searchResults by remember { mutableStateOf<List<SearchHit>>(emptyList()) }
+    // The member whose action page is raised: tapping a row's three-dot opens
+    // a nested page inside this sheet, and back (or an action) retracts it.
+    var actionsFor by remember { mutableStateOf<PlaylistMember?>(null) }
 
     val isAdmin = permissions?.canAdministratePermissions == true
     val members = remember(permissions) {
@@ -131,7 +143,49 @@ fun PlaylistContributorsSheet(
         },
         modifier = modifier
     ) {
-        BackHandler { onDismiss() }
+        BackHandler {
+            if (actionsFor != null) actionsFor = null else onDismiss()
+        }
+        // The action page swaps in with the same rhythm as the sheet itself:
+        // it rises from the bottom edge like a nested sheet and retracts the
+        // same way on back, instead of appearing in one frame.
+        AnimatedContent(
+            targetState = actionsFor,
+            transitionSpec = {
+                if (targetState != null) {
+                    (slideInVertically(
+                        tween(EncoreAnimation.ScreenEnterDuration, easing = EncoreAnimation.BoxInterpolator)
+                    ) { it } + fadeIn(tween(EncoreAnimation.ScreenEnterDuration))) togetherWith
+                        (slideOutVertically(
+                            tween(EncoreAnimation.ScreenExitDuration, easing = EncoreAnimation.BoxInterpolator)
+                        ) { -it / 5 } + fadeOut(tween(EncoreAnimation.ScreenExitDuration)))
+                } else {
+                    (slideInVertically(
+                        tween(EncoreAnimation.ScreenEnterDuration, easing = EncoreAnimation.BoxInterpolator)
+                    ) { -it / 5 } + fadeIn(tween(EncoreAnimation.ScreenEnterDuration))) togetherWith
+                        (slideOutVertically(
+                            tween(EncoreAnimation.ScreenExitDuration, easing = EncoreAnimation.BoxInterpolator)
+                        ) { it } + fadeOut(tween(EncoreAnimation.ScreenExitDuration)))
+                }
+            },
+            label = "contributorActionsPage"
+        ) { actionMember ->
+            if (actionMember != null) {
+                ContributorActionsPage(
+                    member = actionMember,
+                    busy = actionMember.userId in busyUserIds,
+                    onBack = { actionsFor = null },
+                    onRemoveAsContributor = {
+                        actionsFor = null
+                        onRemoveAsContributor(actionMember.userId)
+                    },
+                    onRemoveFromPlaylist = {
+                        actionsFor = null
+                        onRemoveFromPlaylist(actionMember.userId)
+                    },
+                )
+                return@AnimatedContent
+            }
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -330,14 +384,14 @@ fun PlaylistContributorsSheet(
                                 isAdmin = isAdmin,
                                 busy = member.userId in busyUserIds,
                                 onOpenProfile = onOpenProfile,
-                                onRemoveAsContributor = onRemoveAsContributor,
-                                onRemoveFromPlaylist = onRemoveFromPlaylist
+                                onOpenActions = { actionsFor = member }
                             )
                         }
                     }
                 }
             }
             Spacer(modifier = Modifier.height(24.dp))
+        }
         }
     }
 }
@@ -364,9 +418,10 @@ private fun ContributorRow(
     isAdmin: Boolean,
     busy: Boolean,
     onOpenProfile: (String, String) -> Unit,
-    onRemoveAsContributor: (String) -> Unit,
-    onRemoveFromPlaylist: (String) -> Unit,
+    onOpenActions: (PlaylistMember) -> Unit,
 ) {
+    val manageable = isAdmin && !member.isOwner &&
+            member.permissionLevel != PlaylistMember.PERMISSION_BLOCKED
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -391,26 +446,9 @@ private fun ContributorRow(
                 text = statusOf(member),
                 style = EncoreTheme.typography.marginal.copy(color = EncoreColors.TextSecondary)
             )
-            if (isAdmin && !member.isOwner && member.permissionLevel != PlaylistMember.PERMISSION_BLOCKED) {
+            if (manageable && busy) {
                 Spacer(modifier = Modifier.height(8.dp))
-                if (busy) {
-                    InlineLoadingDots(color = EncoreColors.TextSecondary)
-                } else {
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(18.dp)
-                    ) {
-                        if (member.permissionLevel == PlaylistMember.PERMISSION_CONTRIBUTOR) {
-                            ContributorActionLabel(
-                                text = stringResource(R.string.remove_as_contributor),
-                                onClick = { onRemoveAsContributor(member.userId) }
-                            )
-                        }
-                        ContributorActionLabel(
-                            text = stringResource(R.string.remove_from_playlist),
-                            onClick = { onRemoveFromPlaylist(member.userId) }
-                        )
-                    }
-                }
+                InlineLoadingDots(color = EncoreColors.TextSecondary)
             }
         }
         Spacer(modifier = Modifier.width(12.dp))
@@ -429,25 +467,148 @@ private fun ContributorRow(
                 )
             )
         }
+        if (manageable) {
+            EncoreIconButton(
+                iconRes = R.drawable.encore_icon_more_android_24,
+                contentDescription = stringResource(R.string.more_options),
+                onClick = { onOpenActions(member) },
+                tint = EncoreColors.TextPrimary,
+                size = 34.dp,
+                iconSize = 18.dp
+            )
+        }
+    }
+}
+
+/**
+ * The per-member action page raised by a row's three-dot: who it acts on,
+ * then the destructive actions as full-width rows. Rises and retracts with
+ * the sheet's own rhythm.
+ */
+@Composable
+private fun ContributorActionsPage(
+    member: PlaylistMember,
+    busy: Boolean,
+    onBack: () -> Unit,
+    onRemoveAsContributor: () -> Unit,
+    onRemoveFromPlaylist: () -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .navigationBarsPadding()
+            .padding(vertical = 12.dp)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            EncoreIconButton(
+                iconRes = R.drawable.encore_icon_arrow_left_24,
+                contentDescription = stringResource(R.string.back),
+                onClick = onBack,
+                tint = EncoreColors.TextPrimary,
+                size = 36.dp,
+                iconSize = 20.dp
+            )
+            Spacer(modifier = Modifier.width(12.dp))
+            Text(
+                text = member.name,
+                style = EncoreTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+            )
+        }
+        Spacer(modifier = Modifier.height(12.dp))
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(EncoreColors.CardElevated)
+                .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            EncoreProfileAvatar(
+                userDisplayName = member.name,
+                onClick = {},
+                avatarUrl = member.avatarUrl.takeIf { it.isNotBlank() },
+                size = 48.dp
+            )
+            Spacer(modifier = Modifier.width(16.dp))
+            Column {
+                Text(
+                    text = member.name,
+                    style = EncoreTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = statusOf(member),
+                    style = EncoreTheme.typography.marginal.copy(color = EncoreColors.TextSecondary)
+                )
+            }
+        }
+        Spacer(modifier = Modifier.height(12.dp))
+        if (busy) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 20.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                InlineLoadingDots(color = EncoreColors.TextSecondary)
+            }
+        } else {
+            if (member.permissionLevel == PlaylistMember.PERMISSION_CONTRIBUTOR) {
+                ContributorActionRow(
+                    iconRes = R.drawable.encore_icon_user_24,
+                    text = stringResource(R.string.remove_as_contributor),
+                    onClick = onRemoveAsContributor
+                )
+            }
+            ContributorActionRow(
+                iconRes = R.drawable.encore_icon_trash_24,
+                text = stringResource(R.string.remove_from_playlist),
+                onClick = onRemoveFromPlaylist
+            )
+        }
     }
 }
 
 @Composable
-private fun ContributorActionLabel(
+private fun ContributorActionRow(
+    iconRes: Int,
     text: String,
     onClick: () -> Unit,
 ) {
-    Text(
-        text = text,
-        style = EncoreTheme.typography.bodySmall.copy(
-            color = EncoreColors.Error,
-            fontWeight = FontWeight.SemiBold
-        ),
+    Row(
         modifier = Modifier
-            .clip(RoundedCornerShape(8.dp))
+            .fillMaxWidth()
+            .padding(horizontal = 24.dp)
+            .clip(RoundedCornerShape(10.dp))
             .clickable(onClick = onClick)
-            .padding(vertical = 2.dp)
-    )
+            .padding(horizontal = 14.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            painter = painterResource(id = iconRes),
+            contentDescription = null,
+            tint = EncoreColors.Error,
+            modifier = Modifier.size(20.dp)
+        )
+        Spacer(modifier = Modifier.width(14.dp))
+        Text(
+            text = text,
+            style = EncoreTheme.typography.bodyMedium.copy(
+                color = EncoreColors.Error,
+                fontWeight = FontWeight.SemiBold
+            )
+        )
+    }
 }
 
 @Composable
