@@ -4997,6 +4997,11 @@ private fun NextTrackPeek(
                     letterSpacing = 1.4.sp
                 )
             )
+            Box(
+                modifier = Modifier
+                    .size(width = 20.dp, height = 2.dp)
+                    .background(accent.copy(alpha = if (deepFeel) 0.9f else 0.6f))
+            )
         }
         Text(
             text = stringResource(R.string.lyrics_next_track_name, nextTrack.title, nextTrack.artist),
