@@ -22,6 +22,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableStateSetOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -264,6 +265,7 @@ class MainActivity : ComponentActivity() {
     internal var categoryShelves by mutableStateOf<List<CategoryShelf>?>(null)
     internal var browseCategories by mutableStateOf<List<BrowseCard>>(emptyList())
     internal val homeArtistImages = mutableStateMapOf<String, String>()
+    internal val homeArtistImagesPending = mutableStateSetOf<String>()
     internal val artistCache = mutableMapOf<String, ArtistDetail>()
     internal var folderItems by mutableStateOf<List<LibraryItem>?>(null)
     internal var libraryItems by mutableStateOf<List<LibraryItem>?>(null)
@@ -488,14 +490,29 @@ class MainActivity : ComponentActivity() {
                         }
                         LaunchedEffect(playHistory, loading) {
                             if (loading) return@LaunchedEffect
-                            favoriteArtistsOf(playHistory).forEach { artist ->
+                            val favorites = favoriteArtistsOf(playHistory)
+                            // Unresolved covers shimmer instead of flashing
+                            // the fallback glyph: everything this pass is still
+                            // working on is marked up front, and each uri is
+                            // unmarked as its lookup lands, with an image or
+                            // without one.
+                            favorites.forEach { artist ->
+                                if (!homeArtistImages.containsKey(artist.artistUri)) {
+                                    homeArtistImagesPending.add(artist.artistUri)
+                                }
+                            }
+                            favorites.forEach { artist ->
                                 val uri = artist.artistUri
-                                if (homeArtistImages.containsKey(uri)) return@forEach
+                                if (homeArtistImages.containsKey(uri)) {
+                                    homeArtistImagesPending.remove(uri)
+                                    return@forEach
+                                }
                                 val fetched = runCatching {
                                     Search.section(context, com.quackify.backend.model.SearchKind.ARTIST, artist.artist.substringBefore(", "))
                                         .firstOrNull { it.uri == uri }
                                 }.getOrNull()?.imageUrl?.takeIf { it.isNotBlank() }
                                 if (fetched != null) homeArtistImages[uri] = fetched
+                                homeArtistImagesPending.remove(uri)
                             }
                         }
 
