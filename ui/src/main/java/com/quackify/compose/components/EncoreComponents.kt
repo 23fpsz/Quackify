@@ -13,7 +13,9 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
@@ -61,6 +63,7 @@ import androidx.compose.ui.res.stringResource
 /**
  * Supports the optional shuffle badge (11dp) at the bottom-right corner used in playlist headers.
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun EncorePlayButton(
     isPlaying: Boolean,
@@ -71,7 +74,8 @@ fun EncorePlayButton(
     backgroundColor: Color = EncoreColors.Green,
     iconColor: Color = EncoreColors.PureBlack,
     showShuffleBadge: Boolean = false,
-    isLoading: Boolean = false
+    isLoading: Boolean = false,
+    onLongClick: (() -> Unit)? = null
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
@@ -92,11 +96,23 @@ fun EncorePlayButton(
             .shadow(elevation = 8.dp, shape = CircleShape)
             .clip(CircleShape)
             .background(effectiveBackground)
-            .clickable(
-                enabled = !isLoading,
-                interactionSource = interactionSource,
-                indication = null,
-                onClick = onClick
+            .then(
+                if (onLongClick != null) {
+                    Modifier.combinedClickable(
+                        enabled = !isLoading,
+                        interactionSource = interactionSource,
+                        indication = null,
+                        onClick = onClick,
+                        onLongClick = onLongClick
+                    )
+                } else {
+                    Modifier.clickable(
+                        enabled = !isLoading,
+                        interactionSource = interactionSource,
+                        indication = null,
+                        onClick = onClick
+                    )
+                }
             ),
         contentAlignment = Alignment.Center
     ) {

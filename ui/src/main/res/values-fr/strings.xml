@@ -814,6 +814,9 @@
     <string name="startup_notice_enabled">Annoncer les nouveautés et notifications au démarrage</string>
     <string name="startup_notice_enabled_subtitle">Affiche au démarrage le popup « Pendant votre absence » avec les nouveautés et notifications</string>
     <string name="startup_notice_more">%1$d de plus…</string>
+    <string name="startup_notice_pill_releases">Nous avons des nouveautés pour toi</string>
+    <string name="startup_notice_pill_activity">Nous avons des notifications pour toi</string>
+    <string name="startup_notice_pill_both">Nous avons des nouveautés et notifications pour toi</string>
     <string name="debug_notice_preview">Tester l\'avis de démarrage</string>
     <string name="debug_notice_preview_subtitle">Affiche la popup avec des lignes d\'exemple</string>
     <string name="lastfm_category_description">Scrobbling, en cours de lecture et titres aimés</string>

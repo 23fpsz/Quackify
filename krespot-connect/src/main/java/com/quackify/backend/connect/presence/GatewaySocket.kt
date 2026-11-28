@@ -109,7 +109,11 @@ internal class GatewaySocket(
                 val request = Request.Builder()
                     .url(url)
                     .header("User-Agent", USER_AGENT)
+                    .header("Accept-Language", "en-US")
+                    .header("Cache-Control", "no-cache")
+                    .header("Pragma", "no-cache")
                     .build()
+                log.i("dialing gateway $url")
                 val inner = listener()
                 client.newWebSocket(request, object : WebSocketListener() {
                     override fun onOpen(webSocket: WebSocket, response: Response) {
@@ -169,10 +173,13 @@ internal class GatewaySocket(
                 GatewayOp.HELLO -> {
                     heartbeatInterval = frame.optJSONObject("d")
                         ?.optLong("heartbeat_interval", 0L) ?: 0L
+                    log.i("hello: heartbeat_interval=${heartbeatInterval}ms")
                     if (sequence > 0 && !sessionId.isNullOrBlank()) {
+                        log.i("resuming session=$sessionId seq=$sequence")
                         webSocket.send(envelope(GatewayOp.RESUME,
                             resumePayload(token, sessionId!!, sequence)))
                     } else {
+                        log.i("identifying as Discord Android on '$device'")
                         webSocket.send(envelope(GatewayOp.IDENTIFY, identifyPayload(token, device)))
                     }
                     pumpHeartbeats(webSocket, heartbeatInterval)
@@ -199,6 +206,7 @@ internal class GatewaySocket(
                     frame.optInt("s").takeIf { it > 0 }?.let { sequence = it }
                     when (frame.optString("t")) {
                         "READY" -> {
+                            log.i("ready: session is up")
                             sessionId = frame.optJSONObject("d")?.optString("session_id")
                             resumeUrl = frame.optJSONObject("d")
                                 ?.optString("resume_gateway_url")
@@ -206,7 +214,10 @@ internal class GatewaySocket(
                                 ?.let { "$it/?v=9&encoding=json" }
                             markReady()
                         }
-                        "RESUMED" -> markReady()
+                        "RESUMED" -> {
+                            log.i("session resumed")
+                            markReady()
+                        }
                     }
                 }
                 else -> Unit
@@ -218,7 +229,7 @@ internal class GatewaySocket(
         }
 
         override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
-            log.i("gateway closed $code")
+            log.w("gateway closed: code=$code reason='$reason'")
         }
     }
 
@@ -269,7 +280,7 @@ internal class GatewaySocket(
         nudge()
         val ready = withTimeoutOrNull(SESSION_WAIT_MS) { sessionUp.first { it } }
         if (ready == null) {
-            log.w("no session yet; the payload will replay on connect")
+            log.w("no session after ${SESSION_WAIT_MS}ms; the payload will replay on connect")
             return
         }
         deliver(payload)
@@ -288,13 +299,15 @@ internal class GatewaySocket(
     }
 
     private suspend fun deliver(payload: PresencePayload) {
-        if (delivered == payload) return // identical frame already sent this session
-        val sent = sendFrame(GatewayOp.PRESENCE_UPDATE, payload.toJson())
+        if (delivered == payload) {
+            log.i("presence unchanged on this session; not resending")
+            return // identical frame already sent this session
+        }
+        val body = payload.toJson()
+        val sent = sendFrame(GatewayOp.PRESENCE_UPDATE, body)
         if (sent) {
             delivered = payload
-            log.i("presence pushed: ${payload.activities.size} activit(ies), " +
-                    "platform=${payload.activities.firstOrNull()?.platform}"
-            )
+            log.i("presence update sent: $body")
         } else {
             log.w("presence push failed: no live socket")
         }

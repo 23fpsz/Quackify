@@ -811,6 +811,9 @@
     <string name="startup_notice_enabled">起動時に新しいリリースと通知を表示</string>
     <string name="startup_notice_enabled_subtitle">アプリ起動時に「不在の間に」ポップアップで新しいリリースと通知を表示します</string>
     <string name="startup_notice_more">他 %1$d 件…</string>
+    <string name="startup_notice_pill_releases">新しいリリースがあります</string>
+    <string name="startup_notice_pill_activity">通知があります</string>
+    <string name="startup_notice_pill_both">新しいリリースと通知があります</string>
     <string name="debug_notice_preview">起動時通知をテスト</string>
     <string name="debug_notice_preview_subtitle">サンプル行でポップアップを表示</string>
     <string name="lastfm_category_description">Scrobbling、再生中の曲、お気に入りの曲</string>

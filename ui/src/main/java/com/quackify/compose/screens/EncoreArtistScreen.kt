@@ -498,40 +498,25 @@ fun EncoreArtistScreen(
                                 // opens the discography sheet — "Play all"
                                 // walks every album, single and EP through
                                 // the queue, newest-first or by popularity.
-                                if (hasDiscography && onPlayAllClick != null) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(playButtonSize)
-                                            .clip(CircleShape)
-                                            .combinedClickable(
-                                                onClick = onPlayPauseClick,
-                                                onLongClick = { playAllSheetOpen = true }
-                                            ),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        if (playAllInProgress) {
-                                            CircularProgressIndicator(
-                                                color = EncoreColors.Green,
-                                                strokeWidth = 3.dp,
-                                                modifier = Modifier.size(28.dp)
-                                            )
-                                        } else {
-                                            EncorePlayButton(
-                                                isPlaying = isPlaying,
-                                                onClick = onPlayPauseClick,
-                                                size = playButtonSize,
-                                                iconSize = 24.dp,
-                                                showShuffleBadge = false
-                                            )
-                                        }
-                                    }
+                                // The long press lives on the button itself:
+                                // a wrapper Box never sees the touch, the
+                                // button's own clickable consumes it first.
+                                if (playAllInProgress) {
+                                    CircularProgressIndicator(
+                                        color = EncoreColors.Green,
+                                        strokeWidth = 3.dp,
+                                        modifier = Modifier.size(28.dp)
+                                    )
                                 } else {
                                     EncorePlayButton(
                                         isPlaying = isPlaying,
                                         onClick = onPlayPauseClick,
                                         size = playButtonSize,
                                         iconSize = 24.dp,
-                                        showShuffleBadge = false
+                                        showShuffleBadge = false,
+                                        onLongClick = if (hasDiscography) {
+                                            { playAllSheetOpen = true }
+                                        } else null
                                     )
                                 }
                             }
@@ -959,7 +944,10 @@ fun EncoreArtistScreen(
                     onClick = onPlayPauseClick,
                     size = playButtonSize,
                     iconSize = 24.dp,
-                    showShuffleBadge = false
+                    showShuffleBadge = false,
+                    onLongClick = if (hasDiscography) {
+                        { playAllSheetOpen = true }
+                    } else null
                 )
             }
         }
