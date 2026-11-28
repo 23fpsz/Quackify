@@ -85,6 +85,7 @@ internal fun ShellSheets(
     artistName: String,
     artistAvatarUrl: String?,
     artistUri: String = "",
+    artistAvatarLoading: Boolean = false,
     artistFollowing: Boolean = false,
     artistBanned: Boolean = false,
     onArtistFollowToggle: () -> Unit = {},
@@ -227,6 +228,7 @@ internal fun ShellSheets(
         artistName = artistName,
         artistAvatarUrl = artistAvatarUrl,
         artistUri = artistUri,
+        artistAvatarLoading = artistAvatarLoading,
         artistFollowing = artistFollowing,
         artistBanned = artistBanned,
         onArtistFollowToggle = onArtistFollowToggle,
@@ -401,6 +403,7 @@ private fun ShellEntityOptionsSheets(
     artistName: String,
     artistAvatarUrl: String?,
     artistUri: String,
+    artistAvatarLoading: Boolean,
     artistFollowing: Boolean,
     artistBanned: Boolean,
     onArtistFollowToggle: () -> Unit,
@@ -542,6 +545,7 @@ private fun ShellEntityOptionsSheets(
         onGoToRadio = onArtistRadio,
         isBanned = artistBanned,
         onDontPlayArtist = onDontPlayArtist,
+        avatarLoading = artistAvatarLoading,
         onShare = { artistUri.takeIf { it.startsWith("spotify:artist:") }?.let(onShare) }
     )
 }

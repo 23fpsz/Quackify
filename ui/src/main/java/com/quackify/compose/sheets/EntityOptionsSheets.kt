@@ -38,6 +38,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.quackify.compose.R
 import com.quackify.compose.components.EncoreArtworkImage
+import com.quackify.compose.components.ShimmerBlock
+import com.quackify.compose.components.ShimmerHost
 import com.quackify.compose.theme.EncoreColors
 import com.quackify.compose.theme.EncoreTheme
 import androidx.compose.ui.res.stringResource
@@ -334,6 +336,7 @@ fun ArtistOptionsSheet(
     isBanned: Boolean = false,
     onDontPlayArtist: () -> Unit = {},
     onShare: () -> Unit = {},
+    avatarLoading: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     if (!isOpen) return
@@ -366,12 +369,23 @@ fun ArtistOptionsSheet(
                 .navigationBarsPadding(),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            EncoreArtworkImage(
-                imageUrl = avatarUrl,
-                contentDescription = artistName,
-                shape = CircleShape,
-                modifier = Modifier.size(112.dp)
-            )
+            if (avatarUrl.isNullOrBlank() && avatarLoading) {
+                ShimmerHost {
+                    ShimmerBlock(
+                        modifier = Modifier.size(112.dp),
+                        shape = CircleShape,
+                        base = Color(0xFF3A3A3A),
+                        highlight = Color(0xFF555555)
+                    )
+                }
+            } else {
+                EncoreArtworkImage(
+                    imageUrl = avatarUrl,
+                    contentDescription = artistName,
+                    shape = CircleShape,
+                    modifier = Modifier.size(112.dp)
+                )
+            }
 
             Spacer(modifier = Modifier.height(16.dp))
 
