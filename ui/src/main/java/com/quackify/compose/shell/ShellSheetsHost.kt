@@ -48,6 +48,7 @@ internal class ShellSheetsEnv(
     val connectedDevice: String,
     val handleBack: () -> Unit,
     val handleQueueAdd: (String) -> Unit,
+    val handleQueueAddNext: (String) -> Unit,
     val toastState: QuackifyToastState? = null,
     /** Returns true (and fires the offline toast) when a play/queue action
      * must be refused because the network watchdog says we are offline. */
@@ -421,9 +422,9 @@ internal fun ShellSheetsHost(env: ShellSheetsEnv) {
         },
         onSettings = env.handleOpenSettings,
         onAddToQueue = { track -> env.handleQueueAdd(track.uri) },
-        onPlayNext = env.playerListener?.let { listener ->
-            { track -> listener.onQueueAddNext(track.uri) }
-        },
+        onPlayNext = if (env.playerListener != null) {
+            { track -> env.handleQueueAddNext(track.uri) }
+        } else null,
         onViewArtist = { artist, uri ->
             flags.isTrackOptionsOpen = false
             env.setIsPlayerExpanded(false)

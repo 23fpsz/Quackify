@@ -692,21 +692,31 @@ fun EncoreAppShell(
     val handleTrackOptions: (TrackItem) -> Unit = { track -> actions.openTrackOptions(track) }
 
     val addedToQueueLabel = stringResource(R.string.add_to_queue)
+    val playingNextLabel = stringResource(R.string.play_next)
     val queueToastLabel = stringResource(R.string.queue)
+    val openQueueFromToast: () -> Unit = {
+        isPlayerExpanded = true
+        shellScope.launch {
+            // Let the player's reveal animation finish before the queue
+            // sheet slides in on top of it.
+            delay(440L)
+            if (isPlayerExpanded) flags.isQueueSheetOpen = true
+        }
+    }
     val handleQueueAdd: (String) -> Unit = { uri ->
         if (offlineNow) {
             offlineBlockedToast()
         } else {
             playerListener?.onQueueAdd(uri)
-            toast.show(addedToQueueLabel, queueToastLabel) {
-                isPlayerExpanded = true
-                shellScope.launch {
-                    // Let the player's reveal animation finish before the queue
-                    // sheet slides in on top of it.
-                    delay(440L)
-                    if (isPlayerExpanded) flags.isQueueSheetOpen = true
-                }
-            }
+            toast.show(addedToQueueLabel, queueToastLabel, openQueueFromToast)
+        }
+    }
+    val handleQueueAddNext: (String) -> Unit = { uri ->
+        if (offlineNow) {
+            offlineBlockedToast()
+        } else {
+            playerListener?.onQueueAddNext(uri)
+            toast.show(playingNextLabel, queueToastLabel, openQueueFromToast)
         }
     }
     val handleTrackAddToQueue: (TrackItem) -> Unit = { track -> handleQueueAdd(track.uri) }
@@ -921,6 +931,7 @@ fun EncoreAppShell(
             onAddToPlaylist = onAddToPlaylist,
             context = context,
             handleQueueAdd = handleQueueAdd,
+            handleQueueAddNext = handleQueueAddNext,
             toastState = toast,
             copyEntityLink = copyEntityLink,
             savedAccounts = savedAccounts,
