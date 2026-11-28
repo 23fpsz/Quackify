@@ -794,7 +794,8 @@
     <string name="presence_preview_state">The Rare Occasions</string>
     <string name="presence_preview_large_text">Notion</string>
     <string name="presence_preview_elapsed">01:23 경과</string>
-    <string name="presence_preview_button">듣기</string>
+    <string name="presence_preview_button">Listen on Quackify</string>
+    <string name="presence_preview_button_get">Get Quackify</string>
     <string name="presence_preview_idle">지금 재생 중인 항목이 없습니다</string>
     <string name="discord_presence">프로필 활동</string>
     <string name="share_what_you_re_listening_to_on_your">연결한 채팅 계정에 지금 듣는 음악을 공유합니다</string>

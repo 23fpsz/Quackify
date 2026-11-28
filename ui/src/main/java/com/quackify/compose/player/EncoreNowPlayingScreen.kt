@@ -4863,13 +4863,18 @@ private fun FullscreenLyricsView(
                         Column(
                             modifier = Modifier
                                 .weight(1f)
-                                // The right layout meets its checkbox on the
-                                // left of the column, where the text column's
-                                // own alignment (End) pushes the words: a
-                                // cushion here keeps them from kissing the
-                                // mark, mirroring the spacer the other
-                                // layouts carry after theirs.
-                                .padding(start = if (readAlignment == LyricsAlignment.RIGHT) 12.dp else 0.dp),
+                                // The right layout's checkbox trails this
+                                // column, and the column's own alignment
+                                // (End) pushes the words right into it: the
+                                // cushion belongs on the column's END — the
+                                // side that faces the mark — mirroring the
+                                // spacer the other layouts carry after
+                                // theirs. It only exists while the marks do.
+                                .padding(
+                                    end = if (readAlignment == LyricsAlignment.RIGHT &&
+                                        selectionMode
+                                    ) 12.dp else 0.dp
+                                ),
                             horizontalAlignment = columnAlign
                         ) {
                             if (isCurrentLine && line.isWordSynced) {
