@@ -2,6 +2,8 @@ package com.quackify.backend.connect.presence
 
 import android.content.Context
 import com.quackify.backend.core.store.AppPrefs
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 
 /**
  * The stored link between this install and one chat-account session.
@@ -33,7 +35,27 @@ object PresenceLinkStore {
         val statusOverride: String,
     )
 
-    fun linked(context: Context): Linked? {
+    private val linkMirror = MutableStateFlow<Linked?>(null)
+    private var seeded = false
+
+    /**
+     * The stored link as observable state: [save] and [clear] move it the
+     * moment they land, so a screen showing the link swaps in place instead
+     * of waiting for a re-entry to read the store again.
+     */
+    fun linkFlow(context: Context): StateFlow<Linked?> {
+        synchronized(linkMirror) {
+            if (!seeded) {
+                seeded = true
+                linkMirror.value = read(context)
+            }
+        }
+        return linkMirror
+    }
+
+    fun linked(context: Context): Linked? = read(context)
+
+    private fun read(context: Context): Linked? {
         val prefs = AppPrefs.prefs(context, PREFS)
         val token = prefs.getString(KEY_TOKEN, null)?.takeIf { it.isNotBlank() } ?: return null
         return Linked(
@@ -50,14 +72,17 @@ object PresenceLinkStore {
             .putString(KEY_NAME, userName)
             .putString(KEY_AVATAR, avatarUrl.orEmpty())
             .apply()
+        linkMirror.value = read(context)
     }
 
     /** The dot Discord draws on the avatar, when the user wants it overridden. */
     fun setStatus(context: Context, status: String) {
         AppPrefs.edit(context, PREFS).putString(KEY_STATUS, status).apply()
+        linkMirror.value = read(context)
     }
 
     fun clear(context: Context) {
         AppPrefs.edit(context, PREFS).clear().apply()
+        linkMirror.value = null
     }
 }

@@ -19,6 +19,7 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -67,13 +68,19 @@ internal fun PresenceSettingsPane(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val linked = remember { PresenceLinkStore.linked(context) }
+    // Reactive on purpose: linking and unlinking move this state the moment
+    // they land, so the pane swaps its two halves in place — no exit and
+    // re-entry needed to see the account that was just linked or dropped.
+    val linked by PresenceLinkStore.linkFlow(context).collectAsState()
     var account by remember { mutableStateOf<LinkedAccount?>(null) }
-    var checking by remember { mutableStateOf(linked != null) }
+    // Which token the account row above was looked up for, so a re-link in
+    // the same pane reuses the lookup the link itself already paid for.
+    var accountForToken by remember { mutableStateOf<String?>(null) }
+    val checking = linked != null && account == null
 
     // Manual paste lane: the field, its lookup state, and what the lookup
-    // found. Kept alive whether or not a link exists, because the paste lane
-    // is also the recovery path for an account that sign-in keeps rejecting.
+    // found. Shown only while nothing is linked; once an account is in, the
+    // lane is noise, and the linked view above is the feedback itself.
     var manualToken by remember { mutableStateOf("") }
     var manualBusy by remember { mutableStateOf(false) }
     var manualError by remember { mutableStateOf(false) }
@@ -82,10 +89,14 @@ internal fun PresenceSettingsPane(
     // here as unlinked, not as a card that silently never updates.
     LaunchedEffect(linked?.token) {
         val token = linked?.token ?: return@LaunchedEffect
-        account = withContext(Dispatchers.IO) { PresenceApi.account(token) }
-        checking = false
-        if (account == null) {
+        if (accountForToken == token) return@LaunchedEffect
+        account = null
+        val who = withContext(Dispatchers.IO) { PresenceApi.account(token) }
+        if (who == null) {
             RichPresenceLink.unlink(context)
+        } else {
+            account = who
+            accountForToken = token
         }
     }
 
@@ -103,6 +114,7 @@ internal fun PresenceSettingsPane(
                 RichPresenceLink.retarget(context, token)
                 PresenceLinkStore.save(context, token, who.displayName, who.avatarUrl)
                 account = who
+                accountForToken = token
                 manualToken = ""
             }
         }
@@ -122,6 +134,35 @@ internal fun PresenceSettingsPane(
                 title = stringResource(R.string.presence_link_account),
                 subtitle = stringResource(R.string.presence_link_subtitle),
                 onClick = onLinkAccount
+            )
+
+            // The paste lane only exists while nothing is linked: sign-in on
+            // this device can refuse to finish (passkey flows in an embedded
+            // view are the usual suspect), and a credential lifted from a
+            // signed-in browser is a full recovery path that needs no page.
+            Spacer(modifier = Modifier.height(12.dp))
+            SettingsInfoText(text = stringResource(R.string.presence_manual_hint))
+            Spacer(modifier = Modifier.height(6.dp))
+            TokenPasteField(
+                value = manualToken,
+                onValueChange = { manualToken = it },
+                placeholder = stringResource(R.string.presence_manual_placeholder),
+                error = manualError,
+            )
+            if (manualError) {
+                Spacer(modifier = Modifier.height(4.dp))
+                SettingsInfoText(text = stringResource(R.string.presence_manual_invalid))
+            }
+            Spacer(modifier = Modifier.height(6.dp))
+            SettingsActionCard(
+                title = if (manualBusy) {
+                    stringResource(R.string.presence_manual_checking)
+                } else {
+                    stringResource(R.string.presence_manual_link)
+                },
+                subtitle = stringResource(R.string.presence_manual_subtitle),
+                onClick = { linkWithToken(manualToken.trim()) },
+                enabled = manualToken.isNotBlank() && !manualBusy,
             )
         } else if (checking) {
             SettingsActionCard(
@@ -204,43 +245,10 @@ internal fun PresenceSettingsPane(
             SettingsActionCard(
                 title = stringResource(R.string.presence_unlink),
                 subtitle = stringResource(R.string.presence_unlink_subtitle),
-                onClick = {
-                    scope.launch {
-                        RichPresenceLink.unlink(context)
-                    }
-                },
+                onClick = { RichPresenceLink.unlink(context) },
                 destructive = true
             )
         }
-
-        // The paste lane always sits at the bottom: sign-in on this device
-        // can refuse to finish (passkey flows in an embedded view are the
-        // usual suspect), and a credential lifted from a signed-in browser
-        // is a full recovery path that needs no page at all.
-        Spacer(modifier = Modifier.height(12.dp))
-        SettingsInfoText(text = stringResource(R.string.presence_manual_hint))
-        Spacer(modifier = Modifier.height(6.dp))
-        TokenPasteField(
-            value = manualToken,
-            onValueChange = { manualToken = it },
-            placeholder = stringResource(R.string.presence_manual_placeholder),
-            error = manualError,
-        )
-        if (manualError) {
-            Spacer(modifier = Modifier.height(4.dp))
-            SettingsInfoText(text = stringResource(R.string.presence_manual_invalid))
-        }
-        Spacer(modifier = Modifier.height(6.dp))
-        SettingsActionCard(
-            title = if (manualBusy) {
-                stringResource(R.string.presence_manual_checking)
-            } else {
-                stringResource(R.string.presence_manual_link)
-            },
-            subtitle = stringResource(R.string.presence_manual_subtitle),
-            onClick = { linkWithToken(manualToken.trim()) },
-            enabled = manualToken.isNotBlank() && !manualBusy,
-        )
     }
 }
 
