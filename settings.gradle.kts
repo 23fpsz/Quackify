@@ -7,8 +7,11 @@ pluginManagement {
                 includeGroupByRegex("androidx.*")
             }
         }
-        mavenCentral()
+        maven("https://repo.huaweicloud.com/repository/maven/") {
+            name = "HuaweiCloud"
+        }
         gradlePluginPortal()
+        mavenCentral()
     }
 }
 plugins {
@@ -18,8 +21,12 @@ dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
         google()
-        mavenCentral()
+        maven("https://repo.huaweicloud.com/repository/maven/") {
+            name = "HuaweiCloud"
+        }
         maven("https://jitpack.io")
+        gradlePluginPortal()
+        mavenCentral()
     }
 }
 
