@@ -622,6 +622,7 @@
     <string name="play_all_most_popular">Alles abspielen (beliebt)</string>
     <string name="play_all_building_queue">Warteschlange wird erstellt…</string>
     <string name="play_all_discography">Spielt alle Alben, Singles und EPs von neu nach alt oder nach Beliebtheit.</string>
+    <string name="play_button_long_press_hint">Hold for full discography</string>
     <string name="whats_new_play_all">Alle neuen Veröffentlichungen abspielen</string>
     <string name="whats_new_play_all_desc">Spielt alle neuen Veröffentlichungen der Artists, denen du folgst, neueste zuerst.</string>
     <string name="play_all_nothing_to_play">Noch nichts zum Abspielen</string>

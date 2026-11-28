@@ -623,6 +623,7 @@
     <string name="play_all_most_popular">Tout lire (plus populaires)</string>
     <string name="play_all_building_queue">Création de la file…</string>
     <string name="play_all_discography">Lit tous les albums, singles et EP du plus récent au plus ancien, ou par popularité.</string>
+    <string name="play_button_long_press_hint">Hold for full discography</string>
     <string name="whats_new_play_all">Lire toutes les nouveautés</string>
     <string name="whats_new_play_all_desc">Lit toutes les nouveautés des artistes que tu suis, de la plus récente à la plus ancienne.</string>
     <string name="play_all_nothing_to_play">Rien à lire pour le moment</string>
