@@ -258,6 +258,7 @@ internal fun ShellSettingsPane(
     activeStreamKey: String = "",
     playbackState: ComposePlaybackState? = null,
     progressState: PlaybackProgress? = null,
+    lastFmSection: (@Composable () -> Unit)? = null,
 ) {
     SettingsScreen(
         onBackClick = onBackClick,
@@ -284,6 +285,7 @@ internal fun ShellSettingsPane(
         activeStreamKey = activeStreamKey,
         playbackState = playbackState,
         progressState = progressState,
+        lastFmSection = lastFmSection,
     )
 }
 

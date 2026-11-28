@@ -541,6 +541,7 @@ internal fun ShellSettingsRoute(
     onCheckUpdates: (() -> Unit)?,
     onLogout: (() -> Unit)?,
     onSpDcSignedIn: (() -> Unit)? = null,
+    lastFmSection: (@Composable () -> Unit)? = null,
 ) {
     ShellSettingsPane(
         onBackClick = env.handleBack,
@@ -563,6 +564,7 @@ internal fun ShellSettingsRoute(
         activeStreamKey = env.playbackState?.streamSource.orEmpty(),
         playbackState = env.playbackState,
         progressState = env.progressState,
+        lastFmSection = lastFmSection,
     )
 }
 
