@@ -811,6 +811,9 @@
     <string name="startup_notice_enabled">시작 시 새 릴리스 및 알림 표시</string>
     <string name="startup_notice_enabled_subtitle">앱 시작 시 "회원님이 계시지 않은 동안" 팝업으로 새 릴리스와 알림을 표시합니다</string>
     <string name="startup_notice_more">%1$d개 더…</string>
+    <string name="startup_notice_pill_releases">새 릴리스가 있어요</string>
+    <string name="startup_notice_pill_activity">알림이 있어요</string>
+    <string name="startup_notice_pill_both">새 릴리스와 알림이 있어요</string>
     <string name="debug_notice_preview">시작 알림 테스트</string>
     <string name="debug_notice_preview_subtitle">예시 행으로 팝업 표시</string>
     <string name="lastfm_category_description">Scrobbling, 재생 중, 좋아요한 트랙</string>

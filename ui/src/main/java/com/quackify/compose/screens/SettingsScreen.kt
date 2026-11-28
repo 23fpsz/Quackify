@@ -1356,7 +1356,23 @@ fun SettingsScreen(
         }
     }
 
-    if (noticePreviewOpen) {
+    // The preview shows the pill exactly where the real notice floats:
+    // over the settings list, from the top, with the same animations.
+    androidx.compose.animation.AnimatedVisibility(
+        visible = noticePreviewOpen,
+        enter = androidx.compose.animation.slideInVertically(
+            initialOffsetY = { -it },
+            animationSpec = androidx.compose.animation.core.tween(durationMillis = 320)
+        ) + androidx.compose.animation.fadeIn(
+            animationSpec = androidx.compose.animation.core.tween(durationMillis = 320)
+        ),
+        exit = androidx.compose.animation.slideOutVertically(
+            targetOffsetY = { -it },
+            animationSpec = androidx.compose.animation.core.tween(durationMillis = 240)
+        ) + androidx.compose.animation.fadeOut(
+            animationSpec = androidx.compose.animation.core.tween(durationMillis = 240)
+        )
+    ) {
         StartupNoticeDialog(
             releases = listOf(
                 StartupNoticeItem(

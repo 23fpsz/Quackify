@@ -815,6 +815,9 @@
     <string name="startup_notice_enabled">Anunciar novedades y notificaciones al iniciar</string>
     <string name="startup_notice_enabled_subtitle">Muestra al iniciar la app el popup «Mientras no estabas» con nuevos lanzamientos y notificaciones</string>
     <string name="startup_notice_more">%1$d más…</string>
+    <string name="startup_notice_pill_releases">Tenemos nuevos lanzamientos para ti</string>
+    <string name="startup_notice_pill_activity">Tenemos notificaciones para ti</string>
+    <string name="startup_notice_pill_both">Tenemos lanzamientos y notificaciones para ti</string>
     <string name="debug_notice_preview">Probar aviso de inicio</string>
     <string name="debug_notice_preview_subtitle">Muestra el popup con filas de ejemplo</string>
     <string name="lastfm_category_description">Scrobbling, Suena ahora y canciones que te gustaron</string>
