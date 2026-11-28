@@ -206,7 +206,7 @@
     <string name="resume_when_a_bluetooth_audio_device_connect">Resume when a Bluetooth audio device connects.</string>
     <string name="resume_on_headphone_plug">Resume on headphone plug</string>
     <string name="jump_to_best_part">Best part</string>
-    <string name="best_part_jump">Jump to a song's best part</string>
+    <string name="best_part_jump">Jump to a song\'s best part</string>
     <string name="best_part_jump_desc">Shows a button on the player that skips to the most replayed stretch of a song</string>
     <string name="listening_activity">Listening activity</string>
     <string name="presence_explainer">Show what you\'re playing as a profile card on your linked chat account. The link is tied to this install, so it stays put when you switch app accounts.</string>
