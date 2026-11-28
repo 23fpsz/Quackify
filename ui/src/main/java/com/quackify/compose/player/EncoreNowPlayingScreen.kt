@@ -566,8 +566,12 @@ fun EncoreNowPlayingScreen(
     val configuration = LocalConfiguration.current
     val isLandscape = !docked && !landscapeDual &&
         configuration.screenWidthDp > configuration.screenHeightDp
+    // smallestScreenWidthDp is the device's short edge, so a phone rotated to
+    // landscape still reports its portrait width (~400dp) and keeps the phone
+    // layout; only real tablets (>=600dp short edge) take the fullscreen
+    // tablet arrangement.
     val isTabletFullscreen = isLandscape &&
-        configuration.screenWidthDp >= TABLET_FULLSCREEN_MIN_WIDTH_DP
+        configuration.smallestScreenWidthDp >= TABLET_FULLSCREEN_MIN_WIDTH_DP
     val canvasImmersive = canvasActive && !videoActive && !isLandscape
     var canvasControlsRevealed by remember { mutableStateOf(true) }
     val canvasControlsShown = !canvasImmersive || canvasControlsRevealed
@@ -2523,6 +2527,7 @@ private fun NowPlayingSyncedLyricLine(
     visible: Boolean,
     height: Dp,
     onOpenLyrics: () -> Unit,
+    centered: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     if (height <= 0.dp && !visible) return
@@ -2532,7 +2537,7 @@ private fun NowPlayingSyncedLyricLine(
             .fillMaxWidth()
             .height(height)
             .padding(horizontal = 24.dp),
-        contentAlignment = Alignment.CenterStart
+        contentAlignment = if (centered) Alignment.Center else Alignment.CenterStart
     ) {
         AnimatedVisibility(
             visible = visible,
@@ -2558,7 +2563,8 @@ private fun NowPlayingSyncedLyricLine(
                         style = EncoreTheme.typography.titleMedium.copy(
                             fontSize = 15.sp,
                             lineHeight = 20.sp,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
+                            textAlign = if (centered) TextAlign.Center else TextAlign.Start
                         ),
                         maxLines = 2,
                         modifier = Modifier
@@ -2572,7 +2578,8 @@ private fun NowPlayingSyncedLyricLine(
                             fontSize = 15.sp,
                             lineHeight = 20.sp,
                             fontWeight = FontWeight.Bold,
-                            color = Color.White
+                            color = Color.White,
+                            textAlign = if (centered) TextAlign.Center else TextAlign.Start
                         ),
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
@@ -3247,7 +3254,8 @@ private fun TabletFullscreenNowPlaying(
                         clockMs = lyricClock,
                         visible = previewLyricVisible,
                         height = if (previewLyricVisible) 44.dp else 0.dp,
-                        onOpenLyrics = onOpenLyrics
+                        onOpenLyrics = onOpenLyrics,
+                        centered = true
                     )
                     NowPlayingTranscriptLine(
                         line = previewTranscriptRow,
@@ -3259,7 +3267,8 @@ private fun TabletFullscreenNowPlaying(
                         } else {
                             0.dp
                         },
-                        onOpenTranscript = onOpenTranscript
+                        onOpenTranscript = onOpenTranscript,
+                        centered = true
                     )
                     MusicVideoSwitchRow(
                         available = musicVideoAvailable,
@@ -3342,6 +3351,16 @@ private fun TabletFullscreenNowPlaying(
                     onQueueClick = onQueueClick,
                     onShareClick = onShareClick,
                     onDeviceClick = onDeviceClick,
+                    bestPart = {
+                        if (!isEpisode) {
+                            SongHighlightPill(
+                                lyrics = lyrics,
+                                durationMs = durationMs,
+                                currentPositionMs = currentPositionMs,
+                                onSeek = onSeek
+                            )
+                        }
+                    },
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(top = 16.dp, bottom = 24.dp)
@@ -3364,7 +3383,6 @@ private fun TabletFullscreenNowPlaying(
             isEpisode = isEpisode,
             playbackSpeed = playbackSpeed,
             chapters = chapters,
-            lyrics = lyrics,
             shuffleMode = shuffleMode,
             repeatMode = repeatMode,
             canShuffle = canShuffle,
@@ -3372,7 +3390,7 @@ private fun TabletFullscreenNowPlaying(
             canRepeat = canRepeat,
             canSkipPrevious = canSkipPrevious,
             canSeek = canSeek,
-            surfaceColor = lerp(dominantColor, Color(0xFF121212), 0.86f).copy(alpha = 0.94f),
+            dominantColor = dominantColor,
             onTitleClick = onTitleClick,
             onTitleLongClick = onTitleLongClick,
             onArtistClick = onArtistClick,
@@ -3410,7 +3428,6 @@ private fun TabletControlCard(
     isEpisode: Boolean,
     playbackSpeed: Float,
     chapters: List<ChapterMarker>,
-    lyrics: List<TimeSyncedLyric>,
     shuffleMode: ShuffleMode,
     repeatMode: RepeatMode,
     canShuffle: Boolean,
@@ -3418,7 +3435,7 @@ private fun TabletControlCard(
     canRepeat: Boolean,
     canSkipPrevious: Boolean,
     canSeek: Boolean,
-    surfaceColor: Color,
+    dominantColor: Color,
     onTitleClick: () -> Unit,
     onTitleLongClick: (() -> Unit)?,
     onArtistClick: () -> Unit,
@@ -3438,12 +3455,23 @@ private fun TabletControlCard(
     BoxWithConstraints(modifier = modifier) {
         val wide = !isEpisode && maxWidth >= TABLET_CONTROL_WIDE_MIN_WIDTH_DP
         val shape = RoundedCornerShape(EncoreCornerRadii.Larger3)
+        // The card rides on the same dimmed-black animated wash as the
+        // DeepFeel lyrics background: a gradient steeped in the artwork color
+        // with slowly drifting color blobs breathing underneath the controls.
+        val deepFeelPalette = rememberDeepFeelPalette(dominantColor)
+        val flowPhases = rememberDeepFeelFlowPhases()
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .shadow(elevation = 16.dp, shape = shape)
                 .clip(shape)
-                .background(surfaceColor)
+                .deepFeelBackdrop(
+                    topColor = deepFeelPalette.deepTop,
+                    bottomColor = deepFeelPalette.deepBottom,
+                    palette = deepFeelPalette,
+                    phases = flowPhases,
+                    flowReveal = 1f
+                )
                 .border(0.6.dp, Color.White.copy(alpha = 0.08f), shape)
                 .padding(horizontal = 20.dp, vertical = 16.dp)
         ) {
@@ -3478,15 +3506,6 @@ private fun TabletControlCard(
                             canSeek = canSeek,
                             markers = chapterFractions(chapters, durationMs)
                         )
-
-                        if (!isEpisode) {
-                            SongHighlightPill(
-                                lyrics = lyrics,
-                                durationMs = durationMs,
-                                currentPositionMs = currentPositionMs,
-                                onSeek = onSeek
-                            )
-                        }
                     }
 
                     TabletTransportControls(
@@ -3531,15 +3550,6 @@ private fun TabletControlCard(
                     canSeek = canSeek,
                     markers = chapterFractions(chapters, durationMs)
                 )
-
-                if (!isEpisode) {
-                    SongHighlightPill(
-                        lyrics = lyrics,
-                        durationMs = durationMs,
-                        currentPositionMs = currentPositionMs,
-                        onSeek = onSeek
-                    )
-                }
 
                 Spacer(modifier = Modifier.height(8.dp))
 
@@ -3794,12 +3804,14 @@ private fun TabletShortcutRow(
     onQueueClick: () -> Unit,
     onShareClick: () -> Unit,
     onDeviceClick: () -> Unit,
+    bestPart: @Composable () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val listeningLabel = stringResource(R.string.listening_on)
     Row(
         modifier = modifier.padding(horizontal = 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
         TabletShortcutTile(
             iconRes = R.drawable.encore_icon_queue_24,
@@ -3822,6 +3834,8 @@ private fun TabletShortcutRow(
             active = connectedDeviceName.isNotBlank(),
             modifier = Modifier.weight(1f)
         )
+
+        bestPart()
     }
 }
 
@@ -5042,6 +5056,7 @@ private fun NowPlayingTranscriptLine(
     visible: Boolean,
     height: Dp,
     onOpenTranscript: () -> Unit,
+    centered: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     if (height <= 0.dp && !visible) return
@@ -5051,7 +5066,7 @@ private fun NowPlayingTranscriptLine(
             .fillMaxWidth()
             .height(height)
             .padding(horizontal = 24.dp),
-        contentAlignment = Alignment.CenterStart
+        contentAlignment = if (centered) Alignment.Center else Alignment.CenterStart
     ) {
         AnimatedVisibility(
             visible = visible,
@@ -5080,6 +5095,7 @@ private fun NowPlayingTranscriptLine(
                                 fontSize = 15.sp,
                                 lineHeight = 20.sp,
                                 fontWeight = FontWeight.Bold,
+                                textAlign = if (centered) TextAlign.Center else TextAlign.Start
                             ),
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
@@ -5098,7 +5114,8 @@ private fun NowPlayingTranscriptLine(
                                 fontSize = 15.sp,
                                 lineHeight = 20.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = ink.copy(alpha = 0.55f)
+                                color = ink.copy(alpha = 0.55f),
+                                textAlign = if (centered) TextAlign.Center else TextAlign.Start
                             ),
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
@@ -5113,7 +5130,8 @@ private fun NowPlayingTranscriptLine(
                             style = EncoreTheme.typography.bodySmall.copy(
                                 fontSize = 12.sp,
                                 lineHeight = 15.sp,
-                                color = ink.copy(alpha = 0.6f)
+                                color = ink.copy(alpha = 0.6f),
+                                textAlign = if (centered) TextAlign.Center else TextAlign.Start
                             ),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
