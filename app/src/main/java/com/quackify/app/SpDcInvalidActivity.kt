@@ -34,6 +34,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -87,6 +88,12 @@ import kotlin.math.exp
 private const val BAND = 0.17f
 private const val SWEEP_MS = 2500
 private const val BREATHE_MS = 3400
+private const val ACCOUNT_PILLS_VISIBLE_COUNT = 3
+private val ACCOUNT_PILL_HEIGHT = 62.dp
+private val ACCOUNT_PILL_SPACING = 12.dp
+private val ACCOUNT_PILLS_MAX_HEIGHT =
+    ACCOUNT_PILL_HEIGHT * ACCOUNT_PILLS_VISIBLE_COUNT +
+        ACCOUNT_PILL_SPACING * (ACCOUNT_PILLS_VISIBLE_COUNT - 1)
 
 class SpDcInvalidActivity : ComponentActivity() {
 
@@ -116,6 +123,21 @@ class SpDcInvalidActivity : ComponentActivity() {
                                 id = "preview-2",
                                 name = "Quacker",
                                 colorHex = "#1DB954",
+                            ),
+                            EncoreAuth.Account(
+                                id = "preview-3",
+                                name = "Duckling",
+                                colorHex = "#4CC9F0",
+                            ),
+                            EncoreAuth.Account(
+                                id = "preview-4",
+                                name = "Mallard",
+                                colorHex = "#F98E02",
+                            ),
+                            EncoreAuth.Account(
+                                id = "preview-5",
+                                name = "Puddle",
+                                colorHex = "#9B5DE5",
                             ),
                         )
                     }
@@ -580,8 +602,11 @@ private fun SpDcInvalidActions(
         )
     } else {
         Column(
-            modifier = Modifier.reveal(reveal),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier
+                .reveal(reveal)
+                .heightIn(max = ACCOUNT_PILLS_MAX_HEIGHT)
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(ACCOUNT_PILL_SPACING),
         ) {
             destinations.forEach { account ->
                 AccountPill(
@@ -738,6 +763,8 @@ private fun AccountPill(
                 enabled = enabled,
                 onClick = onClick,
             )
+            // Pinned so ACCOUNT_PILLS_MAX_HEIGHT matches exactly three pills.
+            .height(ACCOUNT_PILL_HEIGHT)
             .padding(horizontal = 16.dp, vertical = 13.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
