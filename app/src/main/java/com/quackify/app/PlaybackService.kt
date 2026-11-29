@@ -65,6 +65,7 @@ class PlaybackService : MediaBrowserServiceCompat() {
     private var session: MediaSessionCompat? = null
 
     private var watcher: Job? = null
+    private var stampClock = 0
 
     private var lastFmScrobbler: com.quackify.app.lastfm.LastFmPlaybackScrobbler? = null
 
@@ -520,6 +521,15 @@ class PlaybackService : MediaBrowserServiceCompat() {
                             progress.durationMs,
                         )
                     }
+                    stampClock++
+                    if (stampClock >= STAMP_BUMP_EVERY) {
+                        stampClock = 0
+                        // The home shelf reads the store once per history
+                        // change; the service stamps it on its own clock, so
+                        // the shelf needs telling every few stamps or a cold
+                        // start never learns where the episode stands.
+                        com.quackify.app.HomeProgressRelay.bump()
+                    }
                 }
             }
         }
@@ -952,6 +962,8 @@ class PlaybackService : MediaBrowserServiceCompat() {
     }
 
     companion object {
+        private const val STAMP_BUMP_EVERY = 2
+
         const val ROOT_ID = AutoMediaTree.ROOT_ID
         const val TAB_HOME = AutoMediaTree.TAB_HOME
         const val TAB_RECENTS = AutoMediaTree.TAB_RECENTS

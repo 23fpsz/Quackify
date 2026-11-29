@@ -104,7 +104,7 @@ internal fun MainActivity.rememberHomeFeedData(): ShellHomeData {
     // Read once per data change: the store mutates on every episode stamp,
     // and a lambda over the live prefs would re-read per card.
     val context = applicationContext
-    val episodeProgress = remember(playHistory) {
+    val episodeProgress = remember(playHistory, episodeProgressSignal) {
         val fractions = HashMap<String, Float>()
         playHistory.map { it.item.uri }
             .filter { it.startsWith("spotify:episode:") }

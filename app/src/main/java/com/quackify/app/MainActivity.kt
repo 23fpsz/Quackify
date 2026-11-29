@@ -187,6 +187,14 @@ class MainActivity : ComponentActivity() {
     internal var loading by mutableStateOf(true)
     internal var playHistory by mutableStateOf<List<PlayedTrack>>(emptyList())
     internal var playStats by mutableStateOf(PlayStatsSnapshot())
+
+    /**
+     * Rises whenever the episode progress store may have moved, so the home
+     * shelf re-reads its fractions. The service stamps the store on its own
+     * lifecycle, invisible to [playHistory]: without this, a cold start that
+     * builds the shelf before the first stamp never redraws the bar.
+     */
+    internal var episodeProgressSignal by mutableStateOf(0)
     internal var searchTerm by mutableStateOf("")
     internal var searchLoading by mutableStateOf(false)
     internal var searchFailed by mutableStateOf(false)
@@ -342,6 +350,13 @@ class MainActivity : ComponentActivity() {
         }
         Pathfinder.silentRefresh = { context, reason -> SilentTokenRefresh.refresh(context, reason) }
         SilentTokenRefresh.onSessionDead = { markSessionLapsed() }
+        // The service stamps episode progress on its own lifecycle; mirror
+        // those stamps into state so the home shelf never goes stale.
+        lifecycleScope.launch {
+            HomeProgressRelay.count.collect { relayCount ->
+                episodeProgressSignal = relayCount
+            }
+        }
         playHistory = PlayHistory.all(applicationContext)
         playStats = PlayStats.snapshot(applicationContext)
         RecentSearches.refresh(applicationContext)
@@ -1325,6 +1340,7 @@ class MainActivity : ComponentActivity() {
             log.i("back after ${away / 1000}s, refreshing")
             resumeSignal++
         }
+        episodeProgressSignal = HomeProgressRelay.count.value
     }
 
     /**
