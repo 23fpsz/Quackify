@@ -334,6 +334,15 @@ class MainActivity : ComponentActivity() {
         if (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0) {
             WebView.setWebContentsDebuggingEnabled(true)
         }
+        // A mid-flight add-account leaves the cookie jar empty: the flow
+        // clears it for the fresh login, and if the process dies before it
+        // finishes (or is backed out of) the restore never runs, so the
+        // app would boot looking logged out with the session still saved.
+        // Restoring the jar here turns that dead end back into a boot.
+        if (EncoreAuth.hasStrandedSession(applicationContext)) {
+            log.w("stranded session found (jar empty, snapshot present), restoring")
+            EncoreAuth.applySession(applicationContext)
+        }
         if (intent?.getBooleanExtra(PlaybackService.EXTRA_OPEN_PLAYER, false) == true) {
             openPlayerSignal++
         }
