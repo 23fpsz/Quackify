@@ -241,6 +241,10 @@
     <string name="lyrics_show_desc">Muestra las letras sincronizadas de la canción en reproducción</string>
     <string name="lyrics_preview">Línea sobre el título</string>
     <string name="lyrics_preview_desc">Muestra la línea actual de la letra sobre el título de la canción</string>
+    <string name="lyrics_card">Letra bajo la portada</string>
+    <string name="lyrics_card_desc">Mostrar la tarjeta de letra bajo los controles del reproductor</string>
+    <string name="turn_off_lyrics_card">Desactivar la letra bajo la portada</string>
+    <string name="turn_on_lyrics_card">Activar la letra bajo la portada</string>
     <string name="lyrics_prioritize_word_synced">Priorizar letras sincronizadas por palabra</string>
     <string name="lyrics_prioritize_word_synced_desc">Sigue buscando en otras fuentes una sincronización palabra por palabra cuando la fuente principal solo tiene letras sincronizadas por línea</string>
     <string name="lyrics_source">Fuente de letras</string>

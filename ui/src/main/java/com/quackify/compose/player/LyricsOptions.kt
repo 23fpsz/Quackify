@@ -27,6 +27,9 @@ object LyricsOptions {
 
     private const val KEY_PREVIEW = "lyricsPreviewEnabled"
 
+    /** The lyrics card that sits below the player in the fullscreen view. */
+    private const val KEY_CARD = "lyricsCardEnabled"
+
     private const val KEY_PRIORITIZE_WORD_SYNCED = "lyricsPrioritizeWordSynced"
 
     private const val KEY_PROVIDER_ORDER = "lyricsProviderOrder"
@@ -61,6 +64,10 @@ object LyricsOptions {
         private set
 
     var preview by mutableStateOf(true)
+        private set
+
+    /** Whether the lyrics card below the player is shown at all. */
+    var card by mutableStateOf(true)
         private set
 
     var prioritizeWordSynced by mutableStateOf(true)
@@ -116,6 +123,7 @@ object LyricsOptions {
         val prefs = AppPrefs.prefs(context, PREFS)
         enabled = prefs.getBoolean(KEY_ENABLED, true)
         preview = prefs.getBoolean(KEY_PREVIEW, true)
+        card = prefs.getBoolean(KEY_CARD, true)
         prioritizeWordSynced = prefs.getBoolean(KEY_PRIORITIZE_WORD_SYNCED, true)
         providerOrder = readProviderOrder(prefs.getString(KEY_PROVIDER_ORDER, null))
         ytmProviderOrder = LyricsProvider.orderedFor(
@@ -150,6 +158,11 @@ object LyricsOptions {
     fun setPreview(context: Context, value: Boolean) {
         preview = value
         AppPrefs.edit(context, PREFS).putBoolean(KEY_PREVIEW, value).apply()
+    }
+
+    fun setCard(context: Context, value: Boolean) {
+        card = value
+        AppPrefs.edit(context, PREFS).putBoolean(KEY_CARD, value).apply()
     }
 
     fun setPrioritizeWordSynced(context: Context, value: Boolean) {

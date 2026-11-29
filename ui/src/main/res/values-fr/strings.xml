@@ -17,6 +17,10 @@
     <string name="lyrics_show_desc">Affiche les paroles synchronisées du morceau en lecture</string>
     <string name="lyrics_preview">Ligne au-dessus du titre</string>
     <string name="lyrics_preview_desc">Affiche la ligne de paroles en cours au-dessus du titre du morceau</string>
+    <string name="lyrics_card">Paroles sous la pochette</string>
+    <string name="lyrics_card_desc">Afficher la carte de paroles sous les commandes du lecteur</string>
+    <string name="turn_off_lyrics_card">Désactiver les paroles sous la pochette</string>
+    <string name="turn_on_lyrics_card">Activer les paroles sous la pochette</string>
     <string name="lyrics_prioritize_word_synced">Prioriser les paroles synchronisées par mot</string>
     <string name="lyrics_prioritize_word_synced_desc">Continue de chercher dans d\'autres sources un minutage mot à mot quand la source principale n\'a que des paroles synchronisées par ligne</string>
     <string name="lyrics_source">Source des paroles</string>

@@ -210,6 +210,7 @@ fun SettingsScreen(
     // flip with them while the settings screen sits composed underneath.
     val lyricsEnabled = LyricsOptions.enabled
     val lyricsPreview = LyricsOptions.preview
+    val lyricsCard = LyricsOptions.card
     val lyricsPrioritizeWordSynced = LyricsOptions.prioritizeWordSynced
     val lyricsActiveStream = StreamSource.entries.firstOrNull { it.key == activeStreamKey }
     val lyricsProviderOrder = LyricsOptions.providerOrderFor(lyricsActiveStream ?: StreamSource.SPOTIFY)
@@ -532,6 +533,20 @@ fun SettingsScreen(
                             enabled = lyricsEnabled,
                             onCheckedChange = { on ->
                                 LyricsOptions.setPreview(context, on)
+                            }
+                        )
+                        // The card below the player and the line above the
+                        // title are separate surfaces: a user who wants the
+                        // glanceable line without the scrolling card (or the
+                        // reverse) gets both switches, matching the rows in
+                        // the fullscreen player's three-dot sheet.
+                        SettingsToggleRow(
+                            title = stringResource(R.string.lyrics_card),
+                            subtitle = stringResource(R.string.lyrics_card_desc),
+                            isChecked = lyricsCard,
+                            enabled = lyricsEnabled,
+                            onCheckedChange = { on ->
+                                LyricsOptions.setCard(context, on)
                             }
                         )
                         SettingsToggleRow(
