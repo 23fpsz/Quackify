@@ -224,6 +224,10 @@
     <string name="profile_privacy_allow_follows_desc">Lascia che gli altri ti seguano</string>
     <string name="lyrics_alignment">Layout dei testi</string>
     <string name="lyrics_alignment_desc">Dove si collocano testi, next-up e riga di credito</string>
+    <string name="lyrics_preview_layout">Layout dell\'anteprima dei testi</string>
+    <string name="lyrics_preview_layout_desc">Dove si colloca la riga sopra il titolo, traduzioni incluse</string>
+    <string name="lyrics_under_cover_layout">Layout dei testi sotto la copertina</string>
+    <string name="lyrics_under_cover_layout_desc">Dove si colloca la riga sotto la copertina su tablet, traduzioni incluse</string>
     <string name="lyrics_alignment_left">Sinistra</string>
     <string name="lyrics_alignment_center">Centro</string>
     <string name="lyrics_alignment_right">Destra</string>

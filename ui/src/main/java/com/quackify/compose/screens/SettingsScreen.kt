@@ -536,8 +536,29 @@ fun SettingsScreen(
                                 LyricsOptions.setEnabled(context, on)
                             }
                         )
-                        LyricsAlignmentSetting(
+                        LyricsLayoutSetting(
+                            title = stringResource(R.string.lyrics_alignment),
+                            description = stringResource(R.string.lyrics_alignment_desc),
+                            current = LyricsOptions.alignment,
                             enabled = lyricsAvailable,
+                            onPick = { choice -> LyricsOptions.setAlignment(context, choice) },
+                        )
+                        // The preview strip and the tablet's under-cover strip
+                        // are separate surfaces with their own leans; both
+                        // live only here — the player's sheets stay untouched.
+                        LyricsLayoutSetting(
+                            title = stringResource(R.string.lyrics_preview_layout),
+                            description = stringResource(R.string.lyrics_preview_layout_desc),
+                            current = LyricsOptions.previewAlignment,
+                            enabled = lyricsAvailable,
+                            onPick = { choice -> LyricsOptions.setPreviewAlignment(context, choice) },
+                        )
+                        LyricsLayoutSetting(
+                            title = stringResource(R.string.lyrics_under_cover_layout),
+                            description = stringResource(R.string.lyrics_under_cover_layout_desc),
+                            current = LyricsOptions.underCoverAlignment,
+                            enabled = lyricsAvailable,
+                            onPick = { choice -> LyricsOptions.setUnderCoverAlignment(context, choice) },
                         )
                         SettingsToggleRow(
                             title = stringResource(R.string.lyrics_preview),
@@ -2699,19 +2720,23 @@ private fun CachedSongsSheet(
 
 
 /**
- * The lyrics layout picker in settings: three picks — left, centre, right —
- * mirroring the reader's shortcut sheet. Applying here reflows any open
- * reader too, since both read the same option.
+ * A three-way lean — left, centre, right — for one lyrics surface.
+ * The same pills serve the fullscreen reader, the preview strip above
+ * the title and the tablet's strip under the cover; each call site
+ * passes its own title, description and the option it reads. Applying
+ * here reflows any open reader too, since both read the same option.
  */
 @Composable
-private fun LyricsAlignmentSetting(
+private fun LyricsLayoutSetting(
+    title: String,
+    description: String,
+    current: LyricsAlignment,
     enabled: Boolean,
+    onPick: (LyricsAlignment) -> Unit,
 ) {
-    val context = LocalContext.current
-    val current = LyricsOptions.alignment
     Column(modifier = Modifier.fillMaxWidth()) {
         Text(
-            text = stringResource(R.string.lyrics_alignment),
+            text = title,
             style = EncoreTheme.typography.bodyMedium.copy(
                 fontWeight = FontWeight.Medium,
                 color = if (enabled) EncoreColors.TextPrimary
@@ -2721,7 +2746,7 @@ private fun LyricsAlignmentSetting(
         )
         Spacer(modifier = Modifier.height(2.dp))
         Text(
-            text = stringResource(R.string.lyrics_alignment_desc),
+            text = description,
             style = EncoreTheme.typography.bodySmall.copy(color = EncoreColors.TextSecondary),
             modifier = Modifier.padding(horizontal = 16.dp)
         )
@@ -2736,21 +2761,21 @@ private fun LyricsAlignmentSetting(
                 label = stringResource(R.string.lyrics_alignment_left),
                 active = current == LyricsAlignment.LEFT,
                 enabled = enabled,
-                onClick = { LyricsOptions.setAlignment(context, LyricsAlignment.LEFT) },
+                onClick = { onPick(LyricsAlignment.LEFT) },
                 modifier = Modifier.weight(1f),
             )
             LyricsAlignPick(
                 label = stringResource(R.string.lyrics_alignment_center),
                 active = current == LyricsAlignment.CENTER,
                 enabled = enabled,
-                onClick = { LyricsOptions.setAlignment(context, LyricsAlignment.CENTER) },
+                onClick = { onPick(LyricsAlignment.CENTER) },
                 modifier = Modifier.weight(1f),
             )
             LyricsAlignPick(
                 label = stringResource(R.string.lyrics_alignment_right),
                 active = current == LyricsAlignment.RIGHT,
                 enabled = enabled,
-                onClick = { LyricsOptions.setAlignment(context, LyricsAlignment.RIGHT) },
+                onClick = { onPick(LyricsAlignment.RIGHT) },
                 modifier = Modifier.weight(1f),
             )
         }

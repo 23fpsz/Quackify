@@ -1025,7 +1025,12 @@ fun EncoreNowPlayingScreen(
                                         clockMs = lyricClock,
                                         visible = previewLyricVisible,
                                         height = if (previewLyricVisible) 44.dp else 0.dp,
-                                        onOpenLyrics = { isLyricsFullscreen = true }
+                                        onOpenLyrics = { isLyricsFullscreen = true },
+                                        // The preview strip leans where the
+                                        // reader asked it to: the line above
+                                        // the title follows Lyrics preview
+                                        // layout, translations included.
+                                        alignment = LyricsOptions.previewAlignment
                                     )
 
                                     NowPlayingTranscriptLine(
@@ -1038,7 +1043,11 @@ fun EncoreNowPlayingScreen(
                                         } else {
                                             0.dp
                                         },
-                                        onOpenTranscript = { isTranscriptFullscreen = true }
+                                        onOpenTranscript = { isTranscriptFullscreen = true },
+                                        // The transcript preview has no layout
+                                        // of its own: it shares the strip, so
+                                        // it leans the same way.
+                                        alignment = LyricsOptions.previewAlignment
                                     )
 
                                     MusicVideoSwitchRow(
@@ -1285,7 +1294,11 @@ fun EncoreNowPlayingScreen(
                                     clockMs = lyricClock,
                                     visible = previewLyricVisible,
                                     height = lyricLineHeight,
-                                    onOpenLyrics = { isLyricsFullscreen = true }
+                                    onOpenLyrics = { isLyricsFullscreen = true },
+                                    // Same lean as the portrait strip: the
+                                    // landscape preview follows the one
+                                    // Lyrics preview layout setting too.
+                                    alignment = LyricsOptions.previewAlignment
                                 )
                                 NowPlayingTranscriptLine(
                                     line = previewTranscriptRow,
@@ -1293,7 +1306,8 @@ fun EncoreNowPlayingScreen(
                                     ink = contrastInk(dynamicArtworkColor),
                                     visible = previewTranscriptVisible,
                                     height = transcriptLineHeight,
-                                    onOpenTranscript = { isTranscriptFullscreen = true }
+                                    onOpenTranscript = { isTranscriptFullscreen = true },
+                                    alignment = LyricsOptions.previewAlignment
                                 )
                             }
 
@@ -2657,17 +2671,28 @@ private fun NowPlayingSyncedLyricLine(
     visible: Boolean,
     height: Dp,
     onOpenLyrics: () -> Unit,
-    centered: Boolean = false,
+    alignment: LyricsAlignment = LyricsAlignment.LEFT,
     modifier: Modifier = Modifier
 ) {
     if (height <= 0.dp && !visible) return
 
+    // The strip leans the way the reader asked: start, middle or end of
+    // the width it spans. The karaoke sweep and the plain line share it.
+    val textAlign = when (alignment) {
+        LyricsAlignment.LEFT -> TextAlign.Start
+        LyricsAlignment.CENTER -> TextAlign.Center
+        LyricsAlignment.RIGHT -> TextAlign.End
+    }
     Box(
         modifier = modifier
             .fillMaxWidth()
             .height(height)
             .padding(horizontal = 24.dp),
-        contentAlignment = if (centered) Alignment.Center else Alignment.CenterStart
+        contentAlignment = when (alignment) {
+            LyricsAlignment.LEFT -> Alignment.CenterStart
+            LyricsAlignment.CENTER -> Alignment.Center
+            LyricsAlignment.RIGHT -> Alignment.CenterEnd
+        }
     ) {
         AnimatedVisibility(
             visible = visible,
@@ -2694,7 +2719,7 @@ private fun NowPlayingSyncedLyricLine(
                             fontSize = 15.sp,
                             lineHeight = 20.sp,
                             fontWeight = FontWeight.Bold,
-                            textAlign = if (centered) TextAlign.Center else TextAlign.Start
+                            textAlign = textAlign
                         ),
                         maxLines = 2,
                         modifier = Modifier
@@ -2709,7 +2734,7 @@ private fun NowPlayingSyncedLyricLine(
                             lineHeight = 20.sp,
                             fontWeight = FontWeight.Bold,
                             color = Color.White,
-                            textAlign = if (centered) TextAlign.Center else TextAlign.Start
+                            textAlign = textAlign
                         ),
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
@@ -3422,7 +3447,11 @@ private fun TabletFullscreenNowPlaying(
                         visible = previewLyricVisible,
                         height = if (previewLyricVisible) 44.dp else 0.dp,
                         onOpenLyrics = onOpenLyrics,
-                        centered = true
+                        // The tablet's strip sits under the cover art; its
+                        // lean is its own setting, so the reader can keep
+                        // the phone's title-line left while the tablet's
+                        // under-cover line centres.
+                        alignment = LyricsOptions.underCoverAlignment
                     )
                     NowPlayingTranscriptLine(
                         line = previewTranscriptRow,
@@ -3435,7 +3464,9 @@ private fun TabletFullscreenNowPlaying(
                             0.dp
                         },
                         onOpenTranscript = onOpenTranscript,
-                        centered = true
+                        // No transcript-specific layout exists: the strip
+                        // under the cover leans with its lyrics sibling.
+                        alignment = LyricsOptions.underCoverAlignment
                     )
                     MusicVideoSwitchRow(
                         available = musicVideoAvailable,
@@ -5343,17 +5374,28 @@ private fun NowPlayingTranscriptLine(
     visible: Boolean,
     height: Dp,
     onOpenTranscript: () -> Unit,
-    centered: Boolean = false,
+    alignment: LyricsAlignment = LyricsAlignment.LEFT,
     modifier: Modifier = Modifier
 ) {
     if (height <= 0.dp && !visible) return
 
+    // The strip and its translation lean together: whatever end the
+    // reader picked, the mirrored line under it starts from the same one.
+    val textAlign = when (alignment) {
+        LyricsAlignment.LEFT -> TextAlign.Start
+        LyricsAlignment.CENTER -> TextAlign.Center
+        LyricsAlignment.RIGHT -> TextAlign.End
+    }
     Box(
         modifier = modifier
             .fillMaxWidth()
             .height(height)
             .padding(horizontal = 24.dp),
-        contentAlignment = if (centered) Alignment.Center else Alignment.CenterStart
+        contentAlignment = when (alignment) {
+            LyricsAlignment.LEFT -> Alignment.CenterStart
+            LyricsAlignment.CENTER -> Alignment.Center
+            LyricsAlignment.RIGHT -> Alignment.CenterEnd
+        }
     ) {
         AnimatedVisibility(
             visible = visible,
@@ -5382,7 +5424,7 @@ private fun NowPlayingTranscriptLine(
                                 fontSize = 15.sp,
                                 lineHeight = 20.sp,
                                 fontWeight = FontWeight.Bold,
-                                textAlign = if (centered) TextAlign.Center else TextAlign.Start
+                                textAlign = textAlign
                             ),
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
@@ -5402,7 +5444,7 @@ private fun NowPlayingTranscriptLine(
                                 lineHeight = 20.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = ink.copy(alpha = 0.55f),
-                                textAlign = if (centered) TextAlign.Center else TextAlign.Start
+                                textAlign = textAlign
                             ),
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
@@ -5418,7 +5460,7 @@ private fun NowPlayingTranscriptLine(
                                 fontSize = 12.sp,
                                 lineHeight = 15.sp,
                                 color = ink.copy(alpha = 0.6f),
-                                textAlign = if (centered) TextAlign.Center else TextAlign.Start
+                                textAlign = textAlign
                             ),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
