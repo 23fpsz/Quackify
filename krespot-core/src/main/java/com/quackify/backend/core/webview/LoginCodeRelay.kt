@@ -2,8 +2,8 @@
  *  _   __                          _
  * | | / /                         | |
  * | |/ / _ __ ___  ___ _ __   ___ | |_
- * |    \| '__/ _ \/ __/ '_ \ / _ \| __|
- * |\  \ | |  __/\__ \ |_) | (_) | |_
+ * |    \| '__| _ \/ __/ '_ \ / _ \| __|
+ * | |\  \ | |  __/\__ \ |_) | (_) | |_
  * \_| \_/_|  \___||___/ .__/ \___/ \__|
  *                     | |
  *                     |_|
@@ -39,36 +39,41 @@ private val log = Logs.of(Logs.Module.WEBVIEW)
 
 private const val ACCOUNTS_ORIGIN = "https://accounts.spotify.com"
 
-private const val LOGIN_REFERER =
-    "https://accounts.spotify.com/en/login?continue=https%3A%2F%2Fopen.spotify.com%2F"
-
 private const val EDGE_SEC_CH_UA =
-    "\"Not A;Brand\";v=\"99\", \"Chromium\";v=\"158\", \"Microsoft Edge\";v=\"158\""
+    "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Microsoft Edge\";v=\"158\""
 
 private const val EDGE_LOGIN_UA =
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) " +
         "Chrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0"
 
 /**
- * The login page posts the email-confirmation code to /login/code/send from
- * inside the WebView, whose network stack silently stamps the request with
- * x-requested-with and Android sec-ch-* hints; Spotify's bot gate answers
- * that with a 400. The page's call is absorbed here and re-issued by OkHttp —
- * which adds none of those marks — wearing exactly the desktop Edge header
- * set of a real browser session, and the answer is handed back to the page
- * as if its own call had produced it.
+ * The login page talks to accounts.spotify.com from inside the WebView,
+ * whose network stack silently stamps every request with
+ * x-requested-with (the app's package name) and Android WebView sec-ch-*
+ * client hints. Spotify's bot gate reads those marks and answers anything
+ * carrying them with a 400 — the /login/code/send fix proved that, but the
+ * gate is not alone: /login/enterprise/discover and every other login
+ * endpoint rejected the same way, so the relay now takes over the page's
+ * whole accounts origin, not one path.
+ *
+ * The page's calls are absorbed here and re-issued by OkHttp — which adds
+ * none of those marks — wearing a desktop Edge session's exact header set,
+ * and the answers are handed back to the page as if its own calls had
+ * produced them. Headers the page itself set matter (an endpoint's
+ * x-csrf-token belongs to its request), so they ride along, while the
+ * headers that identify the WebView are replaced whatever the page says.
  */
 object LoginCodeRelay {
 
     fun install(view: WebView) {
         view.addJavascriptInterface(Bridge(view), "AndCodeRelay")
         if (!WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
-            log.w("code relay: DOCUMENT_START_SCRIPT unsupported, code send stays in-page")
+            log.w("code relay: DOCUMENT_START_SCRIPT unsupported, requests stay in-page")
             return
         }
         runCatching {
             WebViewCompat.addDocumentStartJavaScript(view, JS, setOf(ACCOUNTS_ORIGIN))
-            log.i("code relay installed on $ACCOUNTS_ORIGIN (document-start)")
+            log.i("code relay installed on $ACCOUNTS_ORIGIN (document-start, whole origin)")
         }.onFailure { log.e("code relay install failed", it) }
     }
 
@@ -84,19 +89,27 @@ object LoginCodeRelay {
                 log.w("code relay payload not-json ${request.take(120)}")
                 return
             }
+            val method = o.optString("method").ifBlank { "GET" }
             val url = o.optString("url")
             val body = o.optString("body")
+            val headers = o.optJSONObject("headers")
             val callback = o.optString("callback")
-            if (url.isBlank() || body.isBlank() || callback.isBlank()) return
-            log.i("code relay: taking over $url")
+            if (url.isBlank() || callback.isBlank()) return
+            log.i("code relay: taking over $method $url")
             scope.launch {
-                val response = Net.postJson(url, body, headers(url), tag = "code-relay")
+                val response = Net.request(
+                    method, url, relayHeaders(url, headers),
+                    body.takeIf { it.isNotBlank() }, tag = "code-relay"
+                )
                 val outcome = if (response != null) {
                     log.i("code relay: ${response.code} in ${response.millis}ms")
-                    JSONObject().put("status", response.code).put("body", response.body)
+                    JSONObject()
+                        .put("status", response.code)
+                        .put("body", response.body)
+                        .put("contentType", response.contentType)
                 } else {
                     log.w("code relay: request never completed")
-                    JSONObject().put("status", 0).put("body", "")
+                    JSONObject().put("status", 0).put("body", "").put("contentType", "")
                 }
                 val script = "try{window.$callback($outcome);}catch(e){}"
                 main.post {
@@ -111,25 +124,59 @@ object LoginCodeRelay {
         }
     }
 
-    private fun headers(url: String): Map<String, String> = mapOf(
-        "accept" to "application/json",
-        "accept-language" to "en-US,en;q=0.9",
-        "cache-control" to "no-cache",
-        "content-type" to "application/json",
-        "cookie" to (cookieManagerOrNull()?.getCookie(url).orEmpty()),
-        "origin" to ACCOUNTS_ORIGIN,
-        "pragma" to "no-cache",
-        "priority" to "u=1, i",
-        "referer" to LOGIN_REFERER,
-        "sec-ch-ua" to EDGE_SEC_CH_UA,
-        "sec-ch-ua-mobile" to "?0",
-        "sec-ch-ua-platform" to "\"Windows\"",
-        "sec-fetch-dest" to "empty",
-        "sec-fetch-mode" to "cors",
-        "sec-fetch-site" to "same-origin",
-        "user-agent" to EDGE_LOGIN_UA,
-        "x-csrf-token" to cookieValue(ACCOUNTS_ORIGIN, "sp_sso_csrf_token"),
-    )
+    /** The page's own headers ride along; the identity headers are the
+     *  relay's alone — OkHttp would never let a web page set a cookie,
+     *  a UA or a client hint, and the whole point is that the request
+     *  stops looking like it came from a WebView. */
+    private fun relayHeaders(url: String, pageHeaders: JSONObject?): Map<String, String> {
+        val ours = LinkedHashMap<String, String>()
+        if (pageHeaders != null) {
+            for (key in pageHeaders.keys()) {
+                val lower = key.lowercase()
+                if (lower == "host" || lower == "content-length" ||
+                    lower == "connection" || lower == "cookie" ||
+                    lower == "origin" || lower == "referer" ||
+                    lower == "user-agent" || lower.startsWith("sec-") ||
+                    lower == "x-requested-with" || lower == "accept-encoding"
+                ) continue
+                val value = pageHeaders.optString(key)
+                if (value.isNotBlank()) ours[lower] = value
+            }
+        }
+        ours["accept"] = pageHeaders?.optString("accept")?.takeIf { it.isNotBlank() } ?: "*/*"
+        ours["accept-language"] = "en-US,en;q=0.9"
+        ours["cache-control"] = "no-cache"
+        if (pageHeaders?.optString("content-type")?.isNotBlank() == true) {
+            ours["content-type"] = pageHeaders.optString("content-type")
+        }
+        ours["cookie"] = cookieManagerOrNull()?.getCookie(url).orEmpty()
+        ours["origin"] = ACCOUNTS_ORIGIN
+        ours["pragma"] = "no-cache"
+        ours["priority"] = "u=1, i"
+        ours["referer"] = pageReferer(pageHeaders)
+        ours["sec-ch-ua"] = EDGE_SEC_CH_UA
+        ours["sec-ch-ua-mobile"] = "?0"
+        ours["sec-ch-ua-platform"] = "\"Windows\""
+        ours["sec-fetch-dest"] = "empty"
+        ours["sec-fetch-mode"] = "cors"
+        ours["sec-fetch-site"] = "same-origin"
+        ours["user-agent"] = EDGE_LOGIN_UA
+        val csrf = pageHeaders?.csrfToken().orEmpty()
+            .ifBlank { cookieValue(ACCOUNTS_ORIGIN, "sp_sso_csrf_token") }
+        if (csrf.isNotBlank()) ours["x-csrf-token"] = csrf
+        return ours
+    }
+
+    /** The page's referer is the login page itself — the right one to keep,
+     *  since it names the exact step of the flow the request belongs to. */
+    private fun pageReferer(pageHeaders: JSONObject?): String =
+        pageHeaders?.optString("referer")?.takeIf { it.isNotBlank() }
+            ?: "https://accounts.spotify.com/en/login?continue=https%3A%2F%2Fopen.spotify.com%2F"
+
+    /** The SSO token rides either the page's own x-csrf-token or the
+     *  cookie jar; both are accepted, the jar is the fallback. */
+    private fun JSONObject.csrfToken(): String =
+        optString("x-csrf-token").ifBlank { optString("X-Csrf-Token") }
 
     private fun cookieValue(url: String, name: String): String =
         cookieManagerOrNull()?.getCookie(url)
@@ -144,38 +191,71 @@ object LoginCodeRelay {
             if (window.__quackifyCodeRelay) return;
             window.__quackifyCodeRelay = 1;
 
-            var PATH = '/login/code/send';
+            var ORIGIN = 'https://accounts.spotify.com';
 
             function abs(u){
                 try { return new URL(String(u), location.href).href; }
                 catch(e) { return String(u); }
             }
 
-            function isSend(u){
+            function isAccounts(u){
                 try {
                     var url = new URL(String(u), location.href);
-                    return url.origin === 'https://accounts.spotify.com' && url.pathname === PATH;
+                    return url.origin === ORIGIN &&
+                        (location.protocol === 'http:' || url.protocol === 'https:');
                 } catch(e) { return false; }
             }
 
+            function headersOf(init, input){
+                var out = {};
+                function put(k, v){
+                    if (!k || v === undefined || v === null) return;
+                    out[String(k)] = String(v);
+                }
+                try {
+                    if (init && init.headers) {
+                        var h = init.headers;
+                        if (typeof h.forEach === 'function' && typeof h.get === 'function') {
+                            h.forEach(function(v, k){ put(k, v); });
+                        } else if (Object.prototype.toString.call(h) === '[object Array]') {
+                            for (var i = 0; i < h.length; i++) {
+                                if (h[i] && h[i].length === 2) put(h[i][0], h[i][1]);
+                            }
+                        } else {
+                            for (var k in h) {
+                                if (Object.prototype.hasOwnProperty.call(h, k)) put(k, h[k]);
+                            }
+                        }
+                    }
+                    if (input && typeof input === 'object' && input.headers && input.headers.forEach) {
+                        input.headers.forEach(function(v, k){ put(k, v); });
+                    }
+                } catch(e) {}
+                return out;
+            }
+
             function makeResponse(ours){
-                return new Response(ours.body, {
+                var r = new Response(ours.body, {
                     status: ours.status,
                     statusText: '',
-                    headers: { 'content-type': 'application/json' }
+                    headers: { 'content-type': ours.contentType || 'application/json' }
                 });
+                try {
+                    Object.defineProperty(r, 'url', { value: ours.url || '' });
+                } catch(e) {}
+                return r;
             }
 
             var of = window.fetch;
             if (of) {
                 window.fetch = function(input, init){
                     var url = abs(typeof input === 'string' ? input : (input && input.url) || '');
-                    var method = (init && init.method) || (input && input.method) || 'GET';
+                    var method = ((init && init.method) || (input && input.method) || 'GET').toUpperCase();
                     var body = (init && typeof init.body === 'string') ? init.body : '';
-                    if (!isSend(url) || method.toUpperCase() !== 'POST' ||
-                        !window.AndCodeRelay || !body) {
+                    if (!isAccounts(url) || !window.AndCodeRelay) {
                         return of.apply(this, arguments);
                     }
+                    var headers = headersOf(init, input);
                     var cb = '__qr' + Math.floor(Math.random() * 1e9);
                     return new Promise(function(resolve, reject){
                         window[cb] = function(ours){
@@ -187,7 +267,8 @@ object LoginCodeRelay {
                         };
                         try {
                             window.AndCodeRelay.send(JSON.stringify({
-                                url: url, body: body, callback: cb
+                                method: method, url: url, body: body,
+                                headers: headers, callback: cb
                             }));
                         } catch(e) {
                             delete window[cb];
@@ -198,21 +279,33 @@ object LoginCodeRelay {
             }
 
             var XP = XMLHttpRequest.prototype;
-            var xo = XP.open, xs = XP.send;
+            var xo = XP.open, xs = XP.send, xh = XP.setRequestHeader;
             XP.open = function(m, u){
-                this.__qrSend = isSend(u) && String(m).toUpperCase() === 'POST' && !!window.AndCodeRelay;
+                this.__qrSend = isAccounts(u) && !!window.AndCodeRelay;
                 this.__qrUrl = abs(u);
+                this.__qrMethod = String(m || 'GET').toUpperCase();
+                this.__qrHeaders = {};
                 return xo.apply(this, arguments);
             };
+            XP.setRequestHeader = function(k, v){
+                try {
+                    if (this.__qrHeaders) this.__qrHeaders[String(k)] = String(v);
+                } catch(e) {}
+                return xh.apply(this, arguments);
+            };
             XP.send = function(b){
-                if (!this.__qrSend || typeof b !== 'string') return xs.apply(this, arguments);
+                if (!this.__qrSend) return xs.apply(this, arguments);
                 var self = this;
+                var body = (typeof b === 'string') ? b : '';
+                var headers = this.__qrHeaders || {};
                 var cb = '__qr' + Math.floor(Math.random() * 1e9);
                 window[cb] = function(ours){
                     delete window[cb];
                     try {
                         Object.defineProperty(self, 'readyState', { value: 4, configurable: true });
                         Object.defineProperty(self, 'status', { value: ours.status, configurable: true });
+                        Object.defineProperty(self, 'statusText', { value: '', configurable: true });
+                        Object.defineProperty(self, 'responseURL', { value: ours.url || self.__qrUrl, configurable: true });
                         Object.defineProperty(self, 'responseText', { value: ours.body, configurable: true });
                         Object.defineProperty(self, 'response', { value: ours.body, configurable: true });
                         self.dispatchEvent(new Event('readystatechange'));
@@ -226,7 +319,8 @@ object LoginCodeRelay {
                 };
                 try {
                     window.AndCodeRelay.send(JSON.stringify({
-                        url: self.__qrUrl, body: b, callback: cb
+                        method: self.__qrMethod, url: self.__qrUrl, body: body,
+                        headers: headers, callback: cb
                     }));
                 } catch(e) {
                     delete window[cb];
