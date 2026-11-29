@@ -862,11 +862,17 @@ object EncoreAuth {
             TokenOutcome.FETCH_FAILED -> SpDcOutcome.FetchFailed
             TokenOutcome.REJECTED -> SpDcOutcome.Rejected
             TokenOutcome.OK -> {
-                val account = fetchAccount(token)
+                val account = fetchAccount(token) ?: fetchProfile(context, token)
                 if (account == null) SpDcOutcome.FetchFailed else SpDcOutcome.Ok(account)
             }
         }
     }
+
+    /** The account behind an access token straight from pathfinder's
+     *  profileAttributes, which answers even when /v1/me is rate-limiting
+     *  the caller; it carries the id /v1/me would have supplied. */
+    suspend fun fetchProfile(context: Context, token: String): Account? =
+        profile(context, token)
 
     suspend fun fetchAccount(token: String): Account? {
         val response = Net.get(
