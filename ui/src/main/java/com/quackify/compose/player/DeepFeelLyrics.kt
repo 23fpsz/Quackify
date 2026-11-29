@@ -514,11 +514,23 @@ internal fun Modifier.tabletWaveBackdrop(
             // into the radius: the overlaps carry real colour now, so the
             // mesh reads as a moving wash instead of a hint.
             val poolAlpha = 0.20f + 0.10f * (0.5f + 0.5f * sin(phase * 1.1f))
+            // A three-stop gradient stretched over this much area bands
+            // visibly in 8-bit; the same falloff rebuilt as a fine eased
+            // ladder keeps each quantisation step under one level of alpha.
+            val poolStops = buildList {
+                val steps = 12
+                for (step in 0..steps) {
+                    val t = step.toFloat() / steps
+                    val a = when {
+                        t <= 0.62f -> poolAlpha * (1f - 0.45f * (t / 0.62f))
+                        else -> poolAlpha * 0.55f * (1f - (t - 0.62f) / 0.38f)
+                    }
+                    add(t to poolColors[i].copy(alpha = a.coerceIn(0f, poolAlpha)))
+                }
+            }
             drawRect(
                 brush = Brush.radialGradient(
-                    0.0f to poolColors[i].copy(alpha = poolAlpha),
-                    0.62f to poolColors[i].copy(alpha = poolAlpha * 0.55f),
-                    1.0f to poolColors[i].copy(alpha = 0f),
+                    *poolStops.toTypedArray(),
                     center = Offset(cx, cy),
                     radius = r
                 )
@@ -531,11 +543,20 @@ internal fun Modifier.tabletWaveBackdrop(
         // dark tint, so the shimmer stays visible against near-white art.
         val sweepPhase = (clock % 0.5f) / 0.5f
         val sweepCenterX = w * (-0.3f + 1.6f * sweepPhase)
+        // Same cure as the pools: the band is the widest gradient on screen,
+        // so three stops quantise into stripes. A 16-step raised-cosine
+        // ladder carries the same shape without the steps.
+        val sweepStops = buildList {
+            val steps = 16
+            for (step in 0..steps) {
+                val t = step.toFloat() / steps
+                val a = sweepAlpha * (0.5f - 0.5f * kotlin.math.cos(2f * Math.PI.toFloat() * t))
+                add(t to sweepTint.copy(alpha = a.coerceIn(0f, sweepAlpha)))
+            }
+        }
         drawRect(
             brush = Brush.linearGradient(
-                0.0f to sweepTint.copy(alpha = 0f),
-                0.5f to sweepTint.copy(alpha = sweepAlpha),
-                1.0f to sweepTint.copy(alpha = 0f),
+                *sweepStops.toTypedArray(),
                 start = Offset(sweepCenterX - w * 0.35f, 0f),
                 end = Offset(sweepCenterX + w * 0.35f, h)
             )
