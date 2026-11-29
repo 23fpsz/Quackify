@@ -188,8 +188,8 @@ private const val TABLET_ARTWORK_PANE_WEIGHT = 0.44f
 private const val TABLET_CONTENT_PANE_WEIGHT = 0.56f
 private const val DRAG_AXIS_SLOP_PX = 6f
 private const val SNAP_BACK_FLING_VELOCITY = -100f
-private const val DISMISS_FLING_VELOCITY = 350f
-private const val DISMISS_THRESHOLD_DP = 96f
+private const val DISMISS_FLING_VELOCITY = 220f
+private const val DISMISS_THRESHOLD_DP = 64f
 private const val AXIS_UNDECIDED = 0
 private const val AXIS_VERTICAL = 2
 private const val AXIS_YIELD = 3
@@ -1652,6 +1652,11 @@ private fun Modifier.npvArtworkGesture(
             val delta = change.positionChangeIgnoreConsumed()
             totalDragX += delta.x
             totalDragY += delta.y
+            // The tracker follows the finger from down to up, not just once
+            // the axis is claimed: a drag that first scrolls the page back to
+            // the top still carries its real release speed, so the collapse
+            // decision never asks for a second, faster swipe.
+            velocityTracker.addPosition(change.uptimeMillis, change.position)
 
             val verticalBias = totalDragY.absoluteValue > totalDragX.absoluteValue
             if (axis == AXIS_UNDECIDED || axis == AXIS_YIELD) {
@@ -1666,7 +1671,6 @@ private fun Modifier.npvArtworkGesture(
             when (axis) {
                 AXIS_VERTICAL -> {
                     change.consume()
-                    velocityTracker.addPosition(change.uptimeMillis, change.position)
                     coroutineScope.launch {
                         playerOffsetY.snapTo((playerOffsetY.value + delta.y).coerceAtLeast(0f))
                     }
