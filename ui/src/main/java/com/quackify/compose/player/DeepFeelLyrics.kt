@@ -7,8 +7,11 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
@@ -349,6 +352,13 @@ internal class TabletWavePhases(
 private const val WAVE_LOOP_MS = 18_000
 
 /**
+ * The smallest gap between two backdrop clock ticks: the backdrops are slow,
+ * blurred ambient motion, so half the frame rate reads the same at half the
+ * sustained GPU load that throttled mid-range devices into idle jank.
+ */
+private const val BACKDROP_CLOCK_FRAME_NS = 33_333_333L
+
+/**
  * Draw-time sheet height as a multiple of the view height. The sheets
  * must always overtop the screen so the vertical roll can wrap with the
  * seam off-screen; 1.9x leaves room for the height breathe on top.
@@ -398,19 +408,30 @@ private const val WAVE_CREST_HEIGHT = 0.93f
 /**
  * The 0..1 loop fraction every backdrop motion reads: 0..1, restarting
  * forever. Whole-cycle rhythms keep the restart invisible.
+ *
+ * The fraction advances at most once per [BACKDROP_CLOCK_FRAME_NS] — the
+ * loop is wall-clock driven, so a skipped tick never offsets the rhythm.
  */
 @Composable
 internal fun rememberNpvBackdropClock(label: String): State<Float> {
-    val transition = rememberInfiniteTransition(label = label)
-    return transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = WAVE_LOOP_MS, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "${label}Clock"
-    )
+    val clock = remember { mutableFloatStateOf(0f) }
+    LaunchedEffect(label) {
+        var startedAt = -1L
+        var lastTick = -1L
+        while (true) {
+            withFrameNanos { now ->
+                if (startedAt < 0L) {
+                    startedAt = now
+                    lastTick = now
+                }
+                if (now - lastTick >= BACKDROP_CLOCK_FRAME_NS) {
+                    lastTick = now
+                    clock.value = ((now - startedAt) / 1_000_000f / WAVE_LOOP_MS) % 1f
+                }
+            }
+        }
+    }
+    return clock
 }
 
 @Composable
