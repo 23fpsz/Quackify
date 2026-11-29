@@ -555,6 +555,8 @@
     <string name="turn_off_lyrics_under_cover">커버 아래 가사 끄기</string>
     <string name="turn_on_lyrics_under_cover">커버 아래 가사 켜기</string>
     <string name="turn_off_transcript_under_cover">커버 아래 대본 끄기</string>
+    <string name="turn_off_transcript_under_player">플레이어 아래 대본 끄기</string>
+    <string name="turn_on_transcript_under_player">플레이어 아래 대본 켜기</string>
     <string name="turn_on_transcript_under_cover">커버 아래 대본 켜기</string>
     <string name="most_replayed">가장 많이 재생됨</string>
     <string name="move">이동</string>

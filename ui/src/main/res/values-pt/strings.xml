@@ -557,6 +557,8 @@
     <string name="turn_off_lyrics_under_cover">Desativar letras sob a capa</string>
     <string name="turn_on_lyrics_under_cover">Ativar letras sob a capa</string>
     <string name="turn_off_transcript_under_cover">Desativar transcrição sob a capa</string>
+    <string name="turn_off_transcript_under_player">Desativar transcrição sob o player</string>
+    <string name="turn_on_transcript_under_player">Ativar transcrição sob o player</string>
     <string name="turn_on_transcript_under_cover">Ativar transcrição sob a capa</string>
     <string name="most_replayed">Mais reproduzidas</string>
     <string name="move">Mover</string>

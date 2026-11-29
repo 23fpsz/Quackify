@@ -555,6 +555,8 @@
     <string name="turn_off_lyrics_under_cover">关闭封面下方的歌词</string>
     <string name="turn_on_lyrics_under_cover">开启封面下方的歌词</string>
     <string name="turn_off_transcript_under_cover">关闭封面下方的文字稿</string>
+    <string name="turn_off_transcript_under_player">关闭播放器下方的文字稿</string>
+    <string name="turn_on_transcript_under_player">开启播放器下方的文字稿</string>
     <string name="turn_on_transcript_under_cover">开启封面下方的文字稿</string>
     <string name="most_replayed">最常重播</string>
     <string name="move">移动</string>

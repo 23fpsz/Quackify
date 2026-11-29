@@ -367,6 +367,16 @@ internal fun ShellSheetsHost(env: ShellSheetsEnv) {
             LyricsOptions.enabled,
         isLyricsCardEnabled = LyricsOptions.card,
         onLyricsCardToggle = { LyricsOptions.setCard(env.context, !LyricsOptions.card) },
+        // The podcast twin of the card row: the transcript card below the
+        // player gets the same three-dot switch, offered only from the
+        // player's sheet on an episode — the same single doorway the lyrics
+        // card has, and nowhere else (not even Settings).
+        showTranscriptCardRow = flags.isTrackOptionsFromPlayer &&
+            local.trackForOptions?.uri.orEmpty().startsWith("spotify:episode:"),
+        isTranscriptCardEnabled = LyricsOptions.transcriptCard,
+        onTranscriptCardToggle = {
+            LyricsOptions.setTranscriptCard(env.context, !LyricsOptions.transcriptCard)
+        },
         canvasResolution = env.canvasResolution,
         onCanvasResolution = { res -> env.onCanvasResolution?.invoke(res) },
         lyricsProviderOrder = LyricsOptions.providerOrder,
