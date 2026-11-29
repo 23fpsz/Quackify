@@ -435,6 +435,7 @@ internal fun ShellArtistRoute(
         artistLoading = artistLoading,
         artistFailed = artistFailed,
         onRetryArtist = onRetryArtist,
+        playerListener = env.playerListener,
         artistFollowed = artistFollowed,
         artistBanned = artistBanned,
         onArtistUnban = onArtistUnban,
@@ -444,6 +445,7 @@ internal fun ShellArtistRoute(
             env.playbackState?.contextUri.orEmpty(),
             env.active.artistUri
         ),
+        shuffleMode = env.playbackState?.shuffleMode ?: ShuffleMode.OFF,
         currentContextUri = env.playbackState?.contextUri.orEmpty(),
         onBackClick = env.handleBack,
         onPlayPauseClick = env.handlePlayPause,
