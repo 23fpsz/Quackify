@@ -1115,7 +1115,7 @@ fun EncorePlaylistScreen(
                                         Icon(
                                             painter = painterResource(id = R.drawable.encore_icon_sort_by_24),
                                             contentDescription = stringResource(R.string.sort),
-                                            tint = if (sortOption != PlaylistSort.CUSTOM) EncoreColors.Green else EncoreColors.TextSecondary,
+                                            tint = if (sortOption != PlaylistSort.CUSTOM && sortOption != PlaylistSort.DEFAULT) EncoreColors.Green else EncoreColors.TextSecondary,
                                             modifier = Modifier.size(22.dp)
                                         )
                                     }
