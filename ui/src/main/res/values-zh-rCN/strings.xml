@@ -625,7 +625,7 @@
     <string name="play_all_most_popular">全部播放（按热度）</string>
     <string name="play_all_building_queue">正在生成队列…</string>
     <string name="play_all_discography">按从新到旧或按热度播放全部专辑、单曲和 EP。</string>
-    <string name="play_button_long_press_hint">Hold for full discography</string>
+    <string name="play_button_long_press_hint">长按查看完整专辑列表</string>
     <string name="whats_new_play_all">播放全部新发行</string>
     <string name="whats_new_play_all_desc">按从新到旧播放你关注的艺人的全部新发行。</string>
     <string name="play_all_nothing_to_play">还没有可播放的内容</string>
@@ -786,8 +786,8 @@
     <string name="presence_linked_account">已关联的账号</string>
     <string name="presence_status_live">实时显示在你的资料页上</string>
     <string name="presence_status_connecting">正在连接到你的资料页…</string>
-    <string name="presence_reconnect">Reconnect</string>
-    <string name="presence_reconnect_subtitle">Redial the gateway session</string>
+    <string name="presence_reconnect">重新连接</string>
+    <string name="presence_reconnect_subtitle">重新拨号网关会话</string>
     <string name="presence_unlink">停止分享</string>
     <string name="presence_unlink_subtitle">移除已保存的会话并清空卡片</string>
     <string name="presence_manual_hint">在此设备上无法完成登录？改为粘贴已登录浏览器中的会话凭据。</string>
@@ -849,4 +849,20 @@
     <string name="lastfm_sync_likes_description">在 Quackify 中喜欢或取消喜欢歌曲时，同时在 Last.fm 上标记或取消标记</string>
     <string name="lastfm_scrobble_threshold">Scrobble 阈值</string>
     <string name="lastfm_scrobble_threshold_description">歌曲播放达到此百分比后进行 scrobble</string>
+    <string name="presence_reconnect_started">正在重新连接到你的资料…</string>
+    <string name="presence_reconnected">网关会话已重新建立</string>
+    <string name="presence_reconnect_failed">重连失败，将继续重试</string>
+    <string name="presence_preview_header">正在收听 SPOTIFY</string>
+    <string name="switch_account_expired">无法使用该账号登录。它的会话可能也已过期，或设备处于离线状态。</string>
+    <string name="fine_tune_subtitle">拖动滑块进行大幅调整，使用按钮逐步微调</string>
+    <string name="fine_tune_decrease">− 一步</string>
+    <string name="fine_tune_increase">+ 一步</string>
+    <string name="fine_tune_reset">恢复默认</string>
+    <string name="lastfm_api_credentials_header">API 凭据</string>
+    <string name="lastfm_scrobbling_sync_header">Scrobbling 与同步</string>
+    <string name="debug_update_preview">测试更新页面</string>
+    <string name="debug_update_preview_subtitle">用示例版本预览全屏更新页面</string>
+    <string name="update_download_install">下载并安装</string>
+    <string name="update_preview_badge">预览</string>
+    <string name="update_preview_finished">预览结束</string>
 </resources>

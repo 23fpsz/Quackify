@@ -627,7 +627,7 @@
     <string name="play_all_most_popular">Alles abspielen (beliebt)</string>
     <string name="play_all_building_queue">Warteschlange wird erstellt…</string>
     <string name="play_all_discography">Spielt alle Alben, Singles und EPs von neu nach alt oder nach Beliebtheit.</string>
-    <string name="play_button_long_press_hint">Hold for full discography</string>
+    <string name="play_button_long_press_hint">Für die vollständige Diskografie halten</string>
     <string name="whats_new_play_all">Alle neuen Veröffentlichungen abspielen</string>
     <string name="whats_new_play_all_desc">Spielt alle neuen Veröffentlichungen der Artists, denen du folgst, neueste zuerst.</string>
     <string name="play_all_nothing_to_play">Noch nichts zum Abspielen</string>
@@ -788,8 +788,8 @@
     <string name="presence_linked_account">Verknüpftes Konto</string>
     <string name="presence_status_live">Live auf deinem Profil</string>
     <string name="presence_status_connecting">Verbindung zu deinem Profil…</string>
-    <string name="presence_reconnect">Reconnect</string>
-    <string name="presence_reconnect_subtitle">Redial the gateway session</string>
+    <string name="presence_reconnect">Erneut verbinden</string>
+    <string name="presence_reconnect_subtitle">Die Gateway-Sitzung neu wählen</string>
     <string name="presence_unlink">Nicht mehr teilen</string>
     <string name="presence_unlink_subtitle">Entfernt die gespeicherte Sitzung und leert die Karte</string>
     <string name="presence_manual_hint">Die Anmeldung kommt auf diesem Gerät nicht durch? Füge stattdessen eine Sitzungsanmeldedaten eines angemeldeten Browsers ein.</string>
@@ -851,4 +851,20 @@
     <string name="lastfm_sync_likes_description">Titel auf Last.fm lieben oder entlieben, wenn du sie in Quackify magst oder nicht mehr magst</string>
     <string name="lastfm_scrobble_threshold">Scrobbel-Schwelle</string>
     <string name="lastfm_scrobble_threshold_description">Scrobbeln, nachdem dieser Prozentsatz des Titels gespielt wurde</string>
+    <string name="presence_reconnect_started">Verbinde erneut mit deinem Profil…</string>
+    <string name="presence_reconnected">Gateway-Sitzung wiederhergestellt</string>
+    <string name="presence_reconnect_failed">Verbindung fehlgeschlagen, wird weiter versucht</string>
+    <string name="presence_preview_header">HÖRE SPOTIFY</string>
+    <string name="switch_account_expired">Anmeldung mit diesem Konto fehlgeschlagen. Seine Sitzung ist vielleicht ebenfalls abgelaufen oder das Gerät ist offline.</string>
+    <string name="fine_tune_subtitle">Schieberegler für große Sprünge, Schaltflächen für Einzelschritte</string>
+    <string name="fine_tune_decrease">− Schritt</string>
+    <string name="fine_tune_increase">+ Schritt</string>
+    <string name="fine_tune_reset">Auf Standard zurücksetzen</string>
+    <string name="lastfm_api_credentials_header">API-Zugangsdaten</string>
+    <string name="lastfm_scrobbling_sync_header">Scrobbeln &amp; Synchronisieren</string>
+    <string name="debug_update_preview">Update-Bildschirm testen</string>
+    <string name="debug_update_preview_subtitle">Zeigt die Vollbild-Update-Seite mit einer Beispielfassung an</string>
+    <string name="update_download_install">Herunterladen &amp; Installieren</string>
+    <string name="update_preview_badge">Vorschau</string>
+    <string name="update_preview_finished">Vorschau beendet</string>
 </resources>

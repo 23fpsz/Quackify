@@ -627,7 +627,7 @@
     <string name="play_all_most_popular">Tocar tudo (mais populares)</string>
     <string name="play_all_building_queue">Criando sua fila…</string>
     <string name="play_all_discography">Toca todos os álbuns, singles e EPs do mais novo ao mais antigo, ou por popularidade.</string>
-    <string name="play_button_long_press_hint">Hold for full discography</string>
+    <string name="play_button_long_press_hint">Segure para a discografia completa</string>
     <string name="whats_new_play_all">Tocar todos os lançamentos novos</string>
     <string name="whats_new_play_all_desc">Toca todos os lançamentos novos dos artistas que você segue, do mais recente ao mais antigo.</string>
     <string name="play_all_nothing_to_play">Ainda não há nada para tocar</string>
@@ -788,8 +788,8 @@
     <string name="presence_linked_account">Conta vinculada</string>
     <string name="presence_status_live">Ao vivo no seu perfil</string>
     <string name="presence_status_connecting">Conectando ao seu perfil…</string>
-    <string name="presence_reconnect">Reconnect</string>
-    <string name="presence_reconnect_subtitle">Redial the gateway session</string>
+    <string name="presence_reconnect">Reconectar</string>
+    <string name="presence_reconnect_subtitle">Refazer a sessão do gateway</string>
     <string name="presence_unlink">Parar de compartilhar</string>
     <string name="presence_unlink_subtitle">Remove a sessão salva e limpa o cartão</string>
     <string name="presence_manual_hint">O login não termina neste aparelho? Cole uma credencial de sessão de um navegador conectado.</string>
@@ -851,4 +851,20 @@
     <string name="lastfm_sync_likes_description">Curtir ou descurtir músicas no Last.fm quando você curtir ou remover a curtida no Quackify</string>
     <string name="lastfm_scrobble_threshold">Limite de scrobbling</string>
     <string name="lastfm_scrobble_threshold_description">Fazer scrobble após esta porcentagem da música ter tocado</string>
+    <string name="presence_reconnect_started">Reconectando ao seu perfil…</string>
+    <string name="presence_reconnected">Sessão do gateway restabelecida</string>
+    <string name="presence_reconnect_failed">Falha ao reconectar, continuaremos tentando</string>
+    <string name="presence_preview_header">OUVINDO SPOTIFY</string>
+    <string name="switch_account_expired">Não foi possível entrar com essa conta. A sessão dela pode ter expirado ou o dispositivo está offline.</string>
+    <string name="fine_tune_subtitle">Arraste o controle para saltos grandes; use os botões para passos individuais</string>
+    <string name="fine_tune_decrease">− Passo</string>
+    <string name="fine_tune_increase">+ Passo</string>
+    <string name="fine_tune_reset">Restaurar padrão</string>
+    <string name="lastfm_api_credentials_header">Credenciais da API</string>
+    <string name="lastfm_scrobbling_sync_header">Scrobbling e sincronização</string>
+    <string name="debug_update_preview">Testar tela de atualização</string>
+    <string name="debug_update_preview_subtitle">Pré-visualiza a página de atualização em tela cheia com uma versão de exemplo</string>
+    <string name="update_download_install">Baixar e instalar</string>
+    <string name="update_preview_badge">Pré-visualização</string>
+    <string name="update_preview_finished">Pré-visualização concluída</string>
 </resources>
