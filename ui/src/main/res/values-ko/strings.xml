@@ -538,6 +538,10 @@
     <string name="profile_privacy_allow_follows_desc">다른 사람이 나를 팔로우할 수 있도록 허용</string>
     <string name="lyrics_alignment">가사 레이아웃</string>
     <string name="lyrics_alignment_desc">가사, 다음 곡 미리보기, 출처 표시 위치</string>
+    <string name="lyrics_preview_layout">가사 미리보기 레이아웃</string>
+    <string name="lyrics_preview_layout_desc">제목 위 가사 줄의 위치, 번역 포함</string>
+    <string name="lyrics_under_cover_layout">표지 아래 가사 레이아웃</string>
+    <string name="lyrics_under_cover_layout_desc">태블릿에서 표지 아래 가사 줄의 위치, 번역 포함</string>
     <string name="lyrics_alignment_left">왼쪽</string>
     <string name="lyrics_alignment_center">가운데</string>
     <string name="lyrics_alignment_right">오른쪽</string>

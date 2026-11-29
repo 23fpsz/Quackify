@@ -538,6 +538,10 @@
     <string name="profile_privacy_allow_follows_desc">他のユーザーがフォローできるようにする</string>
     <string name="lyrics_alignment">歌詞のレイアウト</string>
     <string name="lyrics_alignment_desc">歌詞・ネクストアップ・クレジット行の表示位置</string>
+    <string name="lyrics_preview_layout">歌詞プレビューのレイアウト</string>
+    <string name="lyrics_preview_layout_desc">タイトル上部の行の表示位置（翻訳も含む）</string>
+    <string name="lyrics_under_cover_layout">ジャケット下歌詞のレイアウト</string>
+    <string name="lyrics_under_cover_layout_desc">タブレットでジャケット下に表示する行の位置（翻訳も含む）</string>
     <string name="lyrics_alignment_left">左</string>
     <string name="lyrics_alignment_center">中央</string>
     <string name="lyrics_alignment_right">右</string>

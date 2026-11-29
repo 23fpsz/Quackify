@@ -424,6 +424,10 @@
     <string name="profile_privacy_allow_follows_desc">Let other people follow you</string>
     <string name="lyrics_alignment">Lyrics layout</string>
     <string name="lyrics_alignment_desc">Where the lyrics, next-up peek and credit line sit on screen</string>
+    <string name="lyrics_preview_layout">Lyrics preview layout</string>
+    <string name="lyrics_preview_layout_desc">Where the line above the track title sits, translations included</string>
+    <string name="lyrics_under_cover_layout">Lyrics under cover layout</string>
+    <string name="lyrics_under_cover_layout_desc">Where the line under the cover art sits on a tablet, translations included</string>
     <string name="lyrics_alignment_left">Left</string>
     <string name="lyrics_alignment_center">Center</string>
     <string name="lyrics_alignment_right">Right</string>
