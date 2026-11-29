@@ -569,23 +569,6 @@ fun EncoreNowPlayingScreen(
         ),
         label = "transcriptLineHeight"
     )
-    val lyricBottomSpacerHeight by animateDpAsState(
-        targetValue = if (previewLineVisible) 28.dp else 0.dp,
-        animationSpec = tween(
-            durationMillis = 350,
-            easing = EncoreAnimation.DecelerateInterpolator
-        ),
-        label = "lyricBottomSpacerHeight"
-    )
-
-    val artworkPushUpOffset by animateDpAsState(
-        targetValue = if (previewLineVisible) 0.dp else 40.dp,
-        animationSpec = tween(
-            durationMillis = 350,
-            easing = EncoreAnimation.DecelerateInterpolator
-        ),
-        label = "artworkPushUpOffset"
-    )
 
     val density = LocalDensity.current
     val configuration = LocalConfiguration.current
@@ -1020,6 +1003,10 @@ fun EncoreNowPlayingScreen(
                                 Column(
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
+                                    if (previewLineVisible) {
+                                        Spacer(modifier = Modifier.height(8.dp))
+                                    }
+
                                     NowPlayingSyncedLyricLine(
                                         lyricLine = activeLyricLine,
                                         clockMs = lyricClock,
@@ -1216,7 +1203,7 @@ fun EncoreNowPlayingScreen(
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .statusBarsPadding()
+                                    .then(if (!docked) Modifier.statusBarsPadding() else Modifier)
                             ) {
                                 NowPlayingHeaderRow(
                                     resolvedContextTitle = resolvedContextTitle,
@@ -1229,7 +1216,12 @@ fun EncoreNowPlayingScreen(
                                 )
                             }
 
-                        Spacer(modifier = Modifier.weight(topSpacerWeight.coerceAtLeast(0.01f)))
+                        val isCompactHeight = configuration.screenHeightDp < 600 || docked
+                        val topClearance = if (isCompactHeight) 14.dp else 16.dp
+                        Spacer(modifier = Modifier.height(topClearance))
+                        if (!isCompactHeight) {
+                            Spacer(modifier = Modifier.weight(topSpacerWeight.coerceAtLeast(0.01f)))
+                        }
 
                         Box(
                                 modifier = Modifier
@@ -1281,7 +1273,42 @@ fun EncoreNowPlayingScreen(
                                 }
                             }
 
-                            Spacer(modifier = Modifier.weight(bottomSpacerWeight.coerceAtLeast(0.01f)))
+                        if (!videoActive && previewLineVisible) {
+                            val lyricGap = if (isCompactHeight) 8.dp else 8.dp
+
+                            Spacer(modifier = Modifier.height(lyricGap))
+                            if (!isCompactHeight) {
+                                Spacer(modifier = Modifier.weight((bottomSpacerWeight * 0.5f).coerceAtLeast(0.01f)))
+                            }
+
+                            NowPlayingSyncedLyricLine(
+                                lyricLine = activeLyricLine,
+                                clockMs = lyricClock,
+                                visible = previewLyricVisible,
+                                height = lyricLineHeight,
+                                onOpenLyrics = { isLyricsFullscreen = true },
+                                alignment = LyricsOptions.previewAlignment
+                            )
+                            NowPlayingTranscriptLine(
+                                line = previewTranscriptRow,
+                                clockMs = transcriptClock,
+                                ink = contrastInk(dynamicArtworkColor),
+                                visible = previewTranscriptVisible,
+                                height = transcriptLineHeight,
+                                onOpenTranscript = { isTranscriptFullscreen = true }
+                            )
+
+                            Spacer(modifier = Modifier.height(lyricGap))
+                            if (!isCompactHeight) {
+                                Spacer(modifier = Modifier.weight((bottomSpacerWeight * 0.5f).coerceAtLeast(0.01f)))
+                            }
+                        } else {
+                            val noLyricsGap = if (isCompactHeight) 20.dp else 20.dp
+                            Spacer(modifier = Modifier.height(noLyricsGap))
+                            if (!isCompactHeight) {
+                                Spacer(modifier = Modifier.weight(bottomSpacerWeight.coerceAtLeast(0.01f)))
+                            }
+                        }
 
                         Column(
                             modifier = Modifier
@@ -1289,27 +1316,6 @@ fun EncoreNowPlayingScreen(
                                 .padding(bottom = 12.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
-                            if (!videoActive) {
-                                NowPlayingSyncedLyricLine(
-                                    lyricLine = activeLyricLine,
-                                    clockMs = lyricClock,
-                                    visible = previewLyricVisible,
-                                    height = lyricLineHeight,
-                                    onOpenLyrics = { isLyricsFullscreen = true },
-                                    // Same lean as the portrait strip: the
-                                    // landscape preview follows the one
-                                    // Lyrics preview layout setting too.
-                                    alignment = LyricsOptions.previewAlignment
-                                )
-                                NowPlayingTranscriptLine(
-                                    line = previewTranscriptRow,
-                                    clockMs = transcriptClock,
-                                    ink = contrastInk(dynamicArtworkColor),
-                                    visible = previewTranscriptVisible,
-                                    height = transcriptLineHeight,
-                                    onOpenTranscript = { isTranscriptFullscreen = true }
-                                )
-                            }
 
                             AnimatedVisibility(
                                 visible = canvasControlsShown,
@@ -1322,10 +1328,6 @@ fun EncoreNowPlayingScreen(
                                     switching = videoSwitching,
                                     onSwitch = onSwitchVideo
                                 )
-                            }
-
-                            if (!videoActive) {
-                                Spacer(modifier = Modifier.height(lyricBottomSpacerHeight))
                             }
 
                             NowPlayingTrackInfoRow(
@@ -2701,14 +2703,20 @@ private fun NowPlayingSyncedLyricLine(
     ) {
         AnimatedVisibility(
             visible = visible,
-            enter = fadeIn(tween(300)) + slideInVertically(tween(350)) { it / 2 },
-            exit = fadeOut(tween(200)) + slideOutVertically(tween(200)) { it / 2 }
+            enter = fadeIn(tween(300)) + slideInVertically(tween(350, easing = EncoreAnimation.DecelerateInterpolator)) { it },
+            exit = fadeOut(tween(200)) + slideOutVertically(tween(200, easing = EncoreAnimation.DecelerateInterpolator)) { it }
         ) {
             AnimatedContent(
                 targetState = lyricLine,
                 transitionSpec = {
-                    (slideInVertically { height -> height / 2 } + fadeIn(tween(200)))
-                        .togetherWith(slideOutVertically { height -> -height / 2 } + fadeOut(tween(150)))
+                    (slideInVertically(
+                        animationSpec = tween(350, easing = EncoreAnimation.DecelerateInterpolator)
+                    ) { fullHeight -> fullHeight } + fadeIn(tween(250)))
+                        .togetherWith(
+                            slideOutVertically(
+                                animationSpec = tween(300, easing = EncoreAnimation.DecelerateInterpolator)
+                            ) { fullHeight -> -fullHeight } + fadeOut(tween(200))
+                        )
                 },
                 label = "1LineLyricsContent"
             ) { line ->
@@ -5409,14 +5417,20 @@ private fun NowPlayingTranscriptLine(
     ) {
         AnimatedVisibility(
             visible = visible,
-            enter = fadeIn(tween(300)) + slideInVertically(tween(350)) { it / 2 },
-            exit = fadeOut(tween(200)) + slideOutVertically(tween(200)) { it / 2 }
+            enter = fadeIn(tween(300)) + slideInVertically(tween(350, easing = EncoreAnimation.DecelerateInterpolator)) { it },
+            exit = fadeOut(tween(200)) + slideOutVertically(tween(200, easing = EncoreAnimation.DecelerateInterpolator)) { it }
         ) {
             AnimatedContent(
                 targetState = line,
                 transitionSpec = {
-                    (slideInVertically { height -> height / 2 } + fadeIn(tween(200)))
-                        .togetherWith(slideOutVertically { height -> -height / 2 } + fadeOut(tween(150)))
+                    (slideInVertically(
+                        animationSpec = tween(350, easing = EncoreAnimation.DecelerateInterpolator)
+                    ) { fullHeight -> fullHeight } + fadeIn(tween(250)))
+                        .togetherWith(
+                            slideOutVertically(
+                                animationSpec = tween(300, easing = EncoreAnimation.DecelerateInterpolator)
+                            ) { fullHeight -> -fullHeight } + fadeOut(tween(200))
+                        )
                 },
                 label = "transcriptPreviewContent"
             ) { row ->
