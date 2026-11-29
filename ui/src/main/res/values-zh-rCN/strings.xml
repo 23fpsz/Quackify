@@ -781,6 +781,8 @@
     <string name="presence_linked_account">已关联的账号</string>
     <string name="presence_status_live">实时显示在你的资料页上</string>
     <string name="presence_status_connecting">正在连接到你的资料页…</string>
+    <string name="presence_reconnect">Reconnect</string>
+    <string name="presence_reconnect_subtitle">Redial the gateway session</string>
     <string name="presence_unlink">停止分享</string>
     <string name="presence_unlink_subtitle">移除已保存的会话并清空卡片</string>
     <string name="presence_manual_hint">在此设备上无法完成登录？改为粘贴已登录浏览器中的会话凭据。</string>

@@ -781,6 +781,8 @@
     <string name="presence_linked_account">リンク済みアカウント</string>
     <string name="presence_status_live">プロフィールで公開中</string>
     <string name="presence_status_connecting">プロフィールに接続中…</string>
+    <string name="presence_reconnect">Reconnect</string>
+    <string name="presence_reconnect_subtitle">Redial the gateway session</string>
     <string name="presence_unlink">共有を停止</string>
     <string name="presence_unlink_subtitle">保存されたセッションを削除し、カードを消去します</string>
     <string name="presence_manual_hint">この端末でサインインが完了しない場合は、サインイン済みブラウザのセッション資格情報を貼り付けてください。</string>

@@ -785,6 +785,8 @@
     <string name="presence_linked_account">Akun tertaut</string>
     <string name="presence_status_live">Tampil langsung di profil kamu</string>
     <string name="presence_status_connecting">Menyambungkan ke profil kamu…</string>
+    <string name="presence_reconnect">Reconnect</string>
+    <string name="presence_reconnect_subtitle">Redial the gateway session</string>
     <string name="presence_unlink">Berhenti membagikan</string>
     <string name="presence_unlink_subtitle">Menghapus sesi tersimpan dan mengosongkan kartu</string>
     <string name="presence_manual_hint">Masuk tidak selesai di perangkat ini? Tempelkan kredensial sesi dari browser yang sudah masuk.</string>
