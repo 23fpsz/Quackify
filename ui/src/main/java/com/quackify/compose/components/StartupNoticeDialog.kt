@@ -232,7 +232,10 @@ fun StartupNoticeDialog(
             ) {
                 Column(
                     modifier = Modifier
-                        .heightIn(max = 340.dp)
+                        // Landscape screens are short: the full panel plus the
+                        // summary would run past the mini player's top edge, so
+                        // the cap shrinks to the space a wide screen has.
+                        .heightIn(max = if (isLandscape) 200.dp else 340.dp)
                         .verticalScroll(rememberScrollState())
                         .padding(horizontal = 10.dp)
                         .padding(bottom = 10.dp)

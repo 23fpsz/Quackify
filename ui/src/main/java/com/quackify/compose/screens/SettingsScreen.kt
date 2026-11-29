@@ -197,6 +197,7 @@ fun SettingsScreen(
     onOpenLogcat: () -> Unit = {},
     onSpDcSignedIn: () -> Unit = {},
     toastState: QuackifyToastState? = null,
+    onNoticePreviewChange: ((Boolean) -> Unit)? = null,
     activeStreamKey: String = "",
     playbackState: com.quackify.compose.shell.ComposePlaybackState? = null,
     progressState: com.quackify.compose.shell.PlaybackProgress? = null,
@@ -311,7 +312,14 @@ fun SettingsScreen(
     var spDcDialogOpen by remember { mutableStateOf(false) }
     var spDcExportWarnOpen by remember { mutableStateOf(false) }
     var logoutConfirmOpen by remember { mutableStateOf(false) }
+    // The hoisted shell flag, not a local one: the preview pill must render
+    // above the mini player, and this screen sits under it in the layer
+    // order. The shell reads the flag from its overlay layer.
     var noticePreviewOpen by remember { mutableStateOf(false) }
+    fun setNoticePreview(open: Boolean) {
+        noticePreviewOpen = open
+        onNoticePreviewChange?.invoke(open)
+    }
     // Holds the sp_dc that could not be checked while the user decides
     // whether to keep it anyway; blank when no decision is pending.
     var spDcUnchecked by remember { mutableStateOf<String?>(null) }
@@ -1267,7 +1275,7 @@ fun SettingsScreen(
                                 .padding(vertical = 6.dp)
                                 .clip(RoundedCornerShape(10.dp))
                                 .background(EncoreColors.Card)
-                                .clickable { noticePreviewOpen = true }
+                                .clickable { setNoticePreview(true) }
                                 .padding(horizontal = 14.dp, vertical = 12.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
@@ -1412,50 +1420,6 @@ fun SettingsScreen(
                 }
             }
         }
-    }
-
-    // The preview shows the pill exactly where the real notice floats:
-    // over the settings list, from the top, with the same animations.
-    androidx.compose.animation.AnimatedVisibility(
-        visible = noticePreviewOpen,
-        enter = androidx.compose.animation.slideInVertically(
-            initialOffsetY = { -it },
-            animationSpec = androidx.compose.animation.core.tween(durationMillis = 320)
-        ) + androidx.compose.animation.fadeIn(
-            animationSpec = androidx.compose.animation.core.tween(durationMillis = 320)
-        ),
-        exit = androidx.compose.animation.slideOutVertically(
-            targetOffsetY = { -it },
-            animationSpec = androidx.compose.animation.core.tween(durationMillis = 240)
-        ) + androidx.compose.animation.fadeOut(
-            animationSpec = androidx.compose.animation.core.tween(durationMillis = 240)
-        )
-    ) {
-        StartupNoticeDialog(
-            releases = listOf(
-                StartupNoticeItem(
-                    title = "Dopamine",
-                    subtitle = "PinkPantheress",
-                ),
-                StartupNoticeItem(
-                    title = "Blue Rev",
-                    subtitle = "Alvvays",
-                ),
-                StartupNoticeItem(
-                    title = "The Car",
-                    subtitle = "Arctic Monkeys",
-                ),
-            ),
-            activityItems = listOf(
-                StartupNoticeItem(
-                    title = stringResource(R.string.startup_notice_new_activity, 2),
-                    subtitle = stringResource(R.string.lastfm_connected, "example"),
-                ),
-            ),
-            onViewWhatsNew = { noticePreviewOpen = false },
-            onViewActivity = { noticePreviewOpen = false },
-            onDismiss = { noticePreviewOpen = false },
-        )
     }
 
     // The fine-tune sheets live at the screen root, not inside any category:
