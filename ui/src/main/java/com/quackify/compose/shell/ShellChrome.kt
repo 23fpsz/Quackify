@@ -64,6 +64,8 @@ internal fun ShellBottomBar(
     coverUrl: String,
     coverColor: Color,
     isExplicit: Boolean = false,
+    /** The playing track came in through a smart-shuffle recommendation. */
+    isSmartShuffle: Boolean = false,
     connectedDevice: String?,
     connectedDeviceKind: DeviceKind? = null,
     navItems: List<NavItem>,
@@ -138,6 +140,7 @@ internal fun ShellBottomBar(
                 coverUrl = coverUrl,
                 coverColor = coverColor,
                 isExplicit = isExplicit,
+                isSmartShuffle = isSmartShuffle,
                 connectedDeviceName = connectedDevice,
                 connectedDeviceKind = connectedDeviceKind,
                 onPlayPauseClick = onPlayPause,
