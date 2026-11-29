@@ -17,6 +17,10 @@
     <string name="lyrics_show_desc">显示当前播放曲目的同步歌词</string>
     <string name="lyrics_preview">标题上方的歌词行</string>
     <string name="lyrics_preview_desc">在曲目标题上方显示当前歌词行</string>
+    <string name="lyrics_card">封面下方歌词</string>
+    <string name="lyrics_card_desc">在播放控件下方显示歌词卡片</string>
+    <string name="turn_off_lyrics_card">关闭封面下方歌词</string>
+    <string name="turn_on_lyrics_card">开启封面下方歌词</string>
     <string name="lyrics_prioritize_word_synced">优先使用逐字歌词</string>
     <string name="lyrics_prioritize_word_synced_desc">当首选来源只有逐行歌词时，继续在其他来源中寻找逐字时间轴</string>
     <string name="lyrics_source">歌词来源</string>

@@ -384,6 +384,7 @@ fun EncoreNowPlayingScreen(
     lyricsTextColor: Int? = null,
     lyricsHighlightTextColor: Int? = null,
     showLyricsPreview: Boolean = true,
+    showLyricsCard: Boolean = true,
     previousTrack: TrackItem? = null,
     nextTrack: TrackItem? = null,
     onSkipToPreviousClick: () -> Unit = {}
@@ -871,6 +872,7 @@ fun EncoreNowPlayingScreen(
                     previewTranscriptRow = previewTranscriptRow,
                     transcriptClock = transcriptClock,
                     lyricsAvailable = lyricsAvailable,
+                    lyricsCardVisible = lyricsAvailable && showLyricsCard,
                     transcriptAvailable = transcriptAvailable,
                     previewLyricVisible = previewLyricVisible,
                     previewTranscriptVisible = previewTranscriptVisible,
@@ -1130,7 +1132,7 @@ fun EncoreNowPlayingScreen(
                         Spacer(modifier = Modifier.height(12.dp))
 
                         NowPlayingLyricsCard(
-                            visible = lyricsAvailable,
+                            visible = lyricsAvailable && showLyricsCard,
                             lyrics = lyrics,
                             activeIndex = activeLyricIndex,
                             clockMs = lyricClock,
@@ -1151,7 +1153,7 @@ fun EncoreNowPlayingScreen(
                         )
 
                         if (!effectiveIsLoading && showAboutArtist) {
-                            if (lyricsAvailable || transcriptAvailable) {
+                            if (lyricsAvailable && showLyricsCard || transcriptAvailable) {
                                 Spacer(modifier = Modifier.height(EncoreSpacers.Base))
                             }
 
@@ -1405,7 +1407,7 @@ fun EncoreNowPlayingScreen(
                     ) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             NowPlayingLyricsCard(
-                                visible = lyricsAvailable && canvasControlsShown,
+                                visible = lyricsAvailable && canvasControlsShown && showLyricsCard,
                                 lyrics = lyrics,
                                 activeIndex = activeLyricIndex,
                                 clockMs = lyricClock,
@@ -1430,7 +1432,7 @@ fun EncoreNowPlayingScreen(
                                     exit = fadeOut(tween(200)) + shrinkVertically(tween(300))
                                 ) {
                                     Column {
-                                        if (lyricsAvailable || transcriptAvailable) {
+                                        if (lyricsAvailable && showLyricsCard || transcriptAvailable) {
                                             Spacer(modifier = Modifier.height(EncoreSpacers.Base))
                                         }
 
@@ -3283,6 +3285,7 @@ private fun TabletFullscreenNowPlaying(
     previewTranscriptRow: TranscriptLine?,
     transcriptClock: State<Long>,
     lyricsAvailable: Boolean,
+    lyricsCardVisible: Boolean,
     transcriptAvailable: Boolean,
     previewLyricVisible: Boolean,
     previewTranscriptVisible: Boolean,
@@ -3452,7 +3455,7 @@ private fun TabletFullscreenNowPlaying(
                     .verticalScroll(state = scrollState)
             ) {
                 NowPlayingLyricsCard(
-                    visible = lyricsAvailable,
+                    visible = lyricsCardVisible,
                     lyrics = lyrics,
                     activeIndex = activeLyricIndex,
                     clockMs = lyricClock,
@@ -3506,7 +3509,7 @@ private fun TabletFullscreenNowPlaying(
                 )
 
                 if (!isLoading && showAboutArtist) {
-                    if (lyricsAvailable || transcriptAvailable) {
+                    if (lyricsCardVisible || transcriptAvailable) {
                         Spacer(modifier = Modifier.height(EncoreSpacers.Base))
                     }
 

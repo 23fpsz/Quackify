@@ -262,6 +262,10 @@
 <string name="lyrics_show_desc">Tampilkan lirik yang tersinkronisasi dengan lagu yang sedang diputar</string>
 <string name="lyrics_preview">Baris di atas judul</string>
 <string name="lyrics_preview_desc">Tampilkan baris lirik saat ini di atas judul lagu</string>
+<string name="lyrics_card">Lirik di bawah sampul</string>
+<string name="lyrics_card_desc">Tampilkan kartu lirik di bawah kontrol pemutar</string>
+<string name="turn_off_lyrics_card">Matikan lirik di bawah sampul</string>
+<string name="turn_on_lyrics_card">Nyalakan lirik di bawah sampul</string>
 <string name="lyrics_prioritize_word_synced">Utamakan lirik tersinkronisasi per kata</string>
 <string name="lyrics_prioritize_word_synced_desc">Terus cari sumber lain yang menyediakan pengaturan waktu per kata jika sumber utama hanya menyediakan sinkronisasi per baris</string>
 <string name="lyrics_source">Sumber lirik</string>

@@ -17,6 +17,10 @@
     <string name="lyrics_show_desc">再生中の曲の同期歌詞を表示する</string>
     <string name="lyrics_preview">タイトル上部の行</string>
     <string name="lyrics_preview_desc">曲のタイトルの上に現在の歌詞行を表示する</string>
+    <string name="lyrics_card">歌詞カードを表示</string>
+    <string name="lyrics_card_desc">再生コントロールの下に歌詞カードを表示する</string>
+    <string name="turn_off_lyrics_card">歌詞カードを非表示にする</string>
+    <string name="turn_on_lyrics_card">歌詞カードを表示にする</string>
     <string name="lyrics_prioritize_word_synced">単語同期歌詞を優先</string>
     <string name="lyrics_prioritize_word_synced_desc">先頭のソースが行同期歌詞しか持たない場合、単語ごとのタイミングを他のソースで探し続ける</string>
     <string name="lyrics_source">歌詞のソース</string>
