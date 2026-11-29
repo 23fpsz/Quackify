@@ -38,7 +38,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -188,7 +187,10 @@ private const val TABLET_ARTWORK_PANE_WEIGHT = 0.44f
 private const val TABLET_CONTENT_PANE_WEIGHT = 0.56f
 private const val DRAG_AXIS_SLOP_PX = 6f
 private const val SNAP_BACK_FLING_VELOCITY = -100f
-private const val DISMISS_FLING_VELOCITY = 220f
+// A release only counts as a dismiss fling when the finger was really
+// moving: a measured pull that eases off under this speed must fall back
+// to the distance it pulled, not collapse off its own release speed.
+private const val DISMISS_FLING_VELOCITY = 500f
 private const val DISMISS_THRESHOLD_DP = 64f
 private const val AXIS_UNDECIDED = 0
 private const val AXIS_VERTICAL = 2
@@ -649,34 +651,23 @@ fun EncoreNowPlayingScreen(
         }
     }
 
-    val headerDragModifier = if (docked) {
-        Modifier
-    } else {
-        Modifier.npvDismissDragGesture(
-            coroutineScope = coroutineScope,
-            playerOffsetY = playerOffsetY,
-            dismissThresholdPx = dismissThresholdPx,
-            onDismiss = dismissPlayer,
-            onSnapBack = snapBackPlayer
-        )
-    }
-
-    val artworkGestureModifier = Modifier.npvArtworkGesture(
-        coroutineScope = coroutineScope,
-        playerOffsetY = playerOffsetY,
-        scrollState = scrollState,
-        scrollEnabled = !effectiveIsLoading,
-        dismissThresholdPx = dismissThresholdPx,
-        dismissEnabled = !docked,
-        onDismiss = dismissPlayer,
-        onSnapBack = snapBackPlayer
-    )
-
     val artworkSwipeModifier = npvSwipeToSkip(
         canSwipePrevious = canSkipPrevious,
         canSwipeNext = nextTrack != null,
         onSwipePrevious = onSkipToPreviousClick,
         onSwipeNext = onSkipNextClick
+    )
+
+    // One dismiss gesture owns the whole content area. It sits on the
+    // wrapper below (backdrop + canvas + layouts), above the fullscreen
+    // overlays: the lyrics and transcript views manage their own exits.
+    val contentDismissModifier = Modifier.npvContentDismissGesture(
+        coroutineScope = coroutineScope,
+        playerOffsetY = playerOffsetY,
+        dismissThresholdPx = dismissThresholdPx,
+        dismissEnabled = !docked,
+        onDismiss = dismissPlayer,
+        onSnapBack = snapBackPlayer
     )
 
     BoxWithConstraints(
@@ -752,6 +743,15 @@ fun EncoreNowPlayingScreen(
         } else {
             null
         }
+        // The dismiss wrapper: everything the finger can pull on (backdrop,
+        // canvas, all three layout arrangements) lives inside it, while the
+        // fullscreen overlays below stay outside so their own gestures
+        // never feed the collapse.
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .then(contentDismissModifier)
+        ) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -876,8 +876,6 @@ fun EncoreNowPlayingScreen(
                     nextTrack = nextTrack,
                     reveal = reveal,
                     scrollState = scrollState,
-                    headerDragModifier = headerDragModifier,
-                    artworkGestureModifier = artworkGestureModifier,
                     artworkSwipeModifier = artworkSwipeModifier,
                     resolvedContextTitle = resolvedContextTitle,
                     contextSubtitle = if (hasSubtitle) albumOrPlaylistContext else null,
@@ -923,7 +921,6 @@ fun EncoreNowPlayingScreen(
                         modifier = Modifier
                             .weight(LANDSCAPE_ARTWORK_PANE_WEIGHT)
                             .fillMaxHeight()
-                            .then(artworkGestureModifier)
                     ) {
                         if (videoActive || canvasActive) {
                             Box(
@@ -996,7 +993,6 @@ fun EncoreNowPlayingScreen(
                                     onCollapseClick = onCollapseClick,
                                     onMoreClick = onMoreClick,
                                     dominantColor = animatedDominantColor,
-                                    dragModifier = headerDragModifier,
                                     onToggleViewLayout = onToggleViewLayout
                                 )
 
@@ -1182,7 +1178,6 @@ fun EncoreNowPlayingScreen(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .then(artworkGestureModifier)
                             .then(if (canvasImmersive) artworkSwipeModifier else Modifier)
                             .heightIn(min = viewportHeight - PEEK_HEIGHT),
                         horizontalAlignment = Alignment.CenterHorizontally
@@ -1199,7 +1194,6 @@ fun EncoreNowPlayingScreen(
                                     onCollapseClick = onCollapseClick,
                                     onMoreClick = onMoreClick,
                                     dominantColor = animatedDominantColor,
-                                    dragModifier = headerDragModifier,
                                     onToggleViewLayout = onToggleViewLayout
                                 )
                             }
@@ -1457,6 +1451,7 @@ fun EncoreNowPlayingScreen(
                 }
             }
         }
+        }
 
         AnimatedVisibility(
             visible = isLyricsFullscreen,
@@ -1567,80 +1562,38 @@ fun EncoreNowPlayingScreen(
 }
 
 /**
- * Drag-to-dismiss gesture for the Now Playing header: dragging down
- * translates the whole player, releasing past the threshold (or with
- * enough downward velocity) collapses it back to the mini player.
+ * Drag-to-dismiss for the whole fullscreen player: one gesture on the
+ * content root instead of one handler per surface.
+ *
+ * The claim is a leftover claim: every child that can meaningfully take
+ * the drag — the scrollable page, the lyrics and comment lists, the seek
+ * bar, the artwork carousel — consumes it first, and only what no child
+ * consumed is claimed here. That single rule is what makes the coverage
+ * complete: a downward pull from anywhere on screen (header, controls,
+ * gaps between buttons) tracks the player 1:1 once the page has nothing
+ * left to scroll, while a pull over a list that still has room keeps
+ * scrolling that list, exactly as before.
+ *
+ * The player offset tracks the finger exactly — no multiplier, no
+ * velocity feed — so a slow pull moves the player exactly as far as the
+ * finger traveled. Velocity is only consulted at release, to fling home
+ * a decisive swipe; a measured pull decides by distance alone.
  */
-private fun Modifier.npvDismissDragGesture(
+private fun Modifier.npvContentDismissGesture(
     coroutineScope: CoroutineScope,
     playerOffsetY: Animatable<Float, AnimationVector1D>,
-    dismissThresholdPx: Float,
-    onDismiss: () -> Unit,
-    onSnapBack: () -> Unit
-): Modifier = pointerInput(dismissThresholdPx) {
-    val velocityTracker = VelocityTracker()
-    detectDragGestures(
-        onDragStart = { velocityTracker.resetTracking() },
-        onDragEnd = {
-            val velocity = velocityTracker.calculateVelocity()
-            coroutineScope.launch {
-                if (velocity.y > DISMISS_FLING_VELOCITY || playerOffsetY.value > dismissThresholdPx) {
-                    onDismiss()
-                } else {
-                    onSnapBack()
-                }
-            }
-        },
-        onDragCancel = { onSnapBack() },
-        onDrag = { change, dragAmount ->
-            velocityTracker.addPosition(change.uptimeMillis, change.position)
-            if (dragAmount.y > 0 || playerOffsetY.value > 0) {
-                change.consume()
-                coroutineScope.launch {
-                    playerOffsetY.snapTo((playerOffsetY.value + dragAmount.y).coerceAtLeast(0f))
-                }
-            }
-        }
-    )
-}
-
-/**
- * Artwork gestures: vertical drags translate the whole player for
- * drag-to-dismiss while horizontal drags are yielded to the swipe
- * carousel that owns the artwork row.
- *
- * The axis is resolved manually, before any event is consumed. Vertical
- * drags are only claimed once the page can no longer scroll in that
- * direction, so dragging over the artwork scrolls the page like any other
- * part of it and only turns into a dismissal once the top is reached.
- *
- * The claim is re-evaluated on every move: the scroll may not sit at the
- * top when the drag starts, but it reaches it as the finger keeps pulling
- * down, and from that moment the player must track the finger 1:1 instead
- * of staying frozen until the next gesture. Deltas are read with
- * positionChangeIgnoreConsumed so an intermediate scroll consumer cannot
- * zero them out mid-drag.
- */
-private fun Modifier.npvArtworkGesture(
-    coroutineScope: CoroutineScope,
-    playerOffsetY: Animatable<Float, AnimationVector1D>,
-    scrollState: ScrollState,
-    scrollEnabled: Boolean,
     dismissThresholdPx: Float,
     dismissEnabled: Boolean,
     onDismiss: () -> Unit,
     onSnapBack: () -> Unit
-): Modifier = pointerInput(dismissThresholdPx, scrollEnabled, dismissEnabled) {
-    var axis = AXIS_UNDECIDED
-    var totalDragX = 0f
-    var totalDragY = 0f
-    val velocityTracker = VelocityTracker()
-
+): Modifier = pointerInput(dismissThresholdPx, dismissEnabled) {
+    if (!dismissEnabled) return@pointerInput
     awaitEachGesture {
         val down = awaitFirstDown(requireUnconsumed = false)
-        axis = AXIS_UNDECIDED
-        totalDragX = 0f
-        totalDragY = 0f
+        var axis = AXIS_UNDECIDED
+        var totalDragX = 0f
+        var totalDragY = 0f
+        val velocityTracker = VelocityTracker()
         velocityTracker.resetTracking()
         velocityTracker.addPosition(down.uptimeMillis, down.position)
 
@@ -1653,17 +1606,21 @@ private fun Modifier.npvArtworkGesture(
             totalDragX += delta.x
             totalDragY += delta.y
             // The tracker follows the finger from down to up, not just once
-            // the axis is claimed: a drag that first scrolls the page back to
-            // the top still carries its real release speed, so the collapse
+            // the axis is claimed: a drag that first scrolls a list back to
+            // its top still carries its real release speed, so the collapse
             // decision never asks for a second, faster swipe.
             velocityTracker.addPosition(change.uptimeMillis, change.position)
 
+            // A child that consumed the movement owns this gesture; the
+            // claim is only ever made on the leftover.
+            val childOwnsIt = change.isConsumed
             val verticalBias = totalDragY.absoluteValue > totalDragX.absoluteValue
             if (axis == AXIS_UNDECIDED || axis == AXIS_YIELD) {
-                val pageAtTop = !scrollEnabled || scrollState.value <= 0
-                if (totalDragY > DRAG_AXIS_SLOP_PX && verticalBias && pageAtTop && dismissEnabled) {
+                if (!childOwnsIt && totalDragY > DRAG_AXIS_SLOP_PX && verticalBias) {
                     axis = AXIS_VERTICAL
-                } else if (totalDragY < -DRAG_AXIS_SLOP_PX || totalDragX.absoluteValue > DRAG_AXIS_SLOP_PX && !verticalBias) {
+                } else if (totalDragY < -DRAG_AXIS_SLOP_PX ||
+                    totalDragX.absoluteValue > DRAG_AXIS_SLOP_PX && !verticalBias
+                ) {
                     axis = AXIS_YIELD
                 }
             }
@@ -1681,17 +1638,14 @@ private fun Modifier.npvArtworkGesture(
 
         val velocity = velocityTracker.calculateVelocity()
         coroutineScope.launch {
-            when (axis) {
-                AXIS_VERTICAL -> {
-                    when {
-                        velocity.y < SNAP_BACK_FLING_VELOCITY -> onSnapBack()
-                        velocity.y > DISMISS_FLING_VELOCITY -> onDismiss()
-                        playerOffsetY.value > dismissThresholdPx -> onDismiss()
-                        else -> onSnapBack()
-                    }
+            if (axis == AXIS_VERTICAL) {
+                when {
+                    velocity.y < SNAP_BACK_FLING_VELOCITY -> onSnapBack()
+                    velocity.y > DISMISS_FLING_VELOCITY -> onDismiss()
+                    playerOffsetY.value > dismissThresholdPx -> onDismiss()
+                    else -> onSnapBack()
                 }
             }
-            axis = AXIS_UNDECIDED
         }
     }
 }
@@ -1708,15 +1662,13 @@ private fun NowPlayingHeaderRow(
     onCollapseClick: () -> Unit,
     onMoreClick: () -> Unit,
     dominantColor: Color,
-    dragModifier: Modifier = Modifier,
     onToggleViewLayout: (() -> Unit)? = null
 ) {
     val ink = contrastInk(dominantColor)
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 8.dp, vertical = 6.dp)
-            .then(dragModifier),
+            .padding(horizontal = 8.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
@@ -3212,8 +3164,6 @@ private fun TabletFullscreenNowPlaying(
     nextTrack: TrackItem?,
     reveal: Float,
     scrollState: ScrollState,
-    headerDragModifier: Modifier,
-    artworkGestureModifier: Modifier,
     artworkSwipeModifier: Modifier,
     resolvedContextTitle: String,
     contextSubtitle: String?,
@@ -3261,7 +3211,6 @@ private fun TabletFullscreenNowPlaying(
             onCollapseClick = onCollapseClick,
             onMoreClick = onMoreClick,
             dominantColor = dominantColor,
-            dragModifier = headerDragModifier,
             onToggleViewLayout = onToggleViewLayout
         )
 
@@ -3274,8 +3223,7 @@ private fun TabletFullscreenNowPlaying(
             Column(
                 modifier = Modifier
                     .weight(TABLET_ARTWORK_PANE_WEIGHT)
-                    .fillMaxHeight()
-                    .then(artworkGestureModifier),
+                    .fillMaxHeight(),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Box(
