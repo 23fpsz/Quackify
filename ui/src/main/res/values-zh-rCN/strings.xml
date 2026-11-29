@@ -17,10 +17,10 @@
     <string name="lyrics_show_desc">显示当前播放曲目的同步歌词</string>
     <string name="lyrics_preview">标题上方的歌词行</string>
     <string name="lyrics_preview_desc">在曲目标题上方显示当前歌词行</string>
-    <string name="lyrics_card">封面下方歌词</string>
+    <string name="lyrics_card">播放器下方歌词</string>
     <string name="lyrics_card_desc">在播放控件下方显示歌词卡片</string>
-    <string name="turn_off_lyrics_card">关闭封面下方歌词</string>
-    <string name="turn_on_lyrics_card">开启封面下方歌词</string>
+    <string name="turn_off_lyrics_card">关闭播放器下方歌词</string>
+    <string name="turn_on_lyrics_card">开启播放器下方歌词</string>
     <string name="lyrics_prioritize_word_synced">优先使用逐字歌词</string>
     <string name="lyrics_prioritize_word_synced_desc">当首选来源只有逐行歌词时，继续在其他来源中寻找逐字时间轴</string>
     <string name="lyrics_source">歌词来源</string>
@@ -417,6 +417,7 @@
     <string name="transcript_offset">文字稿偏移</string>
     <string name="transcript_offset_desc">当文字稿与音频不同步时调整其时间</string>
     <string name="transcript_menu">文字稿选项</string>
+    <string name="transcript_layout">文字稿布局</string>
     <string name="show_transcript">显示文字稿</string>
     <string name="hide_transcript">隐藏文字稿</string>
     <string name="transcript_translation">翻译文字稿</string>

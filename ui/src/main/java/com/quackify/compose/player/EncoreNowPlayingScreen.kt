@@ -5028,12 +5028,17 @@ private fun FullscreenLyricsView(
                                     animationSpec = tween(durationMillis = 240, easing = EncoreAnimation.DecelerateInterpolator)
                                 )
                             ) {
+                                // The translation is part of the line it
+                                // mirrors, so it leans the same way the
+                                // reader column does — a centered reader
+                                // centers it, a left reader keeps it left.
                                 Text(
                                     text = line.translation,
                                     style = EncoreTheme.typography.bodyMedium.copy(
                                         fontSize = 15.sp,
                                         lineHeight = 21.sp,
-                                        color = ink.copy(alpha = if (deepFeel) 0.5f else 0.55f)
+                                        color = ink.copy(alpha = if (deepFeel) 0.5f else 0.55f),
+                                        textAlign = lineTextAlign
                                     ),
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -5606,11 +5611,27 @@ private fun FullscreenTranscriptView(
     var isMenuOpen by remember { mutableStateOf(false) }
 
     val context = LocalContext.current
-    val keepScreenOn = LyricsOptions.keepScreenOn
-    DisposableEffect(keepScreenOn) {
-        val window = (context as? Activity)?.window ?: return@DisposableEffect onDispose { }
-        if (keepScreenOn) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        onDispose { window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
+    // The transcript is a reading surface: while it is open the screen
+    // stays awake on its own — no toggle, no setting to flip. Closing the
+    // view hands the flag back, so the reader's own keep-awake choice
+    // (and the video canvas's) applies again everywhere else.
+    DisposableEffect(Unit) {
+        val window = (context as? Activity)?.window
+        window?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        onDispose { window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
+    }
+    // The transcript column leans the same three ways the lyrics reader
+    // does; the lines, their translations and the speaker labels follow.
+    val readAlignment = LyricsOptions.transcriptAlignment
+    val columnAlign = when (readAlignment) {
+        LyricsAlignment.LEFT -> Alignment.Start
+        LyricsAlignment.RIGHT -> Alignment.End
+        else -> Alignment.CenterHorizontally
+    }
+    val lineTextAlign = when (readAlignment) {
+        LyricsAlignment.LEFT -> TextAlign.Left
+        LyricsAlignment.RIGHT -> TextAlign.Right
+        else -> TextAlign.Center
     }
 
     LaunchedEffect(activeIndex) {
@@ -5674,15 +5695,20 @@ private fun FullscreenTranscriptView(
                 if (line.speaker) {
                     Text(
                         text = line.text.uppercase(),
-                        style = EncoreTheme.typography.bodySmallBold.copy(color = ink.copy(alpha = 0.5f)),
+                        style = EncoreTheme.typography.bodySmallBold.copy(
+                            color = ink.copy(alpha = 0.5f),
+                            textAlign = lineTextAlign
+                        ),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(top = 18.dp, bottom = 6.dp)
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 18.dp, bottom = 6.dp)
                     )
                 } else {
                     val isCurrentLine = index == activeIndex
                     val smooth = isCurrentLine && LyricsOptions.transcriptSmoothSweep && line.words.isNotEmpty()
-                    Column {
+                    Column(horizontalAlignment = columnAlign) {
                         if (smooth) {
                             TranscriptSweepText(
                                 line = line,
@@ -5693,6 +5719,7 @@ private fun FullscreenTranscriptView(
                                     fontSize = 22.sp,
                                     lineHeight = 32.sp,
                                     fontWeight = FontWeight.Bold,
+                                    textAlign = lineTextAlign,
                                 ),
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -5712,7 +5739,8 @@ private fun FullscreenTranscriptView(
                                     fontSize = 22.sp,
                                     lineHeight = 32.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = if (isCurrentLine) ink.copy(alpha = 0.5f) else ink.copy(alpha = 0.35f)
+                                    color = if (isCurrentLine) ink.copy(alpha = 0.5f) else ink.copy(alpha = 0.35f),
+                                    textAlign = lineTextAlign
                                 ),
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -5740,7 +5768,8 @@ private fun FullscreenTranscriptView(
                                 style = EncoreTheme.typography.bodyMedium.copy(
                                     fontSize = 15.sp,
                                     lineHeight = 21.sp,
-                                    color = ink.copy(alpha = 0.55f)
+                                    color = ink.copy(alpha = 0.55f),
+                                    textAlign = lineTextAlign
                                 ),
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -5868,6 +5897,7 @@ private fun TranscriptShortcutSheet(
     val smooth = LyricsOptions.transcriptSmoothSweep
     val offsetTenths = LyricsOptions.transcriptOffsetTenths
     val translationEnabled = LyricsOptions.transcriptTranslationEnabled
+    val transcriptAlignment = LyricsOptions.transcriptAlignment
     val translationLanguage = LyricsOptions.translationLanguage
     val appLocale = LocalConfiguration.current.locales[0] ?: java.util.Locale.getDefault()
     val deviceLanguageName = remember(appLocale) {
@@ -5901,6 +5931,46 @@ private fun TranscriptShortcutSheet(
                 style = EncoreTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                 modifier = Modifier.padding(bottom = 8.dp)
             )
+            // Same three-way lean as the lyrics reader, scoped to the
+            // transcript: the lines, their translations and the speaker
+            // labels all follow it.
+            Text(
+                text = stringResource(R.string.transcript_layout),
+                style = EncoreTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium)
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                TranscriptLayoutPick(
+                    label = stringResource(R.string.lyrics_alignment_left),
+                    active = transcriptAlignment == LyricsAlignment.LEFT,
+                    onClick = {
+                        LyricsOptions.setTranscriptAlignment(context, LyricsAlignment.LEFT)
+                    },
+                    modifier = Modifier.weight(1f),
+                )
+                TranscriptLayoutPick(
+                    label = stringResource(R.string.lyrics_alignment_center),
+                    active = transcriptAlignment == LyricsAlignment.CENTER,
+                    onClick = {
+                        LyricsOptions.setTranscriptAlignment(context, LyricsAlignment.CENTER)
+                    },
+                    modifier = Modifier.weight(1f),
+                )
+                TranscriptLayoutPick(
+                    label = stringResource(R.string.lyrics_alignment_right),
+                    active = transcriptAlignment == LyricsAlignment.RIGHT,
+                    onClick = {
+                        LyricsOptions.setTranscriptAlignment(context, LyricsAlignment.RIGHT)
+                    },
+                    modifier = Modifier.weight(1f),
+                )
+            }
+            Spacer(modifier = Modifier.height(12.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -6009,6 +6079,32 @@ private fun TranscriptShortcutSheet(
             )
             Spacer(modifier = Modifier.height(16.dp))
         }
+    }
+}
+
+/** One of the three transcript-layout pills, mirroring the lyrics
+ *  alignment picker's look so the two readers feel like one family. */
+@Composable
+private fun TranscriptLayoutPick(
+    label: String,
+    active: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(10.dp))
+            .background(if (active) EncoreColors.Green else EncoreColors.Background)
+            .clickable(onClick = onClick)
+            .padding(vertical = 10.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = label,
+            style = EncoreTheme.typography.bodySmallBold.copy(
+                color = if (active) Color.Black else EncoreColors.TextPrimary
+            )
+        )
     }
 }
 
