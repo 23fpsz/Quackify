@@ -385,6 +385,11 @@ internal class ShellUiFlags {
     var isContributorsOpen by mutableStateOf(false)
     var isLogcatOpen by mutableStateOf(false)
     var isArtistListOpen by mutableStateOf(false)
+
+    /** The settings' "test startup notice" preview. Lives here, above every
+     *  screen, so the expanded pill floats over the mini player instead of
+     *  being covered by it — the same defect the real notice had. */
+    var isNoticePreviewOpen by mutableStateOf(false)
 }
 
 internal class ShellActiveEntity {

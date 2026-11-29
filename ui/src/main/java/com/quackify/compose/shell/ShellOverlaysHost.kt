@@ -99,6 +99,51 @@ internal class ShellOverlaysEnv(
  */
 @Composable
 internal fun ShellOverlaysHost(env: ShellOverlaysEnv) {
+    // The settings' notice preview rides above every shell layer: inside
+    // the settings screen the expanded pill was covered by the mini player,
+    // because the player layer composes after the screens. Here it composes
+    // after the player, so the pill stays on top in every orientation.
+    androidx.compose.animation.AnimatedVisibility(
+        visible = env.flags.isNoticePreviewOpen,
+        enter = androidx.compose.animation.slideInVertically(
+            initialOffsetY = { -it },
+            animationSpec = androidx.compose.animation.core.tween(durationMillis = 320)
+        ) + androidx.compose.animation.fadeIn(
+            animationSpec = androidx.compose.animation.core.tween(durationMillis = 320)
+        ),
+        exit = androidx.compose.animation.slideOutVertically(
+            targetOffsetY = { -it },
+            animationSpec = androidx.compose.animation.core.tween(durationMillis = 240)
+        ) + androidx.compose.animation.fadeOut(
+            animationSpec = androidx.compose.animation.core.tween(durationMillis = 240)
+        )
+    ) {
+        com.quackify.compose.components.StartupNoticeDialog(
+            releases = listOf(
+                com.quackify.compose.components.StartupNoticeItem(
+                    title = "Dopamine",
+                    subtitle = "PinkPantheress",
+                ),
+                com.quackify.compose.components.StartupNoticeItem(
+                    title = "Blue Rev",
+                    subtitle = "Alvvays",
+                ),
+                com.quackify.compose.components.StartupNoticeItem(
+                    title = "The Car",
+                    subtitle = "Arctic Monkeys",
+                ),
+            ),
+            activityItems = listOf(
+                com.quackify.compose.components.StartupNoticeItem(
+                    title = stringResource(R.string.startup_notice_new_activity, 2),
+                    subtitle = stringResource(R.string.lastfm_connected, "example"),
+                ),
+            ),
+            onViewWhatsNew = { env.flags.isNoticePreviewOpen = false },
+            onViewActivity = { env.flags.isNoticePreviewOpen = false },
+            onDismiss = { env.flags.isNoticePreviewOpen = false },
+        )
+    }
     ShellOverlaySheets(
         flags = env.flags,
         context = env.context,
