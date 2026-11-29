@@ -445,20 +445,14 @@ fun SettingsScreen(
                         )
                     }
                     item {
+                        // The categories read alphabetically — General,
+                        // Last.fm, More, Personalization — so the list can be
+                        // scanned by name; Debug keeps its anchor at the
+                        // bottom regardless of where it would sort.
                         SettingsCategoryRow(
                             title = stringResource(R.string.general),
                             description = stringResource(R.string.videos_profile_visibility_and_account),
                             onClick = { category = 0 }
-                        )
-                        SettingsCategoryRow(
-                            title = stringResource(R.string.personalization),
-                            description = stringResource(R.string.home_layout_player_controls_and_app_icon),
-                            onClick = { category = 1 }
-                        )
-                        SettingsCategoryRow(
-                            title = stringResource(R.string.more),
-                            description = stringResource(R.string.playback_and_app_information),
-                            onClick = { category = 2 }
                         )
                         if (lastFmSection != null) {
                             SettingsCategoryRow(
@@ -467,6 +461,16 @@ fun SettingsScreen(
                                 onClick = { category = 5 }
                             )
                         }
+                        SettingsCategoryRow(
+                            title = stringResource(R.string.more),
+                            description = stringResource(R.string.playback_and_app_information),
+                            onClick = { category = 2 }
+                        )
+                        SettingsCategoryRow(
+                            title = stringResource(R.string.personalization),
+                            description = stringResource(R.string.home_layout_player_controls_and_app_icon),
+                            onClick = { category = 1 }
+                        )
                         if (debugUnlocked) {
                             SettingsCategoryRow(
                                 title = stringResource(R.string.debug),
@@ -715,22 +719,28 @@ fun SettingsScreen(
                         }
                     }
 
-                    item {
-                        SettingsSectionHeader(title = stringResource(R.string.what_others_can_see_on_your_profile))
-                        SettingsToggleRow(
-                            title = stringResource(R.string.followers_and_following),
-                            subtitle = stringResource(R.string.on_your_profile_people_can_see_who_s_following_y),
-                            isChecked = switches.showFollows,
-                            enabled = !loading,
-                            onCheckedChange = onToggleShowFollows
-                        )
-                        SettingsToggleRow(
-                            title = stringResource(R.string.public_playlists),
-                            subtitle = stringResource(R.string.people_can_see_the_playlists_you_ve_added_to_you),
-                            isChecked = switches.showPlaylists,
-                            enabled = !loading,
-                            onCheckedChange = onToggleShowPlaylists
-                        )
+                    // Profile visibility rides on the account's remote
+                    // settings, exactly like Videos and canvas above: with no
+                    // session there is nothing to read or flip, so the whole
+                    // section hides on a signed-out install.
+                    if (signedIn) {
+                        item {
+                            SettingsSectionHeader(title = stringResource(R.string.what_others_can_see_on_your_profile))
+                            SettingsToggleRow(
+                                title = stringResource(R.string.followers_and_following),
+                                subtitle = stringResource(R.string.on_your_profile_people_can_see_who_s_following_y),
+                                isChecked = switches.showFollows,
+                                enabled = !loading,
+                                onCheckedChange = onToggleShowFollows
+                            )
+                            SettingsToggleRow(
+                                title = stringResource(R.string.public_playlists),
+                                subtitle = stringResource(R.string.people_can_see_the_playlists_you_ve_added_to_you),
+                                isChecked = switches.showPlaylists,
+                                enabled = !loading,
+                                onCheckedChange = onToggleShowPlaylists
+                            )
+                        }
                     }
 
                     item {
