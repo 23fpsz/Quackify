@@ -106,8 +106,10 @@ object LyricsOptions {
     var nextTrackPeek by mutableStateOf(true)
         private set
 
-    /** Where the reader's column sits; the peek and credit line follow it. */
-    var alignment by mutableStateOf(LyricsAlignment.CENTER)
+    /** Where the reader's column sits; the peek and credit line follow it.
+     *  Left is the default — it reads like a page of text, and the centered
+     *  column was the outlier users kept switching away from. */
+    var alignment by mutableStateOf(LyricsAlignment.LEFT)
         private set
 
     var transcriptSmoothSweep by mutableStateOf(true)
@@ -143,7 +145,7 @@ object LyricsOptions {
         nextTrackPeek = prefs.getBoolean(KEY_NEXT_TRACK_PEEK, true)
         alignment = prefs.getString(KEY_ALIGNMENT, null)
             ?.let { saved -> LyricsAlignment.entries.firstOrNull { it.name == saved } }
-            ?: LyricsAlignment.CENTER
+            ?: LyricsAlignment.LEFT
         transcriptSmoothSweep = prefs.getBoolean(KEY_TRANSCRIPT_SMOOTH_SWEEP, true)
         transcriptOffsetTenths = prefs.getInt(KEY_TRANSCRIPT_OFFSET_TENTHS, 0)
             .coerceIn(LYRICS_OFFSET_TENTHS_MIN, LYRICS_OFFSET_TENTHS_MAX)
