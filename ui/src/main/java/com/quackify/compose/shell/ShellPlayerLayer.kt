@@ -144,6 +144,7 @@ internal fun BoxScope.ShellPlayerLayer(
             coverUrl = env.currentCoverUrl,
             coverColor = nowPlayingDominantColor,
             isExplicit = playbackState?.explicit ?: false,
+            isSmartShuffle = playbackState?.isEnhanced ?: false,
             connectedDevice = effectiveConnectedDevice,
             connectedDeviceKind = activeDeviceKind,
             navItems = env.navItems,
