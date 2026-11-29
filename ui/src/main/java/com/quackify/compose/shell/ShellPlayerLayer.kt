@@ -348,6 +348,7 @@ private fun NowPlayingScreenLayer(
         lyricsTextColor = if (LyricsOptions.enabled) env.lyricsTextColor else null,
         lyricsHighlightTextColor = if (LyricsOptions.enabled) env.lyricsHighlightTextColor else null,
         lyricsPreview = LyricsOptions.preview,
+        lyricsCard = LyricsOptions.card,
         previousTrack = playbackState?.previousTrack,
         nextTrack = playbackState?.nextTrack,
         canvasFilePath = env.canvasFilePath,

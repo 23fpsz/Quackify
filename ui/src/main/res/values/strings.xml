@@ -276,6 +276,10 @@
     <string name="lyrics_show_desc">Show the synced lyrics of the playing track</string>
     <string name="lyrics_preview">Line above the title</string>
     <string name="lyrics_preview_desc">Show the current lyric line above the track title</string>
+    <string name="lyrics_card">Lyrics under the cover</string>
+    <string name="lyrics_card_desc">Show the lyrics card below the player controls</string>
+    <string name="turn_off_lyrics_card">Turn off lyrics under the cover</string>
+    <string name="turn_on_lyrics_card">Turn on lyrics under the cover</string>
     <string name="lyrics_prioritize_word_synced">Prioritize word-synced lyrics</string>
     <string name="lyrics_prioritize_word_synced_desc">Keep searching other sources for word-by-word timing when the top source only has line-synced lyrics</string>
     <string name="lyrics_source">Lyrics source</string>

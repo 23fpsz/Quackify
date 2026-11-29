@@ -358,6 +358,15 @@ internal fun ShellSheetsHost(env: ShellSheetsEnv) {
             (local.trackForOptions?.uri.orEmpty().startsWith("spotify:episode:") || LyricsOptions.enabled),
         isLyricsUnderCoverEnabled = LyricsOptions.preview,
         onLyricsUnderCoverToggle = { LyricsOptions.setPreview(env.context, !LyricsOptions.preview) },
+        // The card row follows the same shape: the same switch as Settings >
+        // "Lyrics under the cover", offered only from the player's three-dot
+        // sheet and only while lyrics are on. Episodes get a transcript card
+        // instead, which this switch deliberately leaves alone.
+        showLyricsCardRow = flags.isTrackOptionsFromPlayer &&
+            !local.trackForOptions?.uri.orEmpty().startsWith("spotify:episode:") &&
+            LyricsOptions.enabled,
+        isLyricsCardEnabled = LyricsOptions.card,
+        onLyricsCardToggle = { LyricsOptions.setCard(env.context, !LyricsOptions.card) },
         canvasResolution = env.canvasResolution,
         onCanvasResolution = { res -> env.onCanvasResolution?.invoke(res) },
         lyricsProviderOrder = LyricsOptions.providerOrder,

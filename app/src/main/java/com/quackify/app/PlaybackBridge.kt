@@ -4552,8 +4552,18 @@ class PlaybackBridge(private val context: Context) {
 
     private fun localOutputLabel(): String = LocalOutput.label(context)
 
-    private fun localOutputKind(): DeviceKind =
-        if (localOutputLabel().isBlank()) DeviceKind.PHONE else DeviceKind.HEADPHONES
+    /**
+     * The local row's glyph follows what the sound is actually coming out
+     * of: the phone's own speaker keeps the phone, a docked car head unit
+     * wears the car, something worn on the head gets the headset, and a
+     * Bluetooth or wired speaker that is not worn gets the speaker.
+     */
+    private fun localOutputKind(): DeviceKind = when {
+        LocalOutput.isCarDocked(context) -> DeviceKind.CAR
+        localOutputLabel().isBlank() -> DeviceKind.PHONE
+        LocalOutput.isHeadsetWorn(context) -> DeviceKind.HEADPHONES
+        else -> DeviceKind.SPEAKER
+    }
 
     private var externalOutputSeen = false
 

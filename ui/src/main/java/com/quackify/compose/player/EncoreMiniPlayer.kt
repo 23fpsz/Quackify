@@ -71,6 +71,7 @@ import kotlinx.coroutines.launch
 import kotlin.math.absoluteValue
 import kotlin.math.abs
 import androidx.compose.ui.res.stringResource
+import com.quackify.compose.sheets.DeviceIcons
 
 private val MINI_PLAYER_BASE = Color(0xFF282828)
 private const val MINI_PLAYER_TINT_STRENGTH = 0.22f
@@ -90,17 +91,7 @@ private fun miniPlayerTint(cover: Color): Color {
 /**
  * Supports swiping the track title/artist (CarouselView) to skip tracks with real-time translation and spring physics.
  */
-private fun resolveDeviceIcon(kind: DeviceKind?): Int = when (kind) {
-    DeviceKind.COMPUTER -> R.drawable.encore_icon_device_computer_24
-    DeviceKind.SPEAKER -> R.drawable.encore_icon_device_speaker_24
-    DeviceKind.TV, DeviceKind.STICK, DeviceKind.RECEIVER -> R.drawable.encore_icon_device_tv_24
-    DeviceKind.PHONE -> R.drawable.encore_icon_device_mobile_24
-    DeviceKind.TABLET -> R.drawable.encore_icon_device_tablet_24
-    DeviceKind.CAR -> R.drawable.encore_icon_device_car_24
-    DeviceKind.CAST -> R.drawable.encore_icon_chromecast_connected_24
-    DeviceKind.HEADPHONES -> R.drawable.encore_icon_device_headphones_24
-    else -> R.drawable.encore_icon_device_computer_24
-}
+private fun resolveDeviceIcon(kind: DeviceKind?): Int = DeviceIcons.of(kind)
 
 @Composable
 fun EncoreMiniPlayer(

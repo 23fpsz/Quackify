@@ -66,7 +66,8 @@ enum class DeviceType {
     SPEAKER,
     COMPUTER,
     CAST,
-    CAR
+    CAR,
+    HEADPHONES
 }
 
 data class EncoreDevice(
@@ -489,6 +490,7 @@ private fun DeviceRow(
         DeviceType.COMPUTER -> R.drawable.encore_icon_devices_24
         DeviceType.CAST -> R.drawable.encore_icon_chromecast_disconnected_24
         DeviceType.CAR -> R.drawable.encore_icon_device_car_24
+        DeviceType.HEADPHONES -> R.drawable.encore_icon_device_headphones_24
     }
 
     Row(
@@ -526,7 +528,8 @@ fun ConnectDevice.toEncoreDevice(): EncoreDevice = EncoreDevice(
     id = id,
     name = if (local) stringResource(R.string.this_phone) else name.ifBlank { stringResource(R.string.unknown_device) },
     type = when (kind) {
-        DeviceKind.PHONE, DeviceKind.TABLET, DeviceKind.HEADPHONES -> DeviceType.PHONE
+        DeviceKind.PHONE, DeviceKind.TABLET -> DeviceType.PHONE
+        DeviceKind.HEADPHONES -> DeviceType.HEADPHONES
         DeviceKind.COMPUTER -> DeviceType.COMPUTER
         DeviceKind.SPEAKER, DeviceKind.RECEIVER, DeviceKind.STICK,
         DeviceKind.DONGLE, DeviceKind.CONSOLE, DeviceKind.TV -> DeviceType.SPEAKER
@@ -541,11 +544,5 @@ fun ConnectDevice.toEncoreDevice(): EncoreDevice = EncoreDevice(
 
 private fun currentDeviceIconRes(kind: DeviceKind?, isLocal: Boolean): Int = when {
     isLocal -> R.drawable.encore_icon_device_mobile_24
-    kind == DeviceKind.HEADPHONES -> R.drawable.encore_icon_device_headphones_24
-    kind == DeviceKind.PHONE || kind == DeviceKind.TABLET -> R.drawable.encore_icon_device_mobile_24
-    kind == DeviceKind.SPEAKER || kind == DeviceKind.RECEIVER -> R.drawable.encore_icon_device_speaker_24
-    kind == DeviceKind.TV || kind == DeviceKind.STICK -> R.drawable.encore_icon_device_tv_24
-    kind == DeviceKind.CAR -> R.drawable.encore_icon_device_car_24
-    kind == DeviceKind.CAST -> R.drawable.encore_icon_chromecast_connected_24
-    else -> R.drawable.encore_icon_devices_24
+    else -> DeviceIcons.of(kind)
 }
