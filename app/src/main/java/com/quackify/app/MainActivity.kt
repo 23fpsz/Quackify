@@ -87,8 +87,6 @@ import com.quackify.backend.model.UserProfile
 import com.quackify.compose.R as ComposeR
 import com.quackify.compose.components.QuackifyToastHost
 import com.quackify.compose.components.QuackifyToastState
-import com.quackify.compose.components.UpdateDialog
-import com.quackify.compose.components.UpdateInstallPhase
 import com.quackify.compose.components.rememberQuackifyToastState
 import com.quackify.compose.format.formatCount
 import com.quackify.compose.format.parseHexColor
@@ -108,7 +106,6 @@ import com.quackify.compose.player.LyricSyllableSpan
 import com.quackify.compose.player.TranscriptLine
 import com.quackify.compose.player.TranscriptWordSpan
 import com.quackify.compose.playlist.TrackItem
-import com.quackify.compose.screens.AppUpdate
 import com.quackify.compose.screens.ArtistRelease
 import com.quackify.compose.screens.CategoryRecommendationItem
 import com.quackify.compose.screens.CategoryShelf
