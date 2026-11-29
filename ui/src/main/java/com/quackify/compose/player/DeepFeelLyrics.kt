@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import java.util.Random
 import kotlin.math.PI
+import kotlin.math.min
 import kotlin.math.sin
 
 internal class DeepFeelPalette(
@@ -361,7 +362,7 @@ private const val WAVE_SHEET_HEIGHT_FACTOR = 1.9f
  * are kept bounded so a large tablet does not bake nine poster-sized
  * ARGB sheets.
  */
-private const val WAVE_BAKE_WIDTH_CAP_PX = 1152
+private const val WAVE_BAKE_WIDTH_CAP_PX = 2560
 private const val WAVE_BAKE_HEIGHT_CAP_PX = 2304
 
 /**
@@ -428,11 +429,10 @@ internal fun rememberTabletWavePhases(
         val random = Random(20261128)
         val colors = listOf(palette.base, palette.accent, palette.glow)
         val sheets = colors.mapIndexed { index, color ->
-            // Wider sheets than before: the shore now claims up to ~
-            // two-thirds of the screen width on its front layer, where it
-            // used to top out around half.
-            val widthFraction = (0.5f + random.nextFloat() * 0.14f) *
-                (1f - index * 0.12f).coerceAtLeast(0.62f)
+            // Full-width sheets: the shore claims the whole screen, every
+            // layer reaching the left edge, where it used to top out
+            // around two-thirds on its front layer.
+            val widthFraction = 1f
             val sheetW = (viewWidthPx * widthFraction)
                 .toInt().coerceIn(8, WAVE_BAKE_WIDTH_CAP_PX)
             val sheetH = (viewHeightPx * WAVE_SHEET_HEIGHT_FACTOR)
@@ -682,6 +682,10 @@ internal fun Modifier.tabletWaveBackdrop(
             1.0f to Color(0xFF08080A)
         )
     )
+    // The shore covers the full width now, so the base gradient underneath
+    // would peek through only where every sheet happens to sit thin. It
+    // stays: it is the water beneath the waves, and it gives the far side
+    // of the screen its colour wash.
 
     if (phases != null) {
         drawNpvMeshShimmer(
@@ -739,9 +743,12 @@ internal fun Modifier.tabletWaveBackdrop(
         val blend = morphPos - morphPos.toInt()
 
         // The sway: a slow side-to-side lean, so the shore breathes
-        // horizontally as well as rolling vertically.
+        // horizontally as well as rolling vertically. Full-width sheets
+        // anchor both edges, so the sway is folded into the crest's bend
+        // rather than opening a strip of bare background on one side —
+        // the sheet never slides past the edge it is anchored to.
         val sway = sin(clock * DEEP_FEEL_TAU + sheet.breathePhase) * 10.dp.toPx()
-        val left = (w - sheetW).toInt() + sway.toInt()
+        val left = ((w - sheetW) + min(0f, sway)).toInt()
 
         // The breathe: each layer's gradient opacity swells and settles out
         // of phase with its neighbours.

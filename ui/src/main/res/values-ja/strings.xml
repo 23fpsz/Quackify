@@ -625,7 +625,7 @@
     <string name="play_all_most_popular">すべて再生（人気順）</string>
     <string name="play_all_building_queue">キューを作成中…</string>
     <string name="play_all_discography">アルバム、シングル、EPを新しい順、または人気順にすべて再生します。</string>
-    <string name="play_button_long_press_hint">Hold for full discography</string>
+    <string name="play_button_long_press_hint">長押しで全ディスコグラフィを表示</string>
     <string name="whats_new_play_all">新しいリリースをすべて再生</string>
     <string name="whats_new_play_all_desc">フォロー中のアーティストの新しいリリースを新しい順に再生します。</string>
     <string name="play_all_nothing_to_play">再生できるものがまだありません</string>
@@ -786,8 +786,8 @@
     <string name="presence_linked_account">リンク済みアカウント</string>
     <string name="presence_status_live">プロフィールで公開中</string>
     <string name="presence_status_connecting">プロフィールに接続中…</string>
-    <string name="presence_reconnect">Reconnect</string>
-    <string name="presence_reconnect_subtitle">Redial the gateway session</string>
+    <string name="presence_reconnect">再接続</string>
+    <string name="presence_reconnect_subtitle">ゲートウェイセッションを再ダイヤルします</string>
     <string name="presence_unlink">共有を停止</string>
     <string name="presence_unlink_subtitle">保存されたセッションを削除し、カードを消去します</string>
     <string name="presence_manual_hint">この端末でサインインが完了しない場合は、サインイン済みブラウザのセッション資格情報を貼り付けてください。</string>
@@ -849,4 +849,20 @@
     <string name="lastfm_sync_likes_description">Quackifyでいいねした曲をLast.fmでもラブにします</string>
     <string name="lastfm_scrobble_threshold">Scrobbleのしきい値</string>
     <string name="lastfm_scrobble_threshold_description">曲のこの割合が再生されたらscrobbleします</string>
+    <string name="presence_reconnect_started">プロフィールに再接続しています…</string>
+    <string name="presence_reconnected">ゲートウェイセッションを再確立しました</string>
+    <string name="presence_reconnect_failed">再接続に失敗しました。引き続き再試行します</string>
+    <string name="presence_preview_header">SPOTIFY を再生中</string>
+    <string name="switch_account_expired">そのアカウントではサインインできませんでした。セッションの有効期限が切れたか、端末がオフラインの可能性があります。</string>
+    <string name="fine_tune_subtitle">大きな移動はスライダーを、細かい調整はボタンを使用してください</string>
+    <string name="fine_tune_decrease">− ステップ</string>
+    <string name="fine_tune_increase">+ ステップ</string>
+    <string name="fine_tune_reset">デフォルトに戻す</string>
+    <string name="lastfm_api_credentials_header">API 認証情報</string>
+    <string name="lastfm_scrobbling_sync_header">Scrobbling と同期</string>
+    <string name="debug_update_preview">更新画面をテスト</string>
+    <string name="debug_update_preview_subtitle">サンプルリリースで全画面の更新ページをプレビューします</string>
+    <string name="update_download_install">ダウンロードしてインストール</string>
+    <string name="update_preview_badge">プレビュー</string>
+    <string name="update_preview_finished">プレビュー終了</string>
 </resources>
