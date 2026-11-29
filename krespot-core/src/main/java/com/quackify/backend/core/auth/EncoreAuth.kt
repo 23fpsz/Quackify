@@ -455,38 +455,54 @@ object EncoreAuth {
         if (customSpDc(context)) spDc(context).length else 0
 
     /**
+     * Saved accounts the active custom sp_dc session could hand over to:
+     * their stored snapshots hold a different session, so switching to them
+     * actually leaves the custom cookie behind. Snapshots holding the custom
+     * session itself are never destinations — switching to one would only
+     * reinstall the cookie being removed.
+     */
+    fun customSpDcDestinations(context: Context): List<Account> {
+        val p = prefs(context)
+        val customSession = p.getString(KEY_SESSION, null) ?: return emptyList()
+        return savedAccounts(context).filter { account ->
+            p.getString("multi.${account.id}.session", null) != customSession
+        }
+    }
+
+    /**
+     * Drops the custom sp_dc session in favour of a specific saved account:
+     * snapshots of the custom cookie itself are forgotten on the way, then
+     * the target is restored from its snapshot. Returns false when the id has
+     * no usable snapshot, leaving the caller to log out.
+     */
+    fun removeCustomSpDcTo(context: Context, id: String): Boolean {
+        forgetCustomSpDcSnapshots(context)
+        return switchAccount(context, id)
+    }
+
+    /**
      * Drops a custom sp_dc session without touching anything the web login
      * saved: the account that was active before the door installed the custom
      * cookie is restored from its snapshot when one exists, so a remove is a
      * switch-back instead of a logout. Returns true when a stored account was
      * restored, false when the removal ended in a full logout.
-     *
-     * The snapshot of the custom cookie itself — which the logged-in UI's
-     * storeCurrentAccount writes after a sp_dc login — never counts as a
-     * destination: switching to it would reinstall the session being
-     * removed. Those snapshots are forgotten along the way, and when no
-     * other account exists the removal ends at a true logout.
      */
     fun removeCustomSpDc(context: Context): Boolean {
-        val p = prefs(context)
-        val customSession = p.getString(KEY_SESSION, null)
-        // The logged-in UI snapshots whatever session is active, so after a
-        // sp_dc login the custom cookie itself ends up in the account list.
-        // Switching "back" to it would only reinstall the cookie being
-        // removed — and the restart right after would toast that a custom
-        // sp_dc is still in use, the exact "not really deleted" report.
-        // Snapshots holding the custom session are not destinations, so
-        // they are dropped from the list entirely.
-        val saved = savedAccounts(context)
-        val (own, destinations) = saved.partition { account ->
-            p.getString("multi.${account.id}.session", null) == customSession
-        }
-        own.forEach { forgetAccount(context, it.id) }
         val previous = activeAccountId(context)
+        val destinations = customSpDcDestinations(context)
         val target = destinations.firstOrNull { it.id == previous } ?: destinations.firstOrNull()
-        if (target != null && switchAccount(context, target.id)) return true
+        if (target != null && removeCustomSpDcTo(context, target.id)) return true
+        forgetCustomSpDcSnapshots(context)
         logout(context)
         return false
+    }
+
+    private fun forgetCustomSpDcSnapshots(context: Context) {
+        val p = prefs(context)
+        val customSession = p.getString(KEY_SESSION, null) ?: return
+        savedAccounts(context)
+            .filter { p.getString("multi.${it.id}.session", null) == customSession }
+            .forEach { forgetAccount(context, it.id) }
     }
 
     fun spDcOf(cookies: String): String {
