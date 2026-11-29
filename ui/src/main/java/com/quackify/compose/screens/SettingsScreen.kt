@@ -332,6 +332,10 @@ fun SettingsScreen(
     val activeSpDc = remember(spDcRevision) {
         if (EncoreAuth.customSpDc(context)) EncoreAuth.spDc(context) else ""
     }
+    // Any session at all — web login or custom sp_dc. A fresh install has
+    // no account to log out of and no video settings to flip: those rows
+    // are account-wide remote settings, so they hide until a session exists.
+    val signedIn = remember(spDcRevision) { EncoreAuth.isLoggedIn(context) }
     // The export row only makes sense on a web-login session: a custom sp_dc
     // came from the user's own clipboard, and a fresh install has no session
     // to read at all.
@@ -474,7 +478,7 @@ fun SettingsScreen(
                     }
                 }
 
-                if (target == 0) {
+                if (target == 0 && signedIn) {
                     item {
                         SettingsSectionHeader(title = stringResource(R.string.videos_and_canvas))
                         Text(
@@ -879,19 +883,22 @@ fun SettingsScreen(
                         if (detail.isNotBlank()) {
                             SettingsInfoRow(title = stringResource(R.string.plan), value = detail)
                         }
+                        // With no session there is nothing to log out of, so
+                        // the row stays visible but grey and inert; a custom
+                        // sp_dc stays clickable (it is how that session ends).
                         Text(
                             text = stringResource(R.string.log_out),
                             style = EncoreTheme.typography.bodyMediumBold.copy(
-                                color = if (activeSpDc.isNotBlank()) {
-                                    EncoreColors.TextSecondary
-                                } else {
-                                    EncoreColors.Error
+                                color = when {
+                                    !signedIn -> EncoreColors.TextSecondary.copy(alpha = 0.5f)
+                                    activeSpDc.isNotBlank() -> EncoreColors.TextSecondary
+                                    else -> EncoreColors.Error
                                 }
                             ),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(8.dp))
-                                .clickable(enabled = activeSpDc.isBlank()) { logoutConfirmOpen = true }
+                                .clickable(enabled = signedIn && activeSpDc.isBlank()) { logoutConfirmOpen = true }
                                 .padding(vertical = 12.dp)
                         )
                     }
