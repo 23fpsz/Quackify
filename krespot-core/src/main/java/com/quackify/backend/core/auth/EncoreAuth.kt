@@ -460,11 +460,30 @@ object EncoreAuth {
      * cookie is restored from its snapshot when one exists, so a remove is a
      * switch-back instead of a logout. Returns true when a stored account was
      * restored, false when the removal ended in a full logout.
+     *
+     * The snapshot of the custom cookie itself — which the logged-in UI's
+     * storeCurrentAccount writes after a sp_dc login — never counts as a
+     * destination: switching to it would reinstall the session being
+     * removed. Those snapshots are forgotten along the way, and when no
+     * other account exists the removal ends at a true logout.
      */
     fun removeCustomSpDc(context: Context): Boolean {
+        val p = prefs(context)
+        val customSession = p.getString(KEY_SESSION, null)
+        // The logged-in UI snapshots whatever session is active, so after a
+        // sp_dc login the custom cookie itself ends up in the account list.
+        // Switching "back" to it would only reinstall the cookie being
+        // removed — and the restart right after would toast that a custom
+        // sp_dc is still in use, the exact "not really deleted" report.
+        // Snapshots holding the custom session are not destinations, so
+        // they are dropped from the list entirely.
         val saved = savedAccounts(context)
+        val (own, destinations) = saved.partition { account ->
+            p.getString("multi.${account.id}.session", null) == customSession
+        }
+        own.forEach { forgetAccount(context, it.id) }
         val previous = activeAccountId(context)
-        val target = saved.firstOrNull { it.id == previous } ?: saved.firstOrNull()
+        val target = destinations.firstOrNull { it.id == previous } ?: destinations.firstOrNull()
         if (target != null && switchAccount(context, target.id)) return true
         logout(context)
         return false
