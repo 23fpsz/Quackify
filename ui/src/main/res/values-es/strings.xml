@@ -285,6 +285,8 @@
     <string name="turn_off_lyrics_under_cover">Desactivar letras bajo la portada</string>
     <string name="turn_on_lyrics_under_cover">Activar letras bajo la portada</string>
     <string name="turn_off_transcript_under_cover">Desactivar transcripción bajo la portada</string>
+    <string name="turn_off_transcript_under_player">Desactivar transcripción bajo el reproductor</string>
+    <string name="turn_on_transcript_under_player">Activar transcripción bajo el reproductor</string>
     <string name="turn_on_transcript_under_cover">Activar transcripción bajo la portada</string>
     <string name="most_replayed">Más reproducidos</string>
     <string name="move">Mover</string>

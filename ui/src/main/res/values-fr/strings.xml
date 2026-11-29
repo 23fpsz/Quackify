@@ -558,6 +558,8 @@
     <string name="turn_off_lyrics_under_cover">Désactiver les paroles sous la pochette</string>
     <string name="turn_on_lyrics_under_cover">Activer les paroles sous la pochette</string>
     <string name="turn_off_transcript_under_cover">Désactiver la transcription sous la pochette</string>
+    <string name="turn_off_transcript_under_player">Désactiver la transcription sous le lecteur</string>
+    <string name="turn_on_transcript_under_player">Activer la transcription sous le lecteur</string>
     <string name="turn_on_transcript_under_cover">Activer la transcription sous la pochette</string>
     <string name="most_replayed">Les plus réécoutés</string>
     <string name="move">Déplacer</string>

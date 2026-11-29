@@ -316,6 +316,8 @@
     <string name="turn_off_lyrics_under_cover">Turn off lyrics under cover</string>
     <string name="turn_on_lyrics_under_cover">Turn on lyrics under cover</string>
     <string name="turn_off_transcript_under_cover">Turn off transcript under cover</string>
+    <string name="turn_off_transcript_under_player">Turn off transcript under the player</string>
+    <string name="turn_on_transcript_under_player">Turn on transcript under the player</string>
     <string name="turn_on_transcript_under_cover">Turn on transcript under cover</string>
     <string name="most_replayed">Most replayed</string>
     <string name="move">Move</string>

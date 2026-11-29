@@ -567,6 +567,8 @@
     <string name="turn_off_lyrics_under_cover">Отключить текст под обложкой</string>
     <string name="turn_on_lyrics_under_cover">Включить текст под обложкой</string>
     <string name="turn_off_transcript_under_cover">Отключить расшифровку под обложкой</string>
+    <string name="turn_off_transcript_under_player">Отключить расшифровку под плеером</string>
+    <string name="turn_on_transcript_under_player">Включить расшифровку под плеером</string>
     <string name="turn_on_transcript_under_cover">Включить расшифровку под обложкой</string>
     <string name="most_replayed">Чаще всего повторяемые</string>
     <string name="move">Переместить</string>

@@ -285,6 +285,8 @@
     <string name="turn_off_lyrics_under_cover">Disattiva i testi sotto la copertina</string>
     <string name="turn_on_lyrics_under_cover">Attiva i testi sotto la copertina</string>
     <string name="turn_off_transcript_under_cover">Disattiva la trascrizione sotto la copertina</string>
+    <string name="turn_off_transcript_under_player">Disattiva la trascrizione sotto il player</string>
+    <string name="turn_on_transcript_under_player">Attiva la trascrizione sotto il player</string>
     <string name="turn_on_transcript_under_cover">Attiva la trascrizione sotto la copertina</string>
     <string name="most_replayed">Più riprodotti</string>
     <string name="move">Sposta</string>

@@ -555,6 +555,8 @@
     <string name="turn_off_lyrics_under_cover">ジャケット下の歌詞をオフにする</string>
     <string name="turn_on_lyrics_under_cover">ジャケット下の歌詞をオンにする</string>
     <string name="turn_off_transcript_under_cover">ジャケット下の文字起こしをオフにする</string>
+    <string name="turn_off_transcript_under_player">プレイヤー下の文字起こしをオフにする</string>
+    <string name="turn_on_transcript_under_player">プレイヤー下の文字起こしをオンにする</string>
     <string name="turn_on_transcript_under_cover">ジャケット下の文字起こしをオンにする</string>
     <string name="most_replayed">最も再生された曲</string>
     <string name="move">移動</string>
