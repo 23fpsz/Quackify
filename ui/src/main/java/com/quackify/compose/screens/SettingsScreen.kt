@@ -142,6 +142,11 @@ data class AppUpdate(
     val notes: String = "",
 )
 
+/** Opens the full-screen update page with sample data. The update
+ *  activity answers this action; the manifest publishes the same string
+ *  as its intent-filter, so the two must move together. */
+const val TestUpdateAction = "com.quackify.app.action.TEST_UPDATE"
+
 data class SettingsSwitches(
     val musicVideos: Boolean = true,
     val canvas: Boolean = true,
@@ -1336,6 +1341,45 @@ fun SettingsScreen(
                                 )
                                 Text(
                                     text = stringResource(R.string.debug_notice_preview_subtitle),
+                                    style = EncoreTheme.typography.bodySmall.copy(color = EncoreColors.TextSecondary)
+                                )
+                            }
+                            Icon(
+                                painter = painterResource(R.drawable.encore_icon_chevron_right_24),
+                                contentDescription = null,
+                                tint = EncoreColors.TextSecondary,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                        // The update announcement is a whole activity now,
+                        // so the only way to see every state of its design
+                        // is to open it with sample data: the page answers
+                        // this action with a fake release and a simulated
+                        // download and install.
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 6.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(EncoreColors.Card)
+                                .clickable {
+                                    runCatching {
+                                        context.startActivity(
+                                            Intent(TestUpdateAction)
+                                                .setPackage(context.packageName)
+                                        )
+                                    }
+                                }
+                                .padding(horizontal = 14.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = stringResource(R.string.debug_update_preview),
+                                    style = EncoreTheme.typography.bodyMediumBold
+                                )
+                                Text(
+                                    text = stringResource(R.string.debug_update_preview_subtitle),
                                     style = EncoreTheme.typography.bodySmall.copy(color = EncoreColors.TextSecondary)
                                 )
                             }

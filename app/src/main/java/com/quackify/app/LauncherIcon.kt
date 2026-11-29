@@ -62,8 +62,6 @@ import com.quackify.backend.model.ShelfKind
 import com.quackify.backend.model.ShowDetail
 import com.quackify.backend.model.TrackLyrics
 import com.quackify.backend.model.UserProfile
-import com.quackify.compose.components.UpdateDialog
-import com.quackify.compose.components.UpdateInstallPhase
 import com.quackify.compose.format.formatCount
 import com.quackify.compose.format.parseHexColor
 import com.quackify.compose.home.toArtistRelease
@@ -77,7 +75,6 @@ import com.quackify.compose.library.LibraryItem
 import com.quackify.compose.library.LibraryItemType
 import com.quackify.compose.player.TimeSyncedLyric
 import com.quackify.compose.playlist.TrackItem
-import com.quackify.compose.screens.AppUpdate
 import com.quackify.compose.screens.ArtistRelease
 import com.quackify.compose.screens.CategoryRecommendationItem
 import com.quackify.compose.screens.CategoryShelf
