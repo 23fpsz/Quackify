@@ -1063,77 +1063,14 @@ fun SettingsScreen(
                         )
                     }
 
+                    // The fine-tune sheets used to live in an item here, in
+                    // the More category: a long-press in General or
+                    // Personalization flipped the state, but nothing was
+                    // composed to answer it until the user wandered into More
+                    // and scrolled this item into view. They are hoisted to
+                    // the screen root now (see below), where they answer the
+                    // press whatever category is open.
                     item {
-                        if (lyricsOffsetFineTuneOpen) {
-                            FineTuneSliderSheet(
-                                title = stringResource(R.string.lyrics_offset),
-                                subtitle = stringResource(R.string.fine_tune_subtitle),
-                                value = lyricsOffsetTenths,
-                                minValue = 0,
-                                maxValue = LYRICS_OFFSET_TENTHS_MAX * 2,
-                                step = 1,
-                                formatValue = { tenths ->
-                                    val seconds = (tenths - LYRICS_OFFSET_TENTHS_MAX) / 10f
-                                    context.getString(R.string.lyrics_offset_value, seconds)
-                                },
-                                onValueChange = { tenths ->
-                                    LyricsOptions.setOffsetTenths(
-                                        context,
-                                        tenths - LYRICS_OFFSET_TENTHS_MAX,
-                                    )
-                                },
-                                onReset = {
-                                    LyricsOptions.setOffsetTenths(context, 0)
-                                },
-                                onDismiss = { lyricsOffsetFineTuneOpen = false },
-                            )
-                        }
-                        if (homeShortcutsFineTuneOpen) {
-                            FineTuneSliderSheet(
-                                title = stringResource(R.string.home_shortcuts),
-                                subtitle = stringResource(R.string.fine_tune_subtitle),
-                                value = homeShortcuts,
-                                minValue = 0,
-                                maxValue = HomeLayoutStore.MAX_SHORTCUTS,
-                                step = 1,
-                                formatValue = { count ->
-                                    if (count == 0) context.getString(R.string.home_shortcuts_off)
-                                    else count.toString()
-                                },
-                                onValueChange = { count ->
-                                    homeShortcuts = count
-                                    HomeLayoutStore.setShortcutCount(context, count)
-                                },
-                                onReset = {
-                                    homeShortcuts = HomeLayoutStore.DEFAULT_SHORTCUTS
-                                    HomeLayoutStore.setShortcutCount(
-                                        context,
-                                        HomeLayoutStore.DEFAULT_SHORTCUTS,
-                                    )
-                                },
-                                onDismiss = { homeShortcutsFineTuneOpen = false },
-                            )
-                        }
-                        if (cacheFineTuneOpen) {
-                            FineTuneSliderSheet(
-                                title = stringResource(R.string.song_cache_limit),
-                                subtitle = stringResource(R.string.fine_tune_subtitle),
-                                value = songCacheLimitMb,
-                                minValue = 128,
-                                maxValue = 4096,
-                                step = 64,
-                                formatValue = { mb -> "$mb MB" },
-                                onValueChange = { mb ->
-                                    songCacheLimitMb = mb
-                                    SongCache.setLimitMb(context, mb)
-                                },
-                                onReset = {
-                                    songCacheLimitMb = 512
-                                    SongCache.setLimitMb(context, 512)
-                                },
-                                onDismiss = { cacheFineTuneOpen = false },
-                            )
-                        }
                         if (songCacheSheetOpen) {
                             CachedSongsSheet(
                                 entries = songCacheEntries,
@@ -1518,6 +1455,81 @@ fun SettingsScreen(
             onViewWhatsNew = { noticePreviewOpen = false },
             onViewActivity = { noticePreviewOpen = false },
             onDismiss = { noticePreviewOpen = false },
+        )
+    }
+
+    // The fine-tune sheets live at the screen root, not inside any category:
+    // a long-press on a slider row opens them from whichever category the row
+    // lives in, and a sheet already waiting stays up while the user backs out
+    // to the category list.
+    if (lyricsOffsetFineTuneOpen) {
+        FineTuneSliderSheet(
+            title = stringResource(R.string.lyrics_offset),
+            subtitle = stringResource(R.string.fine_tune_subtitle),
+            value = lyricsOffsetTenths,
+            minValue = 0,
+            maxValue = LYRICS_OFFSET_TENTHS_MAX * 2,
+            step = 1,
+            formatValue = { tenths ->
+                val seconds = (tenths - LYRICS_OFFSET_TENTHS_MAX) / 10f
+                context.getString(R.string.lyrics_offset_value, seconds)
+            },
+            onValueChange = { tenths ->
+                LyricsOptions.setOffsetTenths(
+                    context,
+                    tenths - LYRICS_OFFSET_TENTHS_MAX,
+                )
+            },
+            onReset = {
+                LyricsOptions.setOffsetTenths(context, 0)
+            },
+            onDismiss = { lyricsOffsetFineTuneOpen = false },
+        )
+    }
+    if (homeShortcutsFineTuneOpen) {
+        FineTuneSliderSheet(
+            title = stringResource(R.string.home_shortcuts),
+            subtitle = stringResource(R.string.fine_tune_subtitle),
+            value = homeShortcuts,
+            minValue = 0,
+            maxValue = HomeLayoutStore.MAX_SHORTCUTS,
+            step = 1,
+            formatValue = { count ->
+                if (count == 0) context.getString(R.string.home_shortcuts_off)
+                else count.toString()
+            },
+            onValueChange = { count ->
+                homeShortcuts = count
+                HomeLayoutStore.setShortcutCount(context, count)
+            },
+            onReset = {
+                homeShortcuts = HomeLayoutStore.DEFAULT_SHORTCUTS
+                HomeLayoutStore.setShortcutCount(
+                    context,
+                    HomeLayoutStore.DEFAULT_SHORTCUTS,
+                )
+            },
+            onDismiss = { homeShortcutsFineTuneOpen = false },
+        )
+    }
+    if (cacheFineTuneOpen) {
+        FineTuneSliderSheet(
+            title = stringResource(R.string.song_cache_limit),
+            subtitle = stringResource(R.string.fine_tune_subtitle),
+            value = songCacheLimitMb,
+            minValue = 128,
+            maxValue = 4096,
+            step = 64,
+            formatValue = { mb -> "$mb MB" },
+            onValueChange = { mb ->
+                songCacheLimitMb = mb
+                SongCache.setLimitMb(context, mb)
+            },
+            onReset = {
+                songCacheLimitMb = 512
+                SongCache.setLimitMb(context, 512)
+            },
+            onDismiss = { cacheFineTuneOpen = false },
         )
     }
 
@@ -2241,31 +2253,19 @@ private fun SettingsSliderRow(
         LaunchedEffect(value) {
             sliderState.value = value.toFloat()
         }
-        if (onLongClick == null) {
-            Slider(
-                state = sliderState,
-                onValueChange = { onValueChange(it.roundToInt().coerceIn(0, maxValue)) },
-                colors = SliderDefaults.colors(
-                    thumbColor = EncoreColors.Green,
-                    activeTrackColor = EncoreColors.Green,
-                    inactiveTrackColor = EncoreColors.Card
-                )
+        // The slider stays live even when a fine-tune sheet is attached: a
+        // drag on the track still changes the value directly, and the hold
+        // that opens the sheet is claimed from the row's text instead — the
+        // slider consumes whatever lands on the track itself.
+        Slider(
+            state = sliderState,
+            onValueChange = { onValueChange(it.roundToInt().coerceIn(0, maxValue)) },
+            colors = SliderDefaults.colors(
+                thumbColor = EncoreColors.Green,
+                activeTrackColor = EncoreColors.Green,
+                inactiveTrackColor = EncoreColors.Card
             )
-        } else {
-            // A picture of the slider, not the slider: the row owns every
-            // gesture while a fine-tune sheet is attached, so the hold that
-            // opens the sheet cannot become a drag.
-            Slider(
-                state = sliderState,
-                onValueChange = {},
-                enabled = false,
-                colors = SliderDefaults.colors(
-                    thumbColor = EncoreColors.Green,
-                    activeTrackColor = EncoreColors.Green,
-                    inactiveTrackColor = EncoreColors.Card
-                )
-            )
-        }
+        )
     }
 }
 
