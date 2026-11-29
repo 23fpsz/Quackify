@@ -527,7 +527,6 @@ fun EncoreArtistScreen(
                                         onClick = onPlayPauseClick,
                                         size = playButtonSize,
                                         iconSize = 24.dp,
-                                        showShuffleBadge = shuffleActive && realShuffle,
                                         onLongClick = if (hasDiscography) {
                                             { playAllSheetOpen = true }
                                         } else null
@@ -958,7 +957,6 @@ fun EncoreArtistScreen(
                     onClick = onPlayPauseClick,
                     size = playButtonSize,
                     iconSize = 24.dp,
-                    showShuffleBadge = false,
                     onLongClick = if (hasDiscography) {
                         { playAllSheetOpen = true }
                     } else null
