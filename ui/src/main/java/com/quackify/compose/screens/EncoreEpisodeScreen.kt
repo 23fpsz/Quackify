@@ -136,7 +136,8 @@ fun EncoreEpisodeScreen(
                             .align(if (isVideo) Alignment.CenterHorizontally else Alignment.Start)
                             .shadow(elevation = 16.dp, shape = RoundedCornerShape(6.dp))
                             .clip(RoundedCornerShape(6.dp))
-                            .background(smoothHeaderColor.copy(alpha = 0.85f)),
+                            .background(smoothHeaderColor.copy(alpha = 0.85f))
+                            .clickable(onClick = onShowClick),
                         contentAlignment = Alignment.Center,
                     ) {
                         val art = wideImageUrl?.takeIf { it.isNotBlank() } ?: imageUrl
