@@ -1165,8 +1165,7 @@ fun EncorePlaylistScreen(
                                                 isPlaying = isPlaying,
                                                 onClick = onPlayPauseClick,
                                                 size = playButtonSize,
-                                                iconSize = 24.dp,
-                                                showShuffleBadge = shuffleActive && realShuffle
+                                                iconSize = 24.dp
                                             )
                                         }
                                     }
@@ -1518,8 +1517,7 @@ fun EncorePlaylistScreen(
                         isPlaying = isPlaying,
                         onClick = onPlayPauseClick,
                         size = playButtonSize,
-                        iconSize = 24.dp,
-                        showShuffleBadge = false
+                        iconSize = 24.dp
                     )
                 }
             }
