@@ -806,6 +806,10 @@
     <string name="song_caching_desc">Cache songs while streaming so previously played tracks replay without a connection</string>
     <string name="song_cache_limit">Cache size limit</string>
     <string name="song_cache_limit_desc">Older cached songs are removed automatically when the limit is reached</string>
+    <string name="fine_tune_subtitle">Drag the slider for large jumps, use the buttons for single steps</string>
+    <string name="fine_tune_decrease">− Step</string>
+    <string name="fine_tune_increase">+ Step</string>
+    <string name="fine_tune_reset">Reset to default</string>
     <string name="cached_songs">Cached songs</string>
     <string name="clear_cache">Clear cache</string>
     <string name="cache_cleared">Cache cleared</string>
