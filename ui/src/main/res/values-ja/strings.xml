@@ -875,4 +875,10 @@
     <string name="update_download_install">ダウンロードしてインストール</string>
     <string name="update_preview_badge">プレビュー</string>
     <string name="update_preview_finished">プレビュー終了</string>
+    <string name="display">画面表示</string>
+    <string name="system_bars">システムバー</string>
+    <string name="system_bars_desc_both">ステータスバーとナビゲーションバー</string>
+    <string name="system_bars_desc_status">ステータスバーのみ</string>
+    <string name="system_bars_desc_nav">ナビゲーションバーのみ</string>
+    <string name="system_bars_desc_none">非表示（全画面）</string>
 </resources>

@@ -887,4 +887,10 @@
     <string name="update_download_install">Скачать и установить</string>
     <string name="update_preview_badge">Предпросмотр</string>
     <string name="update_preview_finished">Предпросмотр завершён</string>
+    <string name="display">Экран</string>
+    <string name="system_bars">Системные панели</string>
+    <string name="system_bars_desc_both">Панель уведомлений и панель навигации</string>
+    <string name="system_bars_desc_status">Только панель уведомлений</string>
+    <string name="system_bars_desc_nav">Только панель навигации</string>
+    <string name="system_bars_desc_none">Скрыты (во весь экран)</string>
 </resources>

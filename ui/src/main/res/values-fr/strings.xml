@@ -878,4 +878,10 @@
     <string name="update_download_install">Télécharger et installer</string>
     <string name="update_preview_badge">Aperçu</string>
     <string name="update_preview_finished">Aperçu terminé</string>
+    <string name="display">Affichage</string>
+    <string name="system_bars">Barres système</string>
+    <string name="system_bars_desc_both">Barre d\'état et barre de navigation</string>
+    <string name="system_bars_desc_status">Barre d\'état uniquement</string>
+    <string name="system_bars_desc_nav">Barre de navigation uniquement</string>
+    <string name="system_bars_desc_none">Masquées (plein écran)</string>
 </resources>

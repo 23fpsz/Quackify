@@ -877,4 +877,10 @@
     <string name="update_download_install">Baixar e instalar</string>
     <string name="update_preview_badge">Pré-visualização</string>
     <string name="update_preview_finished">Pré-visualização concluída</string>
+    <string name="display">Tela</string>
+    <string name="system_bars">Barras do sistema</string>
+    <string name="system_bars_desc_both">Barra de status e barra de navegação</string>
+    <string name="system_bars_desc_status">Apenas barra de status</string>
+    <string name="system_bars_desc_nav">Apenas barra de navegação</string>
+    <string name="system_bars_desc_none">Ocultas (tela cheia)</string>
 </resources>

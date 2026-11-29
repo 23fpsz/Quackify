@@ -877,4 +877,10 @@
     <string name="update_download_install">Herunterladen &amp; Installieren</string>
     <string name="update_preview_badge">Vorschau</string>
     <string name="update_preview_finished">Vorschau beendet</string>
+    <string name="display">Anzeige</string>
+    <string name="system_bars">Systemleisten</string>
+    <string name="system_bars_desc_both">Statusleiste und Navigationsleiste</string>
+    <string name="system_bars_desc_status">Nur Statusleiste</string>
+    <string name="system_bars_desc_nav">Nur Navigationsleiste</string>
+    <string name="system_bars_desc_none">Ausgeblendet (Vollbild)</string>
 </resources>

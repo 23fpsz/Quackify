@@ -875,4 +875,10 @@
     <string name="update_download_install">다운로드 및 설치</string>
     <string name="update_preview_badge">미리보기</string>
     <string name="update_preview_finished">미리보기 종료</string>
+    <string name="display">디스플레이</string>
+    <string name="system_bars">시스템 바</string>
+    <string name="system_bars_desc_both">상태 표시줄 및 탐색 표시줄</string>
+    <string name="system_bars_desc_status">상태 표시줄만</string>
+    <string name="system_bars_desc_nav">탐색 표시줄만</string>
+    <string name="system_bars_desc_none">숨김 (전체 화면)</string>
 </resources>

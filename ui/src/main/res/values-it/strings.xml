@@ -877,4 +877,10 @@
     <string name="update_download_install">Scarica e installa</string>
     <string name="update_preview_badge">Anteprima</string>
     <string name="update_preview_finished">Anteprima terminata</string>
+    <string name="display">Display</string>
+    <string name="system_bars">Barre di sistema</string>
+    <string name="system_bars_desc_both">Barra di stato e barra di navigazione</string>
+    <string name="system_bars_desc_status">Solo barra di stato</string>
+    <string name="system_bars_desc_nav">Solo barra di navigazione</string>
+    <string name="system_bars_desc_none">Nascoste (schermo intero)</string>
 </resources>

@@ -879,4 +879,10 @@
     <string name="update_download_install">Unduh &amp; pasang</string>
     <string name="update_preview_badge">Pratinjau</string>
     <string name="update_preview_finished">Pratinjau selesai</string>
+    <string name="display">Tampilan</string>
+    <string name="system_bars">Bilah sistem</string>
+    <string name="system_bars_desc_both">Bilah status dan bilah navigasi</string>
+    <string name="system_bars_desc_status">Hanya bilah status</string>
+    <string name="system_bars_desc_nav">Hanya bilah navigasi</string>
+    <string name="system_bars_desc_none">Tersembunyi (layar penuh)</string>
 </resources>
