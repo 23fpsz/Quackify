@@ -31,9 +31,6 @@
             android:theme="@style/Theme.Quackify"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
             android:windowSoftInputMode="adjustResize">
-            <meta-data
-                android:name="android.app.shortcuts"
-                android:resource="@xml/shortcuts" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
             </intent-filter>
@@ -70,6 +67,8 @@
             </intent-filter>
         </activity>
 
+        <!-- Static shortcuts must sit on the launcher entry itself, and that
+             entry is the enabled alias, never MainActivity. -->
         <activity-alias
             android:name=".LauncherDefault"
             android:enabled="true"
@@ -78,6 +77,9 @@
             android:roundIcon="@mipmap/ic_launcher_round"
             android:label="${appName}"
             android:targetActivity=".MainActivity">
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -92,6 +94,9 @@
             android:roundIcon="@mipmap/ic_launcher_normal"
             android:label="${appName}"
             android:targetActivity=".MainActivity">
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
