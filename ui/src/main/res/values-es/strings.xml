@@ -248,6 +248,8 @@
     <string name="lyrics_preview_desc">Muestra la línea actual de la letra sobre el título de la canción</string>
     <string name="lyrics_card">Letra bajo el reproductor</string>
     <string name="lyrics_card_desc">Mostrar la tarjeta de letra bajo los controles del reproductor</string>
+    <string name="lyrics_card_layout">Diseño de la vista previa de letras bajo el reproductor</string>
+    <string name="lyrics_card_layout_desc">Dónde se ubica la vista previa bajo el reproductor, traducciones incluidas</string>
     <string name="turn_off_lyrics_card">Desactivar la letra bajo el reproductor</string>
     <string name="turn_on_lyrics_card">Activar la letra bajo el reproductor</string>
     <string name="lyrics_prioritize_word_synced">Priorizar letras sincronizadas por palabra</string>

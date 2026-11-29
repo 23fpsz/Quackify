@@ -1131,6 +1131,7 @@ fun EncoreNowPlayingScreen(
                             clockMs = lyricClock,
                             dominantColor = dynamicArtworkColor,
                             peekHeight = LANDSCAPE_LYRICS_PEEK_HEIGHT,
+                            alignment = LyricsOptions.cardAlignment,
                             onOpenLyrics = { isLyricsFullscreen = true },
                             onShareLyrics = { isLyricsShareOpen = true }
                         )
@@ -1429,6 +1430,7 @@ fun EncoreNowPlayingScreen(
                                 activeIndex = activeLyricIndex,
                                 clockMs = lyricClock,
                                 dominantColor = dynamicArtworkColor,
+                                alignment = LyricsOptions.cardAlignment,
                                 onOpenLyrics = { isLyricsFullscreen = true },
                                 onShareLyrics = { isLyricsShareOpen = true }
                             )
@@ -3509,6 +3511,7 @@ private fun TabletFullscreenNowPlaying(
                     onOpenLyrics = onOpenLyrics,
                     onShareLyrics = onShareLyrics,
                     peekHeight = TABLET_LYRICS_PEEK_HEIGHT,
+                    alignment = LyricsOptions.cardAlignment,
                     modifier = Modifier.revealAt(reveal, REVEAL_INFO_DELAY_MS / REVEAL_MS.toFloat())
                 )
 
@@ -4136,9 +4139,20 @@ private fun NowPlayingLyricsCard(
     onOpenLyrics: () -> Unit,
     onShareLyrics: () -> Unit,
     modifier: Modifier = Modifier,
-    peekHeight: Dp = 360.dp
+    peekHeight: Dp = 360.dp,
+    alignment: LyricsAlignment = LyricsAlignment.LEFT,
 ) {
     val ink = contrastInk(dominantColor)
+    val textAlign = when (alignment) {
+        LyricsAlignment.LEFT -> TextAlign.Left
+        LyricsAlignment.CENTER -> TextAlign.Center
+        LyricsAlignment.RIGHT -> TextAlign.Right
+    }
+    val columnAlignment = when (alignment) {
+        LyricsAlignment.LEFT -> Alignment.Start
+        LyricsAlignment.CENTER -> Alignment.CenterHorizontally
+        LyricsAlignment.RIGHT -> Alignment.End
+    }
     AnimatedVisibility(
         visible = visible,
         enter = slideInVertically(
@@ -4216,7 +4230,8 @@ private fun NowPlayingLyricsCard(
                     itemsIndexed(lyrics) { i, lyric ->
                         val isActive = i == activeIndex
                         Column(
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalAlignment = columnAlignment,
                         ) {
                             if (isActive && lyric.isWordSynced) {
                                 WordSyncedLyricSweepText(
@@ -4230,6 +4245,7 @@ private fun NowPlayingLyricsCard(
                                         fontWeight = FontWeight.Bold,
                                     ),
                                     maxLines = 2,
+                                    textAlign = textAlign,
                                     modifier = Modifier.padding(bottom = 4.dp)
                                 )
                             } else {
@@ -4245,6 +4261,7 @@ private fun NowPlayingLyricsCard(
                                             else -> ink.copy(alpha = 0.55f)
                                         }
                                     ),
+                                    textAlign = textAlign,
                                     maxLines = 2,
                                     overflow = TextOverflow.Ellipsis,
                                     modifier = Modifier.padding(bottom = if (isActive && lyric.translation.isNotBlank()) 4.dp else 10.dp)
@@ -4258,6 +4275,7 @@ private fun NowPlayingLyricsCard(
                                         lineHeight = 20.sp,
                                         color = ink.copy(alpha = 0.65f)
                                     ),
+                                    textAlign = textAlign,
                                     maxLines = 2,
                                     overflow = TextOverflow.Ellipsis,
                                     modifier = Modifier.padding(bottom = 10.dp)

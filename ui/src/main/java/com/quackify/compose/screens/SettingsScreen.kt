@@ -603,6 +603,13 @@ fun SettingsScreen(
                                 LyricsOptions.setCard(context, on)
                             }
                         )
+                        LyricsLayoutSetting(
+                            title = stringResource(R.string.lyrics_card_layout),
+                            description = stringResource(R.string.lyrics_card_layout_desc),
+                            current = LyricsOptions.cardAlignment,
+                            enabled = lyricsAvailable,
+                            onPick = { choice -> LyricsOptions.setCardAlignment(context, choice) },
+                        )
                         SettingsToggleRow(
                             title = stringResource(R.string.lyrics_prioritize_word_synced),
                             subtitle = stringResource(R.string.lyrics_prioritize_word_synced_desc),

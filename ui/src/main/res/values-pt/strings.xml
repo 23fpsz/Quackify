@@ -19,6 +19,8 @@
     <string name="lyrics_preview_desc">Mostra a linha atual da letra acima do título da faixa</string>
     <string name="lyrics_card">Letra sob o player</string>
     <string name="lyrics_card_desc">Mostrar o cartão de letra abaixo dos controles do player</string>
+    <string name="lyrics_card_layout">Layout da prévia da letra abaixo do player</string>
+    <string name="lyrics_card_layout_desc">Onde fica a prévia abaixo do player, traduções incluídas</string>
     <string name="turn_off_lyrics_card">Desativar a letra sob o player</string>
     <string name="turn_on_lyrics_card">Ativar a letra sob o player</string>
     <string name="lyrics_prioritize_word_synced">Priorizar letras sincronizadas por palavra</string>

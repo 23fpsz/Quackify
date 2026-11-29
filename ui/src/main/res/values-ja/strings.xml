@@ -19,6 +19,8 @@
     <string name="lyrics_preview_desc">曲のタイトルの上に現在の歌詞行を表示する</string>
     <string name="lyrics_card">プレイヤー下の歌詞</string>
     <string name="lyrics_card_desc">再生コントロールの下に歌詞カードを表示する</string>
+    <string name="lyrics_card_layout">プレイヤー下の歌詞プレビューのレイアウト</string>
+    <string name="lyrics_card_layout_desc">プレイヤー下部のプレビューの位置（翻訳も含む）</string>
     <string name="turn_off_lyrics_card">プレイヤー下の歌詞をオフにする</string>
     <string name="turn_on_lyrics_card">プレイヤー下の歌詞をオンにする</string>
     <string name="lyrics_prioritize_word_synced">単語同期歌詞を優先</string>
