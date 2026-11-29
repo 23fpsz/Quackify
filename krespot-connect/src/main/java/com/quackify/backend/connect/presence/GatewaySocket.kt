@@ -112,7 +112,11 @@ internal class GatewaySocket(
         if (closed) return
         val dead = activeSocket
         activeSocket = null
-        runCatching { dead?.close(1000, "manual reconnect") }
+        // cancel(), not close(): a graceful close waits for the server's
+        // half of the handshake, which a half-open path never sends — the
+        // wedged-session case this exists for. cancel() always fires
+        // onFailure, so the loop always wakes and dials again.
+        runCatching { dead?.cancel() }
         start()
         nudge()
     }
@@ -301,6 +305,22 @@ internal class GatewaySocket(
             log.w("no session after ${SESSION_WAIT_MS}ms; the payload will replay on connect")
             return
         }
+        deliver(payload)
+    }
+
+    /**
+     * Re-sends the last payload on the live session, dedupe aside: a manual
+     * redial exists precisely because the session that "delivered" the card
+     * may never have carried it.
+     */
+    suspend fun republishLast() {
+        val payload = lastPresence ?: return
+        if (closed) return
+        start()
+        nudge()
+        val ready = withTimeoutOrNull(SESSION_WAIT_MS) { sessionUp.first { it } }
+        if (ready == null) return
+        delivered = null
         deliver(payload)
     }
 

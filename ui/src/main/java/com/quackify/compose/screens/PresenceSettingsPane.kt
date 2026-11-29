@@ -48,6 +48,7 @@ import com.quackify.compose.shell.PlaybackProgress
 import com.quackify.compose.theme.EncoreColors
 import com.quackify.compose.theme.EncoreTheme
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -70,6 +71,7 @@ internal fun PresenceSettingsPane(
     onLinkAccount: () -> Unit,
     playbackState: ComposePlaybackState? = null,
     progressState: PlaybackProgress? = null,
+    toastState: com.quackify.compose.components.QuackifyToastState? = null,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -92,6 +94,31 @@ internal fun PresenceSettingsPane(
     var manualToken by remember { mutableStateOf("") }
     var manualBusy by remember { mutableStateOf(false) }
     var manualError by remember { mutableStateOf(false) }
+
+    // A manual redial runs while the phase dips: busy covers the whole
+    // round trip, and the outcome lands as a toast so the row answers the
+    // tap even when the phase was already down and cannot visibly move.
+    var reconnectBusy by remember { mutableStateOf(false) }
+    var reconnectAttempt by remember { mutableStateOf(0) }
+    val reconnectingText = stringResource(R.string.presence_reconnect_started)
+    val reconnectedText = stringResource(R.string.presence_reconnected)
+    val reconnectFailedText = stringResource(R.string.presence_reconnect_failed)
+    LaunchedEffect(reconnectAttempt) {
+        if (reconnectAttempt == 0) return@LaunchedEffect
+        toastState?.show(reconnectingText)
+        RichPresenceLink.reconnect()
+        reconnectBusy = true
+        val settled = kotlinx.coroutines.withTimeoutOrNull(20_000L) {
+            RichPresenceLink.phase.first { it == PresencePhase.Live }
+        }
+        reconnectBusy = false
+        if (settled != null) {
+            RichPresenceLink.nudgePublish()
+            toastState?.show(reconnectedText)
+        } else {
+            toastState?.show(reconnectFailedText)
+        }
+    }
 
     // Confirm the stored session is still alive: a revoked login should show
     // here as unlinked, not as a card that silently never updates.
@@ -272,12 +299,19 @@ internal fun PresenceSettingsPane(
             // A manual cure for a wedged session: the socket is dropped and
             // redialed on tap, keeping the resume bookkeeping so the card
             // survives the hop. Only a linked account can have a gateway to
-            // reconnect, so the row exists only inside this branch.
+            // reconnect, so the row exists only inside this branch. Enabled
+            // even while the phase reads Live — a session that reports
+            // healthy but no longer carries frames is the wedged case this
+            // row is for — and disabled only while a redial it started is
+            // still in flight.
             SettingsActionCard(
-                title = stringResource(R.string.presence_reconnect),
+                title = stringResource(
+                    if (reconnectBusy) R.string.presence_reconnect_started
+                    else R.string.presence_reconnect
+                ),
                 subtitle = stringResource(R.string.presence_reconnect_subtitle),
-                onClick = { RichPresenceLink.reconnect() },
-                enabled = phase != PresencePhase.Live
+                onClick = { reconnectAttempt++ },
+                enabled = !reconnectBusy
             )
 
             Spacer(modifier = Modifier.height(8.dp))
@@ -291,16 +325,16 @@ internal fun PresenceSettingsPane(
             PresenceCardPreview(
                 name = account?.displayName?.takeIf { it.isNotBlank() }
                     ?: stringResource(R.string.presence_preview_name),
+                avatarUrl = account?.avatarUrl,
+                online = phase == PresencePhase.Live,
                 details = live?.title ?: stringResource(R.string.presence_preview_idle),
                 state = live?.artist.orEmpty(),
-                largeText = live?.albumName.orEmpty(),
                 artworkUrl = live?.coverUrl?.takeIf { it.isNotBlank() },
-                elapsed = live?.let { presenceClock(progressState) }.orEmpty(),
-                buttonLabels = listOfNotNull(
-                    live?.let { stringResource(R.string.presence_preview_button) },
-                    stringResource(R.string.presence_preview_button_get),
-                ),
+                positionMs = if (live != null) (progressState?.positionMs ?: 0L) else 0L,
+                durationMs = if (live != null) (progressState?.durationMs ?: 0L) else 0L,
                 playing = live != null && live.isPlaying && !live.isBuffering,
+                primaryLabel = live?.let { stringResource(R.string.presence_preview_button) },
+                secondaryLabel = stringResource(R.string.presence_preview_button_get),
             )
 
             Spacer(modifier = Modifier.height(8.dp))
@@ -316,22 +350,27 @@ internal fun PresenceSettingsPane(
 }
 
 /**
- * The listening card as the linked service draws it on a profile: banner,
- * artwork, two text lines, an elapsed marker, and the button row — with the
- * proportions and type scale of this app rather than the service's own.
+ * The listening card as the linked service draws it on a profile, in that
+ * service's own geometry rather than this app's row idiom: the member's
+ * avatar with their presence dot beside their name, the artwork spanning
+ * the card, both text lines under it, a flat progress rule with the clock
+ * on either end, and each action button a full-width row of its own.
  * Blank lines fold away, so an idle preview shows one honest sentence
  * instead of empty placeholders.
  */
 @Composable
 private fun PresenceCardPreview(
     name: String,
+    avatarUrl: String?,
+    online: Boolean,
     details: String,
     state: String,
-    largeText: String,
     artworkUrl: String?,
-    elapsed: String,
-    buttonLabels: List<String>,
+    positionMs: Long,
+    durationMs: Long,
     playing: Boolean,
+    primaryLabel: String?,
+    secondaryLabel: String,
 ) {
     Column(
         modifier = Modifier
@@ -355,136 +394,208 @@ private fun PresenceCardPreview(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(10.dp))
-                .background(
-                    Brush.horizontalGradient(
-                        listOf(
-                            EncoreColors.Card.copy(alpha = 0.9f),
-                            Color(0xFF1a1523).copy(alpha = 0.95f),
-                        )
-                    )
-                )
+                .background(Color(0xFF11101A))
                 .padding(12.dp)
         ) {
-            BasicText(
-                text = name,
-                style = EncoreTheme.typography.bodyMedium.copy(
-                    color = EncoreColors.TextPrimary,
-                    fontWeight = FontWeight.Bold
-                )
-            )
-            Spacer(modifier = Modifier.height(10.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                if (artworkUrl != null) {
-                    AsyncImage(
-                        model = artworkUrl,
-                        contentDescription = null,
-                        modifier = Modifier
-                            .size(56.dp)
-                            .clip(RoundedCornerShape(8.dp))
-                    )
-                } else {
-                    Box(
-                        modifier = Modifier
-                            .size(56.dp)
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(EncoreColors.GreenLight.copy(alpha = 0.35f)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        BasicText(
-                            text = "♫",
-                            style = EncoreTheme.typography.titleMedium.copy(
-                                color = Color.White
+                Box(modifier = Modifier.size(36.dp)) {
+                    if (avatarUrl != null) {
+                        AsyncImage(
+                            model = avatarUrl,
+                            contentDescription = null,
+                            modifier = Modifier
+                                .size(36.dp)
+                                .clip(CircleShape)
+                        )
+                    } else {
+                        Box(
+                            modifier = Modifier
+                                .size(36.dp)
+                                .clip(CircleShape)
+                                .background(EncoreColors.TextSecondary.copy(alpha = 0.3f)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            BasicText(
+                                text = name.take(1).uppercase(),
+                                style = EncoreTheme.typography.bodyMedium.copy(
+                                    color = Color.White,
+                                    fontWeight = FontWeight.Bold
+                                )
                             )
-                        )
+                        }
                     }
-                }
-                Spacer(modifier = Modifier.width(12.dp))
-                Column {
-                    BasicText(
-                        text = details,
-                        style = EncoreTheme.typography.bodyMedium.copy(
-                            color = EncoreColors.TextPrimary,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 14.sp
-                        ),
-                        maxLines = 1,
-                    )
-                    if (state.isNotBlank()) {
-                        Spacer(modifier = Modifier.height(2.dp))
-                        BasicText(
-                            text = state,
-                            style = EncoreTheme.typography.marginal.copy(
-                                color = EncoreColors.TextSecondary,
-                                fontSize = 12.sp
-                            ),
-                            maxLines = 1,
-                        )
-                    }
-                    if (largeText.isNotBlank()) {
-                        Spacer(modifier = Modifier.height(2.dp))
-                        BasicText(
-                            text = largeText,
-                            style = EncoreTheme.typography.marginal.copy(
-                                color = EncoreColors.TextSecondary,
-                                fontSize = 11.sp
-                            ),
-                            maxLines = 1,
-                        )
-                    }
-                }
-            }
-            Spacer(modifier = Modifier.height(10.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (elapsed.isNotBlank()) {
+                    // The presence dot, ringed in the slab's own colour so it
+                    // reads as punched out of the avatar rather than on it.
                     Box(
                         modifier = Modifier
-                            .size(8.dp)
+                            .size(13.dp)
+                            .align(Alignment.BottomEnd)
+                            .border(
+                                width = 2.5.dp,
+                                color = Color(0xFF11101A),
+                                shape = CircleShape
+                            )
+                            .padding(2.dp)
                             .clip(CircleShape)
                             .background(
-                                if (playing) {
-                                    EncoreColors.GreenLight
-                                } else {
-                                    EncoreColors.TextSecondary.copy(alpha = 0.5f)
-                                }
+                                if (online) EncoreColors.GreenLight
+                                else EncoreColors.TextSecondary.copy(alpha = 0.5f)
                             )
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    BasicText(
-                        text = elapsed,
-                        style = EncoreTheme.typography.marginal.copy(
-                            color = EncoreColors.TextSecondary,
-                            fontSize = 11.sp
-                        )
                     )
                 }
-                Spacer(modifier = Modifier.weight(1f))
-                // The action row, drawn as the linked service draws it: every
-                // button in its own pill, side by side with a hair of space.
-                buttonLabels.forEachIndexed { index, label ->
-                    if (index > 0) Spacer(modifier = Modifier.width(6.dp))
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(4.dp))
-                            .background(EncoreColors.Card)
-                            .border(
-                                width = 1.dp,
-                                color = EncoreColors.TextSecondary.copy(alpha = 0.35f),
-                                shape = RoundedCornerShape(4.dp),
-                            )
-                            .padding(horizontal = 10.dp, vertical = 4.dp)
-                    ) {
-                        BasicText(
-                            text = label,
-                            style = EncoreTheme.typography.marginal.copy(
-                                color = EncoreColors.TextPrimary,
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Medium
-                            )
+                Spacer(modifier = Modifier.width(10.dp))
+                BasicText(
+                    text = name,
+                    style = EncoreTheme.typography.bodyMedium.copy(
+                        color = Color.White,
+                        fontWeight = FontWeight.Bold
+                    ),
+                    maxLines = 1,
+                )
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            // The artwork: the card's widest element, the way the service
+            // lays it out, with the hairline the dark theme gives it.
+            val artShape = RoundedCornerShape(6.dp)
+            if (artworkUrl != null) {
+                AsyncImage(
+                    model = artworkUrl,
+                    contentDescription = null,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(96.dp)
+                        .clip(artShape)
+                        .border(
+                            width = 1.dp,
+                            color = Color.White.copy(alpha = 0.12f),
+                            shape = artShape,
+                        ),
+                )
+            } else {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(96.dp)
+                        .clip(artShape)
+                        .background(EncoreColors.GreenLight.copy(alpha = 0.30f))
+                        .border(
+                            width = 1.dp,
+                            color = Color.White.copy(alpha = 0.12f),
+                            shape = artShape,
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    BasicText(
+                        text = "♫",
+                        style = EncoreTheme.typography.titleMedium.copy(
+                            color = Color.White.copy(alpha = 0.85f)
                         )
-                    }
+                    )
                 }
             }
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            // Both text lines sit under the artwork: the song in white, the
+            // artist under it, one line each.
+            BasicText(
+                text = details,
+                style = EncoreTheme.typography.bodyMedium.copy(
+                    color = Color.White,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 14.sp
+                ),
+                maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            )
+            if (state.isNotBlank()) {
+                Spacer(modifier = Modifier.height(3.dp))
+                BasicText(
+                    text = state,
+                    style = EncoreTheme.typography.bodyMedium.copy(
+                        color = EncoreColors.TextSecondary,
+                        fontSize = 13.sp
+                    ),
+                    maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                )
+            }
+
+            // A flat rule with the clock either side — the service's own
+            // progress idiom, not this app's seek bar. Only while something
+            // plays; an idle preview has no rule to draw.
+            if (playing && durationMs > 0L) {
+                Spacer(modifier = Modifier.height(10.dp))
+                val fraction = (positionMs.toFloat() / durationMs.toFloat())
+                    .coerceIn(0f, 1f)
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(4.dp)
+                        .clip(RoundedCornerShape(2.dp))
+                        .background(EncoreColors.TextSecondary.copy(alpha = 0.35f))
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(fraction)
+                            .height(4.dp)
+                            .background(EncoreColors.GreenLight)
+                    )
+                }
+                Spacer(modifier = Modifier.height(4.dp))
+                Row(modifier = Modifier.fillMaxWidth()) {
+                    BasicText(
+                        text = presenceTime(positionMs),
+                        style = EncoreTheme.typography.marginal.copy(
+                            color = EncoreColors.TextSecondary,
+                            fontSize = 10.sp
+                        )
+                    )
+                    Spacer(modifier = Modifier.weight(1f))
+                    BasicText(
+                        text = presenceTime(durationMs),
+                        style = EncoreTheme.typography.marginal.copy(
+                            color = EncoreColors.TextSecondary,
+                            fontSize = 10.sp
+                        )
+                    )
+                }
+            }
+
+            // Every button its own full-width row, the way the service lays
+            // its actions out — a grey slab, centred label, one per line.
+            primaryLabel?.let { label ->
+                Spacer(modifier = Modifier.height(12.dp))
+                PreviewActionSlab(label = label)
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+            PreviewActionSlab(label = secondaryLabel)
         }
+    }
+}
+
+/** One full-width action row on the preview card: grey slab, centred label. */
+@Composable
+private fun PreviewActionSlab(label: String) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(8.dp))
+            .background(EncoreColors.TextSecondary.copy(alpha = 0.30f))
+            .padding(vertical = 9.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        BasicText(
+            text = label,
+            style = EncoreTheme.typography.bodyMedium.copy(
+                color = Color.White,
+                fontSize = 13.sp
+            ),
+            maxLines = 1,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+        )
     }
 }
 

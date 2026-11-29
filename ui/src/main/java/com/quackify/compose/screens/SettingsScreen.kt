@@ -1156,6 +1156,7 @@ fun SettingsScreen(
                             onLinkAccount = { presenceLoginOpen = true },
                             playbackState = playbackState,
                             progressState = progressState,
+                            toastState = toastState,
                         )
                     }
                 }

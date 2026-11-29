@@ -209,6 +209,17 @@ object RichPresenceLink {
     }
 
     /**
+     * Re-sends whatever the card last said, without waiting for playback to
+     * change. The reconnect row calls this once its redial lands, so a card
+     * that went missing behind a wedged socket is back the moment the new
+     * session is up.
+     */
+    fun nudgePublish() {
+        val link = socket ?: return
+        scope.launch { runCatching { link.republishLast() } }
+    }
+
+    /**
      * Redials the gateway for the linked session, if any.
      *
      * The settings pane offers this as a manual cure when the session looks
