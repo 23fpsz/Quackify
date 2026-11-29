@@ -63,9 +63,6 @@ private const val SPOTIFY_ORIGIN = "https://open.spotify.com"
 
 private val LOGIN_PATH = Regex("^/(?:[a-zA-Z0-9]{2,8}(?:-[a-zA-Z0-9]{2,8})?/)?login/?$")
 
-private const val LOGIN_UA =
-    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0"
-
 /** One main-frame failure surfaced to the login screen's error view. */
 data class LoginWebError(
     val id: Long,
@@ -191,7 +188,7 @@ class LoginWebViewHost(val context: Context, private val startUrl: String = LOGI
 
     init {
         AppLocale.pushLoginLocale()
-        log.i("init ua=edge login, desktop on the player")
+        log.i("init stock login identity, desktop on the player")
         container.addView(
             webView,
             FrameLayout.LayoutParams(
@@ -211,7 +208,7 @@ class LoginWebViewHost(val context: Context, private val startUrl: String = LOGI
                     onError?.invoke(null)
                 }
                 if (url == null) return
-                applyUserAgent(view, url)
+                resetDesktopUserAgent(view, url)
                 if (url.startsWith(SPOTIFY_ORIGIN)) {
                     view?.evaluateJavascript(BrowserSpoof.CONTENT, null)
                 }
@@ -220,6 +217,7 @@ class LoginWebViewHost(val context: Context, private val startUrl: String = LOGI
             override fun onPageFinished(view: WebView?, url: String?) {
                 super.onPageFinished(view, url)
                 log.i("onPageFinished $url progress=${view?.progress}")
+                cookieManagerOrNull()?.flush()
                 view?.evaluateJavascript(
                     """
                     document.querySelectorAll('a.fuckd').forEach(el => el.remove());
@@ -231,8 +229,8 @@ class LoginWebViewHost(val context: Context, private val startUrl: String = LOGI
                 if (url != null && isPlayerUrl(url) && view != null &&
                     view.settings.userAgentString != EncoreAuth.DESKTOP_UA
                 ) {
-                    log.i("player reached with the login user-agent, upgrading to desktop")
-                    applyUserAgent(view, url)
+                    log.i("player reached with the stock user-agent, upgrading to desktop")
+                    view.settings.userAgentString = EncoreAuth.DESKTOP_UA
                     view.reload()
                     return
                 }
@@ -316,7 +314,7 @@ class LoginWebViewHost(val context: Context, private val startUrl: String = LOGI
                         super.onPageStarted(v, url, favicon)
                         log.i("popup.onPageStarted $url")
                         if (url == null) return
-                        applyUserAgent(v, url)
+                        resetDesktopUserAgent(v, url)
                         if (url.startsWith(SPOTIFY_ORIGIN)) {
                             v?.evaluateJavascript(BrowserSpoof.CONTENT, null)
                         }
@@ -347,7 +345,6 @@ class LoginWebViewHost(val context: Context, private val startUrl: String = LOGI
                 }
                 installSpoofScripts(child)
                 NetworkTap.install(child, context)
-                LoginCodeRelay.install(child)
                 container.addView(
                     child,
                     FrameLayout.LayoutParams(
@@ -370,13 +367,15 @@ class LoginWebViewHost(val context: Context, private val startUrl: String = LOGI
         }
         installSpoofScripts(webView)
         NetworkTap.install(webView, context)
-        LoginCodeRelay.install(webView)
+        if (isPlayerUrl(startUrl)) {
+            webView.settings.userAgentString = EncoreAuth.DESKTOP_UA
+        }
         log.i("loading $startUrl")
         webView.loadUrl(startUrl)
     }
 
     fun load(url: String) {
-        applyUserAgent(webView, url)
+        resetDesktopUserAgent(webView, url)
         if (webView.url == url) {
             log.i("load skipped, already at $url")
             return
@@ -390,7 +389,7 @@ class LoginWebViewHost(val context: Context, private val startUrl: String = LOGI
     fun retryLoad() {
         val target = lastMainFrameUrl.ifBlank { startUrl }
         log.i("retryLoad $target")
-        applyUserAgent(webView, target)
+        resetDesktopUserAgent(webView, target)
         onError?.invoke(null)
         webView.loadUrl(target)
     }
@@ -544,12 +543,11 @@ class LoginWebViewHost(val context: Context, private val startUrl: String = LOGI
 
     private fun isPlayerUrl(url: String?): Boolean = url?.startsWith(SPOTIFY_ORIGIN) == true
 
-    private fun applyUserAgent(view: WebView?, url: String?) {
-        if (view == null || url == null) return
-        val target = if (isPlayerUrl(url)) EncoreAuth.DESKTOP_UA else LOGIN_UA
-        if (view.settings.userAgentString == target) return
-        log.i("user-agent ${if (target == EncoreAuth.DESKTOP_UA) "desktop" else "login"} for $url")
-        view.settings.userAgentString = target
+    private fun resetDesktopUserAgent(view: WebView?, url: String?) {
+        if (view == null || url == null || isPlayerUrl(url)) return
+        if (view.settings.userAgentString != EncoreAuth.DESKTOP_UA) return
+        log.i("user-agent stock for $url")
+        view.settings.userAgentString = null
     }
 
     private suspend fun evalString(js: String): String? = suspendCancellableCoroutine { cont ->
@@ -671,7 +669,10 @@ class LoginWebViewHost(val context: Context, private val startUrl: String = LOGI
                 javaScriptCanOpenWindowsAutomatically = true
                 cacheMode = WebSettings.LOAD_DEFAULT
                 mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
-                userAgentString = LOGIN_UA
+                // The stock user-agent must stay for the auth flow: the webview
+                // always stamps its own client hints and x-requested-with onto
+                // every request, and a spoofed UA contradicts them into a bot
+                // signature the accounts risk engine rejects.
             }
             view.setBackgroundColor(0xFF000000.toInt())
             return view
