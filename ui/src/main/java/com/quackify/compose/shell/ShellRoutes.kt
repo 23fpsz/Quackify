@@ -563,6 +563,7 @@ internal fun ShellSettingsRoute(
         updateVersion = updateVersion,
         onCheckUpdates = { onCheckUpdates?.invoke() },
         toastState = env.toastState,
+        onNoticePreviewChange = { open -> env.flags.isNoticePreviewOpen = open },
         activeStreamKey = env.playbackState?.streamSource.orEmpty(),
         playbackState = env.playbackState,
         progressState = env.progressState,

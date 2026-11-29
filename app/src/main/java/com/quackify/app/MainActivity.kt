@@ -445,14 +445,6 @@ class MainActivity : ComponentActivity() {
                             !EncoreAuth.tokenExpired(context)
                         mutableStateOf(Pathfinder.shouldCapture(context, tokenUsable))
                     }
-                    // The startup notice rides the same deeplink channel spot
-                    // links use: the popup's buttons name the screen they open
-                    // and the shell routes them like any other link.
-                    StartupNoticeEffects(
-                        controller = notices,
-                        onOpenWhatsNew = { pendingLink = SpotLink("notifications", "spotify:notifications") },
-                        onOpenActivity = { pendingLink = SpotLink("activity", "spotify:activity") },
-                    )
                     remember(loggedIn, capturing) {
                         val ttl = EncoreAuth.tokenRemainingMs(context)
                             .let { if (it < 0L) "unknown" else "${it / 1000}s" }
@@ -1227,6 +1219,18 @@ class MainActivity : ComponentActivity() {
                             activeAccountId = activeAccountId,
                             onSignedOut = { loggedIn = false },
                             updates = updates,
+                        )
+
+                        // The startup notice rides the same deeplink channel spot
+                        // links use: the popup's buttons name the screen they open
+                        // and the shell routes them like any other link. It
+                        // composes after the shell on purpose: later siblings
+                        // draw on top, so the expanded pill clears the mini
+                        // player instead of being covered by it.
+                        StartupNoticeEffects(
+                            controller = notices,
+                            onOpenWhatsNew = { pendingLink = SpotLink("notifications", "spotify:notifications") },
+                            onOpenActivity = { pendingLink = SpotLink("activity", "spotify:activity") },
                         )
 
                         if (addingAccount) {
