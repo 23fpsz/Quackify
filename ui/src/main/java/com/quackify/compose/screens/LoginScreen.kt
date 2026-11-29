@@ -15,14 +15,21 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -44,6 +51,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -57,6 +65,7 @@ import com.quackify.backend.core.webview.LOGIN_URL
 import com.quackify.backend.core.webview.LoginWebViewHost
 import com.quackify.backend.core.webview.PLAYER_URL
 import com.quackify.compose.components.EncoreIconButton
+import com.quackify.compose.components.EncoreProfileAvatar
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -80,6 +89,13 @@ private sealed interface Resolve {
  * login is refused and [onDuplicateLogin] fires instead — the same account
  * cannot be added twice.
  *
+ * [savedAccounts] with [onSwitchAccount] covers the other way in: when the
+ * active session lapses and this screen appears uninvited, the accounts
+ * still saved on the device (minus the one that just lapsed) are offered as
+ * one-tap chips at the bottom, so a second signed-in account is reachable
+ * without typing anything. The switch itself is the caller's to verify —
+ * a saved snapshot can be as dead as the session that lapsed.
+ *
  * [onOpenSettings], when provided and no account is saved on the device,
  * surfaces a native settings shortcut over the webview's top-left corner:
  * on a fresh install it is the only road into the debug door's sp_dc sign-in
@@ -97,6 +113,8 @@ fun LoginScreen(
     onDuplicateLogin: ((EncoreAuth.Account) -> Unit)? = null,
     onBackExhausted: (() -> Unit)? = null,
     onOpenSettings: (() -> Unit)? = null,
+    savedAccounts: List<EncoreAuth.Account> = emptyList(),
+    onSwitchAccount: ((EncoreAuth.Account) -> Unit)? = null,
 ) {
 
     val context = LocalContext.current
@@ -299,6 +317,65 @@ fun LoginScreen(
                     onRetry = retryWeb,
                     modifier = Modifier.fillMaxSize(),
                 )
+            }
+        }
+
+        // The other way in: when this screen appears because the active
+        // session lapsed, the accounts still saved on the device are offered
+        // as one-tap chips above the navigation bar, so a second signed-in
+        // account is reachable without typing anything. Hidden while the
+        // splash resolves a webview login, which is about to leave anyway.
+        if (savedAccounts.isNotEmpty() && onSwitchAccount != null && !splash) {
+            Column(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .background(EncoreColors.Background.copy(alpha = 0.96f))
+                    .navigationBarsPadding()
+                    .padding(horizontal = 16.dp, vertical = 12.dp)
+            ) {
+                Text(
+                    text = stringResource(R.string.switch_account),
+                    style = EncoreTheme.typography.bodySmall.copy(
+                        color = EncoreColors.TextSecondary
+                    ),
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    savedAccounts.forEach { account ->
+                        Row(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(999.dp))
+                                .background(EncoreColors.Card)
+                                .clickable { onSwitchAccount(account) }
+                                .padding(horizontal = 12.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            EncoreProfileAvatar(
+                                userDisplayName = account.name,
+                                onClick = { onSwitchAccount(account) },
+                                avatarUrl = account.imageUrl.takeIf { it.isNotBlank() },
+                                size = 28.dp,
+                                colorHex = account.colorHex
+                            )
+                            Spacer(modifier = Modifier.width(10.dp))
+                            Text(
+                                text = account.name.ifBlank {
+                                    stringResource(R.string.listener)
+                                },
+                                style = EncoreTheme.typography.bodyMedium.copy(
+                                    fontWeight = FontWeight.Medium
+                                ),
+                            )
+                        }
+                    }
+                }
             }
         }
     }
