@@ -241,6 +241,10 @@
     <string name="lyrics_show_desc">Mostra i testi sincronizzati del brano in riproduzione</string>
     <string name="lyrics_preview">Riga sopra il titolo</string>
     <string name="lyrics_preview_desc">Mostra la riga corrente del testo sopra il titolo del brano</string>
+    <string name="lyrics_card">Testo sotto la copertina</string>
+    <string name="lyrics_card_desc">Mostra la scheda del testo sotto i controlli del lettore</string>
+    <string name="turn_off_lyrics_card">Disattiva il testo sotto la copertina</string>
+    <string name="turn_on_lyrics_card">Attiva il testo sotto la copertina</string>
     <string name="lyrics_prioritize_word_synced">Dai priorità ai testi sincronizzati per parola</string>
     <string name="lyrics_prioritize_word_synced_desc">Continua a cercare in altre fonti una sincronizzazione parola per parola quando la fonte principale ha solo testi sincronizzati per riga</string>
     <string name="lyrics_source">Fonte dei testi</string>

@@ -17,6 +17,10 @@
     <string name="lyrics_show_desc">Показывает синхронизированный текст воспроизводимого трека</string>
     <string name="lyrics_preview">Строка над названием</string>
     <string name="lyrics_preview_desc">Показывает текущую строку текста над названием трека</string>
+    <string name="lyrics_card">Текст под обложкой</string>
+    <string name="lyrics_card_desc">Показывать карточку текста под элементами управления плеера</string>
+    <string name="turn_off_lyrics_card">Скрыть текст под обложкой</string>
+    <string name="turn_on_lyrics_card">Показать текст под обложкой</string>
     <string name="lyrics_prioritize_word_synced">Приоритет пословному тексту</string>
     <string name="lyrics_prioritize_word_synced_desc">Продолжает искать в других источниках пословную синхронизацию, если верхний источник даёт только построчный текст</string>
     <string name="lyrics_source">Источник текста песни</string>

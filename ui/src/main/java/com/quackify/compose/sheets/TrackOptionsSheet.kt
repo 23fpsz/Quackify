@@ -78,6 +78,10 @@ fun TrackOptionsSheet(
     lyricsUnderCoverAvailable: Boolean = false,
     isLyricsUnderCoverEnabled: Boolean = true,
     onLyricsUnderCoverToggle: () -> Unit = {},
+    /** Whether the "lyrics card below the player" row is offered at all. */
+    showLyricsCardRow: Boolean = false,
+    isLyricsCardEnabled: Boolean = true,
+    onLyricsCardToggle: () -> Unit = {},
     /** null while the taste-profile check is still loading (row hidden). */
     isTasteExcluded: Boolean? = null,
     onToggleTasteExclusion: (Boolean) -> Unit = {},
@@ -421,6 +425,25 @@ fun TrackOptionsSheet(
                     onClick = {
                         onDismiss()
                         onLyricsUnderCoverToggle()
+                    }
+                )
+            }
+
+            // The card below the player is its own surface with its own row,
+            // so the glanceable line above the title can stay while the
+            // scrolling card goes. Episodes carry a transcript card instead,
+            // which this switch does not touch.
+            if (showLyricsCardRow) {
+                ContextMenuRowItem(
+                    title = when {
+                        isLyricsCardEnabled -> stringResource(R.string.turn_off_lyrics_card)
+                        else -> stringResource(R.string.turn_on_lyrics_card)
+                    },
+                    iconRes = R.drawable.encore_icon_track_24,
+                    iconTint = if (isLyricsCardEnabled) EncoreColors.Green else EncoreColors.TextPrimary,
+                    onClick = {
+                        onDismiss()
+                        onLyricsCardToggle()
                     }
                 )
             }
