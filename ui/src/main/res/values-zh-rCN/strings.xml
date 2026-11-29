@@ -19,6 +19,8 @@
     <string name="lyrics_preview_desc">在曲目标题上方显示当前歌词行</string>
     <string name="lyrics_card">播放器下方歌词</string>
     <string name="lyrics_card_desc">在播放控件下方显示歌词卡片</string>
+    <string name="lyrics_card_layout">播放器下方歌词预览布局</string>
+    <string name="lyrics_card_layout_desc">播放器下方歌词预览的位置，翻译行跟随</string>
     <string name="turn_off_lyrics_card">关闭播放器下方歌词</string>
     <string name="turn_on_lyrics_card">开启播放器下方歌词</string>
     <string name="lyrics_prioritize_word_synced">优先使用逐字歌词</string>

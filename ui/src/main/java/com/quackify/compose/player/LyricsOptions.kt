@@ -60,6 +60,9 @@ object LyricsOptions {
     /** Where the tablet's line under the cover art sits: left, centre or right. */
     private const val KEY_UNDER_COVER_ALIGNMENT = "lyricsUnderCoverAlignment"
 
+    /** Where the lyrics preview under the player sits: left, centre or right. */
+    private const val KEY_CARD_ALIGNMENT = "lyricsCardAlignment"
+
     private const val KEY_TRANSCRIPT_SMOOTH_SWEEP = "transcriptSmoothSweepEnabled"
 
     private const val KEY_TRANSCRIPT_OFFSET_TENTHS = "transcriptOffsetTenths"
@@ -134,6 +137,10 @@ object LyricsOptions {
     var underCoverAlignment by mutableStateOf(LyricsAlignment.CENTER)
         private set
 
+    /** Where the lyrics preview under the player leans. */
+    var cardAlignment by mutableStateOf(LyricsAlignment.LEFT)
+        private set
+
     var transcriptSmoothSweep by mutableStateOf(true)
         private set
 
@@ -183,6 +190,9 @@ object LyricsOptions {
         underCoverAlignment = prefs.getString(KEY_UNDER_COVER_ALIGNMENT, null)
             ?.let { saved -> LyricsAlignment.entries.firstOrNull { it.name == saved } }
             ?: LyricsAlignment.CENTER
+        cardAlignment = prefs.getString(KEY_CARD_ALIGNMENT, null)
+            ?.let { saved -> LyricsAlignment.entries.firstOrNull { it.name == saved } }
+            ?: LyricsAlignment.LEFT
         transcriptSmoothSweep = prefs.getBoolean(KEY_TRANSCRIPT_SMOOTH_SWEEP, true)
         transcriptOffsetTenths = prefs.getInt(KEY_TRANSCRIPT_OFFSET_TENTHS, 0)
             .coerceIn(LYRICS_OFFSET_TENTHS_MIN, LYRICS_OFFSET_TENTHS_MAX)
@@ -296,6 +306,11 @@ object LyricsOptions {
     fun setUnderCoverAlignment(context: Context, value: LyricsAlignment) {
         underCoverAlignment = value
         AppPrefs.edit(context, PREFS).putString(KEY_UNDER_COVER_ALIGNMENT, value.name).apply()
+    }
+
+    fun setCardAlignment(context: Context, value: LyricsAlignment) {
+        cardAlignment = value
+        AppPrefs.edit(context, PREFS).putString(KEY_CARD_ALIGNMENT, value.name).apply()
     }
 
     fun setTranscriptSmoothSweep(context: Context, value: Boolean) {
