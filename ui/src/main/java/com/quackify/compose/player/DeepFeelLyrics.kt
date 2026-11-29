@@ -367,8 +367,8 @@ internal fun rememberTabletWavePhases(
         val random = Random(20261128)
         val colors = listOf(palette.base, palette.accent, palette.glow)
         val sheets = colors.mapIndexed { index, color ->
-            val widthFraction = (0.26f + random.nextFloat() * 0.14f) *
-                (1f - index * 0.18f).coerceAtLeast(0.45f)
+            val widthFraction = (0.34f + random.nextFloat() * 0.16f) *
+                (1f - index * 0.15f).coerceAtLeast(0.55f)
             val sheetW = (viewWidthPx * widthFraction).toInt().coerceAtLeast(8)
             val sheetH = (viewHeightPx * 1.6f).toInt().coerceAtLeast(8)
             val maxAlpha = 0.22f + index * 0.10f
@@ -387,12 +387,14 @@ internal fun rememberTabletWavePhases(
             TabletWaveSheet(
                 variants = variants,
                 widthFraction = widthFraction,
-                // A whole sheet-height of roll per few loops, downward for
-                // the front layers and upward for the back ones so the
-                // shore reads as sheets sliding past each other.
-                driftPerLoop = (0.5f + random.nextFloat() * 0.4f) *
+                // Whole sheets of travel per loop — anything fractional
+                // leaves the roll mid-travel when the clock restarts, which
+                // reads as the shore snapping back to its start.
+                driftPerLoop = (1f + random.nextInt(2)) *
                     (if (index % 2 == 0) 1f else -1f),
-                morphPerLoop = 1f + random.nextFloat() * 0.6f,
+                // Exactly one pass around the variant ring per loop, so the
+                // crossfade ends on the pair it began with at the seam.
+                morphPerLoop = WAVE_VARIANTS.toFloat(),
                 maxAlpha = maxAlpha,
                 breathePhase = random.nextFloat() * DEEP_FEEL_TAU,
             )
@@ -423,9 +425,15 @@ private fun bakeWaveSheet(
         android.graphics.Bitmap.Config.ARGB_8888)
     val canvas = android.graphics.Canvas(bitmap)
     val random = Random(seed)
-    val mainAmp = sheetW * (0.16f + random.nextFloat() * 0.10f)
-    val chopAmp = sheetW * (0.05f + random.nextFloat() * 0.04f)
-    val wavelength = sheetH / (1.6f + random.nextFloat() * 1.4f)
+    // Whole crests per tile: the baked sheet is stacked in copies, and the
+    // crest has to land on itself at the tile border or every seam the
+    // roll brings on screen shows a break in the wave. Both frequencies
+    // are integers for the same reason.
+    val cycles = 2 + random.nextInt(2)
+    val chopsPerCycle = 4 + random.nextInt(2)
+    val mainAmp = sheetW * (0.22f + random.nextFloat() * 0.12f)
+    val chopAmp = sheetW * (0.055f + random.nextFloat() * 0.045f)
+    val wavelength = sheetH / cycles.toFloat()
     val phase = random.nextFloat() * 2f * PI.toFloat()
     val argb = color.copy(alpha = maxAlpha).toArgb()
 
@@ -444,7 +452,7 @@ private fun bakeWaveSheet(
         while (y <= sheetH) {
             val crestX = sheetW - mainAmp -
                 mainAmp * 0.72f * sin(y / wavelength * 2f * PI.toFloat() + phase) -
-                chopAmp * sin(y / wavelength * 5.3f * 2f * PI.toFloat() + phase * 2f)
+                chopAmp * sin(y / wavelength * chopsPerCycle * 2f * PI.toFloat() + phase * 2f)
             lineTo(crestX.coerceIn(0f, sheetW.toFloat()), y)
             y += 6f
         }
@@ -506,14 +514,16 @@ internal fun Modifier.tabletWaveBackdrop(
         val sweepTint = if (brightBackdrop) Color(0xFF0A0A0C) else Color.White
         val sweepAlpha = if (brightBackdrop) 0.14f else 0.10f
         for (i in poolColors.indices) {
+            // Every drift term is a whole multiple of the clock's turn, so
+            // the pools return to their loop-start pose when it restarts.
             val phase = clock * DEEP_FEEL_TAU + i * (DEEP_FEEL_TAU / 4f)
-            val cx = w * (0.28f + 0.30f * sin(phase * 0.9f + i * 1.7f))
-            val cy = h * (0.26f + 0.32f * sin(phase * 1.3f + i * 2.4f))
-            val r = w * (0.42f + 0.12f * sin(phase * 0.7f + i))
+            val cx = w * (0.28f + 0.30f * sin(phase + i * 1.7f))
+            val cy = h * (0.26f + 0.32f * sin(phase * 2f + i * 2.4f))
+            val r = w * (0.42f + 0.12f * sin(phase + i))
             // Each pool blooms to a third alpha and holds most of it deep
             // into the radius: the overlaps carry real colour now, so the
             // mesh reads as a moving wash instead of a hint.
-            val poolAlpha = 0.20f + 0.10f * (0.5f + 0.5f * sin(phase * 1.1f))
+            val poolAlpha = 0.20f + 0.10f * (0.5f + 0.5f * sin(phase))
             // A three-stop gradient stretched over this much area bands
             // visibly in 8-bit; the same falloff rebuilt as a fine eased
             // ladder keeps each quantisation step under one level of alpha.
