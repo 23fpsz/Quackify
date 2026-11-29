@@ -69,7 +69,7 @@ fun AlbumOptionsSheet(
 
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false)
 
-    ModalBottomSheet(
+    EncoreModalBottomSheet(
         onDismissRequest = onDismiss,
         properties = BackNotDismissSheet,
         sheetState = sheetState,
@@ -229,7 +229,7 @@ fun ShowOptionsSheet(
 
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false)
 
-    ModalBottomSheet(
+    EncoreModalBottomSheet(
         onDismissRequest = onDismiss,
         properties = BackNotDismissSheet,
         sheetState = sheetState,
@@ -343,7 +343,7 @@ fun ArtistOptionsSheet(
 
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false)
 
-    ModalBottomSheet(
+    EncoreModalBottomSheet(
         onDismissRequest = onDismiss,
         properties = BackNotDismissSheet,
         sheetState = sheetState,

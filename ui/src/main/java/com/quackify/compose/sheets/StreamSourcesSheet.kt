@@ -49,7 +49,7 @@ fun StreamSourcesSheet(
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var order by remember { mutableStateOf(orderedSources) }
 
-    ModalBottomSheet(
+    EncoreModalBottomSheet(
         onDismissRequest = onDismiss,
         properties = DarkSystemBarsSheet,
         sheetState = sheetState,

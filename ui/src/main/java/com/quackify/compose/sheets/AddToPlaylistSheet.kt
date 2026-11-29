@@ -212,7 +212,7 @@ fun AddToPlaylistSheet(
         searchQuery = ""
     }
 
-    ModalBottomSheet(
+    EncoreModalBottomSheet(
         onDismissRequest = onDismiss,
         properties = BackNotDismissSheet,
         sheetState = sheetState,

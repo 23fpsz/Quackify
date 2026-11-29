@@ -70,7 +70,7 @@ fun PlayerButtonsConfigSheet(
     val slots = remember { mutableStateListOf<PlayerButtonAction>().apply { addAll(initialConfig.slots) } }
     var activePickerSlot by remember { mutableStateOf<Int?>(null) }
 
-    ModalBottomSheet(
+    EncoreModalBottomSheet(
         onDismissRequest = onDismiss,
         properties = DarkSystemBarsSheet,
         sheetState = sheetState,

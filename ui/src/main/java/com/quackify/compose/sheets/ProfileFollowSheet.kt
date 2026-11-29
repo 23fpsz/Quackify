@@ -69,7 +69,7 @@ fun ProfileFollowSheet(
     var selectedTab by remember { mutableIntStateOf(0) }
     val people = if (selectedTab == 0) followers else following
 
-    ModalBottomSheet(
+    EncoreModalBottomSheet(
         onDismissRequest = onDismiss,
         properties = BackNotDismissSheet,
         sheetState = sheetState,

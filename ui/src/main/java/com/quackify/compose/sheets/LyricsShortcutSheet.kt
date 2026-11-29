@@ -99,7 +99,7 @@ fun LyricsShortcutSheet(
         }
     }
 
-    ModalBottomSheet(
+    EncoreModalBottomSheet(
         onDismissRequest = onDismiss,
         properties = DarkSystemBarsSheet,
         sheetState = sheetState,

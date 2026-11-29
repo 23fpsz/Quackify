@@ -66,7 +66,7 @@ fun AccountsSheet(
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var removeAsk by remember { mutableStateOf<EncoreAuth.Account?>(null) }
 
-    ModalBottomSheet(
+    EncoreModalBottomSheet(
         onDismissRequest = onDismiss,
         properties = DarkSystemBarsSheet,
         sheetState = sheetState,

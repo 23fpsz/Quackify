@@ -96,7 +96,7 @@ fun EncoreConnectDeviceSheet(
     val bluetoothStatus = remember { BluetoothAudio.connectedStatus(context) }
     var showBluetoothStatus by remember { mutableStateOf(false) }
 
-    ModalBottomSheet(
+    EncoreModalBottomSheet(
         onDismissRequest = onDismissRequest,
         properties = BackNotDismissSheet,
         sheetState = sheetState,

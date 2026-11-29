@@ -100,7 +100,7 @@ fun ArtistShelfSheet(
         if (rows.isNotEmpty() && rows.size < total && lastVisible >= rows.size - 3) fetch(false)
     }
 
-    ModalBottomSheet(
+    EncoreModalBottomSheet(
         onDismissRequest = onDismiss,
         properties = BackNotDismissSheet,
         sheetState = sheetState,

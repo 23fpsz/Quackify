@@ -48,7 +48,7 @@ fun LyricsProviderSheet(
     val spotifyOrder = LyricsOptions.providerOrderFor(StreamSource.SPOTIFY)
     val ytmOrder = LyricsOptions.providerOrderFor(StreamSource.YT_MUSIC)
 
-    ModalBottomSheet(
+    EncoreModalBottomSheet(
         onDismissRequest = onDismiss,
         properties = DarkSystemBarsSheet,
         sheetState = sheetState,
