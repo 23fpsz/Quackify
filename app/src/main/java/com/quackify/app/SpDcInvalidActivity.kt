@@ -106,6 +106,28 @@ class SpDcInvalidActivity : ComponentActivity() {
 }
 
 @Composable
+private fun DuckLogo() {
+    Box(
+        modifier = Modifier
+            .size(72.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .background(Color.Black),
+        contentAlignment = Alignment.Center,
+    ) {
+        Image(
+            painter = painterResource(R.drawable.ic_launcher_background),
+            contentDescription = null,
+            modifier = Modifier.size(48.dp),
+        )
+        Image(
+            painter = painterResource(R.mipmap.ic_launcher_foreground),
+            contentDescription = null,
+            modifier = Modifier.size(48.dp),
+        )
+    }
+}
+
+@Composable
 internal fun SpDcStartupGate() {
     Box(
         modifier = Modifier
@@ -118,11 +140,7 @@ internal fun SpDcStartupGate() {
         contentAlignment = Alignment.Center,
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Image(
-                painter = painterResource(R.drawable.logo_duck),
-                contentDescription = null,
-                modifier = Modifier.size(72.dp),
-            )
+            DuckLogo()
             Spacer(Modifier.height(28.dp))
             CircularProgressIndicator(
                 color = EncoreColors.Green,
@@ -164,11 +182,7 @@ private fun SpDcInvalidPage(
                 .padding(horizontal = 32.dp, vertical = 48.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Image(
-                painter = painterResource(R.drawable.logo_duck),
-                contentDescription = null,
-                modifier = Modifier.size(72.dp),
-            )
+            DuckLogo()
             Spacer(Modifier.height(24.dp))
             Text(
                 text = stringResource(R.string.sp_dc_invalid_title),
