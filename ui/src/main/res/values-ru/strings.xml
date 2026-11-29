@@ -793,6 +793,8 @@
     <string name="presence_linked_account">Привязанный аккаунт</string>
     <string name="presence_status_live">Отображается в вашем профиле</string>
     <string name="presence_status_connecting">Подключение к вашему профилю…</string>
+    <string name="presence_reconnect">Reconnect</string>
+    <string name="presence_reconnect_subtitle">Redial the gateway session</string>
     <string name="presence_unlink">Прекратить публикацию</string>
     <string name="presence_unlink_subtitle">Удаляет сохранённую сессию и убирает карточку</string>
     <string name="presence_manual_hint">Вход не завершается на этом устройстве? Вставьте вместо этого данные сессии из браузера, где вы вошли.</string>

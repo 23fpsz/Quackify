@@ -25,6 +25,7 @@ import com.quackify.app.auto.AutoMediaTree
 import com.quackify.backend.api.Search
 import com.quackify.backend.core.log.Logs
 import com.quackify.backend.core.net.ConnectivityMonitor
+import com.quackify.backend.connect.presence.RichPresenceLink
 import com.quackify.app.widget.WidgetSync
 import com.quackify.compose.components.RepeatMode
 import com.quackify.compose.components.ShuffleMode
@@ -157,6 +158,10 @@ class PlaybackService : MediaBrowserServiceCompat() {
             return
         }
         stopPlayback()
+        // The listening card dies with the process: nothing after this will
+        // ever publish or clear again, and the service would otherwise keep
+        // rendering the last frame on the profile until it times out.
+        runCatching { RichPresenceLink.shutdownAndClear() }
         PlaybackHost.teardown(this)
         super.onTaskRemoved(rootIntent)
     }
@@ -177,6 +182,12 @@ class PlaybackService : MediaBrowserServiceCompat() {
         finished = true
         watcher?.cancel()
         artJob?.cancel()
+        // A destroyed service with no bridge left means playback is over for
+        // good — teardown already ran or never started — so the listening
+        // card must go with it; a live bridge keeps its own publisher.
+        if (!PlaybackHost.started) {
+            runCatching { RichPresenceLink.shutdownAndClear() }
+        }
         scope.cancel()
         stopForeground(STOP_FOREGROUND_REMOVE)
         getSystemService(NotificationManager::class.java)?.cancel(NOTIFICATION_ID)
