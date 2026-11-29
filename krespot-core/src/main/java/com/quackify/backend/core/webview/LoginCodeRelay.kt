@@ -39,6 +39,12 @@ private val log = Logs.of(Logs.Module.WEBVIEW)
 
 private const val ACCOUNTS_ORIGIN = "https://accounts.spotify.com"
 
+/** The bot-check interstitial the login flow bounces through when the
+ *  code-send answer says "challenge". Its verification calls are part of
+ *  the same login session and wear the same identity as the accounts
+ *  calls — mixed marks there end the flow with error=errorUnknown. */
+private const val CHALLENGE_ORIGIN = "https://challenge.spotify.com"
+
 private const val EDGE_SEC_CH_UA =
     "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Microsoft Edge\";v=\"158\""
 
@@ -54,7 +60,11 @@ private const val EDGE_LOGIN_UA =
  * carrying them with a 400 — the /login/code/send fix proved that, but the
  * gate is not alone: /login/enterprise/discover and every other login
  * endpoint rejected the same way, so the relay now takes over the page's
- * whole accounts origin, not one path.
+ * whole accounts origin, not one path. The reCAPTCHA interstitial on
+ * challenge.spotify.com answers the same way: its verification calls also
+ * carry the WebView's marks while the rest of the session wears Edge, the
+ * mixed identity fails the challenge and the flow lands on
+ * login?error=errorUnknown — so the challenge origin rides the relay too.
  *
  * The page's calls are absorbed here and re-issued by OkHttp — which adds
  * none of those marks — wearing a desktop Edge session's exact header set,
@@ -72,8 +82,8 @@ object LoginCodeRelay {
             return
         }
         runCatching {
-            WebViewCompat.addDocumentStartJavaScript(view, JS, setOf(ACCOUNTS_ORIGIN))
-            log.i("code relay installed on $ACCOUNTS_ORIGIN (document-start, whole origin)")
+            WebViewCompat.addDocumentStartJavaScript(view, JS, setOf(ACCOUNTS_ORIGIN, CHALLENGE_ORIGIN))
+            log.i("code relay installed on $ACCOUNTS_ORIGIN + $CHALLENGE_ORIGIN (document-start, whole origin)")
         }.onFailure { log.e("code relay install failed", it) }
     }
 
@@ -95,6 +105,10 @@ object LoginCodeRelay {
             val headers = o.optJSONObject("headers")
             val callback = o.optString("callback")
             if (url.isBlank() || callback.isBlank()) return
+            if (!isRelayTarget(url)) {
+                log.w("code relay: refusing non-login $url")
+                return
+            }
             log.i("code relay: taking over $method $url")
             scope.launch {
                 val response = Net.request(
@@ -124,10 +138,18 @@ object LoginCodeRelay {
         }
     }
 
+    /** Only the two login-flow origins are ours to absorb; anything else
+     *  the page asks to send through the relay is refused and stays on the
+     *  WebView's own stack. */
+    private fun isRelayTarget(url: String): Boolean =
+        url.startsWith("$ACCOUNTS_ORIGIN/") || url.startsWith("$CHALLENGE_ORIGIN/")
+
     /** The page's own headers ride along; the identity headers are the
      *  relay's alone — OkHttp would never let a web page set a cookie,
      *  a UA or a client hint, and the whole point is that the request
-     *  stops looking like it came from a WebView. */
+     *  stops looking like it came from a WebView. The origin/referer pair
+     *  names the flow's current step, so it follows the target instead of
+     *  stamping accounts on a challenge call. */
     private fun relayHeaders(url: String, pageHeaders: JSONObject?): Map<String, String> {
         val ours = LinkedHashMap<String, String>()
         if (pageHeaders != null) {
@@ -143,6 +165,14 @@ object LoginCodeRelay {
                 if (value.isNotBlank()) ours[lower] = value
             }
         }
+        val targetOrigin = if (url.startsWith("$CHALLENGE_ORIGIN/")) CHALLENGE_ORIGIN else ACCOUNTS_ORIGIN
+        val defaultReferer = if (url.startsWith("$CHALLENGE_ORIGIN/")) {
+            // The interstitial is reached from the login page; keep that
+            // trail, since the challenge is the code-send's continuation.
+            "$ACCOUNTS_ORIGIN/en/login?continue=https%3A%2F%2Fopen.spotify.com%2F"
+        } else {
+            "$ACCOUNTS_ORIGIN/en/login?continue=https%3A%2F%2Fopen.spotify.com%2F"
+        }
         ours["accept"] = pageHeaders?.optString("accept")?.takeIf { it.isNotBlank() } ?: "*/*"
         ours["accept-language"] = "en-US,en;q=0.9"
         ours["cache-control"] = "no-cache"
@@ -150,10 +180,10 @@ object LoginCodeRelay {
             ours["content-type"] = pageHeaders.optString("content-type")
         }
         ours["cookie"] = cookieManagerOrNull()?.getCookie(url).orEmpty()
-        ours["origin"] = ACCOUNTS_ORIGIN
+        ours["origin"] = targetOrigin
         ours["pragma"] = "no-cache"
         ours["priority"] = "u=1, i"
-        ours["referer"] = pageReferer(pageHeaders)
+        ours["referer"] = pageReferer(pageHeaders).ifBlank { defaultReferer }
         ours["sec-ch-ua"] = EDGE_SEC_CH_UA
         ours["sec-ch-ua-mobile"] = "?0"
         ours["sec-ch-ua-platform"] = "\"Windows\""
@@ -192,6 +222,12 @@ object LoginCodeRelay {
             window.__quackifyCodeRelay = 1;
 
             var ORIGIN = 'https://accounts.spotify.com';
+            // The reCAPTCHA interstitial rides the same relay: its calls
+            // are part of this login session, and mixed identities there
+            // fail the challenge (error=errorUnknown).
+            if (location.origin === 'https://challenge.spotify.com') {
+                ORIGIN = 'https://challenge.spotify.com';
+            }
 
             function abs(u){
                 try { return new URL(String(u), location.href).href; }
