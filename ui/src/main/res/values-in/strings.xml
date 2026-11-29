@@ -874,6 +874,8 @@
     <string name="debug_update_preview_subtitle">Pratinjau halaman pembaruan layar penuh dengan rilis contoh</string>
     <string name="debug_spdc_preview">Uji halaman peringatan sp_dc</string>
     <string name="debug_spdc_preview_subtitle">Buka layar sesi tidak valid dengan akun contoh</string>
+    <string name="debug_spdc_preview_accounts">Dengan akun</string>
+    <string name="debug_spdc_preview_no_account">Tanpa akun</string>
     <string name="update_download_install">Unduh &amp; pasang</string>
     <string name="update_preview_badge">Pratinjau</string>
     <string name="update_preview_finished">Pratinjau selesai</string>

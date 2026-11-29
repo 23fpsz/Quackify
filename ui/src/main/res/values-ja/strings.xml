@@ -870,6 +870,8 @@
     <string name="debug_update_preview_subtitle">サンプルリリースで全画面の更新ページをプレビューします</string>
     <string name="debug_spdc_preview">sp_dc 警告ページをテスト</string>
     <string name="debug_spdc_preview_subtitle">サンプルアカウントで無効なセッションの画面をプレビュー</string>
+    <string name="debug_spdc_preview_accounts">アカウントあり</string>
+    <string name="debug_spdc_preview_no_account">アカウントなし</string>
     <string name="update_download_install">ダウンロードしてインストール</string>
     <string name="update_preview_badge">プレビュー</string>
     <string name="update_preview_finished">プレビュー終了</string>

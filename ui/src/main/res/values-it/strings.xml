@@ -872,6 +872,8 @@
     <string name="debug_update_preview_subtitle">Anteprima della pagina di aggiornamento a schermo intero con una versione di esempio</string>
     <string name="debug_spdc_preview">Prova avviso sp_dc non valido</string>
     <string name="debug_spdc_preview_subtitle">Mostra la schermata di sessione non valida con account di esempio</string>
+    <string name="debug_spdc_preview_accounts">Con account</string>
+    <string name="debug_spdc_preview_no_account">Senza account</string>
     <string name="update_download_install">Scarica e installa</string>
     <string name="update_preview_badge">Anteprima</string>
     <string name="update_preview_finished">Anteprima terminata</string>
