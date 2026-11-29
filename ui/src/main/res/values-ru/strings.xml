@@ -19,6 +19,8 @@
     <string name="lyrics_preview_desc">Показывает текущую строку текста над названием трека</string>
     <string name="lyrics_card">Текст под плеером</string>
     <string name="lyrics_card_desc">Показывать карточку текста под элементами управления плеера</string>
+    <string name="lyrics_card_layout">Разметка предпросмотра текста под плеером</string>
+    <string name="lyrics_card_layout_desc">Где стоит предпросмотр под плеером, переводы тоже</string>
     <string name="turn_off_lyrics_card">Отключить текст под плеером</string>
     <string name="turn_on_lyrics_card">Включить текст под плеером</string>
     <string name="lyrics_prioritize_word_synced">Приоритет пословному тексту</string>

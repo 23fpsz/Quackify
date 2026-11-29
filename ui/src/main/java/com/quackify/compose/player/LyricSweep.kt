@@ -21,6 +21,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import kotlin.math.abs
 
@@ -169,12 +170,13 @@ internal fun WordSyncedLyricSweepText(
     style: TextStyle,
     modifier: Modifier = Modifier,
     maxLines: Int = Int.MAX_VALUE,
+    textAlign: TextAlign = TextAlign.Left,
 ) {
     var layout by remember(lyric.text) { mutableStateOf<TextLayoutResult?>(null) }
     Box(modifier = modifier.fillMaxWidth()) {
         Text(
             text = lyric.text,
-            style = style.copy(color = unsungColor),
+            style = style.copy(color = unsungColor, textAlign = textAlign),
             maxLines = maxLines,
             overflow = TextOverflow.Ellipsis,
             onTextLayout = { layout = it },
@@ -182,7 +184,7 @@ internal fun WordSyncedLyricSweepText(
         )
         Text(
             text = lyric.text,
-            style = style.copy(color = sungColor),
+            style = style.copy(color = sungColor, textAlign = textAlign),
             maxLines = maxLines,
             overflow = TextOverflow.Ellipsis,
             onTextLayout = { layout = it },
