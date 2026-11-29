@@ -783,6 +783,8 @@
     <string name="presence_linked_account">Account collegato</string>
     <string name="presence_status_live">In diretta sul tuo profilo</string>
     <string name="presence_status_connecting">Connessione al tuo profilo…</string>
+    <string name="presence_reconnect">Reconnect</string>
+    <string name="presence_reconnect_subtitle">Redial the gateway session</string>
     <string name="presence_unlink">Smetti di condividere</string>
     <string name="presence_unlink_subtitle">Rimuove la sessione salvata e cancella la card</string>
     <string name="presence_manual_hint">L\'accesso non si conclude su questo dispositivo? Incolla invece una credenziale di sessione da un browser connesso.</string>

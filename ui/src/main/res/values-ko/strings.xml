@@ -781,6 +781,8 @@
     <string name="presence_linked_account">연결된 계정</string>
     <string name="presence_status_live">프로필에 표시 중</string>
     <string name="presence_status_connecting">프로필에 연결하는 중…</string>
+    <string name="presence_reconnect">Reconnect</string>
+    <string name="presence_reconnect_subtitle">Redial the gateway session</string>
     <string name="presence_unlink">공유 중지</string>
     <string name="presence_unlink_subtitle">저장된 세션을 삭제하고 카드를 지웁니다</string>
     <string name="presence_manual_hint">이 기기에서 로그인이 끝나지 않나요? 로그인된 브라우저의 세션 자격 증명을 붙여넣으세요.</string>

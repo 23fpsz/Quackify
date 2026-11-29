@@ -69,6 +69,8 @@ object RichPresenceLink {
 
     private val phaseState = MutableStateFlow(PresencePhase.Idle)
 
+    private const val CLEAR_TIMEOUT_MS = 1_500L
+
     /** Whether a session is linked and its socket is in a publishable state. */
     val connected: Boolean get() = socket != null
 
@@ -206,10 +208,47 @@ object RichPresenceLink {
         retarget(context, null)
     }
 
+    /**
+     * Redials the gateway for the linked session, if any.
+     *
+     * The settings pane offers this as a manual cure when the session looks
+     * wedged; the socket keeps its resume bookkeeping across the hop, so the
+     * card survives and replays on the new session.
+     */
+    fun reconnect() {
+        scope.launch {
+            val link = swap.withLock { socket } ?: return@launch
+            log.i("manual reconnect requested")
+            runCatching { link.forceReconnect() }
+        }
+    }
+
     fun shutdown() {
         socket?.shutdown()
         socket = null
         linkedToken = null
         scope.cancel()
+    }
+
+    /**
+     * The last-ditch clear on the way out of the process: sends the empty
+     * presence synchronously, then drops the socket.
+     *
+     * When the user swipes the app away mid-song, nothing else will ever
+     * clear the card — the reconnect loop dies with the process, and the
+     * service keeps rendering whatever the last frame said. This runs on the
+     * caller's thread for that reason: a launch on a scope that dies with the
+     * process may never get its turn.
+     */
+    fun shutdownAndClear() {
+        val link = socket ?: return
+        runCatching {
+            kotlinx.coroutines.runBlocking {
+                kotlinx.coroutines.withTimeout(CLEAR_TIMEOUT_MS) { link.clear() }
+            }
+        }
+        link.shutdown()
+        socket = null
+        linkedToken = null
     }
 }

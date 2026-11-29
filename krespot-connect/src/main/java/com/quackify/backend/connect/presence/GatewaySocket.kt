@@ -99,6 +99,24 @@ internal class GatewaySocket(
         hurry.trySend(Unit)
     }
 
+    /**
+     * Drops the live socket wherever it stands and dials again at once.
+     *
+     * A manual cure for a session the loop thinks is healthy but is not: a
+     * half-open TCP path the heartbeats have not caught yet, or a gateway
+     * that stopped rendering the card. The reconnect keeps the resume
+     * bookkeeping, so the card survives the hop, and replays it on the new
+     * session rather than blanking until the next track change.
+     */
+    fun forceReconnect() {
+        if (closed) return
+        val dead = activeSocket
+        activeSocket = null
+        runCatching { dead?.close(1000, "manual reconnect") }
+        start()
+        nudge()
+    }
+
     private suspend fun runLoop() {
         var backoff = BACKOFF_FIRST_MS
         while (currentCoroutineContext().isActive && !closed) {

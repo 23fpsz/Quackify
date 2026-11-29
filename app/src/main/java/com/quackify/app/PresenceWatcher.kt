@@ -89,6 +89,7 @@ object PresenceWatcher {
         readState: () -> ComposePlaybackState?,
         readProgress: () -> PlaybackProgress?,
     ): kotlinx.coroutines.Job = scope.launch {
+            launch { watchSeeks(app, readState, readProgress) }
             snapshotFlow {
                 val state = readState()
                 val progress = readProgress()
@@ -106,7 +107,7 @@ object PresenceWatcher {
                 .collect { inputs ->
                     log.i("watch: inputs " + (inputs?.let {
                         "'${it.title.take(24)}' by '${it.artist.take(20)}' " +
-                            "playing=${it.isPlaying} rate=${it.rate}"
+                                "playing=${it.isPlaying} rate=${it.rate}"
                     } ?: "none"))
                     if (inputs == null) return@collect
                     if (PresenceLinkStore.linked(app) == null) return@collect
@@ -141,6 +142,83 @@ object PresenceWatcher {
                     )
                 }
     }
+
+
+    /**
+     * Watches the position for jumps playback cannot explain, and republishes
+     * the card when one lands.
+     *
+     * The card's countdown is extrapolated by the service from the timestamps
+     * of the last push, so a seek leaves it describing a moment the song is
+     * no longer at. The position ticks every second, which is why the main
+     * watch refuses to observe it; this flow can afford to, because it only
+     * publishes when the position moved further than the wall clock since the
+     * last sample can account for — a scrub, not a tick.
+     */
+    private suspend fun watchSeeks(
+        app: Context,
+        readState: () -> ComposePlaybackState?,
+        readProgress: () -> PlaybackProgress?,
+    ) {
+        var lastPositionMs = -1L
+        var lastAtMs = 0L
+        var lastUri = ""
+        snapshotFlow {
+            val state = readState()
+            val progress = readProgress()
+            if (state == null) null else SeekSample(
+                uri = state.trackUri,
+                playing = state.isPlaying && !state.isBuffering,
+                positionMs = progress?.positionMs ?: 0L,
+            )
+        }
+            .conflate()
+            .collect { sample ->
+                if (sample == null) {
+                    lastPositionMs = -1L
+                    return@collect
+                }
+                val now = android.os.SystemClock.elapsedRealtime()
+                val jumped = lastPositionMs >= 0L && sample.uri == lastUri && sample.playing &&
+                        kotlin.math.abs(sample.positionMs - lastPositionMs) >
+                        SEEK_SLACK_MS + (now - lastAtMs)
+                lastPositionMs = sample.positionMs
+                lastAtMs = now
+                lastUri = sample.uri
+                if (!jumped) return@collect
+                if (PresenceLinkStore.linked(app) == null) return@collect
+                if (sample.uri.startsWith("spotify:episode:")) return@collect
+                log.i("watch: seek to ${sample.positionMs}ms, republishing")
+                val state = readState() ?: return@collect
+                if (state.title.isBlank() || state.artist.isBlank()) return@collect
+                RichPresenceLink.publish(
+                    context = app,
+                    track = PresenceTrack(
+                        title = state.title,
+                        artist = state.artist,
+                        artworkUrl = state.coverUrl.takeIf { it.isNotBlank() },
+                        openUrl = state.trackUri
+                            .takeIf { it.startsWith("spotify:track:") }
+                            ?.removePrefix("spotify:track:")
+                            ?.takeIf { it.isNotBlank() }
+                            ?.let { OPEN_URL + it },
+                        positionMs = sample.positionMs,
+                        durationMs = readProgress()?.durationMs ?: 0L,
+                        rate = state.playbackSpeed,
+                    ),
+                )
+            }
+    }
+
+    /** Position slack below which movement is playback, not a seek. */
+    private const val SEEK_SLACK_MS = 3_000L
+
+    /** One sample of the seek watch: what it needs, nothing more. */
+    private data class SeekSample(
+        val uri: String,
+        val playing: Boolean,
+        val positionMs: Long,
+    )
 
     /** The inputs the card shows; anything else changing is not a republish. */
     private data class CardInputs(

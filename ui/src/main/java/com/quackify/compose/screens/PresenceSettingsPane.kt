@@ -269,6 +269,19 @@ internal fun PresenceSettingsPane(
 
             Spacer(modifier = Modifier.height(8.dp))
 
+            // A manual cure for a wedged session: the socket is dropped and
+            // redialed on tap, keeping the resume bookkeeping so the card
+            // survives the hop. Only a linked account can have a gateway to
+            // reconnect, so the row exists only inside this branch.
+            SettingsActionCard(
+                title = stringResource(R.string.presence_reconnect),
+                subtitle = stringResource(R.string.presence_reconnect_subtitle),
+                onClick = { RichPresenceLink.reconnect() },
+                enabled = phase != PresencePhase.Live
+            )
+
+            Spacer(modifier = Modifier.height(8.dp))
+
             // What the linked account's friends see while a track plays: the
             // same listening card the link publishes, drawn from the same
             // fields, in this app's own skin — and fed by the playback this
