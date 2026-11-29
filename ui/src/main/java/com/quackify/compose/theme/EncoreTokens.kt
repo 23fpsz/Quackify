@@ -44,7 +44,6 @@ object EncoreControlSizes {
     val FloatingPlayerButtonSize: Dp = 40.dp       // now_playing_bar_actions_button_size
 
     val LargePlayButtonSize: Dp = 52.dp            // encore_play_button_large_view_size (playlist header)
-    val PlayButtonShuffleBadgeSize: Dp = 11.dp     // encore_play_button_badge_size
     val PlayPauseButtonLarge: Dp = 48.dp           // encore_play_and_pause_button_size_large
     val PlayPauseButtonExtraLarge: Dp = 54.dp      // encore_play_and_pause_button_size_extra_large (64dp with tap target)
     val PlayPauseIconExtraLarge: Dp = 32.dp        // encore_play_and_pause_icon_extra_large

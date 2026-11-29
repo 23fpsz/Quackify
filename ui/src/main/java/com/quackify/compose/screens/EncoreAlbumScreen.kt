@@ -482,8 +482,7 @@ fun EncoreAlbumScreen(
                                             isPlaying = isPlaying,
                                             onClick = onPlayPauseClick,
                                             size = playButtonSize,
-                                            iconSize = 24.dp,
-                                            showShuffleBadge = false
+                                            iconSize = 24.dp
                                         )
                                     }
                                 }
@@ -778,8 +777,7 @@ fun EncoreAlbumScreen(
                     isPlaying = isPlaying,
                     onClick = onPlayPauseClick,
                     size = playButtonSize,
-                    iconSize = 24.dp,
-                    showShuffleBadge = false
+                    iconSize = 24.dp
                 )
             }
         }
