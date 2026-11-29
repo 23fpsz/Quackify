@@ -541,6 +541,10 @@
     <string name="profile_privacy_allow_follows_desc">Laisser les autres te suivre</string>
     <string name="lyrics_alignment">Disposition des paroles</string>
     <string name="lyrics_alignment_desc">Où se placent paroles, next-up et ligne de crédit</string>
+    <string name="lyrics_preview_layout">Disposition de l\'aperçu des paroles</string>
+    <string name="lyrics_preview_layout_desc">Où se place la ligne au-dessus du titre, traductions comprises</string>
+    <string name="lyrics_under_cover_layout">Disposition des paroles sous la pochette</string>
+    <string name="lyrics_under_cover_layout_desc">Où se place la ligne sous la pochette sur tablette, traductions comprises</string>
     <string name="lyrics_alignment_left">Gauche</string>
     <string name="lyrics_alignment_center">Centre</string>
     <string name="lyrics_alignment_right">Droite</string>

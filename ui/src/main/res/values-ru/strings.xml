@@ -550,6 +550,10 @@
     <string name="profile_privacy_allow_follows_desc">Позволить другим подписываться на вас</string>
     <string name="lyrics_alignment">Разметка текста песен</string>
     <string name="lyrics_alignment_desc">Где стоят текст, next-up и строка источника</string>
+    <string name="lyrics_preview_layout">Разметка предпросмотра текста</string>
+    <string name="lyrics_preview_layout_desc">Где стоит строка над названием, переводы тоже</string>
+    <string name="lyrics_under_cover_layout">Разметка текста под обложкой</string>
+    <string name="lyrics_under_cover_layout_desc">Где стоит строка под обложкой на планшете, переводы тоже</string>
     <string name="lyrics_alignment_left">Слева</string>
     <string name="lyrics_alignment_center">По центру</string>
     <string name="lyrics_alignment_right">Справа</string>

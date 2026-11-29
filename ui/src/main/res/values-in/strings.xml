@@ -129,6 +129,10 @@
     <string name="profile_privacy_allow_follows_desc">Biarkan orang lain mengikuti kamu</string>
     <string name="lyrics_alignment">Tata letak lirik</string>
     <string name="lyrics_alignment_desc">Posisi lirik, next-up, dan baris kredit di layar</string>
+    <string name="lyrics_preview_layout">Tata letak pratinjau lirik</string>
+    <string name="lyrics_preview_layout_desc">Posisi baris di atas judul lagu, termasuk terjemahannya</string>
+    <string name="lyrics_under_cover_layout">Tata letak lirik di bawah sampul</string>
+    <string name="lyrics_under_cover_layout_desc">Posisi baris di bawah sampul di tablet, termasuk terjemahannya</string>
     <string name="lyrics_alignment_left">Kiri</string>
     <string name="lyrics_alignment_center">Tengah</string>
     <string name="lyrics_alignment_right">Kanan</string>

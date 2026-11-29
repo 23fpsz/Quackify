@@ -540,6 +540,10 @@
     <string name="profile_privacy_allow_follows_desc">Erlaube anderen, dir zu folgen</string>
     <string name="lyrics_alignment">Songtext-Layout</string>
     <string name="lyrics_alignment_desc">Wo Songtext, Next-Up-Hinweis und Quellenzeile sitzen</string>
+    <string name="lyrics_preview_layout">Layout der Liedtextvorschau</string>
+    <string name="lyrics_preview_layout_desc">Wo die Zeile über dem Tracktitel steht, Übersetzungen inklusive</string>
+    <string name="lyrics_under_cover_layout">Layout der Liedtexte unter dem Cover</string>
+    <string name="lyrics_under_cover_layout_desc">Wo die Zeile unter dem Coverbild auf einem Tablet steht, Übersetzungen inklusive</string>
     <string name="lyrics_alignment_left">Links</string>
     <string name="lyrics_alignment_center">Mitte</string>
     <string name="lyrics_alignment_right">Rechts</string>
