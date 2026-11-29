@@ -1251,6 +1251,18 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                 } else {
+                    // When the login screen appears because the active
+                    // session lapsed, the other saved accounts are one tap
+                    // away: the snapshots survive in prefs, only the active
+                    // session died. Without this the user is locked into
+                    // re-typing credentials for an account that is already
+                    // signed in on this device.
+                    val loginScope = rememberCoroutineScope()
+                    val switchExpiredText = context.getString(ComposeR.string.switch_account_expired)
+                    val otherSavedAccounts = remember(savedAccountsList) {
+                        val activeId = EncoreAuth.activeAccountId(context)
+                        savedAccountsList.filter { it.id != activeId && it.id.isNotBlank() }
+                    }
                     LoginScreen(
                         onLoggedIn = {
                             log.i("login completed")
@@ -1258,6 +1270,31 @@ class MainActivity : ComponentActivity() {
                             loginLogcatOpen = false
                             finishLogin()
                             loggedIn = true
+                        },
+                        savedAccounts = otherSavedAccounts,
+                        onSwitchAccount = { account ->
+                            loginScope.launch {
+                                log.i("switch to saved account '${account.name}' requested from login")
+                                // Verify before committing: a saved snapshot
+                                // can be as dead as the session that lapsed.
+                                // The mint runs on the account's own sp_dc,
+                                // straight from its snapshot, so the active
+                                // (lapsed) session is never touched.
+                                val spDc = EncoreAuth.spDcOf(
+                                    EncoreAuth.accountSession(context, account.id)
+                                )
+                                val token = if (spDc.isNotBlank()) {
+                                    EncoreAuth.fetchToken(context, spDc)
+                                } else {
+                                    null
+                                }
+                                if (token.isNullOrBlank()) {
+                                    log.w("saved account '${account.name}' cannot mint a token either")
+                                    sessionToast.show(switchExpiredText)
+                                } else {
+                                    switchAccountNow(account.id)
+                                }
+                            }
                         },
                         onOpenSettings = { loginSettingsOpen = true },
                         onBackExhausted = {
