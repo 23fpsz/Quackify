@@ -3557,11 +3557,7 @@ private fun TabletFullscreenNowPlaying(
                 )
 
                 if (!isLoading && showAboutArtist) {
-                    if (lyricsCardVisible ||
-                        transcriptAvailable && LyricsOptions.transcriptCard
-                    ) {
-                        Spacer(modifier = Modifier.height(EncoreSpacers.Base))
-                    }
+                    Spacer(modifier = Modifier.height(EncoreSpacers.Base))
 
                     NowPlayingAboutArtistCard(
                         artist = artistName,
