@@ -517,6 +517,7 @@ fun SettingsScreen(
                     }
                 }
 
+                if (target == 0) {
                     item {
                         SettingsSectionHeader(title = stringResource(R.string.lyrics))
                         // The Lyrics section stays put on a signed-out
@@ -748,6 +749,7 @@ fun SettingsScreen(
                         }
                     }
 
+                }
                 if (target == 1) {
                     item {
                         SettingsSectionHeader(title = stringResource(R.string.personalization))
