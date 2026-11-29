@@ -417,17 +417,21 @@ fun SettingsScreen(
             targetState = category,
             transitionSpec = {
                 val forward = (initialState ?: -1) < (targetState ?: -1)
+                // Entering a category builds its whole first screen inside
+                // the tap's own frame, and for as long as the outgoing page
+                // animates, both lists stay composed and redraw — together
+                // they were the "little freeze" on the way into General or
+                // More (the DequeueBuffer timeouts in the logs). The
+                // incoming page keeps the usual slide, but the outgoing one
+                // now dissolves in a quick fade with no slide, so the heavy
+                // list — the one leaving, on the way back — is let go in a
+                // fraction of the time.
                 (
                     fadeIn(tween(EncoreAnimation.ScreenEnterDuration, easing = EncoreAnimation.BoxInterpolator)) +
                         slideInHorizontally(
                             tween(EncoreAnimation.ScreenEnterDuration, easing = EncoreAnimation.BoxInterpolator)
                         ) { full -> if (forward) full / 6 else -full / 6 }
-                    ) togetherWith (
-                    fadeOut(tween(EncoreAnimation.ScreenExitDuration)) +
-                        slideOutHorizontally(tween(EncoreAnimation.ScreenExitDuration)) { full ->
-                            if (forward) -full / 8 else full / 8
-                        }
-                    )
+                    ) togetherWith fadeOut(tween(SUBPAGE_EXIT_FADE_MS))
             },
             label = "SettingsCategoryTransition"
         ) { target ->
@@ -1702,6 +1706,10 @@ fun SettingsScreen(
 }
 
 private const val APP_RESTART_DELAY_MS = 400L
+// The outgoing category page fades out over a much shorter window than the
+// incoming one takes to slide in: it stops composing and redrawing sooner,
+// which is most of the win on the way back from a heavy page like General.
+private const val SUBPAGE_EXIT_FADE_MS = 90
 
 /** The debug door swaps the whole session, so only a cold process start
  *  guarantees every in-memory hold (token memos, caches, the player) picks
