@@ -134,6 +134,12 @@ fun EncoreMiniPlayer(
         durationMillis = MINI_PLAYER_TINT_DURATION
     )
 
+    // The same mesh gradient shimmer the tablet fullscreen backdrop runs,
+    // scaled to a bar: pools drift over the tint and a light pass crosses
+    // it, so the mini player carries the artwork's colour in motion.
+    val meshPalette = rememberDeepFeelPalette(coverColor)
+    val meshClock = rememberMiniMeshClock()
+
     LaunchedEffect(title) {
         if (!titleOffsetX.isRunning && titleOffsetX.value != 0f) {
             titleOffsetX.snapTo(0f)
@@ -147,6 +153,11 @@ fun EncoreMiniPlayer(
             .shadow(elevation = 8.dp, shape = RoundedCornerShape(EncoreCornerRadii.Larger2))
             .clip(RoundedCornerShape(EncoreCornerRadii.Larger2))
             .background(dynamicTint)
+            .miniMeshShimmer(
+                palette = meshPalette,
+                dominantColor = coverColor,
+                clock = meshClock,
+            )
             .clickable(onClick = onBarClick)
     ) {
         Column(
