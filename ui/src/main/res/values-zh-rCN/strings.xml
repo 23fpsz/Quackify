@@ -538,6 +538,10 @@
     <string name="profile_privacy_allow_follows_desc">允许其他人关注你</string>
     <string name="lyrics_alignment">歌词布局</string>
     <string name="lyrics_alignment_desc">歌词、下一首预览与来源行的位置</string>
+    <string name="lyrics_preview_layout">歌词预览布局</string>
+    <string name="lyrics_preview_layout_desc">标题上方歌词行的位置，翻译行跟随</string>
+    <string name="lyrics_under_cover_layout">封面下歌词布局</string>
+    <string name="lyrics_under_cover_layout_desc">平板上封面下方歌词行的位置，翻译行跟随</string>
     <string name="lyrics_alignment_left">居左</string>
     <string name="lyrics_alignment_center">居中</string>
     <string name="lyrics_alignment_right">居右</string>

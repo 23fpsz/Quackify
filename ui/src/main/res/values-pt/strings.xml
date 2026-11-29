@@ -540,6 +540,10 @@
     <string name="profile_privacy_allow_follows_desc">Deixar outras pessoas te seguirem</string>
     <string name="lyrics_alignment">Layout das letras</string>
     <string name="lyrics_alignment_desc">Onde ficam as letras, o próximo e a linha de crédito</string>
+    <string name="lyrics_preview_layout">Layout da prévia da letra</string>
+    <string name="lyrics_preview_layout_desc">Onde fica a linha acima do título, traduções incluídas</string>
+    <string name="lyrics_under_cover_layout">Layout da letra sob a capa</string>
+    <string name="lyrics_under_cover_layout_desc">Onde fica a linha sob a capa num tablet, traduções incluídas</string>
     <string name="lyrics_alignment_left">Esquerda</string>
     <string name="lyrics_alignment_center">Centro</string>
     <string name="lyrics_alignment_right">Direita</string>

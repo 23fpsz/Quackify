@@ -54,6 +54,12 @@ object LyricsOptions {
     /** Where the fullscreen reader's column sits: left, centre or right of the screen. */
     private const val KEY_ALIGNMENT = "lyricsAlignment"
 
+    /** Where the preview line above the title sits: left, centre or right. */
+    private const val KEY_PREVIEW_ALIGNMENT = "lyricsPreviewAlignment"
+
+    /** Where the tablet's line under the cover art sits: left, centre or right. */
+    private const val KEY_UNDER_COVER_ALIGNMENT = "lyricsUnderCoverAlignment"
+
     private const val KEY_TRANSCRIPT_SMOOTH_SWEEP = "transcriptSmoothSweepEnabled"
 
     private const val KEY_TRANSCRIPT_OFFSET_TENTHS = "transcriptOffsetTenths"
@@ -115,6 +121,16 @@ object LyricsOptions {
     var alignment by mutableStateOf(LyricsAlignment.LEFT)
         private set
 
+    /** Where the preview line above the title leans. Left keeps the strip
+     *  reading like the page it has always been. */
+    var previewAlignment by mutableStateOf(LyricsAlignment.LEFT)
+        private set
+
+    /** Where the tablet's line under the cover art leans. Centred matches
+     *  the pane it sits in, which is itself centred under the artwork. */
+    var underCoverAlignment by mutableStateOf(LyricsAlignment.CENTER)
+        private set
+
     var transcriptSmoothSweep by mutableStateOf(true)
         private set
 
@@ -154,6 +170,12 @@ object LyricsOptions {
         alignment = prefs.getString(KEY_ALIGNMENT, null)
             ?.let { saved -> LyricsAlignment.entries.firstOrNull { it.name == saved } }
             ?: LyricsAlignment.LEFT
+        previewAlignment = prefs.getString(KEY_PREVIEW_ALIGNMENT, null)
+            ?.let { saved -> LyricsAlignment.entries.firstOrNull { it.name == saved } }
+            ?: LyricsAlignment.LEFT
+        underCoverAlignment = prefs.getString(KEY_UNDER_COVER_ALIGNMENT, null)
+            ?.let { saved -> LyricsAlignment.entries.firstOrNull { it.name == saved } }
+            ?: LyricsAlignment.CENTER
         transcriptSmoothSweep = prefs.getBoolean(KEY_TRANSCRIPT_SMOOTH_SWEEP, true)
         transcriptOffsetTenths = prefs.getInt(KEY_TRANSCRIPT_OFFSET_TENTHS, 0)
             .coerceIn(LYRICS_OFFSET_TENTHS_MIN, LYRICS_OFFSET_TENTHS_MAX)
@@ -256,6 +278,16 @@ object LyricsOptions {
     fun setAlignment(context: Context, value: LyricsAlignment) {
         alignment = value
         AppPrefs.edit(context, PREFS).putString(KEY_ALIGNMENT, value.name).apply()
+    }
+
+    fun setPreviewAlignment(context: Context, value: LyricsAlignment) {
+        previewAlignment = value
+        AppPrefs.edit(context, PREFS).putString(KEY_PREVIEW_ALIGNMENT, value.name).apply()
+    }
+
+    fun setUnderCoverAlignment(context: Context, value: LyricsAlignment) {
+        underCoverAlignment = value
+        AppPrefs.edit(context, PREFS).putString(KEY_UNDER_COVER_ALIGNMENT, value.name).apply()
     }
 
     fun setTranscriptSmoothSweep(context: Context, value: Boolean) {
