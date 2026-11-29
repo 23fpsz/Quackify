@@ -67,6 +67,13 @@
             </intent-filter>
         </activity>
 
+        <activity
+            android:name=".SpDcInvalidActivity"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:theme="@style/Theme.Quackify"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden" />
+
         <!-- Static shortcuts must sit on the launcher entry itself, and that
              entry is the enabled alias, never MainActivity. -->
         <activity-alias

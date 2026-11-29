@@ -137,6 +137,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import org.json.JSONObject
 import kotlinx.coroutines.withContext
 import androidx.lifecycle.lifecycleScope
 import java.util.Calendar
@@ -402,6 +403,61 @@ class MainActivity : ComponentActivity() {
             readState = { PlaybackHost.bridge?.state },
             readProgress = { PlaybackHost.bridge?.progress },
         )
+        if (EncoreAuth.isLoggedIn(applicationContext) && EncoreAuth.customSpDc(applicationContext)) {
+            gateCustomSpDcStartup()
+        } else {
+            installMainContent()
+        }
+    }
+
+    /**
+     * A custom sp_dc the debug door installed may have been kept without a
+     * verdict; before the shell composes, the cookie is tried against the
+     * server once. A rejected one opens the warning page instead of a home
+     * screen that cannot load, an unchecked one (offline, timeout) keeps the
+     * old behaviour, and a valid one also fills in the profile the keep-anyway
+     * path left as a placeholder.
+     */
+    private fun gateCustomSpDcStartup() {
+        setContent {
+            EncoreAppTheme {
+                SpDcStartupGate()
+            }
+        }
+        lifecycleScope.launch {
+            val context = applicationContext
+            val spDc = EncoreAuth.spDc(context)
+            val outcome = withTimeoutOrNull(SPDC_GATE_TIMEOUT_MS) {
+                EncoreAuth.fetchSpDcOutcome(context, spDc)
+            }
+            log.i("custom sp_dc startup gate -> " + when (outcome) {
+                is EncoreAuth.SpDcOutcome.Ok -> "ok"
+                EncoreAuth.SpDcOutcome.Rejected -> "rejected"
+                EncoreAuth.SpDcOutcome.FetchFailed -> "unchecked"
+                null -> "timeout"
+            })
+            when (outcome) {
+                is EncoreAuth.SpDcOutcome.Ok -> {
+                    if (outcome.account.id.isNotBlank()) {
+                        val cookies = JSONObject()
+                            .put("https://open.spotify.com", "sp_dc=$spDc")
+                            .toString()
+                        EncoreAuth.saveLogin(context, cookies, outcome.account, customSpDc = true)
+                    }
+                    installMainContent()
+                }
+                EncoreAuth.SpDcOutcome.FetchFailed, null -> installMainContent()
+                EncoreAuth.SpDcOutcome.Rejected -> {
+                    val intent = Intent(this@MainActivity, SpDcInvalidActivity::class.java)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+                    startActivity(intent)
+                    finish()
+                }
+            }
+        }
+    }
+
+    private fun installMainContent() {
         setContent {
             EncoreAppTheme {
                 val context = LocalContext.current
@@ -1908,6 +1964,7 @@ class MainActivity : ComponentActivity() {
         const val TOKEN_STILL_GOOD_MS = 60_000L
         const val TOKEN_CHECK_INTERVAL_MS = 48L * 60 * 60 * 1000L
         const val STARTUP_REFRESH_TIMEOUT_MS = 35_000L
+        const val SPDC_GATE_TIMEOUT_MS = 15_000L
         const val RECENTS_SYNC_THROTTLE_MS = 5 * 60_000L
         const val RECENT_SEARCH_SETTLE_MS = 4_000L
         const val RECENT_SAVE_DEDUPE_MS = 60_000L
