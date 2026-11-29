@@ -256,6 +256,9 @@ fun SettingsScreen(
     }
     var songCacheEntries by remember { mutableStateOf<List<SongCache.Entry>>(emptyList()) }
     var songCacheSheetOpen by remember { mutableStateOf(false) }
+    var cacheFineTuneOpen by remember { mutableStateOf(false) }
+    var lyricsOffsetFineTuneOpen by remember { mutableStateOf(false) }
+    var homeShortcutsFineTuneOpen by remember { mutableStateOf(false) }
     val songCacheSizeLabel by remember(songCacheLimitMb) {
         mutableStateOf(formatCacheSize(SongCache.sizeBytes(context)))
     }
@@ -556,7 +559,8 @@ fun SettingsScreen(
                                     context,
                                     tenths - LYRICS_OFFSET_TENTHS_MAX,
                                 )
-                            }
+                            },
+                            onLongClick = { lyricsOffsetFineTuneOpen = true }
                         )
                         if (lyricsProviderSheetOpen) {
                             LyricsProviderSheet(
@@ -739,7 +743,8 @@ fun SettingsScreen(
                             onValueChange = { count ->
                                 homeShortcuts = count
                                 HomeLayoutStore.setShortcutCount(context, count)
-                            }
+                            },
+                            onLongClick = { homeShortcutsFineTuneOpen = true }
                         )
                     }
                     item {
@@ -1012,7 +1017,8 @@ fun SettingsScreen(
                                 onValueChange = { mb ->
                                     songCacheLimitMb = mb
                                     SongCache.setLimitMb(context, mb)
-                                }
+                                },
+                                onLongClick = { cacheFineTuneOpen = true }
                             )
                             Row(
                                 modifier = Modifier
@@ -1053,6 +1059,76 @@ fun SettingsScreen(
                     }
 
                     item {
+                        if (lyricsOffsetFineTuneOpen) {
+                            FineTuneSliderSheet(
+                                title = stringResource(R.string.lyrics_offset),
+                                subtitle = stringResource(R.string.fine_tune_subtitle),
+                                value = lyricsOffsetTenths,
+                                minValue = 0,
+                                maxValue = LYRICS_OFFSET_TENTHS_MAX * 2,
+                                step = 1,
+                                formatValue = { tenths ->
+                                    val seconds = (tenths - LYRICS_OFFSET_TENTHS_MAX) / 10f
+                                    context.getString(R.string.lyrics_offset_value, seconds)
+                                },
+                                onValueChange = { tenths ->
+                                    LyricsOptions.setOffsetTenths(
+                                        context,
+                                        tenths - LYRICS_OFFSET_TENTHS_MAX,
+                                    )
+                                },
+                                onReset = {
+                                    LyricsOptions.setOffsetTenths(context, 0)
+                                },
+                                onDismiss = { lyricsOffsetFineTuneOpen = false },
+                            )
+                        }
+                        if (homeShortcutsFineTuneOpen) {
+                            FineTuneSliderSheet(
+                                title = stringResource(R.string.home_shortcuts),
+                                subtitle = stringResource(R.string.fine_tune_subtitle),
+                                value = homeShortcuts,
+                                minValue = 0,
+                                maxValue = HomeLayoutStore.MAX_SHORTCUTS,
+                                step = 1,
+                                formatValue = { count ->
+                                    if (count == 0) context.getString(R.string.home_shortcuts_off)
+                                    else count.toString()
+                                },
+                                onValueChange = { count ->
+                                    homeShortcuts = count
+                                    HomeLayoutStore.setShortcutCount(context, count)
+                                },
+                                onReset = {
+                                    homeShortcuts = HomeLayoutStore.DEFAULT_SHORTCUTS
+                                    HomeLayoutStore.setShortcutCount(
+                                        context,
+                                        HomeLayoutStore.DEFAULT_SHORTCUTS,
+                                    )
+                                },
+                                onDismiss = { homeShortcutsFineTuneOpen = false },
+                            )
+                        }
+                        if (cacheFineTuneOpen) {
+                            FineTuneSliderSheet(
+                                title = stringResource(R.string.song_cache_limit),
+                                subtitle = stringResource(R.string.fine_tune_subtitle),
+                                value = songCacheLimitMb,
+                                minValue = 128,
+                                maxValue = 4096,
+                                step = 64,
+                                formatValue = { mb -> "$mb MB" },
+                                onValueChange = { mb ->
+                                    songCacheLimitMb = mb
+                                    SongCache.setLimitMb(context, mb)
+                                },
+                                onReset = {
+                                    songCacheLimitMb = 512
+                                    SongCache.setLimitMb(context, 512)
+                                },
+                                onDismiss = { cacheFineTuneOpen = false },
+                            )
+                        }
                         if (songCacheSheetOpen) {
                             CachedSongsSheet(
                                 entries = songCacheEntries,
@@ -2071,12 +2147,20 @@ private fun SettingsSliderRow(
     value: Int,
     maxValue: Int,
     valueLabel: String,
-    onValueChange: (Int) -> Unit
+    onValueChange: (Int) -> Unit,
+    onLongClick: (() -> Unit)? = null,
 ) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 10.dp)
+            .then(
+                if (onLongClick == null) Modifier
+                else Modifier.combinedClickable(
+                    onClick = {},
+                    onLongClick = onLongClick,
+                )
+            )
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -2113,15 +2197,31 @@ private fun SettingsSliderRow(
         LaunchedEffect(value) {
             sliderState.value = value.toFloat()
         }
-        Slider(
-            state = sliderState,
-            onValueChange = { onValueChange(it.roundToInt().coerceIn(0, maxValue)) },
-            colors = SliderDefaults.colors(
-                thumbColor = EncoreColors.Green,
-                activeTrackColor = EncoreColors.Green,
-                inactiveTrackColor = EncoreColors.Card
+        if (onLongClick == null) {
+            Slider(
+                state = sliderState,
+                onValueChange = { onValueChange(it.roundToInt().coerceIn(0, maxValue)) },
+                colors = SliderDefaults.colors(
+                    thumbColor = EncoreColors.Green,
+                    activeTrackColor = EncoreColors.Green,
+                    inactiveTrackColor = EncoreColors.Card
+                )
             )
-        )
+        } else {
+            // A picture of the slider, not the slider: the row owns every
+            // gesture while a fine-tune sheet is attached, so the hold that
+            // opens the sheet cannot become a drag.
+            Slider(
+                state = sliderState,
+                onValueChange = {},
+                enabled = false,
+                colors = SliderDefaults.colors(
+                    thumbColor = EncoreColors.Green,
+                    activeTrackColor = EncoreColors.Green,
+                    inactiveTrackColor = EncoreColors.Card
+                )
+            )
+        }
     }
 }
 
@@ -2339,6 +2439,120 @@ private fun SettingsInfoRow(
     }
 }
 
+
+/**
+ * A slider's value on a surface built for precision: the whole range in a
+ * sheet, with steps far finer than the inline row can afford, minus/plus
+ * nudges, and a reset. Long-pressing the row opens it.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun FineTuneSliderSheet(
+    title: String,
+    subtitle: String,
+    value: Int,
+    minValue: Int,
+    maxValue: Int,
+    step: Int,
+    formatValue: (Int) -> String,
+    onValueChange: (Int) -> Unit,
+    onReset: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var localValue by remember { mutableStateOf(value.coerceIn(minValue, maxValue)) }
+    val commit: (Int) -> Unit = { next ->
+        val clamped = next.coerceIn(minValue, maxValue)
+        localValue = clamped
+        onValueChange(clamped)
+    }
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        Text(
+            text = title,
+            style = EncoreTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+        )
+        if (subtitle.isNotBlank()) {
+            Text(
+                text = subtitle,
+                style = EncoreTheme.typography.bodyMedium.copy(color = EncoreColors.TextSecondary),
+                modifier = Modifier.padding(horizontal = 16.dp)
+            )
+        }
+        Text(
+            text = formatValue(localValue),
+            style = EncoreTheme.typography.titleLarge.copy(
+                fontWeight = FontWeight.Bold,
+                color = EncoreColors.TextPrimary
+            ),
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)
+        )
+        val sliderState = rememberSliderState(
+            value = localValue.toFloat(),
+            steps = ((maxValue - minValue) / step - 1).coerceAtLeast(0),
+            trackRange = minValue.toFloat()..maxValue.toFloat()
+        )
+        LaunchedEffect(localValue) {
+            sliderState.value = localValue.toFloat()
+        }
+        Slider(
+            state = sliderState,
+            onValueChange = { raw ->
+                val stepped = (minValue + ((raw - minValue) / step).roundToInt() * step)
+                commit(stepped)
+            },
+            colors = SliderDefaults.colors(
+                thumbColor = EncoreColors.Green,
+                activeTrackColor = EncoreColors.Green,
+                inactiveTrackColor = EncoreColors.Card
+            ),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp)
+        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            listOf(
+                -step to stringResource(R.string.fine_tune_decrease),
+                step to stringResource(R.string.fine_tune_increase),
+            ).forEach { (delta, label) ->
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(EncoreColors.Card)
+                        .clickable { commit(localValue + delta) }
+                        .padding(vertical = 12.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = label,
+                        style = EncoreTheme.typography.bodyMedium.copy(
+                            fontWeight = FontWeight.SemiBold,
+                            color = EncoreColors.TextPrimary
+                        )
+                    )
+                }
+            }
+        }
+        Text(
+            text = stringResource(R.string.fine_tune_reset),
+            style = EncoreTheme.typography.bodyMedium.copy(color = EncoreColors.TextSecondary),
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(10.dp))
+                .clickable {
+                    onReset()
+                }
+                .padding(vertical = 12.dp),
+            textAlign = TextAlign.Center
+        )
+        Spacer(modifier = Modifier.height(20.dp))
+    }
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
