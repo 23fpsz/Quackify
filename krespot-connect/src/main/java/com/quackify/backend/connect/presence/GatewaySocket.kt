@@ -16,6 +16,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -53,6 +55,7 @@ internal class GatewaySocket(
     private val token: String,
     private val device: String,
     private val onSession: (Boolean) -> Unit,
+    private val onBlankSession: (() -> Unit)? = null,
 ) {
     private val client = OkHttpClient.Builder()
         .connectTimeout(15, TimeUnit.SECONDS)
@@ -259,9 +262,12 @@ internal class GatewaySocket(
         lastAckAt = SystemClock.elapsedRealtime()
         sessionUp.value = true
         onSession(true)
-        // Replay so a reconnect does not blank the card until the next track.
-        lastPresence?.let { payload ->
-            scope.launch { runCatching { deliver(payload) } }
+        val replay = lastPresence
+        if (replay != null) {
+            // Replay so a reconnect does not blank the card until the next track.
+            scope.launch { runCatching { deliver(replay) } }
+        } else {
+            onBlankSession?.invoke()
         }
     }
 
@@ -336,18 +342,22 @@ internal class GatewaySocket(
         deliver(empty)
     }
 
+    private val deliverLock = Mutex()
+
     private suspend fun deliver(payload: PresencePayload) {
-        if (delivered == payload) {
-            log.i("presence unchanged on this session; not resending")
-            return // identical frame already sent this session
-        }
-        val body = payload.toJson()
-        val sent = sendFrame(GatewayOp.PRESENCE_UPDATE, body)
-        if (sent) {
-            delivered = payload
-            log.i("presence update sent: $body")
-        } else {
-            log.w("presence push failed: no live socket")
+        deliverLock.withLock {
+            if (delivered == payload) {
+                log.i("presence unchanged on this session; not resending")
+                return // identical frame already sent this session
+            }
+            val body = payload.toJson()
+            val sent = sendFrame(GatewayOp.PRESENCE_UPDATE, body)
+            if (sent) {
+                delivered = payload
+                log.i("presence update sent: $body")
+            } else {
+                log.w("presence push failed: no live socket")
+            }
         }
     }
 

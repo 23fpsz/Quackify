@@ -64,6 +64,8 @@ object RichPresenceLink {
 
     private var socket: GatewaySocket? = null
     private var linkedToken: String? = null
+    @Volatile private var appContext: Context? = null
+    @Volatile private var currentTrack: (() -> PresenceTrack?)? = null
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val swap = Mutex()
 
@@ -85,7 +87,12 @@ object RichPresenceLink {
      * the user no longer wants published to.
      */
     fun retarget(context: Context, token: String?) {
+        appContext = context.applicationContext
         scope.launch { swap.withLock { socketForLocked(token) } }
+    }
+
+    fun adoptCurrentTrack(source: () -> PresenceTrack?) {
+        currentTrack = source
     }
 
     /**
@@ -112,6 +119,7 @@ object RichPresenceLink {
             token = token,
             device = Build.DEVICE,
             onSession = ::onSocketSession,
+            onBlankSession = ::publishCurrentTrack,
         )
         socket = fresh
         fresh.start()
@@ -127,6 +135,12 @@ object RichPresenceLink {
         }
     }
 
+    private fun publishCurrentTrack() {
+        val context = appContext ?: return
+        val track = currentTrack?.invoke() ?: return
+        publish(context, track)
+    }
+
     /** Publishes a playing track as the live card. */
     fun publish(context: Context, track: PresenceTrack) {
         val linked = PresenceLinkStore.linked(context) ?: run {
@@ -137,7 +151,7 @@ object RichPresenceLink {
                 "pos=${track.positionMs}/${track.durationMs} rate=${track.rate}")
         scope.launch {
             val link = swap.withLock { socketForLocked(linked.token) } ?: return@launch
-            val now = System.currentTimeMillis()
+            val now = System.currentTimeMillis() / 1000L * 1000L
             val rate = track.rate.takeIf { it > 0f } ?: 1f
             // Whole seconds only: the card draws no finer grain, and rounding
             // keeps two pushes of the same track identical so the socket's

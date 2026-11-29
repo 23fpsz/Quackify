@@ -36,6 +36,8 @@ object PresenceWatcher {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
+    @Volatile private var started = false
+
     private const val OPEN_URL = "https://open.spotify.com/track/"
 
     /**
@@ -56,11 +58,18 @@ object PresenceWatcher {
         readState: () -> ComposePlaybackState?,
         readProgress: () -> PlaybackProgress?,
     ) {
+        if (started) return
+        started = true
         val app = context.applicationContext
 
         // Adopt the stored link before the first track so a linked install
         // shows its card from the first play, not from the second.
         RichPresenceLink.retarget(app, PresenceLinkStore.linked(app)?.token)
+
+        RichPresenceLink.adoptCurrentTrack {
+            val progress = readProgress()
+            trackFrom(cardInputs(readState(), progress), progress?.positionMs ?: 0L)
+        }
 
         // One watch at a time: a new bridge (generation bump) retires the
         // watch on the old one so no two flows ever publish in parallel.
@@ -90,19 +99,7 @@ object PresenceWatcher {
         readProgress: () -> PlaybackProgress?,
     ): kotlinx.coroutines.Job = scope.launch {
             launch { watchSeeks(app, readState, readProgress) }
-            snapshotFlow {
-                val state = readState()
-                val progress = readProgress()
-                if (state == null) null else CardInputs(
-                    title = state.title,
-                    artist = state.artist,
-                    trackUri = state.trackUri,
-                    coverUrl = state.coverUrl,
-                    isPlaying = state.isPlaying && !state.isBuffering,
-                    rate = state.playbackSpeed,
-                    durationMs = progress?.durationMs ?: 0L,
-                )
-            }
+            snapshotFlow { cardInputs(readState(), readProgress()) }
                 .conflate()
                 .collect { inputs ->
                     log.i("watch: inputs " + (inputs?.let {
@@ -112,34 +109,16 @@ object PresenceWatcher {
                     if (inputs == null) return@collect
                     if (PresenceLinkStore.linked(app) == null) return@collect
 
-                    val episode = inputs.trackUri.startsWith("spotify:episode:")
-                    if (episode || !inputs.isPlaying ||
-                        inputs.title.isBlank() || inputs.artist.isBlank()
-                    ) {
-                        RichPresenceLink.quiet(app)
-                        return@collect
-                    }
-
                     // Read outside the observed keys: the position is an
                     // input to the timestamps, not something the card shows
                     // on its own, so it must not be what re-triggers a push.
                     val progress = readProgress()
-                    RichPresenceLink.publish(
-                        context = app,
-                        track = PresenceTrack(
-                            title = inputs.title,
-                            artist = inputs.artist,
-                            artworkUrl = inputs.coverUrl.takeIf { it.isNotBlank() },
-                            openUrl = inputs.trackUri
-                                .takeIf { it.startsWith("spotify:track:") }
-                                ?.removePrefix("spotify:track:")
-                                ?.takeIf { it.isNotBlank() }
-                                ?.let { OPEN_URL + it },
-                            positionMs = progress?.positionMs ?: 0L,
-                            durationMs = inputs.durationMs,
-                            rate = inputs.rate,
-                        ),
-                    )
+                    val track = trackFrom(inputs, progress?.positionMs ?: 0L)
+                    if (track == null) {
+                        RichPresenceLink.quiet(app)
+                        return@collect
+                    }
+                    RichPresenceLink.publish(context = app, track = track)
                 }
     }
 
@@ -189,29 +168,52 @@ object PresenceWatcher {
                 if (PresenceLinkStore.linked(app) == null) return@collect
                 if (sample.uri.startsWith("spotify:episode:")) return@collect
                 log.i("watch: seek to ${sample.positionMs}ms, republishing")
-                val state = readState() ?: return@collect
-                if (state.title.isBlank() || state.artist.isBlank()) return@collect
-                RichPresenceLink.publish(
-                    context = app,
-                    track = PresenceTrack(
-                        title = state.title,
-                        artist = state.artist,
-                        artworkUrl = state.coverUrl.takeIf { it.isNotBlank() },
-                        openUrl = state.trackUri
-                            .takeIf { it.startsWith("spotify:track:") }
-                            ?.removePrefix("spotify:track:")
-                            ?.takeIf { it.isNotBlank() }
-                            ?.let { OPEN_URL + it },
-                        positionMs = sample.positionMs,
-                        durationMs = readProgress()?.durationMs ?: 0L,
-                        rate = state.playbackSpeed,
-                    ),
-                )
+                val track = trackFrom(cardInputs(readState(), readProgress()), sample.positionMs)
+                    ?: return@collect
+                RichPresenceLink.publish(context = app, track = track)
             }
     }
 
     /** Position slack below which movement is playback, not a seek. */
     private const val SEEK_SLACK_MS = 3_000L
+
+    private fun cardInputs(
+        state: ComposePlaybackState?,
+        progress: PlaybackProgress?,
+    ): CardInputs? {
+        if (state == null) return null
+        return CardInputs(
+            title = state.title,
+            artist = state.artist,
+            trackUri = state.trackUri,
+            coverUrl = state.coverUrl,
+            isPlaying = state.isPlaying && !state.isBuffering,
+            rate = state.playbackSpeed,
+            durationMs = progress?.durationMs ?: 0L,
+        )
+    }
+
+    private fun trackFrom(
+        inputs: CardInputs?,
+        positionMs: Long,
+    ): PresenceTrack? {
+        if (inputs == null) return null
+        if (!inputs.isPlaying || inputs.title.isBlank() || inputs.artist.isBlank()) return null
+        if (inputs.trackUri.startsWith("spotify:episode:")) return null
+        return PresenceTrack(
+            title = inputs.title,
+            artist = inputs.artist,
+            artworkUrl = inputs.coverUrl.takeIf { it.isNotBlank() },
+            openUrl = inputs.trackUri
+                .takeIf { it.startsWith("spotify:track:") }
+                ?.removePrefix("spotify:track:")
+                ?.takeIf { it.isNotBlank() }
+                ?.let { OPEN_URL + it },
+            positionMs = positionMs,
+            durationMs = inputs.durationMs,
+            rate = inputs.rate,
+        )
+    }
 
     /** One sample of the seek watch: what it needs, nothing more. */
     private data class SeekSample(
