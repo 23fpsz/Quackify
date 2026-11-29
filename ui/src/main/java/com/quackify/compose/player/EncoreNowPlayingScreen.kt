@@ -1043,11 +1043,7 @@ fun EncoreNowPlayingScreen(
                                         } else {
                                             0.dp
                                         },
-                                        onOpenTranscript = { isTranscriptFullscreen = true },
-                                        // The transcript preview has no layout
-                                        // of its own: it shares the strip, so
-                                        // it leans the same way.
-                                        alignment = LyricsOptions.previewAlignment
+                                        onOpenTranscript = { isTranscriptFullscreen = true }
                                     )
 
                                     MusicVideoSwitchRow(
@@ -1311,8 +1307,7 @@ fun EncoreNowPlayingScreen(
                                     ink = contrastInk(dynamicArtworkColor),
                                     visible = previewTranscriptVisible,
                                     height = transcriptLineHeight,
-                                    onOpenTranscript = { isTranscriptFullscreen = true },
-                                    alignment = LyricsOptions.previewAlignment
+                                    onOpenTranscript = { isTranscriptFullscreen = true }
                                 )
                             }
 
@@ -3474,9 +3469,10 @@ private fun TabletFullscreenNowPlaying(
                             0.dp
                         },
                         onOpenTranscript = onOpenTranscript,
-                        // No transcript-specific layout exists: the strip
-                        // under the cover leans with its lyrics sibling.
-                        alignment = LyricsOptions.underCoverAlignment
+                        // The transcript under the cover is not a lyrics
+                        // surface: neither lyrics layout setting reaches it.
+                        // It keeps its own fixed centre lean.
+                        alignment = LyricsAlignment.CENTER
                     )
                     MusicVideoSwitchRow(
                         available = musicVideoAvailable,
