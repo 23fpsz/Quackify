@@ -10,9 +10,22 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -20,16 +33,21 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -37,20 +55,34 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.quackify.backend.core.auth.EncoreAuth
+import com.quackify.compose.R as ComposeR
 import com.quackify.compose.format.parseHexColor
+import com.quackify.compose.theme.DmMono
+import com.quackify.compose.theme.EncoreAnimation
 import com.quackify.compose.theme.EncoreAppTheme
 import com.quackify.compose.theme.EncoreColors
+import com.quackify.compose.theme.EncoreCornerRadii
 import com.quackify.compose.theme.EncoreTheme
+import kotlin.math.exp
+
+private const val BAND = 0.17f
+private const val SWEEP_MS = 2500
+private const val BREATHE_MS = 3400
 
 class SpDcInvalidActivity : ComponentActivity() {
 
@@ -106,56 +138,217 @@ class SpDcInvalidActivity : ComponentActivity() {
 }
 
 @Composable
-private fun DuckLogo() {
+private fun rememberBreath(): Float {
+    val transition = rememberInfiniteTransition(label = "cinemaBreath")
+    val breath by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = BREATHE_MS, easing = LinearEasing),
+            repeatMode = RepeatMode.Reverse,
+        ),
+        label = "cinemaBreathValue",
+    )
+    return breath
+}
+
+/** The cinematic stage: a green spotlight above the hero and a faint brand
+ *  ember near the floor, both breathing slowly over the app background. */
+@Composable
+private fun CinemaGlow(breath: Float) {
+    Canvas(Modifier.fillMaxSize()) {
+        val pulse = 0.72f + 0.28f * breath
+        val spotlight = Offset(size.width * 0.5f, size.height * 0.24f)
+        val spotlightRadius = size.minDimension * 1.15f
+        drawCircle(
+            brush = Brush.radialGradient(
+                colors = listOf(EncoreColors.Green.copy(alpha = 0.17f * pulse), Color.Transparent),
+                center = spotlight,
+                radius = spotlightRadius,
+            ),
+            radius = spotlightRadius,
+            center = spotlight,
+        )
+        val ember = Offset(size.width * 0.1f, size.height * 1.02f)
+        val emberRadius = size.minDimension * 0.85f
+        drawCircle(
+            brush = Brush.radialGradient(
+                colors = listOf(Color(0xFFF98E02).copy(alpha = 0.05f * pulse), Color.Transparent),
+                center = ember,
+                radius = emberRadius,
+            ),
+            radius = emberRadius,
+            center = ember,
+        )
+    }
+}
+
+/** The app icon rebuilt as a medallion: the launcher background clipped into
+ *  a disc, the duck foreground scaled past its safe-zone padding, a hairline
+ *  ring and a green halo that breathes with the stage. */
+@Composable
+private fun DuckBadge(diameter: Dp, breath: Float, reveal: Float) {
+    Box(contentAlignment = Alignment.Center) {
+        Box(
+            modifier = Modifier
+                .size(diameter * 1.7f)
+                .background(
+                    Brush.radialGradient(
+                        colors = listOf(
+                            EncoreColors.Green.copy(alpha = 0.24f * reveal * (0.7f + 0.3f * breath)),
+                            Color.Transparent,
+                        ),
+                    )
+                ),
+        )
+        Box(
+            modifier = Modifier
+                .size(diameter)
+                .graphicsLayer {
+                    alpha = reveal
+                    val scale = 0.86f + 0.14f * reveal
+                    scaleX = scale
+                    scaleY = scale
+                }
+                .clip(CircleShape)
+                .background(Color(0xFF111111))
+                .border(1.dp, Color.White.copy(alpha = 0.08f), CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Image(
+                painter = painterResource(R.drawable.ic_launcher_background),
+                contentDescription = null,
+                modifier = Modifier
+                    .size(diameter)
+                    .clip(CircleShape),
+            )
+            Image(
+                painter = painterResource(R.mipmap.ic_launcher_foreground),
+                contentDescription = null,
+                modifier = Modifier.size(diameter * 1.18f),
+            )
+        }
+    }
+}
+
+/** The splash's travelling glow over a monospaced line: each letter brightens
+ *  and lifts as the gaussian head passes over it. */
+@Composable
+private fun SweepGlowText(
+    text: String,
+    fontSize: TextUnit,
+    color: Color,
+    dim: Float,
+    letterSpacing: TextUnit,
+    modifier: Modifier = Modifier,
+) {
+    val sweep = rememberInfiniteTransition(label = "sweepGlow")
+    val head by sweep.animateFloat(
+        initialValue = -0.45f,
+        targetValue = 1.45f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = SWEEP_MS, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart,
+        ),
+        label = "sweepHead",
+    )
+    Row(modifier = modifier) {
+        text.forEachIndexed { index, letter ->
+            val position = if (text.length > 1) {
+                index.toFloat() / (text.length - 1)
+            } else {
+                0.5f
+            }
+            Text(
+                text = letter.toString(),
+                modifier = Modifier.graphicsLayer {
+                    val distance = (position - head) / BAND
+                    val glow = exp(-(distance * distance))
+                    alpha = dim + (1f - dim) * glow
+                    translationY = -(glow * 1.2f).dp.toPx()
+                },
+                color = color,
+                fontFamily = DmMono,
+                fontWeight = FontWeight.Medium,
+                fontSize = fontSize,
+                letterSpacing = letterSpacing,
+                maxLines = 1,
+            )
+        }
+    }
+}
+
+private fun Modifier.reveal(progress: Float) = graphicsLayer {
+    alpha = progress
+    translationY = (1f - progress) * 14.dp.toPx()
+}
+
+@Composable
+internal fun SpDcStartupGate() {
+    var shown by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { shown = true }
+    val reveal by animateFloatAsState(
+        targetValue = if (shown) 1f else 0f,
+        animationSpec = tween(durationMillis = 460, delayMillis = 60, easing = LinearOutSlowInEasing),
+        label = "gateReveal",
+    )
+    val breath = rememberBreath()
     Box(
         modifier = Modifier
-            .size(72.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .background(Color.Black),
-        contentAlignment = Alignment.Center,
+            .fillMaxSize()
+            .background(EncoreColors.Background),
     ) {
-        Image(
-            painter = painterResource(R.drawable.ic_launcher_background),
-            contentDescription = null,
-            modifier = Modifier.size(48.dp),
-        )
-        Image(
-            painter = painterResource(R.mipmap.ic_launcher_foreground),
-            contentDescription = null,
-            modifier = Modifier.size(48.dp),
+        CinemaGlow(breath)
+        Column(
+            modifier = Modifier
+                .align(Alignment.Center)
+                .reveal(reveal)
+                .padding(horizontal = 32.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            DuckBadge(diameter = 88.dp, breath = breath, reveal = reveal)
+            Spacer(Modifier.height(34.dp))
+            SweepGlowText(
+                text = stringResource(R.string.sp_dc_startup_checking),
+                fontSize = 12.sp,
+                color = Color.White,
+                dim = 0.42f,
+                letterSpacing = 1.5.sp,
+            )
+            Spacer(Modifier.height(26.dp))
+            LinearProgressIndicator(
+                modifier = Modifier
+                    .width(148.dp)
+                    .height(2.dp)
+                    .clip(RoundedCornerShape(2.dp)),
+                color = EncoreColors.Green,
+                trackColor = Color.White.copy(alpha = 0.08f),
+            )
+        }
+        Wordmark(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .navigationBarsPadding()
+                .padding(bottom = 26.dp),
+            reveal = reveal,
         )
     }
 }
 
 @Composable
-internal fun SpDcStartupGate() {
-    Box(
+private fun Wordmark(modifier: Modifier = Modifier, reveal: Float) {
+    Text(
+        text = stringResource(ComposeR.string.quackify),
         modifier = Modifier
-            .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    colors = listOf(Color(0xFF5A5A5A), Color(0xFF242424), Color(0xFF121212))
-                )
-            ),
-        contentAlignment = Alignment.Center,
-    ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            DuckLogo()
-            Spacer(Modifier.height(28.dp))
-            CircularProgressIndicator(
-                color = EncoreColors.Green,
-                strokeWidth = 3.dp,
-                modifier = Modifier.size(28.dp),
-            )
-            Spacer(Modifier.height(20.dp))
-            Text(
-                text = stringResource(R.string.sp_dc_startup_checking),
-                style = EncoreTheme.typography.bodySmall.copy(
-                    color = Color.White.copy(alpha = 0.6f)
-                ),
-            )
-        }
-    }
+            .reveal(reveal)
+            .then(modifier),
+        color = EncoreColors.TextDisabled,
+        fontFamily = DmMono,
+        fontWeight = FontWeight.Light,
+        fontSize = 10.sp,
+        letterSpacing = 5.sp,
+        maxLines = 1,
+    )
 }
 
 @Composable
@@ -165,67 +358,107 @@ private fun SpDcInvalidPage(
     onLogin: () -> Unit,
 ) {
     var actionTaken by remember { mutableStateOf(false) }
+    var shown by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { shown = true }
+    val hero by animateFloatAsState(
+        targetValue = if (shown) 1f else 0f,
+        animationSpec = tween(durationMillis = 460, delayMillis = 60, easing = LinearOutSlowInEasing),
+        label = "heroReveal",
+    )
+    val copyReveal by animateFloatAsState(
+        targetValue = if (shown) 1f else 0f,
+        animationSpec = tween(durationMillis = 460, delayMillis = 200, easing = LinearOutSlowInEasing),
+        label = "copyReveal",
+    )
+    val actionsReveal by animateFloatAsState(
+        targetValue = if (shown) 1f else 0f,
+        animationSpec = tween(durationMillis = 460, delayMillis = 340, easing = LinearOutSlowInEasing),
+        label = "actionsReveal",
+    )
+    val breath = rememberBreath()
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    colors = listOf(Color(0xFF5A5A5A), Color(0xFF242424), Color(0xFF121212))
-                )
-            ),
-        contentAlignment = Alignment.Center,
+            .background(EncoreColors.Background),
     ) {
+        CinemaGlow(breath)
         Column(
             modifier = Modifier
-                .fillMaxWidth()
+                .align(Alignment.Center)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 32.dp, vertical = 48.dp),
+                .padding(horizontal = 32.dp)
+                .padding(top = 48.dp, bottom = 120.dp)
+                .widthIn(max = 360.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            DuckLogo()
-            Spacer(Modifier.height(24.dp))
+            DuckBadge(diameter = 96.dp, breath = breath, reveal = hero)
+            Spacer(Modifier.height(32.dp))
+            SweepGlowText(
+                text = stringResource(R.string.sp_dc_invalid_eyebrow).uppercase(),
+                fontSize = 11.sp,
+                color = EncoreColors.GreenLight,
+                dim = 0.5f,
+                letterSpacing = 3.sp,
+                modifier = Modifier.reveal(copyReveal),
+            )
+            Spacer(Modifier.height(18.dp))
             Text(
                 text = stringResource(R.string.sp_dc_invalid_title),
+                modifier = Modifier.reveal(copyReveal),
                 style = EncoreTheme.typography.titleLarge.copy(
-                    fontSize = 22.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color.White,
-                    textAlign = TextAlign.Center,
+                    fontSize = 30.sp,
+                    lineHeight = 37.sp,
                 ),
+                color = Color.White,
+                textAlign = TextAlign.Center,
             )
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(14.dp))
             Text(
                 text = stringResource(R.string.sp_dc_invalid_body),
+                modifier = Modifier.reveal(copyReveal),
                 style = EncoreTheme.typography.bodyMedium.copy(
-                    color = Color.White.copy(alpha = 0.75f),
-                    textAlign = TextAlign.Center,
-                    lineHeight = 22.sp,
+                    fontSize = 15.sp,
+                    lineHeight = 24.sp,
                 ),
+                color = EncoreColors.TextSecondary,
+                textAlign = TextAlign.Center,
             )
-            Spacer(Modifier.height(40.dp))
+            Spacer(Modifier.height(44.dp))
             if (destinations.isEmpty()) {
                 PrimaryPill(
                     label = stringResource(R.string.sp_dc_invalid_login),
                     enabled = !actionTaken,
+                    reveal = actionsReveal,
                     onClick = {
                         actionTaken = true
                         onLogin()
                     },
                 )
             } else {
-                destinations.forEach { account ->
-                    AccountPill(
-                        account = account,
-                        enabled = !actionTaken,
-                        onClick = {
-                            actionTaken = true
-                            onSwitch(account)
-                        },
-                    )
-                    Spacer(Modifier.height(12.dp))
+                Column(
+                    modifier = Modifier.reveal(actionsReveal),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    destinations.forEach { account ->
+                        AccountPill(
+                            account = account,
+                            enabled = !actionTaken,
+                            onClick = {
+                                actionTaken = true
+                                onSwitch(account)
+                            },
+                        )
+                    }
                 }
             }
         }
+        Wordmark(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .navigationBarsPadding()
+                .padding(bottom = 24.dp),
+            reveal = actionsReveal,
+        )
     }
 }
 
@@ -233,22 +466,49 @@ private fun SpDcInvalidPage(
 private fun PrimaryPill(
     label: String,
     enabled: Boolean,
+    reveal: Float,
     onClick: () -> Unit,
 ) {
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (pressed) 0.97f else 1f,
+        animationSpec = tween(
+            durationMillis = EncoreAnimation.ButtonDuration,
+            easing = EncoreAnimation.ButtonInterpolator,
+        ),
+        label = "primaryPillPress",
+    )
     Box(
         modifier = Modifier
-            .clip(RoundedCornerShape(24.dp))
-            .background(if (enabled) EncoreColors.Green else EncoreColors.Green.copy(alpha = 0.5f))
-            .clickable(enabled = enabled, onClick = onClick)
-            .padding(horizontal = 32.dp, vertical = 12.dp),
+            .fillMaxWidth()
+            .reveal(reveal)
+            .height(56.dp)
+            .graphicsLayer {
+                alpha = if (enabled) 1f else 0.55f
+                scaleX = scale
+                scaleY = scale
+            }
+            .clip(RoundedCornerShape(EncoreCornerRadii.FollowPill))
+            .background(
+                Brush.horizontalGradient(
+                    listOf(EncoreColors.GreenLight, EncoreColors.Green)
+                )
+            )
+            .clickable(
+                interactionSource = interaction,
+                indication = null,
+                enabled = enabled,
+                onClick = onClick,
+            ),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             text = label,
-            style = EncoreTheme.typography.bodyMedium.copy(
-                fontWeight = FontWeight.Bold,
-                color = Color.Black,
-                fontSize = 14.sp
+            style = EncoreTheme.typography.bodyMediumBold.copy(
+                color = EncoreColors.PureBlack,
+                fontSize = 15.sp,
+                letterSpacing = (-0.2).sp,
             ),
         )
     }
@@ -260,22 +520,41 @@ private fun AccountPill(
     enabled: Boolean,
     onClick: () -> Unit,
 ) {
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (pressed) 0.98f else 1f,
+        animationSpec = tween(
+            durationMillis = EncoreAnimation.ButtonDuration,
+            easing = EncoreAnimation.ButtonInterpolator,
+        ),
+        label = "accountPillPress",
+    )
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(24.dp))
-            .background(Color.White.copy(alpha = if (enabled) 0.1f else 0.05f))
-            .clickable(enabled = enabled, onClick = onClick)
-            .padding(horizontal = 20.dp, vertical = 12.dp),
+            .graphicsLayer {
+                alpha = if (enabled) 1f else 0.6f
+                scaleX = scale
+                scaleY = scale
+            }
+            .clip(RoundedCornerShape(16.dp))
+            .background(Color(0xFF1A1A1A))
+            .border(1.dp, Color.White.copy(alpha = 0.07f), RoundedCornerShape(16.dp))
+            .clickable(
+                interactionSource = interaction,
+                indication = null,
+                enabled = enabled,
+                onClick = onClick,
+            )
+            .padding(horizontal = 16.dp, vertical = 13.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
             modifier = Modifier
-                .size(32.dp)
+                .size(36.dp)
                 .clip(CircleShape)
-                .background(
-                    parseHexColor(account.colorHex) ?: EncoreColors.Green
-                ),
+                .background(parseHexColor(account.colorHex) ?: EncoreColors.Green),
             contentAlignment = Alignment.Center,
         ) {
             Text(
@@ -283,21 +562,28 @@ private fun AccountPill(
                     .take(1)
                     .uppercase()
                     .ifBlank { "?" },
-                style = EncoreTheme.typography.bodyMedium.copy(
-                    fontWeight = FontWeight.Bold,
-                    color = Color.Black,
-                    fontSize = 14.sp
+                style = EncoreTheme.typography.bodyMediumBold.copy(
+                    color = EncoreColors.PureBlack,
+                    fontSize = 14.sp,
                 ),
             )
         }
-        Spacer(Modifier.width(12.dp))
+        Spacer(Modifier.width(14.dp))
         Text(
             text = account.name,
-            style = EncoreTheme.typography.bodyMedium.copy(
-                fontWeight = FontWeight.Bold,
+            modifier = Modifier.weight(1f),
+            style = EncoreTheme.typography.bodyMediumBold.copy(
                 color = Color.White,
-                fontSize = 15.sp
+                fontSize = 15.sp,
             ),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Icon(
+            painter = painterResource(ComposeR.drawable.encore_icon_chevron_right_24),
+            contentDescription = null,
+            tint = EncoreColors.TextSecondary.copy(alpha = 0.55f),
+            modifier = Modifier.size(20.dp),
         )
     }
 }
