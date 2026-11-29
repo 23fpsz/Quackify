@@ -539,6 +539,10 @@ private suspend fun resolveAccount(
         EncoreAuth.fetchAccount(httpToken)?.let { account ->
             if (account.name.isNotBlank()) return Resolve.Ok(account)
         }
+        EncoreAuth.fetchProfile(host.context, httpToken)?.let { profile ->
+            log("profileAttributes ok (${profile.name})")
+            return Resolve.Ok(profile)
+        }
     }
     return Resolve.NotReady
 }

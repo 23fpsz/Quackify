@@ -550,10 +550,12 @@ class LoginWebViewHost(val context: Context, private val startUrl: String = LOGI
         view.settings.userAgentString = null
     }
 
-    private suspend fun evalString(js: String): String? = suspendCancellableCoroutine { cont ->
-        webView.evaluateJavascript(js) { raw ->
-            val value = runCatching { JSONTokener(raw).nextValue() as? String }.getOrNull()
-            if (cont.isActive) cont.resume(value)
+    private suspend fun evalString(js: String): String? = withTimeoutOrNull(2_000) {
+        suspendCancellableCoroutine { cont ->
+            webView.evaluateJavascript(js) { raw ->
+                val value = runCatching { JSONTokener(raw).nextValue() as? String }.getOrNull()
+                if (cont.isActive) cont.resume(value)
+            }
         }
     }
 
