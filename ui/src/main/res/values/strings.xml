@@ -223,6 +223,11 @@
     <string name="presence_status_connecting">Connecting to your profile…</string>
     <string name="presence_reconnect">Reconnect</string>
     <string name="presence_reconnect_subtitle">Redial the gateway session</string>
+    <string name="presence_reconnect_started">Reconnecting to your profile…</string>
+    <string name="presence_reconnected">Gateway session re-established</string>
+    <string name="presence_reconnect_failed">Reconnect failed, will keep retrying</string>
+    <string name="presence_preview_header">LISTENING TO SPOTIFY</string>
+    <string name="presence_preview_elapsed">elapsed</string>
     <string name="presence_unlink">Stop sharing</string>
     <string name="presence_unlink_subtitle">Removes the stored session and clears the card</string>
     <string name="presence_manual_hint">Sign-in won\'t finish on this device? Paste a session credential from a signed-in browser instead.</string>
@@ -236,7 +241,6 @@
     <string name="presence_preview_details">Notion</string>
     <string name="presence_preview_state">The Rare Occasions</string>
     <string name="presence_preview_large_text">Notion</string>
-    <string name="presence_preview_elapsed">01:23 elapsed</string>
     <string name="presence_preview_button">Listen on Quackify</string>
     <string name="presence_preview_button_get">Get Quackify</string>
     <string name="presence_preview_idle">Nothing playing right now</string>
