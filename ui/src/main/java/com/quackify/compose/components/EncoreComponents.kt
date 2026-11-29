@@ -4,6 +4,7 @@ import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
@@ -41,11 +42,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -62,6 +68,10 @@ import androidx.compose.ui.res.stringResource
 
 /**
  * Supports the optional shuffle badge (11dp) at the bottom-right corner used in playlist headers.
+ * A button with a long-press action also carries a progress ring just
+ * outside its circle while it is held: the ring fills over exactly the
+ * platform long-press timeout, so it completes the moment the long press
+ * fires, and releases settle back down with their own ease.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -89,33 +99,82 @@ fun EncorePlayButton(
     )
     val effectiveBackground = if (isLoading) backgroundColor.copy(alpha = 0.32f) else backgroundColor
 
-    Box(
-        modifier = modifier
-            .size(size)
-            .scale(scale)
-            .shadow(elevation = 8.dp, shape = CircleShape)
-            .clip(CircleShape)
-            .background(effectiveBackground)
-            .then(
-                if (onLongClick != null) {
-                    Modifier.combinedClickable(
-                        enabled = !isLoading,
-                        interactionSource = interactionSource,
-                        indication = null,
-                        onClick = onClick,
-                        onLongClick = onLongClick
-                    )
-                } else {
-                    Modifier.clickable(
-                        enabled = !isLoading,
-                        interactionSource = interactionSource,
-                        indication = null,
-                        onClick = onClick
-                    )
-                }
-            ),
-        contentAlignment = Alignment.Center
-    ) {
+    val holdProgress = remember { Animatable(0f) }
+    val holdable = onLongClick != null && !isLoading
+    val longPressTimeoutMillis = LocalViewConfiguration.current.longPressTimeoutMillis
+    LaunchedEffect(isPressed, holdable) {
+        if (!holdable) {
+            holdProgress.snapTo(0f)
+            return@LaunchedEffect
+        }
+        if (isPressed) {
+            holdProgress.animateTo(
+                targetValue = 1f,
+                animationSpec = tween(
+                    durationMillis = longPressTimeoutMillis.toInt(),
+                    easing = LinearEasing
+                )
+            )
+        } else {
+            holdProgress.animateTo(
+                targetValue = 0f,
+                animationSpec = tween(
+                    durationMillis = (longPressTimeoutMillis * 0.8f).toInt(),
+                    easing = FastOutSlowInEasing
+                )
+            )
+        }
+    }
+
+    Box(modifier = modifier) {
+        if (holdable) {
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .drawBehind {
+                        val progress = holdProgress.value
+                        if (progress <= 0.005f) return@drawBehind
+                        val stroke = 3.dp.toPx()
+                        val radius = this.size.minDimension / 2f + 4.dp.toPx() + stroke / 2f
+                        drawArc(
+                            color = Color.White,
+                            startAngle = -90f,
+                            sweepAngle = 360f * progress,
+                            useCenter = false,
+                            topLeft = Offset(center.x - radius, center.y - radius),
+                            size = Size(radius * 2f, radius * 2f),
+                            style = Stroke(width = stroke, cap = StrokeCap.Round)
+                        )
+                    }
+            )
+        }
+        Box(
+            modifier = Modifier
+                .size(size)
+                .scale(scale)
+                .shadow(elevation = 8.dp, shape = CircleShape)
+                .clip(CircleShape)
+                .background(effectiveBackground)
+                .then(
+                    if (onLongClick != null) {
+                        Modifier.combinedClickable(
+                            enabled = !isLoading,
+                            interactionSource = interactionSource,
+                            indication = null,
+                            onClick = onClick,
+                            onLongClick = onLongClick
+                        )
+                    } else {
+                        Modifier.clickable(
+                            enabled = !isLoading,
+                            interactionSource = interactionSource,
+                            indication = null,
+                            onClick = onClick
+                        )
+                    }
+                ),
+            contentAlignment = Alignment.Center
+        ) {
         if (isLoading) {
             CircularProgressIndicator(
                 modifier = Modifier.size(iconSize),
@@ -188,6 +247,7 @@ fun EncorePlayButton(
                     modifier = Modifier.size(9.dp)
                 )
             }
+        }
         }
     }
 }
