@@ -882,6 +882,8 @@
     <string name="debug_update_preview_subtitle">Предпросмотр полноэкранной страницы обновления с примером релиза</string>
     <string name="debug_spdc_preview">Тест страницы ошибки sp_dc</string>
     <string name="debug_spdc_preview_subtitle">Открывает экран недействительной сессии с примерами аккаунтов</string>
+    <string name="debug_spdc_preview_accounts">С аккаунтом</string>
+    <string name="debug_spdc_preview_no_account">Без аккаунта</string>
     <string name="update_download_install">Скачать и установить</string>
     <string name="update_preview_badge">Предпросмотр</string>
     <string name="update_preview_finished">Предпросмотр завершён</string>

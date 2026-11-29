@@ -872,6 +872,8 @@
     <string name="debug_update_preview_subtitle">Zeigt die Vollbild-Update-Seite mit einer Beispielfassung an</string>
     <string name="debug_spdc_preview">Testseite für ungültiges sp_dc</string>
     <string name="debug_spdc_preview_subtitle">Zeigt die Seite für ungültige Sitzungen mit Beispielkonten</string>
+    <string name="debug_spdc_preview_accounts">Mit Konto</string>
+    <string name="debug_spdc_preview_no_account">Ohne Konto</string>
     <string name="update_download_install">Herunterladen &amp; Installieren</string>
     <string name="update_preview_badge">Vorschau</string>
     <string name="update_preview_finished">Vorschau beendet</string>
