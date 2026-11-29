@@ -113,7 +113,6 @@ internal fun PresenceSettingsPane(
         }
         reconnectBusy = false
         if (settled != null) {
-            RichPresenceLink.nudgePublish()
             toastState?.show(reconnectedText)
         } else {
             toastState?.show(reconnectFailedText)
