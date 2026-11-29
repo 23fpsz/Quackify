@@ -2457,8 +2457,13 @@ private fun SettingsCategoryRow(
                 text = title,
                 style = EncoreTheme.typography.bodyMedium.copy(
                     fontWeight = FontWeight.Medium,
-                    color = if (enabled) Color.Unspecified
-                    else EncoreTheme.typography.bodyMedium.color.copy(alpha = 0.5f)
+                    // An explicit colour, never Color.Unspecified: copy(color =
+                    // Unspecified) erases the style's white and the text falls
+                    // back to LocalContentColor, which nothing sets on this
+                    // page — the titles rendered black-on-black and vanished,
+                    // leaving only the descriptions.
+                    color = if (enabled) EncoreColors.TextPrimary
+                    else EncoreColors.TextPrimary.copy(alpha = 0.5f)
                 )
             )
             Text(
