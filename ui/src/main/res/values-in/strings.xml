@@ -298,6 +298,8 @@
 <string name="turn_off_lyrics_under_cover">Nonaktifkan lirik di bawah sampul</string>
 <string name="turn_on_lyrics_under_cover">Aktifkan lirik di bawah sampul</string>
 <string name="turn_off_transcript_under_cover">Nonaktifkan transkrip di bawah sampul</string>
+<string name="turn_off_transcript_under_player">Nonaktifkan transkrip di bawah pemutar</string>
+<string name="turn_on_transcript_under_player">Nyalakan transkrip di bawah pemutar</string>
 <string name="turn_on_transcript_under_cover">Aktifkan transkrip di bawah sampul</string>
 <string name="most_replayed">Paling sering diputar ulang</string>
 <string name="move">Pindahkan</string>

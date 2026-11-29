@@ -1152,7 +1152,10 @@ fun EncoreNowPlayingScreen(
                         )
 
                         NowPlayingTranscriptCard(
-                            visible = transcriptAvailable,
+                            // The card obeys its own switch — the podcast
+                            // sibling of "Turn on/off lyrics under the
+                            // player" in the three-dot sheet.
+                            visible = transcriptAvailable && LyricsOptions.transcriptCard,
                             lines = transcript,
                             activeIndex = activeTranscriptIndex,
                             clockMs = transcriptClock,
@@ -1162,7 +1165,9 @@ fun EncoreNowPlayingScreen(
                         )
 
                         if (!effectiveIsLoading && showAboutArtist) {
-                            if (lyricsAvailable && showLyricsCard || transcriptAvailable) {
+                            if (lyricsAvailable && showLyricsCard ||
+                                transcriptAvailable && LyricsOptions.transcriptCard
+                            ) {
                                 Spacer(modifier = Modifier.height(EncoreSpacers.Base))
                             }
 
@@ -1431,7 +1436,10 @@ fun EncoreNowPlayingScreen(
                             )
 
                             NowPlayingTranscriptCard(
-                                visible = transcriptAvailable && canvasControlsShown,
+                                // Same switch as the portrait card above; the
+                                // canvas overlay hides it along with the rest.
+                                visible = transcriptAvailable && canvasControlsShown &&
+                                    LyricsOptions.transcriptCard,
                                 lines = transcript,
                                 activeIndex = activeTranscriptIndex,
                                 clockMs = transcriptClock,
@@ -1446,7 +1454,9 @@ fun EncoreNowPlayingScreen(
                                     exit = fadeOut(tween(200)) + shrinkVertically(tween(300))
                                 ) {
                                     Column {
-                                        if (lyricsAvailable && showLyricsCard || transcriptAvailable) {
+                                        if (lyricsAvailable && showLyricsCard ||
+                                            transcriptAvailable && LyricsOptions.transcriptCard
+                                        ) {
                                             Spacer(modifier = Modifier.height(EncoreSpacers.Base))
                                         }
 
@@ -3498,7 +3508,9 @@ private fun TabletFullscreenNowPlaying(
                 )
 
                 NowPlayingTranscriptCard(
-                    visible = transcriptAvailable,
+                    // Same switch as the phone layouts: the tablet's card
+                    // follows the three-dot toggle too.
+                    visible = transcriptAvailable && LyricsOptions.transcriptCard,
                     lines = transcript,
                     activeIndex = activeTranscriptIndex,
                     clockMs = transcriptClock,
@@ -3540,7 +3552,9 @@ private fun TabletFullscreenNowPlaying(
                 )
 
                 if (!isLoading && showAboutArtist) {
-                    if (lyricsCardVisible || transcriptAvailable) {
+                    if (lyricsCardVisible ||
+                        transcriptAvailable && LyricsOptions.transcriptCard
+                    ) {
                         Spacer(modifier = Modifier.height(EncoreSpacers.Base))
                     }
 

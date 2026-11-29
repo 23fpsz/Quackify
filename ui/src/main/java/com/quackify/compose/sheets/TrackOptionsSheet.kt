@@ -82,6 +82,10 @@ fun TrackOptionsSheet(
     showLyricsCardRow: Boolean = false,
     isLyricsCardEnabled: Boolean = true,
     onLyricsCardToggle: () -> Unit = {},
+    /** The transcript twin of the card row, offered on episodes only. */
+    showTranscriptCardRow: Boolean = false,
+    isTranscriptCardEnabled: Boolean = true,
+    onTranscriptCardToggle: () -> Unit = {},
     /** null while the taste-profile check is still loading (row hidden). */
     isTasteExcluded: Boolean? = null,
     onToggleTasteExclusion: (Boolean) -> Unit = {},
@@ -432,7 +436,7 @@ fun TrackOptionsSheet(
             // The card below the player is its own surface with its own row,
             // so the glanceable line above the title can stay while the
             // scrolling card goes. Episodes carry a transcript card instead,
-            // which this switch does not touch.
+            // which this switch does not touch — theirs sits below, its twin.
             if (showLyricsCardRow) {
                 ContextMenuRowItem(
                     title = when {
@@ -444,6 +448,25 @@ fun TrackOptionsSheet(
                     onClick = {
                         onDismiss()
                         onLyricsCardToggle()
+                    }
+                )
+            }
+
+            // The episode mirror of the card row above: the transcript card
+            // under the player gets the same three-dot switch the lyrics card
+            // has, so a podcast can drop the scrolling card and keep the
+            // glanceable line above the title too.
+            if (showTranscriptCardRow) {
+                ContextMenuRowItem(
+                    title = when {
+                        isTranscriptCardEnabled -> stringResource(R.string.turn_off_transcript_under_player)
+                        else -> stringResource(R.string.turn_on_transcript_under_player)
+                    },
+                    iconRes = R.drawable.encore_icon_track_24,
+                    iconTint = if (isTranscriptCardEnabled) EncoreColors.Green else EncoreColors.TextPrimary,
+                    onClick = {
+                        onDismiss()
+                        onTranscriptCardToggle()
                     }
                 )
             }
