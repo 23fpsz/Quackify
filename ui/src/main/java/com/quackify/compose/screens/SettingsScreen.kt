@@ -2,13 +2,10 @@ package com.quackify.compose.screens
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
@@ -35,7 +32,6 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -62,7 +58,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
 import android.app.Activity
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -445,20 +440,12 @@ fun SettingsScreen(
             },
             label = "SettingsCategoryTransition"
         ) { target ->
-            var revealLevel by remember(target) { mutableStateOf(0) }
-            LaunchedEffect(target) {
-                repeat(CATEGORY_REVEAL_STEPS) { step ->
-                    withFrameNanos { }
-                    revealLevel = step + 1
-                }
-            }
-            var slot = 0
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = bottomPadding)
             ) {
                 if (target == null) {
-                    revealItem(revealLevel, slot++) {
+                    item {
                         ProfileSummary(account)
                         HorizontalDivider(
                             color = EncoreColors.Card,
@@ -466,7 +453,7 @@ fun SettingsScreen(
                             modifier = Modifier.padding(vertical = 8.dp)
                         )
                     }
-                    revealItem(revealLevel, slot++) {
+                    item {
                         // The categories read alphabetically — General,
                         // Last.fm, More, Personalization — so the list can be
                         // scanned by name; Debug keeps its anchor at the
@@ -505,7 +492,7 @@ fun SettingsScreen(
                 }
 
                 if (target == 0 && signedIn) {
-                    revealItem(revealLevel, slot++) {
+                    item {
                         SettingsSectionHeader(title = stringResource(R.string.videos_and_canvas))
                         Text(
                             text = stringResource(R.string.it_may_take_some_time_for_your_experience_to_upd),
@@ -544,7 +531,7 @@ fun SettingsScreen(
                 }
 
                 if (target == 0) {
-                    revealItem(revealLevel, slot++) {
+                    item {
                         SettingsSectionHeader(title = stringResource(R.string.lyrics))
                         // The Lyrics section stays put on a signed-out
                         // install — every row greys out instead, since there
@@ -586,9 +573,6 @@ fun SettingsScreen(
                             enabled = lyricsAvailable,
                             onPick = { choice -> LyricsOptions.setUnderCoverAlignment(context, choice) },
                         )
-                    }
-                    revealItem(revealLevel, slot++) {
-                        val lyricsAvailable = lyricsEnabled && signedIn
                         SettingsToggleRow(
                             title = stringResource(R.string.lyrics_preview),
                             subtitle = stringResource(R.string.lyrics_preview_desc),
@@ -654,9 +638,6 @@ fun SettingsScreen(
                             onLongClick = { lyricsOffsetFineTuneOpen = true },
                             enabled = lyricsAvailable
                         )
-                    }
-                    revealItem(revealLevel, slot++) {
-                        val lyricsAvailable = lyricsEnabled && signedIn
                         if (lyricsProviderSheetOpen) {
                             LyricsProviderSheet(
                                 activeStream = lyricsActiveStream,
@@ -771,7 +752,7 @@ fun SettingsScreen(
                         }
                     }
 
-                    revealItem(revealLevel, slot++) {
+                    item {
                         SettingsSectionHeader(title = stringResource(R.string.language))
                         Row(
                             modifier = Modifier
@@ -810,7 +791,7 @@ fun SettingsScreen(
 
                 }
                 if (target == 1) {
-                    revealItem(revealLevel, slot++) {
+                    item {
                         SettingsSectionHeader(title = stringResource(R.string.personalization))
                         SettingsToggleRow(
                             title = stringResource(R.string.pure_black_mode),
@@ -848,7 +829,7 @@ fun SettingsScreen(
                             onLongClick = { homeShortcutsFineTuneOpen = true }
                         )
                     }
-                    revealItem(revealLevel, slot++) {
+                    item {
                         SettingsSectionHeader(title = stringResource(R.string.player_controls))
                         Row(
                             modifier = Modifier
@@ -910,7 +891,7 @@ fun SettingsScreen(
                         }
                     }
 
-                    revealItem(revealLevel, slot++) {
+                    item {
                         SettingsSectionHeader(title = stringResource(R.string.app_icon))
                         Text(
                             text = stringResource(R.string.pick_the_launcher_icon_it_can_take_a_moment_for),
@@ -943,7 +924,7 @@ fun SettingsScreen(
 
                 }
                 if (target == 0) {
-                    revealItem(revealLevel, slot++) {
+                    item {
                         SettingsSectionHeader(title = stringResource(R.string.account))
                         val detail = listOfNotNull(
                             product.takeIf { it.isNotBlank() },
@@ -974,7 +955,7 @@ fun SettingsScreen(
 
                 }
                 if (target == 2) {
-                    revealItem(revealLevel, slot++) {
+                    item {
                         SettingsSectionHeader(title = stringResource(R.string.playback))
                         if (streamSourcesSheetOpen) {
                             StreamSourcesSheet(
@@ -1069,8 +1050,6 @@ fun SettingsScreen(
                                 clientPrefs.edit().putInt("crossfadeMs", seconds * 1000).apply()
                             }
                         )
-                    }
-                    revealItem(revealLevel, slot++) {
                         SettingsToggleRow(
                             title = stringResource(R.string.automix),
                             subtitle = stringResource(R.string.automix_subtitle),
@@ -1103,8 +1082,6 @@ fun SettingsScreen(
                                 clientPrefs.edit().putBoolean("resumeOnConnect", on).apply()
                             }
                         )
-                    }
-                    revealItem(revealLevel, slot++) {
                         SettingsToggleRow(
                             title = stringResource(R.string.song_caching),
                             subtitle = stringResource(R.string.song_caching_desc),
@@ -1173,7 +1150,7 @@ fun SettingsScreen(
                     // and scrolled this item into view. They are hoisted to
                     // the screen root now (see below), where they answer the
                     // press whatever category is open.
-                    revealItem(revealLevel, slot++) {
+                    item {
                         if (songCacheSheetOpen) {
                             CachedSongsSheet(
                                 entries = songCacheEntries,
@@ -1184,7 +1161,7 @@ fun SettingsScreen(
                         }
                     }
 
-                    revealItem(revealLevel, slot++) {
+                    item {
                         SettingsSectionHeader(title = stringResource(R.string.listening_activity))
                         // Profile activity posts the now-playing to a linked
                         // chat account; with no session there is nothing to
@@ -1198,7 +1175,7 @@ fun SettingsScreen(
                         )
                     }
 
-                    revealItem(revealLevel, slot++) {
+                    item {
                         SettingsSectionHeader(title = stringResource(R.string.about))
                         Text(
                             text = stringResource(R.string.quackify_is_a_native_android_music_client_built),
@@ -1277,7 +1254,7 @@ fun SettingsScreen(
                 }
 
                 if (target == 4) {
-                    revealItem(revealLevel, slot++) {
+                    item {
                         PresenceSettingsPane(
                             onLinkAccount = { presenceLoginOpen = true },
                             playbackState = playbackState,
@@ -1288,7 +1265,7 @@ fun SettingsScreen(
                 }
 
                 if (target == 3) {
-                    revealItem(revealLevel, slot++) {
+                    item {
                         SettingsSectionHeader(title = stringResource(R.string.logging))
                         SettingsToggleRow(
                             title = stringResource(R.string.log_debug_infos),
@@ -1306,7 +1283,7 @@ fun SettingsScreen(
                             }
                         )
                     }
-                    revealItem(revealLevel, slot++) {
+                    item {
                         SettingsSectionHeader(title = stringResource(R.string.tools))
                         Row(
                             modifier = Modifier
@@ -1548,7 +1525,7 @@ fun SettingsScreen(
                 }
 
                 if (target == 5) {
-                    revealItem(revealLevel, slot++) {
+                    item {
                         lastFmSection?.invoke()
                     }
                 }
@@ -1772,40 +1749,6 @@ private const val APP_RESTART_DELAY_MS = 400L
 // incoming one takes to slide in: it stops composing and redrawing sooner,
 // which is most of the win on the way back from a heavy page like General.
 private const val SUBPAGE_EXIT_FADE_MS = 90
-
-// Entering a category used to build the whole incoming page inside the
-// tap's own frame, which read as a short freeze at the top of General, More
-// and Personalization. Each section now waits one frame longer than the
-// one above it, so the tap answers with the first section and the rest of
-// the page lands while the slide-in is already running. The level outruns
-// any real page, so rows reached by scrolling compose with it already
-// maxed and appear at once.
-private const val CATEGORY_REVEAL_STEPS = 9
-
-private fun LazyListScope.revealItem(
-    level: Int,
-    slot: Int,
-    content: @Composable () -> Unit,
-) {
-    item {
-        SettingsCategoryReveal(level = level, slot = slot, content = content)
-    }
-}
-
-@Composable
-private fun SettingsCategoryReveal(level: Int, slot: Int, content: @Composable () -> Unit) {
-    AnimatedVisibility(
-        visible = level >= slot,
-        enter = fadeIn(tween(180, easing = LinearOutSlowInEasing)) +
-            slideInVertically(
-                tween(EncoreAnimation.BoxDuration, easing = EncoreAnimation.BoxInterpolator)
-            ) { full -> full / 12 },
-    ) {
-        Column {
-            content()
-        }
-    }
-}
 
 /** The debug door swaps the whole session, so only a cold process start
  *  guarantees every in-memory hold (token memos, caches, the player) picks
