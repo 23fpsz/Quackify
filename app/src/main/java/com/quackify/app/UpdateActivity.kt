@@ -24,9 +24,12 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -59,10 +62,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.lifecycleScope
@@ -229,6 +234,14 @@ private val PREVIEW_NOTES = """
 - The library keeps its scroll across syncs
 """.trim()
 
+/**
+ * The update page itself, in two arrangements: portrait stacks the stage
+ * (disc, title, version step) over the release notes in one centered
+ * column, landscape splits the page down the middle - the stage on the
+ * left, the notes on the right. Both pin the action bar to the floor:
+ * Later at the bottom-left, the green action at the bottom-right, the
+ * progress under the center of the screen.
+ */
 @Composable
 private fun UpdateScreen(
     currentVersion: String,
@@ -244,6 +257,12 @@ private fun UpdateScreen(
     previewFinished: Boolean = false,
 ) {
     BackHandler { onDismiss() }
+    // Landscape turns the page sideways: the stage (disc, title, version
+    // step) claims the left side, the release notes the right, and both
+    // share the action bar along the bottom. Portrait keeps the single
+    // centered column the page was born with.
+    val configuration = LocalConfiguration.current
+    val isLandscape = configuration.screenWidthDp > configuration.screenHeightDp
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -290,240 +309,372 @@ private fun UpdateScreen(
                 )
             }
 
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth(),
-                contentAlignment = Alignment.TopCenter,
-            ) {
-                Column(
+            if (isLandscape) {
+                // The two sides of the landscape page. The stage's disc
+                // sizes itself to whatever height its own halo rings, the
+                // title and the version step leave behind, so the stage
+                // fits the shortest landscape without crowding the notes or
+                // the actions; the notes card caps itself to its pane the
+                // same way, and the stage keeps a scroll up its sleeve for
+                // the pathological case where nothing fits.
+                Row(
                     modifier = Modifier
-                        .widthIn(max = 440.dp)
+                        .weight(1f)
                         .fillMaxWidth()
-                        .verticalScroll(rememberScrollState())
-                        .padding(horizontal = 24.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
+                        .padding(horizontal = 32.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Spacer(modifier = Modifier.height(12.dp))
-
-                    StaggeredIn(index = 0) { UpdateDisc() }
-
-                    Spacer(modifier = Modifier.height(32.dp))
-
-                    StaggeredIn(index = 1) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(
-                                text = stringResource(R.string.update_available),
-                                style = EncoreTheme.typography.titleLarge.copy(
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 26.sp,
-                                    color = Color.White,
-                                ),
-                                textAlign = TextAlign.Center,
-                            )
-                            if (preview) {
-                                Spacer(modifier = Modifier.height(8.dp))
-                                Text(
-                                    text = stringResource(R.string.update_preview_badge),
-                                    style = EncoreTheme.typography.tagLabel.copy(
-                                        color = EncoreColors.PureBlack
-                                    ),
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(4.dp))
-                                        .background(EncoreColors.Beta)
-                                        .padding(horizontal = 8.dp, vertical = 3.dp),
-                                )
-                            }
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(14.dp))
-
-                    StaggeredIn(index = 2) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                text = currentVersion,
-                                style = EncoreTheme.typography.bodyMedium.copy(
-                                    color = EncoreColors.TextSecondary
-                                ),
-                            )
-                            Icon(
-                                painter = painterResource(R.drawable.encore_icon_arrow_right_24),
-                                contentDescription = null,
-                                modifier = Modifier
-                                    .padding(horizontal = 10.dp)
-                                    .size(16.dp),
-                                tint = EncoreColors.TextSecondary
-                            )
-                            Text(
-                                text = update.version,
-                                style = EncoreTheme.typography.bodyMedium.copy(
-                                    fontWeight = FontWeight.Bold,
-                                    color = EncoreColors.Green
-                                ),
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .background(EncoreColors.Green.copy(alpha = 0.16f))
-                                    .padding(horizontal = 10.dp, vertical = 4.dp),
-                            )
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(24.dp))
-
-                    StaggeredIn(index = 3) {
-                        Box(
+                    BoxWithConstraints(
+                        modifier = Modifier
+                            .weight(0.44f)
+                            .fillMaxHeight(),
+                    ) {
+                        // 150 dp covers the spacers, a two-line title and
+                        // the version step; 1.56 is the halo ring's size
+                        // relative to the coin it carries.
+                        val discCore = ((maxHeight - 150.dp) / 1.56f).coerceIn(48.dp, 108.dp)
+                        Column(
                             modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(16.dp))
-                                .background(Color(0xFF181818))
-                                .border(
-                                    width = 1.dp,
-                                    color = EncoreColors.Divider.copy(alpha = 0.5f),
-                                    shape = RoundedCornerShape(16.dp),
-                                )
-                                .padding(16.dp),
+                                .fillMaxSize()
+                                .verticalScroll(rememberScrollState()),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center,
                         ) {
-                            Column(
-                                modifier = Modifier
-                                    .heightIn(max = 280.dp)
-                                    .verticalScroll(rememberScrollState())
-                            ) {
-                                if (update.notes.isBlank()) {
-                                    Text(
-                                        text = stringResource(R.string.no_release_notes),
-                                        style = EncoreTheme.typography.bodySmall.copy(
-                                            color = EncoreColors.TextSecondary
-                                        ),
-                                    )
-                                } else {
-                                    MarkdownText(markdown = update.notes, compact = true)
-                                }
+                            StaggeredIn(index = 0) { UpdateDisc(coreSize = discCore) }
+                            Spacer(modifier = Modifier.height(16.dp))
+                            StaggeredIn(index = 1) { UpdateTitleBlock(preview = preview) }
+                            Spacer(modifier = Modifier.height(12.dp))
+                            StaggeredIn(index = 2) {
+                                UpdateVersionRow(
+                                    currentVersion = currentVersion,
+                                    newVersion = update.version,
+                                )
                             }
                         }
                     }
-
-                    Spacer(modifier = Modifier.height(30.dp))
-
-                    StaggeredIn(index = 4) {
-                        when (phase) {
-                            UpdateInstallPhase.Downloading -> {
-                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                    LinearProgressIndicator(
-                                        progress = {
-                                            if (totalMb > 0f) (downloadedMb / totalMb).coerceIn(0f, 1f) else 0f
-                                        },
-                                        modifier = Modifier.fillMaxWidth(),
-                                        color = EncoreColors.Green,
-                                        trackColor = Color.White.copy(alpha = 0.14f)
-                                    )
-                                    Spacer(modifier = Modifier.height(10.dp))
-                                    Text(
-                                        text = if (totalMb > 0f) {
-                                            "%.1f / %.1f MB \u00B7 %.1f MB/s".format(downloadedMb, totalMb, speedMbps)
-                                        } else {
-                                            "%.1f MB \u00B7 %.1f MB/s".format(downloadedMb, speedMbps)
-                                        },
-                                        style = EncoreTheme.typography.bodySmall.copy(
-                                            color = EncoreColors.TextSecondary
-                                        ),
-                                        textAlign = TextAlign.Center,
-                                    )
-                                }
-                            }
-                            UpdateInstallPhase.Installing -> {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.Center,
-                                    modifier = Modifier.fillMaxWidth(),
-                                ) {
-                                    CircularProgressIndicator(
-                                        modifier = Modifier.size(18.dp),
-                                        strokeWidth = 2.dp,
-                                        color = EncoreColors.Green
-                                    )
-                                    Spacer(modifier = Modifier.width(10.dp))
-                                    Text(
-                                        text = stringResource(R.string.installing),
-                                        style = EncoreTheme.typography.bodyMedium.copy(
-                                            fontWeight = FontWeight.Bold,
-                                            color = Color.White
-                                        ),
-                                    )
-                                }
-                            }
-                            UpdateInstallPhase.Idle -> {
-                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                    Button(
-                                        onClick = onInstall,
-                                        colors = ButtonDefaults.buttonColors(
-                                            containerColor = EncoreColors.Green,
-                                            contentColor = Color.Black,
-                                        ),
-                                        shape = RoundedCornerShape(28.dp),
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .height(52.dp),
-                                    ) {
-                                        Text(
-                                            text = stringResource(R.string.update_download_install),
-                                            style = EncoreTheme.typography.bodyMediumBold.copy(
-                                                fontSize = 16.sp
-                                            ),
-                                        )
-                                    }
-                                    Spacer(modifier = Modifier.height(12.dp))
-                                    Text(
-                                        text = stringResource(R.string.later),
-                                        style = EncoreTheme.typography.bodyMediumBold.copy(
-                                            color = EncoreColors.TextSecondary
-                                        ),
-                                        modifier = Modifier
-                                            .clip(RoundedCornerShape(10.dp))
-                                            .clickable { onLater() }
-                                            .padding(horizontal = 16.dp, vertical = 10.dp),
-                                    )
-                                    if (previewFinished) {
-                                        Spacer(modifier = Modifier.height(4.dp))
-                                        Text(
-                                            text = stringResource(R.string.update_preview_finished),
-                                            style = EncoreTheme.typography.bodySmall.copy(
-                                                color = EncoreColors.Green
-                                            ),
-                                        )
-                                    }
-                                }
-                            }
+                    Spacer(modifier = Modifier.width(48.dp))
+                    BoxWithConstraints(
+                        modifier = Modifier
+                            .weight(0.56f)
+                            .fillMaxHeight(),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        StaggeredIn(index = 3) {
+                            UpdateNotesCard(
+                                notes = update.notes,
+                                maxHeight = maxHeight - 8.dp,
+                            )
                         }
                     }
-
-                    Spacer(modifier = Modifier.height(36.dp))
                 }
+            } else {
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth(),
+                    contentAlignment = Alignment.TopCenter,
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .widthIn(max = 440.dp)
+                            .fillMaxWidth()
+                            .verticalScroll(rememberScrollState())
+                            .padding(horizontal = 24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Spacer(modifier = Modifier.height(12.dp))
+
+                        StaggeredIn(index = 0) { UpdateDisc() }
+
+                        Spacer(modifier = Modifier.height(32.dp))
+
+                        StaggeredIn(index = 1) { UpdateTitleBlock(preview = preview) }
+
+                        Spacer(modifier = Modifier.height(14.dp))
+
+                        StaggeredIn(index = 2) {
+                            UpdateVersionRow(
+                                currentVersion = currentVersion,
+                                newVersion = update.version,
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.height(24.dp))
+
+                        StaggeredIn(index = 3) {
+                            UpdateNotesCard(notes = update.notes)
+                        }
+
+                        Spacer(modifier = Modifier.height(24.dp))
+                    }
+                }
+            }
+
+            // The actions pin to the floor in both arrangements: Later at
+            // the bottom-left corner, the green action at the bottom-right,
+            // both wrap-content, and the middle left to the progress, which
+            // reads under the center of the screen.
+            StaggeredIn(index = 4) {
+                UpdateActionsBar(
+                    phase = phase,
+                    previewFinished = previewFinished,
+                    downloadedMb = downloadedMb,
+                    totalMb = totalMb,
+                    speedMbps = speedMbps,
+                    onInstall = onInstall,
+                    onLater = onLater,
+                )
             }
         }
     }
 }
 
-/** The glowing disc at the top of the stage: a deep green coin with a
- *  download mark, haloed by layered translucent rings. */
+/** The title beat: "Update available", plus the preview badge on the debug
+ *  walkthrough. */
 @Composable
-private fun UpdateDisc() {
+private fun UpdateTitleBlock(preview: Boolean) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(
+            text = stringResource(R.string.update_available),
+            style = EncoreTheme.typography.titleLarge.copy(
+                fontWeight = FontWeight.Bold,
+                fontSize = 26.sp,
+                color = Color.White,
+            ),
+            textAlign = TextAlign.Center,
+        )
+        if (preview) {
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = stringResource(R.string.update_preview_badge),
+                style = EncoreTheme.typography.tagLabel.copy(
+                    color = EncoreColors.PureBlack
+                ),
+                modifier = Modifier
+                    .clip(RoundedCornerShape(4.dp))
+                    .background(EncoreColors.Beta)
+                    .padding(horizontal = 8.dp, vertical = 3.dp),
+            )
+        }
+    }
+}
+
+/** The version step: what is running now, the arrow, what is waiting. */
+@Composable
+private fun UpdateVersionRow(currentVersion: String, newVersion: String) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            text = currentVersion,
+            style = EncoreTheme.typography.bodyMedium.copy(
+                color = EncoreColors.TextSecondary
+            ),
+        )
+        Icon(
+            painter = painterResource(R.drawable.encore_icon_arrow_right_24),
+            contentDescription = null,
+            modifier = Modifier
+                .padding(horizontal = 10.dp)
+                .size(16.dp),
+            tint = EncoreColors.TextSecondary
+        )
+        Text(
+            text = newVersion,
+            style = EncoreTheme.typography.bodyMedium.copy(
+                fontWeight = FontWeight.Bold,
+                color = EncoreColors.Green
+            ),
+            modifier = Modifier
+                .clip(RoundedCornerShape(8.dp))
+                .background(EncoreColors.Green.copy(alpha = 0.16f))
+                .padding(horizontal = 10.dp, vertical = 4.dp),
+        )
+    }
+}
+
+/** The release notes card, scroll-capped so a long changelog never pushes
+ *  the page around. [maxHeight] bounds the card to the pane it sits in —
+ *  the default fits the portrait column, landscape passes its own. */
+@Composable
+private fun UpdateNotesCard(notes: String, maxHeight: Dp = 280.dp) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(Color(0xFF181818))
+            .border(
+                width = 1.dp,
+                color = EncoreColors.Divider.copy(alpha = 0.5f),
+                shape = RoundedCornerShape(16.dp),
+            )
+            .padding(16.dp),
+    ) {
+        Column(
+            modifier = Modifier
+                .heightIn(max = maxHeight)
+                .verticalScroll(rememberScrollState())
+        ) {
+            if (notes.isBlank()) {
+                Text(
+                    text = stringResource(R.string.no_release_notes),
+                    style = EncoreTheme.typography.bodySmall.copy(
+                        color = EncoreColors.TextSecondary
+                    ),
+                )
+            } else {
+                MarkdownText(markdown = notes, compact = true)
+            }
+        }
+    }
+}
+
+/**
+ * The action bar pinned along the bottom of the page, shared by both
+ * arrangements. Later hugs the bottom-left corner and the green action the
+ * bottom-right, both wrap-content; the middle belongs to the progress - a
+ * download reads under the center of the screen, an install spins there,
+ * and the preview walkthrough's closing note lands there when it ends.
+ */
+@Composable
+private fun UpdateActionsBar(
+    phase: UpdateInstallPhase,
+    previewFinished: Boolean,
+    downloadedMb: Float,
+    totalMb: Float,
+    speedMbps: Float,
+    onInstall: () -> Unit,
+    onLater: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 24.dp, vertical = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        // Bottom-left: Later, wrap-content, offered only while idle.
+        if (phase == UpdateInstallPhase.Idle) {
+            Text(
+                text = stringResource(R.string.later),
+                style = EncoreTheme.typography.bodyMediumBold.copy(
+                    color = EncoreColors.TextSecondary
+                ),
+                modifier = Modifier
+                    .clip(RoundedCornerShape(10.dp))
+                    .clickable { onLater() }
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
+            )
+        }
+        Box(
+            modifier = Modifier.weight(1f),
+            contentAlignment = Alignment.Center,
+        ) {
+            when (phase) {
+                UpdateInstallPhase.Downloading -> {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        LinearProgressIndicator(
+                            progress = {
+                                if (totalMb > 0f) (downloadedMb / totalMb).coerceIn(0f, 1f) else 0f
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            color = EncoreColors.Green,
+                            trackColor = Color.White.copy(alpha = 0.14f)
+                        )
+                        Spacer(modifier = Modifier.height(10.dp))
+                        Text(
+                            text = if (totalMb > 0f) {
+                                "%.1f / %.1f MB \u00B7 %.1f MB/s".format(downloadedMb, totalMb, speedMbps)
+                            } else {
+                                "%.1f MB \u00B7 %.1f MB/s".format(downloadedMb, speedMbps)
+                            },
+                            style = EncoreTheme.typography.bodySmall.copy(
+                                color = EncoreColors.TextSecondary
+                            ),
+                            textAlign = TextAlign.Center,
+                        )
+                    }
+                }
+                UpdateInstallPhase.Installing -> {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(18.dp),
+                            strokeWidth = 2.dp,
+                            color = EncoreColors.Green
+                        )
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Text(
+                            text = stringResource(R.string.installing),
+                            style = EncoreTheme.typography.bodyMedium.copy(
+                                fontWeight = FontWeight.Bold,
+                                color = Color.White
+                            ),
+                        )
+                    }
+                }
+                UpdateInstallPhase.Idle -> {
+                    if (previewFinished) {
+                        Text(
+                            text = stringResource(R.string.update_preview_finished),
+                            style = EncoreTheme.typography.bodySmall.copy(
+                                color = EncoreColors.Green
+                            ),
+                            textAlign = TextAlign.Center,
+                        )
+                    }
+                }
+            }
+        }
+        // Bottom-right: the single green action, wrap-content in both
+        // axes - its padding sets its size, no fill, no fixed height.
+        if (phase == UpdateInstallPhase.Idle) {
+            Button(
+                onClick = onInstall,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = EncoreColors.Green,
+                    contentColor = Color.Black,
+                ),
+                shape = RoundedCornerShape(28.dp),
+                contentPadding = PaddingValues(horizontal = 28.dp, vertical = 14.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.update_download_install),
+                    style = EncoreTheme.typography.bodyMediumBold.copy(
+                        fontSize = 16.sp
+                    ),
+                )
+            }
+        }
+    }
+}
+
+/** The glowing disc of the stage: a deep green coin with a download mark,
+ *  haloed by layered translucent rings. [coreSize] is the coin itself; the
+ *  rings and the mark scale with it, so the same disc fits the portrait
+ *  column at full size and the shorter landscape stage at a smaller one. */
+@Composable
+private fun UpdateDisc(coreSize: Dp = 108.dp) {
     Box(contentAlignment = Alignment.Center) {
         Box(
             modifier = Modifier
-                .size(168.dp)
+                .size(coreSize * 1.56f)
                 .clip(CircleShape)
                 .background(EncoreColors.Green.copy(alpha = 0.05f))
         )
         Box(
             modifier = Modifier
-                .size(136.dp)
+                .size(coreSize * 1.26f)
                 .clip(CircleShape)
                 .background(EncoreColors.Green.copy(alpha = 0.10f))
         )
         Box(
             modifier = Modifier
-                .size(108.dp)
+                .size(coreSize)
                 .clip(CircleShape)
                 .background(
                     Brush.verticalGradient(
@@ -537,7 +688,7 @@ private fun UpdateDisc() {
                 painter = painterResource(R.drawable.encore_icon_download_24),
                 contentDescription = null,
                 tint = Color.White,
-                modifier = Modifier.size(42.dp),
+                modifier = Modifier.size(coreSize * 0.39f),
             )
         }
     }
