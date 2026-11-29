@@ -19,6 +19,8 @@
     <string name="lyrics_preview_desc">Affiche la ligne de paroles en cours au-dessus du titre du morceau</string>
     <string name="lyrics_card">Paroles sous le lecteur</string>
     <string name="lyrics_card_desc">Afficher la carte de paroles sous les commandes du lecteur</string>
+    <string name="lyrics_card_layout">Disposition de l\'aperçu des paroles sous le lecteur</string>
+    <string name="lyrics_card_layout_desc">Où se place l\'aperçu sous le lecteur, traductions comprises</string>
     <string name="turn_off_lyrics_card">Désactiver les paroles sous le lecteur</string>
     <string name="turn_on_lyrics_card">Activer les paroles sous le lecteur</string>
     <string name="lyrics_prioritize_word_synced">Prioriser les paroles synchronisées par mot</string>

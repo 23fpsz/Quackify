@@ -269,6 +269,8 @@
 <string name="lyrics_preview_desc">Tampilkan baris lirik saat ini di atas judul lagu</string>
 <string name="lyrics_card">Lirik di bawah pemutar</string>
 <string name="lyrics_card_desc">Tampilkan kartu lirik di bawah kontrol pemutar</string>
+<string name="lyrics_card_layout">Tata letak pratinjau lirik di bawah pemutar</string>
+<string name="lyrics_card_layout_desc">Posisi pratinjau lirik di bawah pemutar, termasuk terjemahannya</string>
 <string name="turn_off_lyrics_card">Matikan lirik di bawah pemutar</string>
 <string name="turn_on_lyrics_card">Nyalakan lirik di bawah pemutar</string>
 <string name="lyrics_prioritize_word_synced">Utamakan lirik tersinkronisasi per kata</string>

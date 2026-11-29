@@ -248,6 +248,8 @@
     <string name="lyrics_preview_desc">Mostra la riga corrente del testo sopra il titolo del brano</string>
     <string name="lyrics_card">Testo sotto il player</string>
     <string name="lyrics_card_desc">Mostra la scheda del testo sotto i controlli del lettore</string>
+    <string name="lyrics_card_layout">Layout dell\'anteprima dei testi sotto il player</string>
+    <string name="lyrics_card_layout_desc">Dove si colloca l\'anteprima sotto il player, traduzioni incluse</string>
     <string name="turn_off_lyrics_card">Disattiva il testo sotto il player</string>
     <string name="turn_on_lyrics_card">Attiva il testo sotto il player</string>
     <string name="lyrics_prioritize_word_synced">Dai priorità ai testi sincronizzati per parola</string>

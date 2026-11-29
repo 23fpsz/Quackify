@@ -19,6 +19,8 @@
     <string name="lyrics_preview_desc">Zeigt die aktuelle Songtextzeile über dem Songtitel</string>
     <string name="lyrics_card">Songtext unter dem Player</string>
     <string name="lyrics_card_desc">Die Songtextkarte unter den Player-Steuerungen anzeigen</string>
+    <string name="lyrics_card_layout">Layout der Liedtextvorschau unter dem Player</string>
+    <string name="lyrics_card_layout_desc">Wo die Vorschau unter dem Player steht, Übersetzungen inklusive</string>
     <string name="turn_off_lyrics_card">Songtext unter dem Player deaktivieren</string>
     <string name="turn_on_lyrics_card">Songtext unter dem Player aktivieren</string>
     <string name="lyrics_prioritize_word_synced">Wortgenaue Songtexte bevorzugen</string>

@@ -279,6 +279,8 @@
     <string name="lyrics_preview_desc">Show the current lyric line above the track title</string>
     <string name="lyrics_card">Lyrics under the player</string>
     <string name="lyrics_card_desc">Show the lyrics card below the player controls</string>
+    <string name="lyrics_card_layout">Lyrics preview under player layout</string>
+    <string name="lyrics_card_layout_desc">Where the lyrics preview under the player sits, translations included</string>
     <string name="turn_off_lyrics_card">Turn off lyrics under the player</string>
     <string name="turn_on_lyrics_card">Turn on lyrics under the player</string>
     <string name="lyrics_prioritize_word_synced">Prioritize word-synced lyrics</string>

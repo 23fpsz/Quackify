@@ -19,6 +19,8 @@
     <string name="lyrics_preview_desc">곡 제목 위에 현재 가사 줄을 표시합니다</string>
     <string name="lyrics_card">플레이어 아래 가사</string>
     <string name="lyrics_card_desc">재생 컨트롤 아래에 가사 카드 표시</string>
+    <string name="lyrics_card_layout">플레이어 아래 가사 미리보기 레이아웃</string>
+    <string name="lyrics_card_layout_desc">플레이어 아래 가사 미리보기의 위치, 번역 포함</string>
     <string name="turn_off_lyrics_card">플레이어 아래 가사 끄기</string>
     <string name="turn_on_lyrics_card">플레이어 아래 가사 켜기</string>
     <string name="lyrics_prioritize_word_synced">단어 동기화 가사 우선</string>
