@@ -152,6 +152,11 @@ data class AppUpdate(
  *  as its intent-filter, so the two must move together. */
 const val TestUpdateAction = "com.quackify.app.action.TEST_UPDATE"
 
+/** Opens the invalid sp_dc warning page with sample data. The activity
+ *  answers this action; the manifest publishes the same string as its
+ *  intent-filter, so the two must move together. */
+const val TestSpDcInvalidAction = "com.quackify.app.action.TEST_SP_DC_INVALID"
+
 data class SettingsSwitches(
     val musicVideos: Boolean = true,
     val canvas: Boolean = true,
@@ -1420,6 +1425,40 @@ fun SettingsScreen(
                                 )
                                 Text(
                                     text = stringResource(R.string.debug_update_preview_subtitle),
+                                    style = EncoreTheme.typography.bodySmall.copy(color = EncoreColors.TextSecondary)
+                                )
+                            }
+                            Icon(
+                                painter = painterResource(R.drawable.encore_icon_chevron_right_24),
+                                contentDescription = null,
+                                tint = EncoreColors.TextSecondary,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 6.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(EncoreColors.Card)
+                                .clickable {
+                                    runCatching {
+                                        context.startActivity(
+                                            Intent(TestSpDcInvalidAction)
+                                                .setPackage(context.packageName)
+                                        )
+                                    }
+                                }
+                                .padding(horizontal = 14.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = stringResource(R.string.debug_spdc_preview),
+                                    style = EncoreTheme.typography.bodyMediumBold
+                                )
+                                Text(
+                                    text = stringResource(R.string.debug_spdc_preview_subtitle),
                                     style = EncoreTheme.typography.bodySmall.copy(color = EncoreColors.TextSecondary)
                                 )
                             }

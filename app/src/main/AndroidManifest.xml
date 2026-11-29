@@ -72,7 +72,12 @@
             android:exported="false"
             android:launchMode="singleTop"
             android:theme="@style/Theme.Quackify"
-            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden" />
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden">
+            <intent-filter>
+                <action android:name="com.quackify.app.action.TEST_SP_DC_INVALID" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
 
         <!-- Static shortcuts must sit on the launcher entry itself, and that
              entry is the enabled alias, never MainActivity. -->
