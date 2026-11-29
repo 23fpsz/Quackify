@@ -1659,7 +1659,7 @@ private fun Modifier.npvContentDismissGesture(
             return Offset.Zero
         }
 
-        override fun onPreFling(available: Velocity): Velocity {
+        override suspend fun onPreFling(available: Velocity): Velocity {
             if (!dismissEnabled || playerOffsetY.value <= 0f) return Velocity.Zero
             // The player is mid-pull on release: swallow the fling so the
             // content behind does not scroll while the release decision
