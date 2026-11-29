@@ -515,26 +515,34 @@ fun SettingsScreen(
                             onCheckedChange = onToggleOtherVideos
                         )
                     }
+                }
 
                     item {
                         SettingsSectionHeader(title = stringResource(R.string.lyrics))
+                        // The Lyrics section stays put on a signed-out
+                        // install — every row greys out instead, since there
+                        // is nothing playing for the settings to shape. The
+                        // master switch and each dependent row keep their own
+                        // enabled logic (the switch gates its children), and
+                        // a missing login gates them all.
+                        val lyricsAvailable = lyricsEnabled && signedIn
                         SettingsToggleRow(
                             title = stringResource(R.string.lyrics_show),
                             subtitle = stringResource(R.string.lyrics_show_desc),
                             isChecked = lyricsEnabled,
-                            enabled = true,
+                            enabled = signedIn,
                             onCheckedChange = { on ->
                                 LyricsOptions.setEnabled(context, on)
                             }
                         )
                         LyricsAlignmentSetting(
-                            enabled = lyricsEnabled,
+                            enabled = lyricsAvailable,
                         )
                         SettingsToggleRow(
                             title = stringResource(R.string.lyrics_preview),
                             subtitle = stringResource(R.string.lyrics_preview_desc),
                             isChecked = lyricsPreview,
-                            enabled = lyricsEnabled,
+                            enabled = lyricsAvailable,
                             onCheckedChange = { on ->
                                 LyricsOptions.setPreview(context, on)
                             }
@@ -548,7 +556,7 @@ fun SettingsScreen(
                             title = stringResource(R.string.lyrics_card),
                             subtitle = stringResource(R.string.lyrics_card_desc),
                             isChecked = lyricsCard,
-                            enabled = lyricsEnabled,
+                            enabled = lyricsAvailable,
                             onCheckedChange = { on ->
                                 LyricsOptions.setCard(context, on)
                             }
@@ -557,7 +565,7 @@ fun SettingsScreen(
                             title = stringResource(R.string.lyrics_prioritize_word_synced),
                             subtitle = stringResource(R.string.lyrics_prioritize_word_synced_desc),
                             isChecked = lyricsPrioritizeWordSynced,
-                            enabled = lyricsEnabled,
+                            enabled = lyricsAvailable,
                             onCheckedChange = { on ->
                                 LyricsOptions.setPrioritizeWordSynced(context, on)
                             }
@@ -566,7 +574,7 @@ fun SettingsScreen(
                             title = stringResource(R.string.lyrics_keep_screen_on),
                             subtitle = stringResource(R.string.lyrics_keep_screen_on_desc),
                             isChecked = lyricsKeepScreenOn,
-                            enabled = lyricsEnabled,
+                            enabled = lyricsAvailable,
                             onCheckedChange = { on ->
                                 LyricsOptions.setKeepScreenOn(context, on)
                             }
@@ -575,7 +583,7 @@ fun SettingsScreen(
                             title = stringResource(R.string.lyrics_next_up),
                             subtitle = stringResource(R.string.lyrics_next_up_desc),
                             isChecked = lyricsNextTrackPeek,
-                            enabled = lyricsEnabled,
+                            enabled = lyricsAvailable,
                             onCheckedChange = { on ->
                                 LyricsOptions.setNextTrackPeek(context, on)
                             }
@@ -592,7 +600,8 @@ fun SettingsScreen(
                                     tenths - LYRICS_OFFSET_TENTHS_MAX,
                                 )
                             },
-                            onLongClick = { lyricsOffsetFineTuneOpen = true }
+                            onLongClick = { lyricsOffsetFineTuneOpen = true },
+                            enabled = lyricsAvailable
                         )
                         if (lyricsProviderSheetOpen) {
                             LyricsProviderSheet(
@@ -603,7 +612,7 @@ fun SettingsScreen(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clickable(enabled = lyricsEnabled) { lyricsProviderSheetOpen = true }
+                                .clickable(enabled = lyricsAvailable) { lyricsProviderSheetOpen = true }
                                 .padding(vertical = 10.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
@@ -613,7 +622,7 @@ fun SettingsScreen(
                                     text = stringResource(R.string.lyrics_source),
                                     style = EncoreTheme.typography.bodyMedium.copy(
                                         fontWeight = FontWeight.Medium,
-                                        color = if (lyricsEnabled) EncoreColors.TextPrimary
+                                        color = if (lyricsAvailable) EncoreColors.TextPrimary
                                         else EncoreColors.TextSecondary
                                     )
                                 )
@@ -626,7 +635,7 @@ fun SettingsScreen(
                             Text(
                                 text = lyricsProviderOrder.firstOrNull()?.label.orEmpty(),
                                 style = EncoreTheme.typography.bodySmallBold.copy(
-                                    color = if (lyricsEnabled) EncoreColors.Green
+                                    color = if (lyricsAvailable) EncoreColors.Green
                                     else EncoreColors.TextSecondary
                                 )
                             )
@@ -635,7 +644,7 @@ fun SettingsScreen(
                             title = stringResource(R.string.lyrics_translation),
                             subtitle = stringResource(R.string.lyrics_translation_desc),
                             isChecked = lyricsTranslationEnabled,
-                            enabled = lyricsEnabled,
+                            enabled = lyricsAvailable,
                             onCheckedChange = { on ->
                                 LyricsOptions.setTranslationEnabled(context, on)
                             }
@@ -653,7 +662,7 @@ fun SettingsScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clickable(
-                                    enabled = lyricsEnabled && lyricsTranslationEnabled
+                                    enabled = lyricsAvailable && lyricsTranslationEnabled
                                 ) { translationLanguageSheetOpen = true }
                                 .padding(vertical = 10.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
@@ -664,7 +673,7 @@ fun SettingsScreen(
                                     text = stringResource(R.string.lyrics_translation_language),
                                     style = EncoreTheme.typography.bodyMedium.copy(
                                         fontWeight = FontWeight.Medium,
-                                        color = if (lyricsEnabled && lyricsTranslationEnabled) EncoreColors.TextPrimary
+                                        color = if (lyricsAvailable && lyricsTranslationEnabled) EncoreColors.TextPrimary
                                         else EncoreColors.TextSecondary
                                     )
                                 )
@@ -677,7 +686,7 @@ fun SettingsScreen(
                             Text(
                                 text = translationLanguageLabel,
                                 style = EncoreTheme.typography.bodySmallBold.copy(
-                                    color = if (lyricsEnabled && lyricsTranslationEnabled) EncoreColors.Green
+                                    color = if (lyricsAvailable && lyricsTranslationEnabled) EncoreColors.Green
                                     else EncoreColors.TextSecondary
                                 )
                             )
@@ -739,7 +748,6 @@ fun SettingsScreen(
                         }
                     }
 
-                }
                 if (target == 1) {
                     item {
                         SettingsSectionHeader(title = stringResource(R.string.personalization))
@@ -1113,10 +1121,15 @@ fun SettingsScreen(
 
                     item {
                         SettingsSectionHeader(title = stringResource(R.string.listening_activity))
+                        // Profile activity posts the now-playing to a linked
+                        // chat account; with no session there is nothing to
+                        // post and nowhere to link, so the row stays visible
+                        // but grey and inert until a login exists.
                         SettingsCategoryRow(
                             title = stringResource(R.string.discord_presence),
                             description = stringResource(R.string.share_what_you_re_listening_to_on_your),
-                            onClick = { category = 4 }
+                            onClick = { category = 4 },
+                            enabled = signedIn
                         )
                     }
 
@@ -2191,6 +2204,7 @@ private fun SettingsSliderRow(
     valueLabel: String,
     onValueChange: (Int) -> Unit,
     onLongClick: (() -> Unit)? = null,
+    enabled: Boolean = true,
 ) {
     Column(
         modifier = Modifier
@@ -2199,6 +2213,7 @@ private fun SettingsSliderRow(
             .then(
                 if (onLongClick == null) Modifier
                 else Modifier.combinedClickable(
+                    enabled = enabled,
                     onClick = {},
                     onLongClick = onLongClick,
                 )
@@ -2213,19 +2228,26 @@ private fun SettingsSliderRow(
                 text = title,
                 style = EncoreTheme.typography.bodyMedium.copy(
                     fontWeight = FontWeight.Medium,
-                    color = EncoreColors.TextPrimary
+                    color = if (enabled) EncoreColors.TextPrimary
+                    else EncoreColors.TextSecondary.copy(alpha = 0.5f)
                 )
             )
             Text(
                 text = valueLabel,
-                style = EncoreTheme.typography.bodyMedium.copy(color = EncoreColors.TextSecondary)
+                style = EncoreTheme.typography.bodyMedium.copy(
+                    color = if (enabled) EncoreColors.TextSecondary
+                    else EncoreColors.TextSecondary.copy(alpha = 0.5f)
+                )
             )
         }
         if (subtitle.isNotBlank()) {
             Spacer(modifier = Modifier.height(2.dp))
             Text(
                 text = subtitle,
-                style = EncoreTheme.typography.bodySmall.copy(color = EncoreColors.TextSecondary)
+                style = EncoreTheme.typography.bodySmall.copy(
+                    color = if (enabled) EncoreColors.TextSecondary
+                    else EncoreColors.TextSecondary.copy(alpha = 0.5f)
+                )
             )
         }
         val sliderState = rememberSliderState(
@@ -2245,10 +2267,11 @@ private fun SettingsSliderRow(
         // slider consumes whatever lands on the track itself.
         Slider(
             state = sliderState,
+            enabled = enabled,
             onValueChange = { onValueChange(it.roundToInt().coerceIn(0, maxValue)) },
             colors = SliderDefaults.colors(
-                thumbColor = EncoreColors.Green,
-                activeTrackColor = EncoreColors.Green,
+                thumbColor = if (enabled) EncoreColors.Green else EncoreColors.TextSecondary,
+                activeTrackColor = if (enabled) EncoreColors.Green else EncoreColors.TextSecondary,
                 inactiveTrackColor = EncoreColors.Card
             )
         )
@@ -2415,13 +2438,14 @@ private fun SettingsCategoryRow(
     title: String,
     description: String,
     onClick: () -> Unit,
-    onLongClick: (() -> Unit)? = null
+    onLongClick: (() -> Unit)? = null,
+    enabled: Boolean = true
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(10.dp))
-            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
+            .combinedClickable(enabled = enabled, onClick = onClick, onLongClick = onLongClick)
             .padding(vertical = 12.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
@@ -2429,17 +2453,25 @@ private fun SettingsCategoryRow(
         Column {
             Text(
                 text = title,
-                style = EncoreTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium)
+                style = EncoreTheme.typography.bodyMedium.copy(
+                    fontWeight = FontWeight.Medium,
+                    color = if (enabled) Color.Unspecified
+                    else EncoreTheme.typography.bodyMedium.color.copy(alpha = 0.5f)
+                )
             )
             Text(
                 text = description,
-                style = EncoreTheme.typography.bodySmall.copy(color = EncoreColors.TextSecondary)
+                style = EncoreTheme.typography.bodySmall.copy(
+                    color = if (enabled) EncoreColors.TextSecondary
+                    else EncoreColors.TextSecondary.copy(alpha = 0.5f)
+                )
             )
         }
         Icon(
             painter = painterResource(R.drawable.encore_icon_chevron_right_24),
             contentDescription = null,
-            tint = EncoreColors.TextSecondary,
+            tint = if (enabled) EncoreColors.TextSecondary
+            else EncoreColors.TextSecondary.copy(alpha = 0.5f),
             modifier = Modifier.size(20.dp)
         )
     }
@@ -2675,7 +2707,8 @@ private fun LyricsAlignmentSetting(
             text = stringResource(R.string.lyrics_alignment),
             style = EncoreTheme.typography.bodyMedium.copy(
                 fontWeight = FontWeight.Medium,
-                color = EncoreColors.TextPrimary
+                color = if (enabled) EncoreColors.TextPrimary
+                else EncoreColors.TextSecondary.copy(alpha = 0.5f)
             ),
             modifier = Modifier.padding(horizontal = 16.dp)
         )
