@@ -447,14 +447,18 @@ class MainActivity : ComponentActivity() {
                     installMainContent()
                 }
                 EncoreAuth.SpDcOutcome.FetchFailed, null -> installMainContent()
-                EncoreAuth.SpDcOutcome.Rejected -> {
-                    val intent = Intent(this@MainActivity, SpDcInvalidActivity::class.java)
-                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
-                    startActivity(intent)
-                    finish()
-                }
+                EncoreAuth.SpDcOutcome.Rejected -> openSpDcInvalidPage()
             }
         }
+    }
+
+    /** The warning page the gate and the lapsed-session path share: the task
+     *  is cleared so nothing of the dead session stays composed behind it. */
+    private fun openSpDcInvalidPage() {
+        val intent = Intent(this, SpDcInvalidActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+        startActivity(intent)
+        finish()
     }
 
     private fun installMainContent() {
@@ -470,8 +474,15 @@ class MainActivity : ComponentActivity() {
                 val sessionLapsedNow = sessionLapsed
                 LaunchedEffect(sessionLapsedNow) {
                     if (sessionLapsedNow) {
-                        loggedIn = false
-                        sessionToast.show(sessionExpiredText)
+                        // A custom sp_dc that dies mid-run gets the warning page
+                        // the startup gate would have shown; a web login that
+                        // lapsed stays on the login screen it already knows.
+                        if (EncoreAuth.customSpDc(context)) {
+                            this@MainActivity.openSpDcInvalidPage()
+                        } else {
+                            loggedIn = false
+                            sessionToast.show(sessionExpiredText)
+                        }
                     }
                 }
                 LaunchedEffect(loggedIn) {
