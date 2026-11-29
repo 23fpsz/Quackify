@@ -114,7 +114,9 @@ fun EncoreMiniPlayer(
     coverColor: Color = Color(0xFF5A3E85),
     coverUrl: String? = null,
     hasTrack: Boolean = true,
-    isExplicit: Boolean = false
+    isExplicit: Boolean = false,
+    /** The playing track came in through a smart-shuffle recommendation. */
+    isSmartShuffle: Boolean = false
 ) {
     val coroutineScope = rememberCoroutineScope()
     val titleOffsetX = remember { Animatable(0f) }
@@ -268,6 +270,19 @@ fun EncoreMiniPlayer(
                                     ) {
                                         if (isExplicit) {
                                             EncoreExplicitTag(modifier = Modifier.padding(end = 4.dp))
+                                        }
+                                        // Same recommendation mark the fullscreen player
+                                        // wears: a small sparkle left of the artist, or
+                                        // left of the explicit tag when one is present.
+                                        if (isSmartShuffle) {
+                                            Icon(
+                                                painter = painterResource(id = R.drawable.encore_icon_enhance_badge_16),
+                                                contentDescription = stringResource(R.string.smart_shuffle_on),
+                                                tint = EncoreColors.Green,
+                                                modifier = Modifier
+                                                    .padding(end = 4.dp)
+                                                    .size(14.dp)
+                                            )
                                         }
                                         Text(
                                             text = artist,
