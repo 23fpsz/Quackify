@@ -874,6 +874,8 @@
     <string name="debug_update_preview_subtitle">Previsualiza la página de actualización a pantalla completa con una versión de ejemplo</string>
     <string name="debug_spdc_preview">Probar aviso de sp_dc no válido</string>
     <string name="debug_spdc_preview_subtitle">Muestra la pantalla de sesión no válida con cuentas de ejemplo</string>
+    <string name="debug_spdc_preview_accounts">Con cuenta</string>
+    <string name="debug_spdc_preview_no_account">Sin cuenta</string>
     <string name="update_download_install">Descargar e instalar</string>
     <string name="update_preview_badge">Vista previa</string>
     <string name="update_preview_finished">Vista previa finalizada</string>
