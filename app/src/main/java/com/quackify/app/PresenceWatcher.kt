@@ -62,6 +62,10 @@ object PresenceWatcher {
         started = true
         val app = context.applicationContext
 
+        // Touch the host before the watch: its state initializes lazily, and
+        // one first created inside the watch's read snapshot crashes it.
+        PlaybackHost.generation.value
+
         // Adopt the stored link before the first track so a linked install
         // shows its card from the first play, not from the second.
         RichPresenceLink.retarget(app, PresenceLinkStore.linked(app)?.token)
