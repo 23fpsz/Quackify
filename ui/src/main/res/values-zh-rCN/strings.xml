@@ -875,4 +875,10 @@
     <string name="update_download_install">下载并安装</string>
     <string name="update_preview_badge">预览</string>
     <string name="update_preview_finished">预览结束</string>
+    <string name="display">显示</string>
+    <string name="system_bars">系统栏</string>
+    <string name="system_bars_desc_both">状态栏和导航栏</string>
+    <string name="system_bars_desc_status">仅状态栏</string>
+    <string name="system_bars_desc_nav">仅导航栏</string>
+    <string name="system_bars_desc_none">隐藏（全屏）</string>
 </resources>
