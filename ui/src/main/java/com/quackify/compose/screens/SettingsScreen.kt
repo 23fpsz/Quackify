@@ -2742,19 +2742,19 @@ private fun LyricsLayoutSetting(
                 color = if (enabled) EncoreColors.TextPrimary
                 else EncoreColors.TextSecondary.copy(alpha = 0.5f)
             ),
-            modifier = Modifier.padding(horizontal = 16.dp)
+            modifier = Modifier.padding(horizontal = 10.dp)
         )
         Spacer(modifier = Modifier.height(2.dp))
         Text(
             text = description,
             style = EncoreTheme.typography.bodySmall.copy(color = EncoreColors.TextSecondary),
-            modifier = Modifier.padding(horizontal = 16.dp)
+            modifier = Modifier.padding(horizontal = 10.dp)
         )
         Spacer(modifier = Modifier.height(8.dp))
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp),
+                .padding(horizontal = 10.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             LyricsAlignPick(
@@ -2779,7 +2779,7 @@ private fun LyricsLayoutSetting(
                 modifier = Modifier.weight(1f),
             )
         }
-        Spacer(modifier = Modifier.height(4.dp))
+        Spacer(modifier = Modifier.height(8.dp))
     }
 }
 
