@@ -55,6 +55,21 @@
             </intent-filter>
         </activity>
 
+        <!-- The full-screen update page. The TEST_UPDATE action is how
+             Settings > Debug opens it with sample data; the activity
+             stays unexported so nothing outside the app can reach it. -->
+        <activity
+            android:name=".UpdateActivity"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:theme="@style/Theme.Quackify"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden">
+            <intent-filter>
+                <action android:name="com.quackify.app.action.TEST_UPDATE" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
         <activity-alias
             android:name=".LauncherDefault"
             android:enabled="true"

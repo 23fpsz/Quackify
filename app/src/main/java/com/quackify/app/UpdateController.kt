@@ -3,23 +3,26 @@ package com.quackify.app
 import android.widget.Toast
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.quackify.backend.core.log.Logs
 import com.quackify.backend.core.store.AppPrefs
-import com.quackify.backend.core.net.Net
-import com.quackify.compose.components.UpdateDialog
 import com.quackify.compose.screens.AppUpdate
-import com.quackify.compose.components.UpdateInstallPhase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 
 private val log = Logs.of(Logs.Module.MAIN)
+
+enum class UpdateInstallPhase { Idle, Downloading, Installing }
 
 internal class UpdateController {
 
@@ -51,9 +54,6 @@ internal class UpdateController {
         internal set
 
     internal var fetchTick by mutableStateOf(0)
-        internal set
-
-    internal var installTick by mutableStateOf(0)
         internal set
 
     internal var autoTick by mutableStateOf(0)
@@ -165,10 +165,23 @@ internal class UpdateController {
             Toast.makeText(context, "Install failed", Toast.LENGTH_SHORT).show()
         }
     }
+
+    companion object {
+        /** The one controller the main window composes; the full-screen
+         *  update page reads it so both surfaces watch the same install. */
+        internal var shared: UpdateController? = null
+            internal set
+
+        /** True while the full-screen update page is on top: while it is,
+         *  no in-app prompt may rise over it. */
+        internal var pageInForeground by mutableStateOf(false)
+    }
 }
 
 @Composable
-internal fun rememberUpdateController(): UpdateController = remember { UpdateController() }
+internal fun rememberUpdateController(): UpdateController = remember {
+    UpdateController().also { UpdateController.shared = it }
+}
 
 @Composable
 internal fun UpdateEffects(controller: UpdateController) {
@@ -188,30 +201,27 @@ internal fun UpdateEffects(controller: UpdateController) {
         }
         controller.autoCheck(context)
     }
-    LaunchedEffect(controller.installTick) {
-        if (controller.installTick == 0) return@LaunchedEffect
-        controller.install(context)
-    }
-    var dialogVisible by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
-    LaunchedEffect(controller.prompt) {
-        if (controller.prompt == null) {
-            dialogVisible = false
-            return@LaunchedEffect
+    // The found release now opens as the full-screen update page instead
+    // of the old popup dialog. The wait lets the app settle first, so the
+    // page rises like the announcement it is rather than interrupting the
+    // first frame of home.
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var appResumed by remember { mutableStateOf(true) }
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            appResumed = event == Lifecycle.Event.ON_RESUME
         }
-        kotlinx.coroutines.delay(1500)
-        dialogVisible = true
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
-    if (dialogVisible && controller.prompt != null) {
-        UpdateDialog(
-            update = controller.prompt!!,
-            currentVersion = UpdateChecker.currentVersion(context).orEmpty(),
-            phase = controller.phase,
-            downloadedMb = controller.downloadedMb,
-            totalMb = controller.totalMb,
-            speedMbps = controller.speedMbps,
-            onLater = { controller.snooze(context) },
-            onInstall = { controller.installTick++ },
-            onDismiss = { controller.prompt = null },
-        )
+    LaunchedEffect(controller.prompt, appResumed) {
+        if (controller.prompt == null || !appResumed) return@LaunchedEffect
+        kotlinx.coroutines.delay(1500)
+        // While the page is already showing, the update announcement
+        // stays silent: no second surface may rise over the open page.
+        // And a launch that missed its window (the app went to the
+        // background mid-wait) is retried when the user returns.
+        if (!appResumed || UpdateController.pageInForeground) return@LaunchedEffect
+        runCatching { context.startActivity(UpdateActivity.launchIntent(context)) }
     }
 }
