@@ -72,6 +72,7 @@ import androidx.compose.ui.unit.sp
 import com.quackify.backend.core.auth.EncoreAuth
 import com.quackify.compose.R as ComposeR
 import com.quackify.compose.format.parseHexColor
+import com.quackify.compose.screens.TestSpDcInvalidAction
 import com.quackify.compose.theme.DmMono
 import com.quackify.compose.theme.EncoreAnimation
 import com.quackify.compose.theme.EncoreAppTheme
@@ -98,16 +99,42 @@ class SpDcInvalidActivity : ComponentActivity() {
         setContent {
             EncoreAppTheme {
                 val context = LocalContext.current
-                val destinations = remember { EncoreAuth.customSpDcDestinations(context) }
+                val preview = intent?.action == TestSpDcInvalidAction
+                val destinations = if (preview) {
+                    remember {
+                        listOf(
+                            EncoreAuth.Account(
+                                id = "preview-1",
+                                name = "BRIB0",
+                                colorHex = "#C87D55",
+                            ),
+                            EncoreAuth.Account(
+                                id = "preview-2",
+                                name = "Quacker",
+                                colorHex = "#1DB954",
+                            ),
+                        )
+                    }
+                } else {
+                    remember { EncoreAuth.customSpDcDestinations(context) }
+                }
                 SpDcInvalidPage(
                     destinations = destinations,
                     onSwitch = { account ->
+                        if (preview) {
+                            finish()
+                            return@SpDcInvalidPage
+                        }
                         if (!EncoreAuth.removeCustomSpDcTo(context, account.id)) {
                             EncoreAuth.logout(context)
                         }
                         relaunch(context)
                     },
                     onLogin = {
+                        if (preview) {
+                            finish()
+                            return@SpDcInvalidPage
+                        }
                         EncoreAuth.removeCustomSpDc(context)
                         relaunch(context)
                     },

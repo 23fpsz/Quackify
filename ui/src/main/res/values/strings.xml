@@ -870,6 +870,8 @@
     <string name="debug_notice_preview_subtitle">Preview the While you were away popup with sample rows</string>
     <string name="debug_update_preview">Test update screen</string>
     <string name="debug_update_preview_subtitle">Preview the full-screen update page with a sample release</string>
+    <string name="debug_spdc_preview">Test sp_dc warning page</string>
+    <string name="debug_spdc_preview_subtitle">Preview the invalid-session screen with sample accounts</string>
     <string name="update_download_install">Download &amp; Install</string>
     <string name="update_preview_badge">Preview</string>
     <string name="update_preview_finished">Preview finished</string>
