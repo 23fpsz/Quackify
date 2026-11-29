@@ -6026,7 +6026,11 @@ private fun TranscriptShortcutSheet(
                     text = stringResource(R.string.lyrics_translation_language),
                     style = EncoreTheme.typography.bodyMedium.copy(
                         fontWeight = FontWeight.Medium,
-                        color = if (translationEnabled) Color.Unspecified else EncoreColors.TextSecondary
+                        // Explicit colour: Color.Unspecified would fall through
+                        // to LocalContentColor, which nothing sets inside the
+                        // sheet, and the row title would paint itself dark.
+                        color = if (translationEnabled) EncoreColors.TextPrimary
+                        else EncoreColors.TextSecondary
                     ),
                     modifier = Modifier.weight(1f)
                 )
