@@ -868,6 +868,8 @@
     <string name="lastfm_scrobbling_sync_header">Scrobbling 및 동기화</string>
     <string name="debug_update_preview">업데이트 화면 테스트</string>
     <string name="debug_update_preview_subtitle">샘플 릴리스로 전체 화면 업데이트 페이지를 미리 봅니다</string>
+    <string name="debug_spdc_preview">sp_dc 경고 페이지 테스트</string>
+    <string name="debug_spdc_preview_subtitle">샘플 계정으로 잘못된 세션 화면 미리 보기</string>
     <string name="update_download_install">다운로드 및 설치</string>
     <string name="update_preview_badge">미리보기</string>
     <string name="update_preview_finished">미리보기 종료</string>

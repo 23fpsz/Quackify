@@ -868,6 +868,8 @@
     <string name="lastfm_scrobbling_sync_header">Scrobbling 与同步</string>
     <string name="debug_update_preview">测试更新页面</string>
     <string name="debug_update_preview_subtitle">用示例版本预览全屏更新页面</string>
+    <string name="debug_spdc_preview">测试 sp_dc 警告页面</string>
+    <string name="debug_spdc_preview_subtitle">使用示例账号预览会话失效页面</string>
     <string name="update_download_install">下载并安装</string>
     <string name="update_preview_badge">预览</string>
     <string name="update_preview_finished">预览结束</string>
