@@ -17,10 +17,10 @@
     <string name="lyrics_show_desc">Zeigt den synchronisierten Songtext des laufenden Titels</string>
     <string name="lyrics_preview">Zeile über dem Titel</string>
     <string name="lyrics_preview_desc">Zeigt die aktuelle Songtextzeile über dem Songtitel</string>
-    <string name="lyrics_card">Songtext unter dem Cover</string>
+    <string name="lyrics_card">Songtext unter dem Player</string>
     <string name="lyrics_card_desc">Die Songtextkarte unter den Player-Steuerungen anzeigen</string>
-    <string name="turn_off_lyrics_card">Songtext unter dem Cover deaktivieren</string>
-    <string name="turn_on_lyrics_card">Songtext unter dem Cover aktivieren</string>
+    <string name="turn_off_lyrics_card">Songtext unter dem Player deaktivieren</string>
+    <string name="turn_on_lyrics_card">Songtext unter dem Player aktivieren</string>
     <string name="lyrics_prioritize_word_synced">Wortgenaue Songtexte bevorzugen</string>
     <string name="lyrics_prioritize_word_synced_desc">Sucht weitere Quellen nach Wort-für-Wort-Timing ab, wenn die oberste Quelle nur zeilensynchrone Songtexte liefert</string>
     <string name="lyrics_source">Songtext-Quelle</string>
@@ -419,6 +419,7 @@
     <string name="transcript_offset">Transkript-Versatz</string>
     <string name="transcript_offset_desc">Verschiebt das Timing des Transkripts, wenn es nicht zum Ton passt</string>
     <string name="transcript_menu">Transkript-Optionen</string>
+    <string name="transcript_layout">Transkript-Layout</string>
     <string name="show_transcript">Transkript anzeigen</string>
     <string name="hide_transcript">Transkript ausblenden</string>
     <string name="transcript_translation">Transkript übersetzen</string>

@@ -121,6 +121,16 @@ object EncoreAuth {
             return
         }
         val p = prefs(context)
+        // The live cookie jar can run dry mid-add-account: beginAddAccountFlow
+        // clears it for the fresh login, and if the process dies before that
+        // flow finishes (or is cancelled), nothing restores it on the next
+        // start — the app boots looking logged out with the snapshot still
+        // in prefs. Sealing the cookie snapshot here means the session map
+        // itself never goes stale while the jar is empty.
+        val liveCookies = captureCookies(context)
+        if (liveCookies != null) {
+            p.edit().putString(KEY_SESSION, liveCookies).apply()
+        }
         p.edit()
             .putString("multi.${account.id}.session", p.getString(KEY_SESSION, null))
             .putString("multi.${account.id}.name", account.name)
@@ -132,7 +142,7 @@ object EncoreAuth {
             .putString(KEY_MULTI_ACTIVE, account.id)
             .apply()
         upsertIndex(context, account.id)
-        log.i("stored account ${account.id} (${account.name}), saved=${savedAccounts(context).size}")
+        log.i("stored account ${account.id} (${account.name}) saved=${savedAccounts(context).size}")
     }
 
     private fun upsertIndex(context: Context, id: String) {
@@ -426,6 +436,24 @@ object EncoreAuth {
     fun spDc(context: Context): String {
         val session = prefs(context).getString(KEY_SESSION, null) ?: return ""
         return spDcOf(session)
+    }
+
+    /**
+     * True when a stored session exists but the live cookie jar has no
+     * sp_dc for it. That gap is how a mid-flight add-account reads after
+     * the process died: beginAddAccountFlow emptied the jar for the fresh
+     * login, and the restore that should have followed never ran. Calling
+     * this at startup and applying [applySession] when it fires brings
+     * the saved account back instead of booting to a login screen.
+     * A real logout never trips it — logout clears the stored session
+     * first, so there is nothing left to be "stranded" behind.
+     */
+    fun hasStrandedSession(context: Context): Boolean {
+        if (spDc(context).isBlank()) return false
+        val manager = cookieManagerOrNull() ?: return false
+        return COOKIE_DOMAINS.none { domain ->
+            manager.getCookie(domain)?.contains("sp_dc=") == true
+        }
     }
 
     /**

@@ -17,10 +17,10 @@
     <string name="lyrics_show_desc">재생 중인 곡의 동기화 가사를 표시합니다</string>
     <string name="lyrics_preview">제목 위 가사 줄</string>
     <string name="lyrics_preview_desc">곡 제목 위에 현재 가사 줄을 표시합니다</string>
-    <string name="lyrics_card">표지 아래 가사</string>
+    <string name="lyrics_card">플레이어 아래 가사</string>
     <string name="lyrics_card_desc">재생 컨트롤 아래에 가사 카드 표시</string>
-    <string name="turn_off_lyrics_card">표지 아래 가사 끄기</string>
-    <string name="turn_on_lyrics_card">표지 아래 가사 켜기</string>
+    <string name="turn_off_lyrics_card">플레이어 아래 가사 끄기</string>
+    <string name="turn_on_lyrics_card">플레이어 아래 가사 켜기</string>
     <string name="lyrics_prioritize_word_synced">단어 동기화 가사 우선</string>
     <string name="lyrics_prioritize_word_synced_desc">최상위 소스에 줄 동기화 가사만 있으면 단어별 타이밍을 다른 소스에서 계속 찾습니다</string>
     <string name="lyrics_source">가사 소스</string>
@@ -417,6 +417,7 @@
     <string name="transcript_offset">대본 오프셋</string>
     <string name="transcript_offset_desc">음성과 어긋난다고 느낄 때 대본 타이밍을 조정합니다</string>
     <string name="transcript_menu">대본 옵션</string>
+    <string name="transcript_layout">대본 레이아웃</string>
     <string name="show_transcript">대본 표시</string>
     <string name="hide_transcript">대본 숨기기</string>
     <string name="transcript_translation">대본 번역</string>

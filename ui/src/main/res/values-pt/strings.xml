@@ -17,10 +17,10 @@
     <string name="lyrics_show_desc">Mostra as letras sincronizadas da faixa em reprodução</string>
     <string name="lyrics_preview">Linha acima do título</string>
     <string name="lyrics_preview_desc">Mostra a linha atual da letra acima do título da faixa</string>
-    <string name="lyrics_card">Letra sob a capa</string>
+    <string name="lyrics_card">Letra sob o player</string>
     <string name="lyrics_card_desc">Mostrar o cartão de letra abaixo dos controles do player</string>
-    <string name="turn_off_lyrics_card">Desativar a letra sob a capa</string>
-    <string name="turn_on_lyrics_card">Ativar a letra sob a capa</string>
+    <string name="turn_off_lyrics_card">Desativar a letra sob o player</string>
+    <string name="turn_on_lyrics_card">Ativar a letra sob o player</string>
     <string name="lyrics_prioritize_word_synced">Priorizar letras sincronizadas por palavra</string>
     <string name="lyrics_prioritize_word_synced_desc">Continua buscando em outras fontes uma sincronização palavra por palavra quando a fonte principal só tem letras sincronizadas por linha</string>
     <string name="lyrics_source">Fonte das letras</string>
@@ -419,6 +419,7 @@
     <string name="transcript_offset">Ajuste da transcrição</string>
     <string name="transcript_offset_desc">Adianta ou atrasa o tempo da transcrição quando ela está fora de sincronia com o áudio</string>
     <string name="transcript_menu">Opções da transcrição</string>
+    <string name="transcript_layout">Layout da transcrição</string>
     <string name="show_transcript">Mostrar transcrição</string>
     <string name="hide_transcript">Ocultar transcrição</string>
     <string name="transcript_translation">Traduzir transcrição</string>
