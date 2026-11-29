@@ -417,17 +417,21 @@ fun SettingsScreen(
             targetState = category,
             transitionSpec = {
                 val forward = (initialState ?: -1) < (targetState ?: -1)
+                // Entering a category builds its whole first screen inside
+                // the tap's own frame, and for as long as the outgoing page
+                // animates, both lists stay composed and redraw — together
+                // they were the "little freeze" on the way into General or
+                // More (the DequeueBuffer timeouts in the logs). The
+                // incoming page keeps the usual slide, but the outgoing one
+                // now dissolves in a quick fade with no slide, so the heavy
+                // list — the one leaving, on the way back — is let go in a
+                // fraction of the time.
                 (
                     fadeIn(tween(EncoreAnimation.ScreenEnterDuration, easing = EncoreAnimation.BoxInterpolator)) +
                         slideInHorizontally(
                             tween(EncoreAnimation.ScreenEnterDuration, easing = EncoreAnimation.BoxInterpolator)
                         ) { full -> if (forward) full / 6 else -full / 6 }
-                    ) togetherWith (
-                    fadeOut(tween(EncoreAnimation.ScreenExitDuration)) +
-                        slideOutHorizontally(tween(EncoreAnimation.ScreenExitDuration)) { full ->
-                            if (forward) -full / 8 else full / 8
-                        }
-                    )
+                    ) togetherWith fadeOut(tween(SUBPAGE_EXIT_FADE_MS))
             },
             label = "SettingsCategoryTransition"
         ) { target ->
@@ -445,20 +449,14 @@ fun SettingsScreen(
                         )
                     }
                     item {
+                        // The categories read alphabetically — General,
+                        // Last.fm, More, Personalization — so the list can be
+                        // scanned by name; Debug keeps its anchor at the
+                        // bottom regardless of where it would sort.
                         SettingsCategoryRow(
                             title = stringResource(R.string.general),
                             description = stringResource(R.string.videos_profile_visibility_and_account),
                             onClick = { category = 0 }
-                        )
-                        SettingsCategoryRow(
-                            title = stringResource(R.string.personalization),
-                            description = stringResource(R.string.home_layout_player_controls_and_app_icon),
-                            onClick = { category = 1 }
-                        )
-                        SettingsCategoryRow(
-                            title = stringResource(R.string.more),
-                            description = stringResource(R.string.playback_and_app_information),
-                            onClick = { category = 2 }
                         )
                         if (lastFmSection != null) {
                             SettingsCategoryRow(
@@ -467,6 +465,16 @@ fun SettingsScreen(
                                 onClick = { category = 5 }
                             )
                         }
+                        SettingsCategoryRow(
+                            title = stringResource(R.string.more),
+                            description = stringResource(R.string.playback_and_app_information),
+                            onClick = { category = 2 }
+                        )
+                        SettingsCategoryRow(
+                            title = stringResource(R.string.personalization),
+                            description = stringResource(R.string.home_layout_player_controls_and_app_icon),
+                            onClick = { category = 1 }
+                        )
                         if (debugUnlocked) {
                             SettingsCategoryRow(
                                 title = stringResource(R.string.debug),
@@ -715,22 +723,28 @@ fun SettingsScreen(
                         }
                     }
 
-                    item {
-                        SettingsSectionHeader(title = stringResource(R.string.what_others_can_see_on_your_profile))
-                        SettingsToggleRow(
-                            title = stringResource(R.string.followers_and_following),
-                            subtitle = stringResource(R.string.on_your_profile_people_can_see_who_s_following_y),
-                            isChecked = switches.showFollows,
-                            enabled = !loading,
-                            onCheckedChange = onToggleShowFollows
-                        )
-                        SettingsToggleRow(
-                            title = stringResource(R.string.public_playlists),
-                            subtitle = stringResource(R.string.people_can_see_the_playlists_you_ve_added_to_you),
-                            isChecked = switches.showPlaylists,
-                            enabled = !loading,
-                            onCheckedChange = onToggleShowPlaylists
-                        )
+                    // Profile visibility rides on the account's remote
+                    // settings, exactly like Videos and canvas above: with no
+                    // session there is nothing to read or flip, so the whole
+                    // section hides on a signed-out install.
+                    if (signedIn) {
+                        item {
+                            SettingsSectionHeader(title = stringResource(R.string.what_others_can_see_on_your_profile))
+                            SettingsToggleRow(
+                                title = stringResource(R.string.followers_and_following),
+                                subtitle = stringResource(R.string.on_your_profile_people_can_see_who_s_following_y),
+                                isChecked = switches.showFollows,
+                                enabled = !loading,
+                                onCheckedChange = onToggleShowFollows
+                            )
+                            SettingsToggleRow(
+                                title = stringResource(R.string.public_playlists),
+                                subtitle = stringResource(R.string.people_can_see_the_playlists_you_ve_added_to_you),
+                                isChecked = switches.showPlaylists,
+                                enabled = !loading,
+                                onCheckedChange = onToggleShowPlaylists
+                            )
+                        }
                     }
 
                     item {
@@ -1692,6 +1706,10 @@ fun SettingsScreen(
 }
 
 private const val APP_RESTART_DELAY_MS = 400L
+// The outgoing category page fades out over a much shorter window than the
+// incoming one takes to slide in: it stops composing and redrawing sooner,
+// which is most of the win on the way back from a heavy page like General.
+private const val SUBPAGE_EXIT_FADE_MS = 90
 
 /** The debug door swaps the whole session, so only a cold process start
  *  guarantees every in-memory hold (token memos, caches, the player) picks
