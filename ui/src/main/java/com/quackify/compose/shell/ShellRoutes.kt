@@ -544,6 +544,8 @@ internal fun ShellSettingsRoute(
     onLogout: (() -> Unit)?,
     onSpDcSignedIn: (() -> Unit)? = null,
     lastFmSection: (@Composable () -> Unit)? = null,
+    systemBarsMode: com.quackify.compose.screens.SystemBarsMode = com.quackify.compose.screens.SystemBarsMode.BOTH,
+    onSystemBarsModeChange: ((com.quackify.compose.screens.SystemBarsMode) -> Unit)? = null,
 ) {
     ShellSettingsPane(
         onBackClick = env.handleBack,
@@ -568,6 +570,8 @@ internal fun ShellSettingsRoute(
         playbackState = env.playbackState,
         progressState = env.progressState,
         lastFmSection = lastFmSection,
+        systemBarsMode = systemBarsMode,
+        onSystemBarsModeChange = { onSystemBarsModeChange?.invoke(it) },
     )
 }
 

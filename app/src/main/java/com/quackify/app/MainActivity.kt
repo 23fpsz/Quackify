@@ -121,6 +121,7 @@ import com.quackify.compose.screens.ProfileContextCard
 import com.quackify.compose.screens.SettingsLocks
 import com.quackify.compose.screens.SettingsScreen
 import com.quackify.compose.screens.SettingsSwitches
+import com.quackify.compose.screens.SystemBarsMode
 import com.quackify.compose.search.SearchHistoryItem
 import com.quackify.compose.shell.EncoreAppShell
 import com.quackify.compose.shell.ActivityFeedState
@@ -209,6 +210,7 @@ class MainActivity : ComponentActivity() {
     internal var folderUri by mutableStateOf("")
     internal var folderFetch by mutableStateOf(0)
     internal var settingsSwitches by mutableStateOf(SettingsSwitches())
+    internal var systemBarsMode by mutableStateOf(SystemBarsMode.BOTH)
     internal var settingsLocks by mutableStateOf(SettingsLocks())
     internal var settingsProduct by mutableStateOf("")
     internal var settingsCountry by mutableStateOf("")
@@ -368,6 +370,7 @@ class MainActivity : ComponentActivity() {
         com.quackify.compose.theme.ThemeOptions.load(applicationContext)
         syncLauncherIcon(applicationContext)
         canvasResolution = clientPrefs.getInt("canvasResolution", 1080)
+        systemBarsMode = SystemBarsMode.fromRaw(clientPrefs.getInt("systemBarsMode", SystemBarsMode.BOTH.raw))
         val appContext = applicationContext
         Net.onUnauthorized = { sent, reason ->
             val current = EncoreAuth.token(appContext)
@@ -1119,13 +1122,28 @@ class MainActivity : ComponentActivity() {
                             if (!hasVideo) videoAutoExitSignal++
                         }
 
-                        LaunchedEffect(videoFullscreen) {
+                        LaunchedEffect(systemBarsMode, videoFullscreen) {
                             val controller = WindowCompat.getInsetsController(window, window.decorView)
+                            controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
                             if (videoFullscreen) {
-                                controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
                                 controller.hide(WindowInsetsCompat.Type.systemBars())
                             } else {
-                                controller.show(WindowInsetsCompat.Type.systemBars())
+                                when (systemBarsMode) {
+                                    SystemBarsMode.BOTH -> {
+                                        controller.show(WindowInsetsCompat.Type.systemBars())
+                                    }
+                                    SystemBarsMode.STATUS_BAR_ONLY -> {
+                                        controller.show(WindowInsetsCompat.Type.statusBars())
+                                        controller.hide(WindowInsetsCompat.Type.navigationBars())
+                                    }
+                                    SystemBarsMode.NAV_BAR_ONLY -> {
+                                        controller.hide(WindowInsetsCompat.Type.statusBars())
+                                        controller.show(WindowInsetsCompat.Type.navigationBars())
+                                    }
+                                    SystemBarsMode.NONE -> {
+                                        controller.hide(WindowInsetsCompat.Type.systemBars())
+                                    }
+                                }
                             }
                         }
                         LaunchedEffect(settingsSwitches.musicVideos, settingsSwitches.otherVideos) {
@@ -1897,7 +1915,13 @@ class MainActivity : ComponentActivity() {
             onAppIconChange = { option -> onAppIconChangeHandler(context, option) },
             onOpenLogcat = onOpenLogcat,
             toastState = toastState,
+            systemBarsMode = systemBarsMode,
+            onSystemBarsModeChange = { onSystemBarsModeChangeHandler(it) },
         )
+    }
+
+    internal fun onSystemBarsModeChangeHandler(mode: SystemBarsMode) {
+        systemBarsMode = mode
     }
 
     @Composable
