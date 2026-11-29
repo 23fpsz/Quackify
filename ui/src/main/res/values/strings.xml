@@ -852,6 +852,8 @@
     <string name="lastfm_sync_likes_description">Love or unlove tracks on Last.fm when you like or unlike them in Quackify</string>
     <string name="lastfm_scrobble_threshold">Scrobble threshold</string>
     <string name="lastfm_scrobble_threshold_description">Scrobble after this percentage of the track has played</string>
+    <string name="lastfm_api_credentials_header">API credentials</string>
+    <string name="lastfm_scrobbling_sync_header">Scrobbling &amp; sync</string>
     <string name="debug_notice_preview">Test startup notice</string>
     <string name="debug_notice_preview_subtitle">Preview the While you were away popup with sample rows</string>
 </resources>
