@@ -204,6 +204,15 @@ private const val REVEAL_CONTROLS_DELAY_MS = 160
 private const val REVEAL_REST_DELAY_MS = 220
 private const val REVEAL_RISE_FRACTION = 0.06f
 
+/**
+ * Track-change handover: the incoming artwork fades in (from a hair above
+ * 1:1) while the outgoing one fades out with the faintest settle-down; the
+ * track info rows slide half their height, exactly as the tablet's already
+ * do, so every arrangement hands a skip over in one motion language.
+ */
+private const val NPV_TRACK_CHANGE_IN_MS = 320
+private const val NPV_TRACK_CHANGE_OUT_MS = 180
+
 /** Canvas banners are glued to the status bar and zoomed to hide the seam. */
 private const val CANVAS_ZOOM = 1.06f
 private val HEADER_ROW_HEIGHT = 60.dp
@@ -2120,39 +2129,69 @@ private fun SwipableTrackArtwork(
             }
     ) {
         val pageWidth = maxWidth
-        Row(
-            modifier = Modifier
-                .requiredWidth(pageWidth * 3)
-                .fillMaxHeight()
-                .graphicsLayer { translationX = drag.value }
-        ) {
-            SwipeTrackArtworkSlot(
-                title = previousTrack?.title.orEmpty(),
-                coverUrl = previousTrack?.imageUrl,
-                dominantColor = currentDominantColor,
-                backgroundColor = cardBackgroundColor,
+        // A track change swaps the whole carousel: the outgoing cover fades
+        // with the faintest settle-down while the incoming one fades in from
+        // a hair above 1:1, so the skip lands as one soft breath instead of
+        // a hard cut. The same track info rows already hand over this way on
+        // the tablet; this keeps every arrangement in one motion language.
+        // A swipe that commits a skip settles through the same crossfade -
+        // the carousel re-keys as the row snaps home, so the fade reads as
+        // the settle of the swipe itself.
+        AnimatedContent(
+            targetState = currentCoverUrl to currentTitle,
+            transitionSpec = {
+                (fadeIn(
+                    tween(NPV_TRACK_CHANGE_IN_MS, easing = EncoreAnimation.DecelerateInterpolator)
+                ) + scaleIn(
+                    initialScale = 1.04f,
+                    animationSpec = tween(NPV_TRACK_CHANGE_IN_MS, easing = EncoreAnimation.DecelerateInterpolator)
+                )).togetherWith(
+                    fadeOut(
+                        tween(NPV_TRACK_CHANGE_OUT_MS, easing = EncoreAnimation.DecelerateInterpolator)
+                    ) + scaleOut(
+                        targetScale = 0.985f,
+                        animationSpec = tween(NPV_TRACK_CHANGE_OUT_MS, easing = EncoreAnimation.DecelerateInterpolator)
+                    )
+                )
+            },
+            contentAlignment = Alignment.TopStart,
+            label = "npvArtworkTrackChange",
+            modifier = Modifier.fillMaxSize()
+        ) { (trackCoverUrl, trackTitle) ->
+            Row(
                 modifier = Modifier
-                    .width(pageWidth)
+                    .requiredWidth(pageWidth * 3)
                     .fillMaxHeight()
-            )
-            SwipeTrackArtworkSlot(
-                title = currentTitle,
-                coverUrl = currentCoverUrl,
-                dominantColor = currentDominantColor,
-                backgroundColor = cardBackgroundColor,
-                modifier = Modifier
-                    .width(pageWidth)
-                    .fillMaxHeight()
-            )
-            SwipeTrackArtworkSlot(
-                title = nextTrack?.title.orEmpty(),
-                coverUrl = nextTrack?.imageUrl,
-                dominantColor = currentDominantColor,
-                backgroundColor = cardBackgroundColor,
-                modifier = Modifier
-                    .width(pageWidth)
-                    .fillMaxHeight()
-            )
+                    .graphicsLayer { translationX = drag.value }
+            ) {
+                SwipeTrackArtworkSlot(
+                    title = previousTrack?.title.orEmpty(),
+                    coverUrl = previousTrack?.imageUrl,
+                    dominantColor = currentDominantColor,
+                    backgroundColor = cardBackgroundColor,
+                    modifier = Modifier
+                        .width(pageWidth)
+                        .fillMaxHeight()
+                )
+                SwipeTrackArtworkSlot(
+                    title = trackTitle,
+                    coverUrl = trackCoverUrl,
+                    dominantColor = currentDominantColor,
+                    backgroundColor = cardBackgroundColor,
+                    modifier = Modifier
+                        .width(pageWidth)
+                        .fillMaxHeight()
+                )
+                SwipeTrackArtworkSlot(
+                    title = nextTrack?.title.orEmpty(),
+                    coverUrl = nextTrack?.imageUrl,
+                    dominantColor = currentDominantColor,
+                    backgroundColor = cardBackgroundColor,
+                    modifier = Modifier
+                        .width(pageWidth)
+                        .fillMaxHeight()
+                )
+            }
         }
     }
 }
@@ -2639,50 +2678,71 @@ private fun NowPlayingTrackInfoRow(
             Spacer(modifier = Modifier.width(12.dp))
         }
         Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = title,
-                style = EncoreTheme.typography.titleLarge.copy(
-                    fontSize = 22.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color.White
-                ),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.combinedClickable(
-                    onClick = onTitleClick,
-                    onLongClick = onTitleLongClick
-                )
-            )
-            Spacer(modifier = Modifier.height(EncoreSpacers.Tighter4))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (isExplicit) {
-                    EncoreExplicitTag(
-                        modifier = Modifier.padding(end = 8.dp),
-                        size = 16.dp,
-                        cornerRadius = 3.dp,
-                        fontSize = 10.sp
-                    )
-                }
-                if (showSmartShuffleBadge) {
-                    Icon(
-                        painter = painterResource(id = R.drawable.encore_icon_enhance_badge_16),
-                        contentDescription = stringResource(R.string.smart_shuffle_on),
-                        tint = EncoreColors.Green,
-                        modifier = Modifier
-                            .padding(end = 6.dp)
-                            .size(14.dp)
-                    )
-                }
+            // The title and artist hand over with the same half-height slide
+            // the tablet's track info already uses, so a skip reads as one
+            // motion everywhere: the artwork breathes over, the text lifts.
+            AnimatedContent(
+                targetState = title,
+                transitionSpec = {
+                    (slideInVertically { it / 2 } + fadeIn(tween(200)))
+                        .togetherWith(slideOutVertically { -it / 2 } + fadeOut(tween(150)))
+                },
+                label = "npvTrackTitle"
+            ) { currentTitle ->
                 Text(
-                    text = artist,
-                    style = EncoreTheme.typography.bodyMedium.copy(color = Color.White.copy(alpha = 0.70f)),
+                    text = currentTitle,
+                    style = EncoreTheme.typography.titleLarge.copy(
+                        fontSize = 22.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White
+                    ),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.combinedClickable(
-                        onClick = onArtistClick,
-                        onLongClick = onArtistLongClick
+                        onClick = onTitleClick,
+                        onLongClick = onTitleLongClick
                     )
                 )
+            }
+            Spacer(modifier = Modifier.height(EncoreSpacers.Tighter4))
+            AnimatedContent(
+                targetState = artist,
+                transitionSpec = {
+                    (slideInVertically { it / 2 } + fadeIn(tween(200)))
+                        .togetherWith(slideOutVertically { -it / 2 } + fadeOut(tween(150)))
+                },
+                label = "npvTrackArtist"
+            ) { currentArtist ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (isExplicit) {
+                        EncoreExplicitTag(
+                            modifier = Modifier.padding(end = 8.dp),
+                            size = 16.dp,
+                            cornerRadius = 3.dp,
+                            fontSize = 10.sp
+                        )
+                    }
+                    if (showSmartShuffleBadge) {
+                        Icon(
+                            painter = painterResource(id = R.drawable.encore_icon_enhance_badge_16),
+                            contentDescription = stringResource(R.string.smart_shuffle_on),
+                            tint = EncoreColors.Green,
+                            modifier = Modifier
+                                .padding(end = 6.dp)
+                                .size(14.dp)
+                        )
+                    }
+                    Text(
+                        text = currentArtist,
+                        style = EncoreTheme.typography.bodyMedium.copy(color = Color.White.copy(alpha = 0.70f)),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.combinedClickable(
+                            onClick = onArtistClick,
+                            onLongClick = onArtistLongClick
+                        )
+                    )
+                }
             }
         }
 
