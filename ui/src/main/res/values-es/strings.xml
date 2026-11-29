@@ -404,7 +404,7 @@
     <string name="play_all_most_popular">Reproducir todo (más popular)</string>
     <string name="play_all_building_queue">Creando tu cola…</string>
     <string name="play_all_discography">Reproduce todos los álbumes, singles y EPs de más nuevo a más antiguo, o por popularidad.</string>
-    <string name="play_button_long_press_hint">Hold for full discography</string>
+    <string name="play_button_long_press_hint">Mantén pulsado para ver toda la discografía</string>
     <string name="whats_new_play_all">Reproducir todos los lanzamientos nuevos</string>
     <string name="whats_new_play_all_desc">Reproduce todos los lanzamientos nuevos de los artistas que sigues, del más reciente al más antiguo.</string>
     <string name="play_all_nothing_to_play">Todavía no hay nada que reproducir</string>
@@ -790,8 +790,8 @@
     <string name="presence_linked_account">Cuenta vinculada</string>
     <string name="presence_status_live">En vivo en tu perfil</string>
     <string name="presence_status_connecting">Conectando con tu perfil…</string>
-    <string name="presence_reconnect">Reconnect</string>
-    <string name="presence_reconnect_subtitle">Redial the gateway session</string>
+    <string name="presence_reconnect">Reconectar</string>
+    <string name="presence_reconnect_subtitle">Volver a marcar la sesión de pasarela</string>
     <string name="presence_unlink">Dejar de compartir</string>
     <string name="presence_unlink_subtitle">Elimina la sesión guardada y borra la tarjeta</string>
     <string name="presence_manual_hint">¿El inicio de sesión no termina en este dispositivo? Pega una credencial de sesión de un navegador con sesión iniciada.</string>
@@ -853,4 +853,20 @@
     <string name="lastfm_sync_likes_description">Marcar o quitar el amor en Last.fm cuando te gusta o deja de gustarte una canción en Quackify</string>
     <string name="lastfm_scrobble_threshold">Umbral de scrobbling</string>
     <string name="lastfm_scrobble_threshold_description">Hacer scrobbling cuando se haya reproducido este porcentaje de la canción</string>
+    <string name="presence_reconnect_started">Reconectando con tu perfil…</string>
+    <string name="presence_reconnected">Sesión de pasarela restablecida</string>
+    <string name="presence_reconnect_failed">No se pudo reconectar; se seguirá intentando</string>
+    <string name="presence_preview_header">ESCUCHANDO SPOTIFY</string>
+    <string name="switch_account_expired">No se pudo iniciar sesión con esa cuenta. Puede que su sesión también haya caducado o que el dispositivo esté sin conexión.</string>
+    <string name="fine_tune_subtitle">Arrastra el control para saltos grandes; usa los botones para pasos individuales</string>
+    <string name="fine_tune_decrease">− Paso</string>
+    <string name="fine_tune_increase">+ Paso</string>
+    <string name="fine_tune_reset">Restablecer valores</string>
+    <string name="lastfm_api_credentials_header">Credenciales de la API</string>
+    <string name="lastfm_scrobbling_sync_header">Scrobbling y sincronización</string>
+    <string name="debug_update_preview">Probar pantalla de actualización</string>
+    <string name="debug_update_preview_subtitle">Previsualiza la página de actualización a pantalla completa con una versión de ejemplo</string>
+    <string name="update_download_install">Descargar e instalar</string>
+    <string name="update_preview_badge">Vista previa</string>
+    <string name="update_preview_finished">Vista previa finalizada</string>
 </resources>

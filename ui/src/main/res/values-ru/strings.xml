@@ -637,7 +637,7 @@
     <string name="play_all_most_popular">Слушать всё (по популярности)</string>
     <string name="play_all_building_queue">Собираем очередь…</string>
     <string name="play_all_discography">Проигрывает все альбомы, синглы и EP от новых к старым или по популярности.</string>
-    <string name="play_button_long_press_hint">Hold for full discography</string>
+    <string name="play_button_long_press_hint">Удерживайте для полной дискографии</string>
     <string name="whats_new_play_all">Слушать все новинки</string>
     <string name="whats_new_play_all_desc">Проигрывает все новинки артистов, на которых вы подписаны, от новых к старым.</string>
     <string name="play_all_nothing_to_play">Пока нечего проигрывать</string>
@@ -798,8 +798,8 @@
     <string name="presence_linked_account">Привязанный аккаунт</string>
     <string name="presence_status_live">Отображается в вашем профиле</string>
     <string name="presence_status_connecting">Подключение к вашему профилю…</string>
-    <string name="presence_reconnect">Reconnect</string>
-    <string name="presence_reconnect_subtitle">Redial the gateway session</string>
+    <string name="presence_reconnect">Переподключить</string>
+    <string name="presence_reconnect_subtitle">Передозвониться в сессию шлюза</string>
     <string name="presence_unlink">Прекратить публикацию</string>
     <string name="presence_unlink_subtitle">Удаляет сохранённую сессию и убирает карточку</string>
     <string name="presence_manual_hint">Вход не завершается на этом устройстве? Вставьте вместо этого данные сессии из браузера, где вы вошли.</string>
@@ -861,4 +861,20 @@
     <string name="lastfm_sync_likes_description">Отмечать треки любимыми на Last.fm, когда ставите лайк в Quackify</string>
     <string name="lastfm_scrobble_threshold">Порог скробблинга</string>
     <string name="lastfm_scrobble_threshold_description">Скробблить после прослушивания этой доли трека</string>
+    <string name="presence_reconnect_started">Переподключение к вашему профилю…</string>
+    <string name="presence_reconnected">Сессия шлюза восстановлена</string>
+    <string name="presence_reconnect_failed">Не удалось переподключиться, продолжаем попытки</string>
+    <string name="presence_preview_header">СЛУШАЮ SPOTIFY</string>
+    <string name="switch_account_expired">Не удалось войти с этой учётной записью. Её сессия могла истечь, или устройство не в сети.</string>
+    <string name="fine_tune_subtitle">Перетаскивайте ползунок для больших шагов, кнопки — для шага в один</string>
+    <string name="fine_tune_decrease">− Шаг</string>
+    <string name="fine_tune_increase">+ Шаг</string>
+    <string name="fine_tune_reset">Сбросить к стандартным</string>
+    <string name="lastfm_api_credentials_header">Данные API</string>
+    <string name="lastfm_scrobbling_sync_header">Скробблинг и синхронизация</string>
+    <string name="debug_update_preview">Тест экрана обновления</string>
+    <string name="debug_update_preview_subtitle">Предпросмотр полноэкранной страницы обновления с примером релиза</string>
+    <string name="update_download_install">Скачать и установить</string>
+    <string name="update_preview_badge">Предпросмотр</string>
+    <string name="update_preview_finished">Предпросмотр завершён</string>
 </resources>

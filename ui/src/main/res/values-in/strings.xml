@@ -399,7 +399,7 @@
     <string name="play_all_most_popular">Putar semua (terpopuler)</string>
     <string name="play_all_building_queue">Menyusun antrean…</string>
     <string name="play_all_discography">Memutar semua album, single, dan EP dari terbaru ke terlama, atau berdasarkan popularitas.</string>
-    <string name="play_button_long_press_hint">Hold for full discography</string>
+    <string name="play_button_long_press_hint">Tahan untuk diskografi lengkap</string>
     <string name="whats_new_play_all">Putar semua rilis baru</string>
     <string name="whats_new_play_all_desc">Memutar semua rilis baru dari artis yang kamu ikuti, terbaru lebih dulu.</string>
     <string name="play_all_nothing_to_play">Belum ada yang bisa diputar</string>
@@ -790,8 +790,8 @@
     <string name="presence_linked_account">Akun tertaut</string>
     <string name="presence_status_live">Tampil langsung di profil kamu</string>
     <string name="presence_status_connecting">Menyambungkan ke profil kamu…</string>
-    <string name="presence_reconnect">Reconnect</string>
-    <string name="presence_reconnect_subtitle">Redial the gateway session</string>
+    <string name="presence_reconnect">Sambung ulang</string>
+    <string name="presence_reconnect_subtitle">Putar ulang sesi gateway</string>
     <string name="presence_unlink">Berhenti membagikan</string>
     <string name="presence_unlink_subtitle">Menghapus sesi tersimpan dan mengosongkan kartu</string>
     <string name="presence_manual_hint">Masuk tidak selesai di perangkat ini? Tempelkan kredensial sesi dari browser yang sudah masuk.</string>
@@ -853,4 +853,20 @@
     <string name="lastfm_scrobble_threshold_description">Catat lagu setelah persentase pemutaran ini tercapai</string>
     <string name="debug_notice_preview">Uji notifikasi awal</string>
     <string name="debug_notice_preview_subtitle">Tampilkan popup dengan baris contoh</string>
+    <string name="presence_reconnect_started">Menyambungkan ulang ke profil kamu…</string>
+    <string name="presence_reconnected">Sesi gateway tersambung kembali</string>
+    <string name="presence_reconnect_failed">Gagal menyambung ulang, akan terus dicoba</string>
+    <string name="presence_preview_header">SEDANG MENDENGARKAN SPOTIFY</string>
+    <string name="switch_account_expired">Tidak bisa masuk dengan akun itu. Sesi mungkin sudah kedaluwarsa, atau perangkat sedang luring.</string>
+    <string name="fine_tune_subtitle">Geser slider untuk lompatan besar, gunakan tombol untuk satu langkah</string>
+    <string name="fine_tune_decrease">− Langkah</string>
+    <string name="fine_tune_increase">+ Langkah</string>
+    <string name="fine_tune_reset">Kembali ke bawaan</string>
+    <string name="lastfm_api_credentials_header">Kredensial API</string>
+    <string name="lastfm_scrobbling_sync_header">Scrobbling &amp; sinkronisasi</string>
+    <string name="debug_update_preview">Uji layar pembaruan</string>
+    <string name="debug_update_preview_subtitle">Pratinjau halaman pembaruan layar penuh dengan rilis contoh</string>
+    <string name="update_download_install">Unduh &amp; pasang</string>
+    <string name="update_preview_badge">Pratinjau</string>
+    <string name="update_preview_finished">Pratinjau selesai</string>
 </resources>
