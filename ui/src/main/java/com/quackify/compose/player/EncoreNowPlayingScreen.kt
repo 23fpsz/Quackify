@@ -111,8 +111,12 @@ import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChangeIgnoreConsumed
 import androidx.compose.ui.input.pointer.util.VelocityTracker
@@ -133,6 +137,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -185,6 +190,11 @@ private const val LANDSCAPE_CONTROLS_PANE_WEIGHT = 0.60f
 private const val TABLET_FULLSCREEN_MIN_WIDTH_DP = 600
 private const val TABLET_ARTWORK_PANE_WEIGHT = 0.44f
 private const val TABLET_CONTENT_PANE_WEIGHT = 0.56f
+// The yield test only: how far the drag must lean sideways (or upward)
+// before the vertical claim gives up on this gesture. The vertical claim
+// itself waits for the platform's touch slop, so a scrollable child wins
+// the drag when it wants it — the nested half of the dismiss takes over
+// from the child's edge instead.
 private const val DRAG_AXIS_SLOP_PX = 6f
 private const val SNAP_BACK_FLING_VELOCITY = -100f
 // A release only counts as a dismiss fling when the finger was really
@@ -1572,16 +1582,25 @@ fun EncoreNowPlayingScreen(
 
 /**
  * Drag-to-dismiss for the whole fullscreen player: one gesture on the
- * content root instead of one handler per surface.
+ * content root instead of one handler per surface, built the way a modal
+ * sheet is built — a nested-scroll parent plus a direct drag detector.
  *
- * The claim is a leftover claim: every child that can meaningfully take
- * the drag — the scrollable page, the lyrics and comment lists, the seek
- * bar, the artwork carousel — consumes it first, and only what no child
- * consumed is claimed here. That single rule is what makes the coverage
- * complete: a downward pull from anywhere on screen (header, controls,
- * gaps between buttons) tracks the player 1:1 once the page has nothing
- * left to scroll, while a pull over a list that still has room keeps
- * scrolling that list, exactly as before.
+ * The direct half claims only over ground no child wants: every child that
+ * can meaningfully take the drag — the scrollable page, the lyrics and
+ * comment lists, the seek bar, the artwork carousel — consumes it first,
+ * and both halves claim at the platform's own touch slop, so a child that
+ * wants the drag wins it outright. There is no race to win anymore: the
+ * old 6 px early claim only beat the scrollables on drags that happened to
+ * creep, which is why a swipe that started fast sometimes went dead and a
+ * hold-then-swipe (a creep, by nature) usually worked.
+ *
+ * The nested half is what makes the swipe reliable everywhere else: when a
+ * scrollable child owns the finger and then runs out of room — the queue
+ * pulled past its top, or content that fits the screen — the unspent pull
+ * is handed up here and becomes the collapse, 1:1 with the finger. A pull
+ * over a list that still has room keeps scrolling that list, exactly as
+ * before, and pushing up returns the player to rest before the content
+ * scrolls again.
  *
  * The player offset tracks the finger exactly — no multiplier, no
  * velocity feed — so a slow pull moves the player exactly as far as the
@@ -1595,64 +1614,128 @@ private fun Modifier.npvContentDismissGesture(
     dismissEnabled: Boolean,
     onDismiss: () -> Unit,
     onSnapBack: () -> Unit
-): Modifier = pointerInput(dismissThresholdPx, dismissEnabled) {
-    if (!dismissEnabled) return@pointerInput
-    awaitEachGesture {
-        val down = awaitFirstDown(requireUnconsumed = false)
-        var axis = AXIS_UNDECIDED
-        var totalDragX = 0f
-        var totalDragY = 0f
-        val velocityTracker = VelocityTracker()
-        velocityTracker.resetTracking()
-        velocityTracker.addPosition(down.uptimeMillis, down.position)
-
-        while (true) {
-            val event = awaitPointerEvent()
-            val change = event.changes.firstOrNull { it.id == down.id } ?: break
-            if (!change.pressed) break
-
-            val delta = change.positionChangeIgnoreConsumed()
-            totalDragX += delta.x
-            totalDragY += delta.y
-            // The tracker follows the finger from down to up, not just once
-            // the axis is claimed: a drag that first scrolls a list back to
-            // its top still carries its real release speed, so the collapse
-            // decision never asks for a second, faster swipe.
-            velocityTracker.addPosition(change.uptimeMillis, change.position)
-
-            // A child that consumed the movement owns this gesture; the
-            // claim is only ever made on the leftover.
-            val childOwnsIt = change.isConsumed
-            val verticalBias = totalDragY.absoluteValue > totalDragX.absoluteValue
-            if (axis == AXIS_UNDECIDED || axis == AXIS_YIELD) {
-                if (!childOwnsIt && totalDragY > DRAG_AXIS_SLOP_PX && verticalBias) {
-                    axis = AXIS_VERTICAL
-                } else if (totalDragY < -DRAG_AXIS_SLOP_PX ||
-                    totalDragX.absoluteValue > DRAG_AXIS_SLOP_PX && !verticalBias
-                ) {
-                    axis = AXIS_YIELD
+): Modifier {
+    // The nested half: a scrollable child that owns the drag dispatches
+    // what it cannot spend. Downward leftover (the child at its top edge)
+    // pulls the player; once the player is pulled, every delta is ours
+    // until it is pushed back to rest.
+    val connection = object : NestedScrollConnection {
+        override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+            if (!dismissEnabled || source != NestedScrollSource.UserInput) return Offset.Zero
+            val pulled = playerOffsetY.value
+            if (pulled <= 0f) return Offset.Zero
+            val drag = available.y
+            if (drag >= 0f) {
+                // The player is already pulled: the pull keeps moving it.
+                coroutineScope.launch {
+                    playerOffsetY.snapTo((playerOffsetY.value + drag).coerceAtLeast(0f))
                 }
+                return available
             }
-
-            when (axis) {
-                AXIS_VERTICAL -> {
-                    change.consume()
-                    coroutineScope.launch {
-                        playerOffsetY.snapTo((playerOffsetY.value + delta.y).coerceAtLeast(0f))
-                    }
-                }
-                AXIS_YIELD -> Unit
+            // Pushing up settles the player back to rest before the
+            // content underneath scrolls again.
+            val giveBack = (-drag).coerceAtMost(pulled)
+            coroutineScope.launch {
+                playerOffsetY.snapTo((playerOffsetY.value - giveBack).coerceAtLeast(0f))
             }
+            return Offset(0f, -giveBack)
         }
 
-        val velocity = velocityTracker.calculateVelocity()
-        coroutineScope.launch {
-            if (axis == AXIS_VERTICAL) {
-                when {
-                    velocity.y < SNAP_BACK_FLING_VELOCITY -> onSnapBack()
-                    velocity.y > DISMISS_FLING_VELOCITY -> onDismiss()
-                    playerOffsetY.value > dismissThresholdPx -> onDismiss()
-                    else -> onSnapBack()
+        override fun onPostScroll(
+            consumed: Offset,
+            available: Offset,
+            source: NestedScrollSource
+        ): Offset {
+            if (!dismissEnabled || source != NestedScrollSource.UserInput) return Offset.Zero
+            val leftover = available.y
+            if (leftover > 0f) {
+                // The child spent what it could and still the finger pulls:
+                // the rest moves the player.
+                coroutineScope.launch {
+                    playerOffsetY.snapTo((playerOffsetY.value + leftover).coerceAtLeast(0f))
+                }
+                return Offset(0f, leftover)
+            }
+            return Offset.Zero
+        }
+
+        override fun onPreFling(available: Velocity): Velocity {
+            if (!dismissEnabled || playerOffsetY.value <= 0f) return Velocity.Zero
+            // The player is mid-pull on release: swallow the fling so the
+            // content behind does not scroll while the release decision
+            // settles the player.
+            return available
+        }
+    }
+
+    return nestedScroll(connection).pointerInput(dismissThresholdPx, dismissEnabled) {
+        if (!dismissEnabled) return@pointerInput
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false)
+            var axis = AXIS_UNDECIDED
+            var totalDragX = 0f
+            var totalDragY = 0f
+            val velocityTracker = VelocityTracker()
+            velocityTracker.resetTracking()
+            velocityTracker.addPosition(down.uptimeMillis, down.position)
+
+            while (true) {
+                val event = awaitPointerEvent()
+                val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                if (!change.pressed) break
+
+                val delta = change.positionChangeIgnoreConsumed()
+                totalDragX += delta.x
+                totalDragY += delta.y
+                // The tracker follows the finger from down to up, not just once
+                // the axis is claimed: a drag that first scrolls a list back to
+                // its top still carries its real release speed, so the collapse
+                // decision never asks for a second, faster swipe.
+                velocityTracker.addPosition(change.uptimeMillis, change.position)
+
+                // A child that consumed the movement owns this gesture; the
+                // claim is only ever made on the leftover.
+                val childOwnsIt = change.isConsumed
+                val verticalBias = totalDragY.absoluteValue > totalDragX.absoluteValue
+                if (axis == AXIS_UNDECIDED || axis == AXIS_YIELD) {
+                    // Claim at the platform's touch slop — the same moment a
+                    // scrollable child claims its own drag. Over a child that
+                    // wants the gesture the child wins (it sees the event
+                    // first) and the nested half above takes over from its
+                    // edge; over plain ground there is nothing to lose to, so
+                    // the parent claims as soon as the drag declares itself.
+                    if (!childOwnsIt && totalDragY > viewConfiguration.touchSlop && verticalBias) {
+                        axis = AXIS_VERTICAL
+                    } else if (totalDragY < -DRAG_AXIS_SLOP_PX ||
+                        totalDragX.absoluteValue > DRAG_AXIS_SLOP_PX && !verticalBias
+                    ) {
+                        axis = AXIS_YIELD
+                    }
+                }
+
+                when (axis) {
+                    AXIS_VERTICAL -> {
+                        change.consume()
+                        coroutineScope.launch {
+                            playerOffsetY.snapTo((playerOffsetY.value + delta.y).coerceAtLeast(0f))
+                        }
+                    }
+                    AXIS_YIELD -> Unit
+                }
+            }
+
+            val velocity = velocityTracker.calculateVelocity()
+            coroutineScope.launch {
+                // The settle runs whenever this gesture moved the player:
+                // because the direct drag owned it, or because a scrollable
+                // child owned the finger and the nested half took the pull.
+                if (axis == AXIS_VERTICAL || playerOffsetY.value > 0f) {
+                    when {
+                        velocity.y < SNAP_BACK_FLING_VELOCITY -> onSnapBack()
+                        velocity.y > DISMISS_FLING_VELOCITY -> onDismiss()
+                        playerOffsetY.value > dismissThresholdPx -> onDismiss()
+                        else -> onSnapBack()
+                    }
                 }
             }
         }
