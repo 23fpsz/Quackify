@@ -783,6 +783,8 @@
     <string name="presence_linked_account">Verknüpftes Konto</string>
     <string name="presence_status_live">Live auf deinem Profil</string>
     <string name="presence_status_connecting">Verbindung zu deinem Profil…</string>
+    <string name="presence_reconnect">Reconnect</string>
+    <string name="presence_reconnect_subtitle">Redial the gateway session</string>
     <string name="presence_unlink">Nicht mehr teilen</string>
     <string name="presence_unlink_subtitle">Entfernt die gespeicherte Sitzung und leert die Karte</string>
     <string name="presence_manual_hint">Die Anmeldung kommt auf diesem Gerät nicht durch? Füge stattdessen eine Sitzungsanmeldedaten eines angemeldeten Browsers ein.</string>

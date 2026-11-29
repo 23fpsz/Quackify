@@ -784,6 +784,8 @@
     <string name="presence_linked_account">Compte associé</string>
     <string name="presence_status_live">En direct sur votre profil</string>
     <string name="presence_status_connecting">Connexion à votre profil…</string>
+    <string name="presence_reconnect">Reconnect</string>
+    <string name="presence_reconnect_subtitle">Redial the gateway session</string>
     <string name="presence_unlink">Arrêter le partage</string>
     <string name="presence_unlink_subtitle">Supprime la session enregistrée et efface la carte</string>
     <string name="presence_manual_hint">La connexion ne se termine pas sur cet appareil ? Collez plutôt un identifiant de session d\'un navigateur connecté.</string>
