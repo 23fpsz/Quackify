@@ -18,6 +18,7 @@ import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.drawscope.withTransform
@@ -340,8 +341,26 @@ internal class TabletWavePhases(
  * (sheet widths, speeds, anchors) is drawn from a fixed seed so it is
  * "random but orderly": every layer differs, but the same every frame.
  */
-/** One full pass of the wave loop, in milliseconds. */
+/** One full pass of the backdrop loop, in milliseconds. */
 private const val WAVE_LOOP_MS = 18_000
+
+/**
+ * The 0..1 loop fraction every backdrop motion reads: 0..1, restarting
+ * forever. Whole-cycle rhythms keep the restart invisible.
+ */
+@Composable
+internal fun rememberNpvBackdropClock(label: String): State<Float> {
+    val transition = rememberInfiniteTransition(label = label)
+    return transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = WAVE_LOOP_MS, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "${label}Clock"
+    )
+}
 
 @Composable
 internal fun rememberTabletWavePhases(
@@ -349,19 +368,10 @@ internal fun rememberTabletWavePhases(
     viewWidthPx: Int,
     viewHeightPx: Int,
 ): TabletWavePhases? {
-    val transition = rememberInfiniteTransition(label = "tabletWave")
-    // 0..1, restarting forever: the whole shore is a function of this one
-    // loop fraction — the roll, the morph and the breathe all read it, so
-    // they stay locked together and the loop seam never shows.
-    val clock = transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = WAVE_LOOP_MS, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "tabletWaveClock"
-    )
+    // The whole shore is a function of this one loop fraction — the roll,
+    // the morph and the breathe all read it, so they stay locked together
+    // and the loop seam never shows.
+    val clock = rememberNpvBackdropClock("tabletWave")
     return remember(palette, viewWidthPx, viewHeightPx) {
         if (viewWidthPx <= 0 || viewHeightPx <= 0) return@remember null
         val random = Random(20261128)
@@ -468,6 +478,123 @@ private fun bakeWaveSheet(
 }
 
 /**
+ * The mesh gradient shimmer shared by every fullscreen backdrop: four
+ * soft colour pools from the artwork palette drifting on lissajous paths,
+ * their overlaps reading as one blended mesh, and a slow band of light
+ * sweeping across the whole backdrop like light catching the fabric of
+ * the mesh. [sweepTopToBottom] runs the band downward instead of the
+ * tablet's diagonal crosswise pass.
+ */
+private fun DrawScope.drawNpvMeshShimmer(
+    dominantColor: Color,
+    palette: DeepFeelPalette,
+    clock: Float,
+    sweepTopToBottom: Boolean,
+) {
+    val w = size.width
+    val h = size.height
+    val poolColors = listOf(palette.base, palette.accent, palette.glow, dominantColor)
+    // How light the backdrop already is: the pools and the white sweep
+    // vanish into a near-white palette, so the sweep carries a shadow
+    // tint there instead — darker than what it crosses, so the pass
+    // always reads against both dark and light palettes alike.
+    val backdropLuma = listOf(
+        palette.base, palette.accent, palette.glow, dominantColor
+    ).map { 0.299f * it.red + 0.587f * it.green + 0.114f * it.blue }.average().toFloat()
+    val brightBackdrop = backdropLuma > 0.66f
+    val sweepTint = if (brightBackdrop) Color(0xFF0A0A0C) else Color.White
+    val sweepAlpha = if (brightBackdrop) 0.14f else 0.10f
+    for (i in poolColors.indices) {
+        // Every drift term is a whole multiple of the clock's turn, so
+        // the pools return to their loop-start pose when it restarts.
+        val phase = clock * DEEP_FEEL_TAU + i * (DEEP_FEEL_TAU / 4f)
+        val cx = w * (0.28f + 0.30f * sin(phase + i * 1.7f))
+        val cy = h * (0.26f + 0.32f * sin(phase * 2f + i * 2.4f))
+        val r = w * (0.42f + 0.12f * sin(phase + i))
+        // Each pool blooms to a third alpha and holds most of it deep
+        // into the radius: the overlaps carry real colour now, so the
+        // mesh reads as a moving wash instead of a hint.
+        val poolAlpha = 0.20f + 0.10f * (0.5f + 0.5f * sin(phase))
+        // A three-stop gradient stretched over this much area bands
+        // visibly in 8-bit; the same falloff rebuilt as a fine eased
+        // ladder keeps each quantisation step under one level of alpha.
+        val poolStops = buildList {
+            val steps = 12
+            for (step in 0..steps) {
+                val t = step.toFloat() / steps
+                val a = when {
+                    t <= 0.62f -> poolAlpha * (1f - 0.45f * (t / 0.62f))
+                    else -> poolAlpha * 0.55f * (1f - (t - 0.62f) / 0.38f)
+                }
+                add(t to poolColors[i].copy(alpha = a.coerceIn(0f, poolAlpha)))
+            }
+        }
+        drawRect(
+            brush = Brush.radialGradient(
+                *poolStops.toTypedArray(),
+                center = Offset(cx, cy),
+                radius = r
+            )
+        )
+    }
+    // The shimmer sweep: a band of light crossing the mesh, one pass per
+    // two loops. It should be the first thing the eye catches. Over a
+    // light palette the band flips to a shadow pass: same geometry, dark
+    // tint, so the shimmer stays visible against near-white art.
+    val sweepPhase = (clock % 0.5f) / 0.5f
+    // Same cure as the pools: the band is the widest gradient on screen,
+    // so three stops quantise into stripes. A 16-step raised-cosine
+    // ladder carries the same shape without the steps.
+    val sweepStops = buildList {
+        val steps = 16
+        for (step in 0..steps) {
+            val t = step.toFloat() / steps
+            val a = sweepAlpha * (0.5f - 0.5f * kotlin.math.cos(2f * Math.PI.toFloat() * t))
+            add(t to sweepTint.copy(alpha = a.coerceIn(0f, sweepAlpha)))
+        }
+    }
+    if (sweepTopToBottom) {
+        val sweepCenterY = h * (-0.3f + 1.6f * sweepPhase)
+        drawRect(
+            brush = Brush.linearGradient(
+                *sweepStops.toTypedArray(),
+                start = Offset(0f, sweepCenterY - h * 0.35f),
+                end = Offset(0f, sweepCenterY + h * 0.35f)
+            )
+        )
+    } else {
+        val sweepCenterX = w * (-0.3f + 1.6f * sweepPhase)
+        drawRect(
+            brush = Brush.linearGradient(
+                *sweepStops.toTypedArray(),
+                start = Offset(sweepCenterX - w * 0.35f, 0f),
+                end = Offset(sweepCenterX + w * 0.35f, h)
+            )
+        )
+    }
+}
+
+/**
+ * The phone fullscreen backdrop: the same mesh gradient shimmer the
+ * tablet shore carries — pools and a downward sweep — laid over the
+ * caller's own base wash. Video and the docked dual pane keep their
+ * flat colour; only the expanded phone player breathes.
+ */
+internal fun Modifier.npvMeshShimmerBackdrop(
+    dominantColor: Color,
+    palette: DeepFeelPalette,
+    clock: State<Float>?,
+): Modifier = drawBehind {
+    if (clock == null || size.width <= 0f || size.height <= 0f) return@drawBehind
+    drawNpvMeshShimmer(
+        dominantColor = dominantColor,
+        palette = palette,
+        clock = clock.value,
+        sweepTopToBottom = true,
+    )
+}
+
+/**
  * The tablet fullscreen backdrop: the artwork colour washes left to right
  * as before, and the right edge hosts the anchored wave sheets. Each sheet
  * slides vertically (top to bottom or the reverse) and breathes in alpha;
@@ -493,83 +620,12 @@ internal fun Modifier.tabletWaveBackdrop(
         )
     )
 
-    // The mesh gradient shimmer: four soft colour pools from the artwork
-    // palette drifting on lissajous paths, their overlaps reading as one
-    // blended mesh. Each is a radial gradient that dissolves before its
-    // edge, drawn additively by hand (nothing exotic: just layered radial
-    // rects), so the wash stays smooth through any palette change. A slow
-    // diagonal shimmer then sweeps the whole backdrop, like light catching
-    // the fabric of the mesh.
     if (phases != null) {
-        val clock = phases.clock.value
-        val poolColors = listOf(palette.base, palette.accent, palette.glow, dominantColor)
-        // How light the backdrop already is: the pools and the white sweep
-        // vanish into a near-white palette, so the sweep carries a shadow
-        // tint there instead — darker than what it crosses, so the pass
-        // always reads against both dark and light palettes alike.
-        val backdropLuma = listOf(
-            palette.base, palette.accent, palette.glow, dominantColor
-        ).map { 0.299f * it.red + 0.587f * it.green + 0.114f * it.blue }.average().toFloat()
-        val brightBackdrop = backdropLuma > 0.66f
-        val sweepTint = if (brightBackdrop) Color(0xFF0A0A0C) else Color.White
-        val sweepAlpha = if (brightBackdrop) 0.14f else 0.10f
-        for (i in poolColors.indices) {
-            // Every drift term is a whole multiple of the clock's turn, so
-            // the pools return to their loop-start pose when it restarts.
-            val phase = clock * DEEP_FEEL_TAU + i * (DEEP_FEEL_TAU / 4f)
-            val cx = w * (0.28f + 0.30f * sin(phase + i * 1.7f))
-            val cy = h * (0.26f + 0.32f * sin(phase * 2f + i * 2.4f))
-            val r = w * (0.42f + 0.12f * sin(phase + i))
-            // Each pool blooms to a third alpha and holds most of it deep
-            // into the radius: the overlaps carry real colour now, so the
-            // mesh reads as a moving wash instead of a hint.
-            val poolAlpha = 0.20f + 0.10f * (0.5f + 0.5f * sin(phase))
-            // A three-stop gradient stretched over this much area bands
-            // visibly in 8-bit; the same falloff rebuilt as a fine eased
-            // ladder keeps each quantisation step under one level of alpha.
-            val poolStops = buildList {
-                val steps = 12
-                for (step in 0..steps) {
-                    val t = step.toFloat() / steps
-                    val a = when {
-                        t <= 0.62f -> poolAlpha * (1f - 0.45f * (t / 0.62f))
-                        else -> poolAlpha * 0.55f * (1f - (t - 0.62f) / 0.38f)
-                    }
-                    add(t to poolColors[i].copy(alpha = a.coerceIn(0f, poolAlpha)))
-                }
-            }
-            drawRect(
-                brush = Brush.radialGradient(
-                    *poolStops.toTypedArray(),
-                    center = Offset(cx, cy),
-                    radius = r
-                )
-            )
-        }
-        // The shimmer sweep: a band of light running diagonally across the
-        // mesh, one pass per two wave loops. Brighter and wider than the
-        // first pass — it should be the first thing the eye catches. Over a
-        // light palette the band flips to a shadow pass: same geometry,
-        // dark tint, so the shimmer stays visible against near-white art.
-        val sweepPhase = (clock % 0.5f) / 0.5f
-        val sweepCenterX = w * (-0.3f + 1.6f * sweepPhase)
-        // Same cure as the pools: the band is the widest gradient on screen,
-        // so three stops quantise into stripes. A 16-step raised-cosine
-        // ladder carries the same shape without the steps.
-        val sweepStops = buildList {
-            val steps = 16
-            for (step in 0..steps) {
-                val t = step.toFloat() / steps
-                val a = sweepAlpha * (0.5f - 0.5f * kotlin.math.cos(2f * Math.PI.toFloat() * t))
-                add(t to sweepTint.copy(alpha = a.coerceIn(0f, sweepAlpha)))
-            }
-        }
-        drawRect(
-            brush = Brush.linearGradient(
-                *sweepStops.toTypedArray(),
-                start = Offset(sweepCenterX - w * 0.35f, 0f),
-                end = Offset(sweepCenterX + w * 0.35f, h)
-            )
+        drawNpvMeshShimmer(
+            dominantColor = dominantColor,
+            palette = palette,
+            clock = phases.clock.value,
+            sweepTopToBottom = false,
         )
     }
     if (phases == null) return@drawBehind

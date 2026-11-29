@@ -731,17 +731,24 @@ fun EncoreNowPlayingScreen(
         // shoreline: the artwork colour still washes left to right, but the
         // dark right edge is replaced by palette-tinted waves that roll,
         // blur into the wash from ~75% across, and catch a light bloom under
-        // the crest. Video keeps the flat dark, as before.
-        val tabletWavePalette = rememberDeepFeelPalette(dynamicArtworkColor)
+        // the crest. The phone arrangement keeps its top-down wash but gains
+        // the same mesh gradient shimmer, its light pass running downward.
+        // Video keeps the flat dark, as before; so does the docked dual pane.
+        val backdropPalette = rememberDeepFeelPalette(dynamicArtworkColor)
         // The wave sheets are baked once per palette + screen size, so the
         // view's pixel size has to be known before they can exist.
         var waveViewSize by remember { mutableStateOf(IntSize.Zero) }
         val tabletWavePhases = if (isTabletFullscreen && !videoActive) {
             rememberTabletWavePhases(
-                palette = tabletWavePalette,
+                palette = backdropPalette,
                 viewWidthPx = waveViewSize.width,
                 viewHeightPx = waveViewSize.height,
             )
+        } else {
+            null
+        }
+        val phoneMeshClock = if (!isTabletFullscreen && !docked && !videoActive && !canvasImmersive) {
+            rememberNpvBackdropClock("phoneMesh")
         } else {
             null
         }
@@ -766,14 +773,18 @@ fun EncoreNowPlayingScreen(
                 )
                 .onSizeChanged { waveViewSize = it }
                 .then(
-                    if (isTabletFullscreen && !videoActive) {
-                        Modifier.tabletWaveBackdrop(
+                    when {
+                        isTabletFullscreen && !videoActive -> Modifier.tabletWaveBackdrop(
                             dominantColor = animatedDominantColor,
-                            palette = tabletWavePalette,
+                            palette = backdropPalette,
                             phases = tabletWavePhases
                         )
-                    } else {
-                        Modifier
+                        phoneMeshClock != null -> Modifier.npvMeshShimmerBackdrop(
+                            dominantColor = animatedDominantColor,
+                            palette = backdropPalette,
+                            clock = phoneMeshClock
+                        )
+                        else -> Modifier
                     }
                 )
         )
