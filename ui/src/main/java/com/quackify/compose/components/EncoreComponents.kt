@@ -108,7 +108,6 @@ fun EncorePlayButton(
     iconSize: Dp = 26.dp,
     backgroundColor: Color = EncoreColors.Green,
     iconColor: Color = EncoreColors.PureBlack,
-    showShuffleBadge: Boolean = false,
     isLoading: Boolean = false,
     onLongClick: (() -> Unit)? = null
 ) {
@@ -302,9 +301,9 @@ fun EncorePlayButton(
         }
 
         // A long-press affordance: when the button carries one, a small
-        // album badge sits at its corner (mirroring the shuffle badge's
-        // spot) so the extra gesture is visible before it is found by
-        // accident. Held a beat, the badge itself leans in.
+        // album badge sits at its corner so the extra gesture is visible
+        // before it is found by accident. Held a beat, the badge itself
+        // leans in.
         if (onLongClick != null && !isLoading) {
             val badgeScale by animateFloatAsState(
                 targetValue = if (isPressed) 1.15f else 1f,
@@ -327,25 +326,6 @@ fun EncorePlayButton(
                 Icon(
                     painter = painterResource(id = R.drawable.encore_icon_album_24),
                     contentDescription = stringResource(R.string.play_button_long_press_hint),
-                    tint = Color.Black,
-                    modifier = Modifier.size(9.dp)
-                )
-            }
-        }
-
-        if (showShuffleBadge) {
-            Box(
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(2.dp)
-                    .size(13.dp)
-                    .clip(CircleShape)
-                    .background(Color.White),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    painter = painterResource(id = R.drawable.encore_icon_shuffle_16),
-                    contentDescription = stringResource(R.string.shuffle),
                     tint = Color.Black,
                     modifier = Modifier.size(9.dp)
                 )
