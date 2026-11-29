@@ -260,6 +260,8 @@ internal fun ShellSettingsPane(
     playbackState: ComposePlaybackState? = null,
     progressState: PlaybackProgress? = null,
     lastFmSection: (@Composable () -> Unit)? = null,
+    systemBarsMode: com.quackify.compose.screens.SystemBarsMode = com.quackify.compose.screens.SystemBarsMode.BOTH,
+    onSystemBarsModeChange: (com.quackify.compose.screens.SystemBarsMode) -> Unit = {},
 ) {
     SettingsScreen(
         onBackClick = onBackClick,
@@ -289,6 +291,8 @@ internal fun ShellSettingsPane(
         playbackState = playbackState,
         progressState = progressState,
         lastFmSection = lastFmSection,
+        systemBarsMode = systemBarsMode,
+        onSystemBarsModeChange = onSystemBarsModeChange,
     )
 }
 

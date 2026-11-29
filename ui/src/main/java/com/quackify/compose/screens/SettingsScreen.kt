@@ -207,6 +207,8 @@ fun SettingsScreen(
     playbackState: com.quackify.compose.shell.ComposePlaybackState? = null,
     progressState: com.quackify.compose.shell.PlaybackProgress? = null,
     lastFmSection: (@Composable () -> Unit)? = null,
+    systemBarsMode: SystemBarsMode = SystemBarsMode.BOTH,
+    onSystemBarsModeChange: (SystemBarsMode) -> Unit = {},
 ) {
     val bottomPadding = rememberBottomPadding()
     val context = LocalContext.current
@@ -291,6 +293,11 @@ fun SettingsScreen(
     }
     var appIcon by remember {
         mutableStateOf(clientPrefs.getString("appIcon", "default").orEmpty().ifBlank { "default" })
+    }
+    var currentSystemBarsMode by remember(systemBarsMode) {
+        mutableStateOf(
+            SystemBarsMode.fromRaw(clientPrefs.getInt("systemBarsMode", systemBarsMode.raw))
+        )
     }
     if (clientPrefs.contains("debugLogging")) {
         Logs.floor = if (clientPrefs.getBoolean("debugLogging", false)) Logs.Level.DEBUG else Logs.Level.INFO
@@ -889,6 +896,19 @@ fun SettingsScreen(
                                 onDismiss = { playerButtonsSheetOpen = false }
                             )
                         }
+                    }
+
+                    item {
+                        SettingsSectionHeader(title = stringResource(R.string.display))
+                        SettingsSystemBarsRow(
+                            mode = currentSystemBarsMode,
+                            onCycleMode = {
+                                val next = currentSystemBarsMode.next()
+                                currentSystemBarsMode = next
+                                clientPrefs.edit().putInt("systemBarsMode", next.raw).apply()
+                                onSystemBarsModeChange(next)
+                            }
+                        )
                     }
 
                     item {
@@ -2355,6 +2375,56 @@ private fun SettingsSliderRow(
                 inactiveTrackColor = EncoreColors.Card
             )
         )
+    }
+}
+
+@Composable
+private fun SettingsSystemBarsRow(
+    mode: SystemBarsMode,
+    onCycleMode: () -> Unit
+) {
+    val subtitle = when (mode) {
+        SystemBarsMode.BOTH -> stringResource(R.string.system_bars_desc_both)
+        SystemBarsMode.STATUS_BAR_ONLY -> stringResource(R.string.system_bars_desc_status)
+        SystemBarsMode.NAV_BAR_ONLY -> stringResource(R.string.system_bars_desc_nav)
+        SystemBarsMode.NONE -> stringResource(R.string.system_bars_desc_none)
+    }
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onCycleMode)
+            .padding(vertical = 10.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .padding(end = 16.dp)
+        ) {
+            Text(
+                text = stringResource(R.string.system_bars),
+                style = EncoreTheme.typography.bodyMedium.copy(
+                    fontWeight = FontWeight.Medium,
+                    color = EncoreColors.TextPrimary
+                )
+            )
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(
+                text = subtitle,
+                style = EncoreTheme.typography.bodySmall.copy(color = EncoreColors.TextSecondary)
+            )
+        }
+        Box(
+            modifier = Modifier
+                .size(44.dp)
+                .clip(CircleShape)
+                .clickable(onClick = onCycleMode),
+            contentAlignment = Alignment.Center
+        ) {
+            SystemBarsIcon(mode = mode)
+        }
     }
 }
 

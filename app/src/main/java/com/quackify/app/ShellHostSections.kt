@@ -537,6 +537,7 @@ internal fun MainActivity.ShellAppHostSection(
     val onToggleSavedBound: (String, Boolean) -> Unit = { uri, saved -> onToggleSavedHandler(scope, uri, saved) }
     val onToggleVideoFullscreenBound: (Boolean) -> Unit = { on -> onToggleVideoFullscreenHandler(on) }
     val onAppIconChangeBound: (String) -> Unit = { option -> onAppIconChangeHandler(context, option) }
+    val onSystemBarsModeChangeBound: (com.quackify.compose.screens.SystemBarsMode) -> Unit = { mode -> onSystemBarsModeChangeHandler(mode) }
     val onOpenCategoryBound: (String) -> Unit = { category -> onOpenCategoryHandler(category) }
     val onOpenShowBound: (String) -> Unit = { uri -> onOpenShowHandler(uri) }
     val onOpenEpisodeBound: (String) -> Unit = { uri -> onOpenEpisodeHandler(uri) }
@@ -678,6 +679,8 @@ onToggleSaved = onToggleSavedBound,
     videoAutoExitSignal = videoAutoExitSignal,
 onToggleVideoFullscreen = onToggleVideoFullscreenBound,
 onAppIconChange = onAppIconChangeBound,
+systemBarsMode = systemBarsMode,
+onSystemBarsModeChange = onSystemBarsModeChangeBound,
 onOpenCategory = onOpenCategoryBound,
     showDetail = showDetail,
     showLoading = showLoading,
