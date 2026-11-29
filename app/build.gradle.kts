@@ -6,6 +6,65 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
+abstract class GenerateShortcutsXmlTask : DefaultTask() {
+
+    @get:Input
+    abstract val applicationId: Property<String>
+
+    @get:OutputDirectory
+    abstract val outputDir: DirectoryProperty
+
+    @TaskAction
+    fun generate() {
+        val resDir = outputDir.get().asFile.resolve("xml")
+        resDir.mkdirs()
+        resDir.resolve("shortcuts.xml").writeText(SHORTCUTS_TEMPLATE.replace("__APPLICATION_ID__", applicationId.get()))
+    }
+
+    private companion object {
+        const val SHORTCUTS_TEMPLATE = """<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="home"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_home"
+        android:shortcutShortLabel="@string/home"
+        android:shortcutLongLabel="@string/home">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="spotify:home"
+            android:targetPackage="__APPLICATION_ID__"
+            android:targetClass="com.quackify.app.MainActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="search"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_search"
+        android:shortcutShortLabel="@string/search"
+        android:shortcutLongLabel="@string/search">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="spotify:search"
+            android:targetPackage="__APPLICATION_ID__"
+            android:targetClass="com.quackify.app.MainActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="library"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_library"
+        android:shortcutShortLabel="@string/your_library"
+        android:shortcutLongLabel="@string/your_library">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="spotify:library"
+            android:targetPackage="__APPLICATION_ID__"
+            android:targetClass="com.quackify.app.MainActivity" />
+    </shortcut>
+</shortcuts>
+"""
+    }
+}
+
 android {
     namespace = "com.quackify.app"
     compileSdk {
@@ -125,6 +184,16 @@ androidComponents {
         islandFlavors[variant.flavorName]?.let { id ->
             variant.applicationId.set(id)
         }
+        val generateShortcutsXml = tasks.register<GenerateShortcutsXmlTask>(
+            "generate${variant.name.replaceFirstChar { it.uppercase() }}ShortcutsXml"
+        ) {
+            applicationId.set(variant.applicationId)
+            outputDir.set(layout.buildDirectory.dir("generated/shortcutsRes/${variant.name}"))
+        }
+        variant.sources.res?.addGeneratedSourceDirectory(
+            generateShortcutsXml,
+            GenerateShortcutsXmlTask::outputDir,
+        )
         variant.outputs.forEach { output ->
             if (output is com.android.build.api.variant.impl.VariantOutputImpl) {
                 val appName = "Quackify"
