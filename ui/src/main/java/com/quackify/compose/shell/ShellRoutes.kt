@@ -817,12 +817,17 @@ internal fun ShellShowRoute(
             env.flags.isEpisodeOptionsOpen = true
         },
         onPlayEpisode = { episode ->
-            env.playerListener?.onPlayEpisode(episode.uri, env.active.showUri, episode.video)
+            // The context must be the show this screen is showing, not
+            // whichever one the nav state last recorded: a stale one makes
+            // the server resolve the row against the wrong show and a
+            // different episode starts.
+            val showUri = show?.uri?.takeIf { it.isNotBlank() } ?: env.active.showUri
+            env.playerListener?.onPlayEpisode(episode.uri, showUri, episode.video)
         },
         onPlayPause = env.handlePlayPause,
         onLoadMore = { onLoadMore?.invoke() },
         onFollowToggle = {
-            val uri = env.active.showUri.ifBlank { show?.uri.orEmpty() }
+            val uri = show?.uri.orEmpty().ifBlank { env.active.showUri }
             if (uri.startsWith("spotify:show:")) {
                 onShowFollowToggle?.invoke(uri, show?.saved != true)
             }
