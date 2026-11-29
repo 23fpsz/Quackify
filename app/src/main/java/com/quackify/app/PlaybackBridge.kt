@@ -3969,6 +3969,11 @@ class PlaybackBridge(private val context: Context) {
         fun settled(): Boolean {
             val track = connect.playback?.currentTrack ?: return false
             if (track.uri == uri) return true
+            // An episode is one specific thing the user tapped: no other row
+            // in the same show may settle for it. Elsewhere the context is a
+            // real confirmation because the row is a member of a whole the
+            // server may re-order.
+            if (uri.startsWith("spotify:episode:")) return false
             return context.isNotBlank() && track.contextUri == context
         }
         val until = System.currentTimeMillis() + millis
