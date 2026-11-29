@@ -812,8 +812,8 @@
     <string name="presence_preview_state">The Rare Occasions</string>
     <string name="presence_preview_large_text">Notion</string>
     <string name="presence_preview_elapsed">01:23 transcurridos</string>
-    <string name="presence_preview_button">Listen on Quackify</string>
-    <string name="presence_preview_button_get">Get Quackify</string>
+    <string name="presence_preview_button">Escuchar en Quackify</string>
+    <string name="presence_preview_button_get">Obtener Quackify</string>
     <string name="presence_preview_idle">No se está reproduciendo nada</string>
     <string name="discord_presence">Actividad del perfil</string>
     <string name="share_what_you_re_listening_to_on_your">Comparte lo que escuchas en tu cuenta de chat vinculada</string>
