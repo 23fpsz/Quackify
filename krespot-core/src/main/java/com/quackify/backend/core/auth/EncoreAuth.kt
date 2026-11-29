@@ -780,10 +780,13 @@ object EncoreAuth {
      * when it fails the plain HTTP endpoint is asked as the tiebreaker: a
      * response that hands out an anonymous (or empty) token means the server
      * refused the cookie, while no response at all means the check itself
-     * failed and the sp_dc is simply untested.
+     * failed and the sp_dc is simply untested — unless the api/token mint
+     * was refused outright, which is a server verdict on its own and settles
+     * the question behind a blocked fallback endpoint.
      */
     private suspend fun tokenOutcome(context: Context, spDc: String): Pair<TokenOutcome, String> {
-        WebToken.mint(context, spDc)?.let { return TokenOutcome.OK to it }
+        val mint = WebToken.attempt(context, spDc)
+        if (mint is WebToken.MintOutcome.Minted) return TokenOutcome.OK to mint.token
         val jar = cookieManagerOrNull()?.getCookie("https://open.spotify.com")
         val cookieHeader = jar?.takeIf { it.isNotBlank() } ?: "sp_dc=$spDc"
         log.i("fetchToken jar=${!jar.isNullOrBlank()} cookies=${cookieHeader.length}B")
@@ -801,11 +804,11 @@ object EncoreAuth {
                 "Cookie" to cookieHeader,
             ),
             tag = "get_access_token",
-        ) ?: return TokenOutcome.FETCH_FAILED to ""
+        ) ?: return unresolvedToken(mint)
         val json = response.json()
         if (json == null) {
             log.w("fetchToken http=${response.code} not-json")
-            return TokenOutcome.FETCH_FAILED to ""
+            return unresolvedToken(mint)
         }
         val anonymous = json.optBoolean("isAnonymous", false)
         val token = json.optString("accessToken")
@@ -815,6 +818,14 @@ object EncoreAuth {
             else -> TokenOutcome.REJECTED to ""
         }
     }
+
+    /** The transport fallback could not answer, so the api/token refusal is
+     *  the only server verdict left: a refused mint settles the session as
+     *  rejected instead of leaving it merely unchecked behind an endpoint the
+     *  network blocks. */
+    private fun unresolvedToken(mint: WebToken.MintOutcome): Pair<TokenOutcome, String> =
+        if (mint is WebToken.MintOutcome.Refused) TokenOutcome.REJECTED to ""
+        else TokenOutcome.FETCH_FAILED to ""
 
     suspend fun fetchToken(context: Context, spDc: String): String? =
         tokenOutcome(context, spDc).second.takeIf { it.isNotBlank() }

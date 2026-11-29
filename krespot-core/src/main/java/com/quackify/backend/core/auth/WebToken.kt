@@ -32,6 +32,22 @@ private val log = Logs.of(Logs.Module.AUTH)
 
 object WebToken {
 
+    /** How an api/token mint attempt ended. A null token alone cannot tell
+     *  a refused cookie from an endpoint that never answered, and callers
+     *  that run the transport fallback afterwards need exactly that
+     *  distinction when the fallback is the one that cannot answer. */
+    sealed interface MintOutcome {
+        data class Minted(val token: String, val expiresAtMs: Long) : MintOutcome
+
+        /** The server answered and refused the cookie: 401 with an error
+         *  body. The session behind it is dead regardless of what any
+         *  fallback endpoint later manages to return. */
+        data object Refused : MintOutcome
+
+        /** No verdict: unreachable, not-json, or an anonymous token. */
+        data object NoVerdict : MintOutcome
+    }
+
     private const val ENDPOINT = "https://open.spotify.com/api/token"
     private const val SERVER_TIME = "https://open.spotify.com/api/server-time"
     private const val ORIGIN = "https://open.spotify.com"
@@ -41,19 +57,32 @@ object WebToken {
     private const val PERIOD_SECONDS = 30L
     private const val MODULUS = 1_000_000
 
-    suspend fun mint(context: Context, spDc: String = ""): String? {
+    suspend fun mint(context: Context, spDc: String = ""): String? =
+        (attempt(context, spDc) as? MintOutcome.Minted)?.token
+
+    /** The mint behind [mint] with the verdict kept: callers that only need
+     *  a token keep seeing it through [mint], while verdict-aware callers
+     *  learn whether the server itself refused the cookie. */
+    suspend fun attempt(context: Context, spDc: String = ""): MintOutcome {
         val cookie = cookieHeader(context, spDc.ifBlank { EncoreAuth.spDc(context) })
         if (cookie.isBlank()) {
             log.w("api/token skipped, there is no sp_dc to mint with")
-            return null
+            return MintOutcome.NoVerdict
         }
-        val minted = mintWith(cookie) ?: return null
-        val (token, expires) = minted
-        val previous = EncoreAuth.token(context)
-        EncoreAuth.saveToken(context, token, expires)
-        val ttl = if (expires > 0L) "${(expires - System.currentTimeMillis()) / 1000L}s" else "?"
-        log.i("api/token ${token.length}B ttl=$ttl changed=${previous != token}")
-        return token
+        return when (val minted = mintWith(cookie)) {
+            is MintOutcome.Minted -> {
+                val previous = EncoreAuth.token(context)
+                EncoreAuth.saveToken(context, minted.token, minted.expiresAtMs)
+                val ttl = if (minted.expiresAtMs > 0L) {
+                    "${(minted.expiresAtMs - System.currentTimeMillis()) / 1000L}s"
+                } else {
+                    "?"
+                }
+                log.i("api/token ${minted.token.length}B ttl=$ttl changed=${previous != minted.token}")
+                minted
+            }
+            MintOutcome.Refused, MintOutcome.NoVerdict -> minted
+        }
     }
 
     /**
@@ -66,10 +95,13 @@ object WebToken {
             log.w("api/token peek skipped, there is no sp_dc")
             return null
         }
-        return mintWith("sp_dc=$spDc")
+        return when (val minted = mintWith("sp_dc=$spDc")) {
+            is MintOutcome.Minted -> minted.token to minted.expiresAtMs
+            MintOutcome.Refused, MintOutcome.NoVerdict -> null
+        }
     }
 
-    private suspend fun mintWith(cookie: String): Pair<String, Long>? {
+    private suspend fun mintWith(cookie: String): MintOutcome {
         val server = serverSeconds(cookie)
         val totp = code(System.currentTimeMillis())
         val totpServer = if (server > 0L) code(server * 1000L) else "unavailable"
@@ -79,18 +111,22 @@ object WebToken {
         val json = response?.json()
         if (json == null) {
             log.w("api/token ${response?.code ?: "no response"} not-json")
-            return null
+            return MintOutcome.NoVerdict
         }
         if (json.optBoolean("isAnonymous", false)) {
             log.w("api/token ${response.code} came back anonymous")
-            return null
+            return MintOutcome.NoVerdict
         }
         val token = json.optString("accessToken")
         if (token.isBlank()) {
+            val refused = response.code == 401 && json.optJSONObject("error") != null
             log.w("api/token ${response.code} no accessToken ${response.body.take(160)}")
-            return null
+            return if (refused) MintOutcome.Refused else MintOutcome.NoVerdict
         }
-        return token to json.optLong("accessTokenExpirationTimestampMs", 0L)
+        return MintOutcome.Minted(
+            token,
+            json.optLong("accessTokenExpirationTimestampMs", 0L),
+        )
     }
 
     fun code(millis: Long): String {
