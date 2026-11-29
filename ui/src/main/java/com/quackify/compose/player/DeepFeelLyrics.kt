@@ -329,6 +329,9 @@ internal class TabletWaveSheet(
     val maxAlpha: Float,
     /** Phase offset so the layers never breathe in unison. */
     val breathePhase: Float,
+    /** A second, independent phase for the quicker wobble harmonics, so the
+     *  organic size motion of one layer never shadows another's. */
+    val wobblePhase: Float,
 )
 
 /** Phases for the tablet wave shore: the clock plus the baked sheets. */
@@ -362,12 +365,35 @@ private const val WAVE_BAKE_WIDTH_CAP_PX = 1152
 private const val WAVE_BAKE_HEIGHT_CAP_PX = 2304
 
 /**
- * How far the width and height breathe swell and settle each loop. Whole
- * cycles of the loop clock, so the size returns to its loop-start value
- * exactly when the clock restarts and the seam never shows a jump.
+ * How far the width and height breathe swell and settle. Each axis rides two
+ * harmonics of the loop clock — a main swell and a quicker wobble — so the
+ * amplitude and the wavelength change independently and never quite repeat
+ * within a loop, while every harmonic still runs whole cycles so the size
+ * returns to its loop-start value exactly when the clock restarts and the
+ * seam never shows a jump.
  */
-private const val WAVE_WIDTH_BREATHE = 0.20f
-private const val WAVE_HEIGHT_BREATHE = 0.12f
+private const val WAVE_WIDTH_BREATHE = 0.22f
+private const val WAVE_HEIGHT_BREATHE = 0.16f
+
+/**
+ * The amplitude swell rides two cycles and five cycles of the loop clock
+ * (9 s and 3.6 s), the wavelength stretch three and seven (6 s and 2.6 s):
+ * fast enough to read as the wave itself breathing, slow enough to stay
+ * calm, and mutually out of step so the two axes never sync up.
+ */
+private const val WAVE_AMPLITUDE_SWELL_CYCLES = 2f
+private const val WAVE_AMPLITUDE_WOBBLE_CYCLES = 5f
+private const val WAVE_WAVELENGTH_SWELL_CYCLES = 3f
+private const val WAVE_WAVELENGTH_WOBBLE_CYCLES = 7f
+
+/** How much of each axis's breathe comes from its main swell vs its wobble. */
+private const val WAVE_BREATHE_SWELL_SHARE = 0.70f
+
+/**
+ * The baked crest stands 7% shorter than it did: the shore reads a touch
+ * lower-key against the artwork wash without losing its presence.
+ */
+private const val WAVE_CREST_HEIGHT = 0.93f
 
 /**
  * The 0..1 loop fraction every backdrop motion reads: 0..1, restarting
@@ -437,6 +463,7 @@ internal fun rememberTabletWavePhases(
                 morphPerLoop = WAVE_VARIANTS.toFloat(),
                 maxAlpha = maxAlpha,
                 breathePhase = random.nextFloat() * DEEP_FEEL_TAU,
+                wobblePhase = random.nextFloat() * DEEP_FEEL_TAU,
             )
         }
         TabletWavePhases(clock, sheets)
@@ -471,8 +498,11 @@ private fun bakeWaveSheet(
     // are integers for the same reason.
     val cycles = 2 + random.nextInt(2)
     val chopsPerCycle = 4 + random.nextInt(2)
-    val mainAmp = sheetW * (0.22f + random.nextFloat() * 0.12f)
-    val chopAmp = sheetW * (0.055f + random.nextFloat() * 0.045f)
+    // The crest stands WAVE_CREST_HEIGHT of its former height: the whole
+    // visible wave - the main bulge and the chop riding it - scales together,
+    // so the silhouette stays the same shape, just closer to the edge.
+    val mainAmp = sheetW * (0.22f + random.nextFloat() * 0.12f) * WAVE_CREST_HEIGHT
+    val chopAmp = sheetW * (0.055f + random.nextFloat() * 0.045f) * WAVE_CREST_HEIGHT
     val wavelength = sheetH / cycles.toFloat()
     val phase = random.nextFloat() * 2f * PI.toFloat()
     val argb = color.copy(alpha = maxAlpha).toArgb()
@@ -628,9 +658,10 @@ internal fun Modifier.npvMeshShimmerBackdrop(
  * The tablet fullscreen backdrop: the artwork colour washes left to right
  * as before, and the right edge hosts the anchored wave sheets. Each sheet
  * slides vertically (top to bottom or the reverse), sways, breathes in
- * alpha, and swells and settles in width and height on the same loop-wide
- * rhythm; because the sheets are pre-baked, per-frame work is three scaled
- * image draws.
+ * alpha, and swells and settles in width (its crest's amplitude) and height
+ * (its wavelength) on independent multi-harmonic rhythms, so the wave keeps
+ * changing size and shape the way open water does; because the sheets are
+ * pre-baked, per-frame work is three scaled image draws.
  */
 internal fun Modifier.tabletWaveBackdrop(
     dominantColor: Color,
@@ -664,16 +695,30 @@ internal fun Modifier.tabletWaveBackdrop(
 
     val clock = phases.clock.value
     for (sheet in phases.sheets) {
-        // The size breathe: beside the roll, the morph and the alpha swell,
-        // the sheet itself grows and settles. Width and height swell out of
-        // phase (half a loop apart) so the shore leans as it breathes, and
-        // both run whole cycles of the loop clock so the seam never shows a
-        // size jump. The right edge stays anchored: a wider sheet reaches
-        // further across the screen, it does not drift off the edge.
-        val widthBreathe = 1f + WAVE_WIDTH_BREATHE *
-            (0.5f + 0.5f * sin(clock * DEEP_FEEL_TAU + sheet.breathePhase))
-        val heightBreathe = 1f + WAVE_HEIGHT_BREATHE *
-            (0.5f + 0.5f * sin(clock * DEEP_FEEL_TAU + sheet.breathePhase + PI.toFloat()))
+        // The size breathe, remade as living water: the width (which is the
+        // crest's amplitude - how far the wave reaches across the screen) and
+        // the height (which is its wavelength - how far apart the crests sit)
+        // each swell on their own rhythm, and each rhythm is two harmonics of
+        // the loop clock blended together - a main swell with a quicker
+        // wobble riding it - so the amplitude and the wavelength change
+        // smoothly but never in step, never quite the same way twice inside
+        // a loop. Every harmonic runs whole cycles, so at the loop seam the
+        // size is exactly where it started and the wrap stays invisible. The
+        // right edge stays anchored: a wider sheet reaches further across
+        // the screen, it does not drift off the edge.
+        val turn = clock * DEEP_FEEL_TAU
+        val amplitudeSwell = 0.5f + 0.5f * sin(turn * WAVE_AMPLITUDE_SWELL_CYCLES + sheet.breathePhase)
+        val amplitudeWobble = 0.5f + 0.5f * sin(turn * WAVE_AMPLITUDE_WOBBLE_CYCLES + sheet.wobblePhase)
+        val wavelengthSwell = 0.5f + 0.5f * sin(turn * WAVE_WAVELENGTH_SWELL_CYCLES + sheet.breathePhase + PI.toFloat())
+        val wavelengthWobble = 0.5f + 0.5f * sin(turn * WAVE_WAVELENGTH_WOBBLE_CYCLES + sheet.wobblePhase * 1.7f)
+        val widthBreathe = 1f + WAVE_WIDTH_BREATHE * (
+            WAVE_BREATHE_SWELL_SHARE * amplitudeSwell +
+                (1f - WAVE_BREATHE_SWELL_SHARE) * amplitudeWobble
+            )
+        val heightBreathe = 1f + WAVE_HEIGHT_BREATHE * (
+            WAVE_BREATHE_SWELL_SHARE * wavelengthSwell +
+                (1f - WAVE_BREATHE_SWELL_SHARE) * wavelengthWobble
+            )
         val sheetW = w * sheet.widthFraction * widthBreathe
         val sheetH = h * WAVE_SHEET_HEIGHT_FACTOR * heightBreathe
 
