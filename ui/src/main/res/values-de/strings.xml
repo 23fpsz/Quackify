@@ -557,6 +557,8 @@
     <string name="turn_off_lyrics_under_cover">Songtext unter dem Cover deaktivieren</string>
     <string name="turn_on_lyrics_under_cover">Songtext unter dem Cover aktivieren</string>
     <string name="turn_off_transcript_under_cover">Transkript unter dem Cover deaktivieren</string>
+    <string name="turn_off_transcript_under_player">Transkript unter dem Player deaktivieren</string>
+    <string name="turn_on_transcript_under_player">Transkript unter dem Player aktivieren</string>
     <string name="turn_on_transcript_under_cover">Transkript unter dem Cover aktivieren</string>
     <string name="most_replayed">Meist wiederholt</string>
     <string name="move">Verschieben</string>

@@ -66,6 +66,9 @@ object LyricsOptions {
 
     private const val KEY_TRANSCRIPT_TRANSLATION = "transcriptTranslationEnabled"
 
+    /** The transcript card that sits below the player in the fullscreen view. */
+    private const val KEY_TRANSCRIPT_CARD = "transcriptCardEnabled"
+
     /** Where the fullscreen transcript's column sits: left, centre or right. */
     private const val KEY_TRANSCRIPT_ALIGNMENT = "transcriptAlignment"
 
@@ -140,6 +143,10 @@ object LyricsOptions {
     var transcriptTranslationEnabled by mutableStateOf(false)
         private set
 
+    /** Whether the transcript card below the player is shown at all. */
+    var transcriptCard by mutableStateOf(true)
+        private set
+
     /** Where the fullscreen transcript's column sits. The transcript is
      *  prose, so it starts on the left; the reader can centre or right it. */
     var transcriptAlignment by mutableStateOf(LyricsAlignment.LEFT)
@@ -180,6 +187,7 @@ object LyricsOptions {
         transcriptOffsetTenths = prefs.getInt(KEY_TRANSCRIPT_OFFSET_TENTHS, 0)
             .coerceIn(LYRICS_OFFSET_TENTHS_MIN, LYRICS_OFFSET_TENTHS_MAX)
         transcriptTranslationEnabled = prefs.getBoolean(KEY_TRANSCRIPT_TRANSLATION, false)
+        transcriptCard = prefs.getBoolean(KEY_TRANSCRIPT_CARD, true)
         transcriptAlignment = prefs.getString(KEY_TRANSCRIPT_ALIGNMENT, null)
             ?.let { saved -> LyricsAlignment.entries.firstOrNull { it.name == saved } }
             ?: LyricsAlignment.LEFT
@@ -304,6 +312,11 @@ object LyricsOptions {
     fun setTranscriptTranslationEnabled(context: Context, value: Boolean) {
         transcriptTranslationEnabled = value
         AppPrefs.edit(context, PREFS).putBoolean(KEY_TRANSCRIPT_TRANSLATION, value).apply()
+    }
+
+    fun setTranscriptCard(context: Context, value: Boolean) {
+        transcriptCard = value
+        AppPrefs.edit(context, PREFS).putBoolean(KEY_TRANSCRIPT_CARD, value).apply()
     }
 
     fun setTranscriptAlignment(context: Context, value: LyricsAlignment) {
