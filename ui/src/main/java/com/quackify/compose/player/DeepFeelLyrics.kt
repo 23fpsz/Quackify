@@ -309,8 +309,9 @@ internal fun Modifier.deepFeelBackdrop(
  * Performance: the blurred sheet for each layer is baked into a Bitmap
  * exactly once (per size change), because blur is by far the most expensive
  * step and it never changes shape. Per frame the layers only translate
- * vertically at different speeds and breathe in alpha, which is a cheap
- * texture draw. No allocations happen in the draw path.
+ * vertically at different speeds, scale gently through their width and
+ * height breathe, and breathe in alpha, which is a cheap texture draw. No
+ * allocations happen in the draw path.
  */
 internal class TabletWaveSheet(
     /** The baked, pre-blurred sheet variants: Bitmaps of sheetW x sheetH.
@@ -345,6 +346,30 @@ internal class TabletWavePhases(
 private const val WAVE_LOOP_MS = 18_000
 
 /**
+ * Draw-time sheet height as a multiple of the view height. The sheets
+ * must always overtop the screen so the vertical roll can wrap with the
+ * seam off-screen; 1.9x leaves room for the height breathe on top.
+ */
+private const val WAVE_SHEET_HEIGHT_FACTOR = 1.9f
+
+/**
+ * Caps on the *baked* sheet size. The draw scales freely (the waves are
+ * heavily blurred, so an upscaled bake reads the same), but the bitmaps
+ * are kept bounded so a large tablet does not bake nine poster-sized
+ * ARGB sheets.
+ */
+private const val WAVE_BAKE_WIDTH_CAP_PX = 1152
+private const val WAVE_BAKE_HEIGHT_CAP_PX = 2304
+
+/**
+ * How far the width and height breathe swell and settle each loop. Whole
+ * cycles of the loop clock, so the size returns to its loop-start value
+ * exactly when the clock restarts and the seam never shows a jump.
+ */
+private const val WAVE_WIDTH_BREATHE = 0.20f
+private const val WAVE_HEIGHT_BREATHE = 0.12f
+
+/**
  * The 0..1 loop fraction every backdrop motion reads: 0..1, restarting
  * forever. Whole-cycle rhythms keep the restart invisible.
  */
@@ -377,10 +402,15 @@ internal fun rememberTabletWavePhases(
         val random = Random(20261128)
         val colors = listOf(palette.base, palette.accent, palette.glow)
         val sheets = colors.mapIndexed { index, color ->
-            val widthFraction = (0.34f + random.nextFloat() * 0.16f) *
-                (1f - index * 0.15f).coerceAtLeast(0.55f)
-            val sheetW = (viewWidthPx * widthFraction).toInt().coerceAtLeast(8)
-            val sheetH = (viewHeightPx * 1.6f).toInt().coerceAtLeast(8)
+            // Wider sheets than before: the shore now claims up to ~
+            // two-thirds of the screen width on its front layer, where it
+            // used to top out around half.
+            val widthFraction = (0.5f + random.nextFloat() * 0.14f) *
+                (1f - index * 0.12f).coerceAtLeast(0.62f)
+            val sheetW = (viewWidthPx * widthFraction)
+                .toInt().coerceIn(8, WAVE_BAKE_WIDTH_CAP_PX)
+            val sheetH = (viewHeightPx * WAVE_SHEET_HEIGHT_FACTOR)
+                .toInt().coerceIn(8, WAVE_BAKE_HEIGHT_CAP_PX)
             val maxAlpha = 0.22f + index * 0.10f
             // Three baked variants per layer: same fill and rhythm, the
             // crest bent differently in each, for the morph cross-fade.
@@ -597,8 +627,10 @@ internal fun Modifier.npvMeshShimmerBackdrop(
 /**
  * The tablet fullscreen backdrop: the artwork colour washes left to right
  * as before, and the right edge hosts the anchored wave sheets. Each sheet
- * slides vertically (top to bottom or the reverse) and breathes in alpha;
- * because the sheets are pre-baked, per-frame work is three image draws.
+ * slides vertically (top to bottom or the reverse), sways, breathes in
+ * alpha, and swells and settles in width and height on the same loop-wide
+ * rhythm; because the sheets are pre-baked, per-frame work is three scaled
+ * image draws.
  */
 internal fun Modifier.tabletWaveBackdrop(
     dominantColor: Color,
@@ -632,11 +664,21 @@ internal fun Modifier.tabletWaveBackdrop(
 
     val clock = phases.clock.value
     for (sheet in phases.sheets) {
-        val sheetW = w * sheet.widthFraction
-        val sheetH = h * 1.6f
+        // The size breathe: beside the roll, the morph and the alpha swell,
+        // the sheet itself grows and settles. Width and height swell out of
+        // phase (half a loop apart) so the shore leans as it breathes, and
+        // both run whole cycles of the loop clock so the seam never shows a
+        // size jump. The right edge stays anchored: a wider sheet reaches
+        // further across the screen, it does not drift off the edge.
+        val widthBreathe = 1f + WAVE_WIDTH_BREATHE *
+            (0.5f + 0.5f * sin(clock * DEEP_FEEL_TAU + sheet.breathePhase))
+        val heightBreathe = 1f + WAVE_HEIGHT_BREATHE *
+            (0.5f + 0.5f * sin(clock * DEEP_FEEL_TAU + sheet.breathePhase + PI.toFloat()))
+        val sheetW = w * sheet.widthFraction * widthBreathe
+        val sheetH = h * WAVE_SHEET_HEIGHT_FACTOR * heightBreathe
 
         // The roll: the whole sheet travels top to bottom (or the reverse),
-        // wrapping seamlessly — the sheet is 1.6x the screen and each copy
+        // wrapping seamlessly — the sheet overtops the screen and each copy
         // is drawn twice, one full sheet apart, so the seam stays off-screen.
         val travel = (clock * sheet.driftPerLoop) % 1f
         val wrapped = if (travel < 0f) travel + 1f else travel
