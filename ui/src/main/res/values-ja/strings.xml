@@ -17,10 +17,10 @@
     <string name="lyrics_show_desc">再生中の曲の同期歌詞を表示する</string>
     <string name="lyrics_preview">タイトル上部の行</string>
     <string name="lyrics_preview_desc">曲のタイトルの上に現在の歌詞行を表示する</string>
-    <string name="lyrics_card">歌詞カードを表示</string>
+    <string name="lyrics_card">プレイヤー下の歌詞</string>
     <string name="lyrics_card_desc">再生コントロールの下に歌詞カードを表示する</string>
-    <string name="turn_off_lyrics_card">歌詞カードを非表示にする</string>
-    <string name="turn_on_lyrics_card">歌詞カードを表示にする</string>
+    <string name="turn_off_lyrics_card">プレイヤー下の歌詞をオフにする</string>
+    <string name="turn_on_lyrics_card">プレイヤー下の歌詞をオンにする</string>
     <string name="lyrics_prioritize_word_synced">単語同期歌詞を優先</string>
     <string name="lyrics_prioritize_word_synced_desc">先頭のソースが行同期歌詞しか持たない場合、単語ごとのタイミングを他のソースで探し続ける</string>
     <string name="lyrics_source">歌詞のソース</string>
@@ -417,6 +417,7 @@
     <string name="transcript_offset">文字起こしのオフセット</string>
     <string name="transcript_offset_desc">音声とズレを感じるときに文字起こしのタイミングをずらす</string>
     <string name="transcript_menu">文字起こしのオプション</string>
+    <string name="transcript_layout">文字起こしのレイアウト</string>
     <string name="show_transcript">文字起こしを表示</string>
     <string name="hide_transcript">文字起こしを非表示</string>
     <string name="transcript_translation">文字起こしを翻訳</string>
