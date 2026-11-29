@@ -168,6 +168,7 @@ import com.quackify.compose.components.ShuffleMode
 import com.quackify.compose.components.rememberQuackifyToastState
 import com.quackify.compose.playlist.TrackItem
 import com.quackify.compose.sheets.DarkSystemBarsSheet
+import com.quackify.compose.sheets.EncoreModalBottomSheet
 import com.quackify.compose.sheets.LyricsProviderSheet
 import com.quackify.compose.sheets.LyricsShortcutSheet
 import com.quackify.compose.sheets.TranslationLanguageSheet
@@ -5981,7 +5982,7 @@ private fun TranscriptShortcutSheet(
     val offsetLabel = remember(offsetTenths) {
         String.format(java.util.Locale.US, "%+.1f s", offsetTenths / 10f)
     }
-    ModalBottomSheet(
+    EncoreModalBottomSheet(
         onDismissRequest = onDismiss,
         properties = DarkSystemBarsSheet,
         containerColor = EncoreColors.Card,

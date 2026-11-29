@@ -160,7 +160,7 @@ fun DiscographySheet(
         }
     }
 
-    ModalBottomSheet(
+    EncoreModalBottomSheet(
         onDismissRequest = onDismiss,
         properties = BackNotDismissSheet,
         sheetState = sheetState,

@@ -109,7 +109,7 @@ fun EncoreQueueSheet(
         }
     )
 
-    ModalBottomSheet(
+    EncoreModalBottomSheet(
         onDismissRequest = onDismissRequest,
         properties = BackNotDismissSheet,
         sheetState = sheetState,

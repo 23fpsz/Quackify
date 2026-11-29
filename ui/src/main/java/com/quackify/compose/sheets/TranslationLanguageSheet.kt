@@ -55,7 +55,7 @@ fun TranslationLanguageSheet(
             ?: appLocale.getDisplayLanguage(appLocale)
     }
 
-    ModalBottomSheet(
+    EncoreModalBottomSheet(
         onDismissRequest = onDismiss,
         properties = DarkSystemBarsSheet,
         sheetState = sheetState,

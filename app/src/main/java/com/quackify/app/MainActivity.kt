@@ -17,6 +17,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -122,6 +123,7 @@ import com.quackify.compose.screens.SettingsLocks
 import com.quackify.compose.screens.SettingsScreen
 import com.quackify.compose.screens.SettingsSwitches
 import com.quackify.compose.screens.SystemBarsMode
+import com.quackify.compose.screens.LocalSystemBarsMode
 import com.quackify.compose.search.SearchHistoryItem
 import com.quackify.compose.shell.EncoreAppShell
 import com.quackify.compose.shell.ActivityFeedState
@@ -466,7 +468,8 @@ class MainActivity : ComponentActivity() {
 
     private fun installMainContent() {
         setContent {
-            EncoreAppTheme {
+            CompositionLocalProvider(LocalSystemBarsMode provides systemBarsMode) {
+                EncoreAppTheme {
                 val context = LocalContext.current
                 var loggedIn by remember { mutableStateOf(EncoreAuth.isLoggedIn(context)) }
                 val updates = rememberUpdateController()
@@ -1420,6 +1423,7 @@ class MainActivity : ComponentActivity() {
                         .padding(start = 12.dp, end = 12.dp, bottom = 32.dp),
                 )
                 }
+            }
             }
         }
     }

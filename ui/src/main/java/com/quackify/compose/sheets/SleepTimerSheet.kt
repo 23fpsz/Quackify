@@ -154,7 +154,7 @@ fun SleepTimerSheet(
     val customValid = customMinutes != null &&
         customMinutes in SleepTimerOption.MIN_CUSTOM_MINUTES..SleepTimerOption.MAX_CUSTOM_MINUTES
 
-    ModalBottomSheet(
+    EncoreModalBottomSheet(
         onDismissRequest = onDismiss,
         properties = DarkSystemBarsSheet,
         sheetState = sheetState,

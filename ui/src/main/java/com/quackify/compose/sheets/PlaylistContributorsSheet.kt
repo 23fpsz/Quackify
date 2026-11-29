@@ -127,7 +127,7 @@ fun PlaylistContributorsSheet(
         }
     }
 
-    ModalBottomSheet(
+    EncoreModalBottomSheet(
         onDismissRequest = onDismiss,
         properties = BackNotDismissSheet,
         sheetState = sheetState,

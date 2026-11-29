@@ -82,7 +82,7 @@ fun EntityOptionsSheet(
     val isEpisode = entity.uri.startsWith("spotify:episode:")
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
-    ModalBottomSheet(
+    EncoreModalBottomSheet(
         onDismissRequest = onDismiss,
         properties = DarkSystemBarsSheet,
         sheetState = sheetState,

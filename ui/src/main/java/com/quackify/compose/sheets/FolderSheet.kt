@@ -64,7 +64,7 @@ internal fun FolderSheet(
     }
     var confirmingDelete by remember(draft) { mutableStateOf(false) }
 
-    ModalBottomSheet(
+    EncoreModalBottomSheet(
         onDismissRequest = onDismiss,
         properties = BackNotDismissSheet,
         sheetState = sheetState,
