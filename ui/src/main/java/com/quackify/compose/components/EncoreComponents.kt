@@ -14,10 +14,11 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -38,6 +39,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -51,6 +54,12 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerInputChange
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -65,15 +74,31 @@ import com.quackify.compose.theme.EncoreAnimation
 import com.quackify.compose.theme.EncoreColors
 import com.quackify.compose.theme.EncoreTheme
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.onLongClick
+import androidx.compose.ui.semantics.semantics
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+/**
+ * How long the play button must be held before its long-press action
+ * fires. Deliberately slower than the platform long-press timeout: the
+ * hold is an explicit gesture with its own progress ring, and the ring
+ * completes the moment this clock runs out.
+ */
+private const val PLAY_HOLD_DURATION_MS = 1_400L
+
+/** How fast a released ring settles back down, regardless of how far it filled. */
+private const val PLAY_HOLD_SETTLE_MS = 450
 
 /**
  * Supports the optional shuffle badge (11dp) at the bottom-right corner used in playlist headers.
  * A button with a long-press action also carries a progress ring just
- * outside its circle while it is held: the ring fills over exactly the
- * platform long-press timeout, so it completes the moment the long press
- * fires, and releases settle back down with their own ease.
+ * outside its circle while it is held: the ring fills over the full 1.4s
+ * hold, completing the moment the hold's own timer fires the action —
+ * with a haptic tick as it lands — and releases settle back down with
+ * their own ease.
  */
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun EncorePlayButton(
     isPlaying: Boolean,
@@ -101,7 +126,20 @@ fun EncorePlayButton(
 
     val holdProgress = remember { Animatable(0f) }
     val holdable = onLongClick != null && !isLoading
-    val longPressTimeoutMillis = LocalViewConfiguration.current.longPressTimeoutMillis
+    val haptics = LocalHapticFeedback.current
+    // The callbacks are read through rememberUpdatedState so the hold
+    // gesture below is never restarted (and a held press never dropped)
+    // when a recomposition hands the button fresh lambdas.
+    val currentOnClick by rememberUpdatedState(onClick)
+    val currentOnLongClick by rememberUpdatedState(onLongClick)
+    // The gesture's suspend work (the hold timer, the interaction emits)
+    // runs on the composition scope: the pointer loop itself is a
+    // restricted suspend scope that may only await pointers.
+    val gestureScope = rememberCoroutineScope()
+    val touchSlop = LocalViewConfiguration.current.touchSlop
+    val buttonSizePx = with(LocalDensity.current) { Size(size.toPx(), size.toPx()) }
+    // The ring marks the full 1.4s hold on its own clock: it completes the
+    // instant the gesture below fires the action.
     LaunchedEffect(isPressed, holdable) {
         if (!holdable) {
             holdProgress.snapTo(0f)
@@ -111,7 +149,7 @@ fun EncorePlayButton(
             holdProgress.animateTo(
                 targetValue = 1f,
                 animationSpec = tween(
-                    durationMillis = longPressTimeoutMillis.toInt(),
+                    durationMillis = PLAY_HOLD_DURATION_MS.toInt(),
                     easing = LinearEasing
                 )
             )
@@ -119,7 +157,7 @@ fun EncorePlayButton(
             holdProgress.animateTo(
                 targetValue = 0f,
                 animationSpec = tween(
-                    durationMillis = (longPressTimeoutMillis * 0.8f).toInt(),
+                    durationMillis = PLAY_HOLD_SETTLE_MS,
                     easing = FastOutSlowInEasing
                 )
             )
@@ -156,16 +194,81 @@ fun EncorePlayButton(
                 .clip(CircleShape)
                 .background(effectiveBackground)
                 .then(
-                    if (onLongClick != null) {
-                        Modifier.combinedClickable(
-                            enabled = !isLoading,
-                            interactionSource = interactionSource,
-                            indication = null,
-                            onClick = onClick,
-                            onLongClick = onLongClick
-                        )
-                    } else {
-                        Modifier.clickable(
+                    when {
+                        holdable -> Modifier
+                            // The hold runs on its own 1.4s clock, not the
+                            // platform long-press timeout, so the gesture is
+                            // detected by hand: press interactions feed the
+                            // scale and the ring, the action fires (with a
+                            // haptic tick) exactly when the ring completes,
+                            // and a quick release stays a plain tap. A finger
+                            // that slides off the button, or a scrolling list
+                            // that steals the drag, cancels the hold quietly.
+                            .semantics {
+                                onClick(action = { currentOnClick(); true })
+                                onLongClick(action = {
+                                    currentOnLongClick?.invoke() ?: return@onLongClick false
+                                    true
+                                })
+                            }
+                            .pointerInput(Unit) {
+                                awaitEachGesture {
+                                    val down = awaitFirstDown(requireUnconsumed = false)
+                                    val press = PressInteraction.Press(down.position)
+                                    gestureScope.launch { interactionSource.emit(press) }
+                                    var holdFired = false
+                                    val holdJob = gestureScope.launch {
+                                        delay(PLAY_HOLD_DURATION_MS)
+                                        holdFired = true
+                                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                        currentOnLongClick?.invoke()
+                                    }
+                                    var upChange: PointerInputChange? = null
+                                    var cancelled = false
+                                    while (upChange == null && !cancelled) {
+                                        // Final pass: whatever another handler
+                                        // took in the earlier passes (a list
+                                        // scrolling under the finger) is
+                                        // visible here.
+                                        val event = awaitPointerEvent(PointerEventPass.Final)
+                                        val change = event.changes.firstOrNull { it.id == down.id }
+                                            ?: break
+                                        if (!change.pressed) {
+                                            upChange = change
+                                            break
+                                        }
+                                        val outOfBounds = change.position.x < -touchSlop ||
+                                            change.position.x > buttonSizePx.width + touchSlop ||
+                                            change.position.y < -touchSlop ||
+                                            change.position.y > buttonSizePx.height + touchSlop
+                                        if (change.isConsumed || outOfBounds) {
+                                            cancelled = true
+                                            break
+                                        }
+                                    }
+                                    holdJob.cancel()
+                                    val endsThePress = upChange != null && !cancelled
+                                    gestureScope.launch {
+                                        interactionSource.emit(
+                                            if (endsThePress) {
+                                                PressInteraction.Release(press)
+                                            } else {
+                                                PressInteraction.Cancel(press)
+                                            }
+                                        )
+                                    }
+                                    // A plain tap: released in place before the
+                                    // hold ran out, with nobody else claiming
+                                    // the release. Once the hold has fired, the
+                                    // lift only ends the press.
+                                    if (upChange != null && !cancelled && !holdFired && !upChange.isConsumed) {
+                                        currentOnClick()
+                                    }
+                                }
+                            }
+                        // A hold exists but the button is loading: inert.
+                        onLongClick != null -> Modifier
+                        else -> Modifier.clickable(
                             enabled = !isLoading,
                             interactionSource = interactionSource,
                             indication = null,
