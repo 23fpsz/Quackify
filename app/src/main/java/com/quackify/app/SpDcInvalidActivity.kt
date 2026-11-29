@@ -2,6 +2,7 @@ package com.quackify.app
 
 import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -60,6 +61,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -419,80 +421,136 @@ private fun SpDcInvalidPage(
         label = "actionsReveal",
     )
     val breath = rememberBreath()
+    val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(EncoreColors.Background),
     ) {
         CinemaGlow(breath)
-        Column(
-            modifier = Modifier
-                .align(Alignment.Center)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 32.dp)
-                .padding(top = 48.dp, bottom = 120.dp)
-                .widthIn(max = 360.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            DuckBadge(diameter = 96.dp, breath = breath, reveal = hero)
-            Spacer(Modifier.height(32.dp))
-            SweepGlowText(
-                text = stringResource(R.string.sp_dc_invalid_eyebrow).uppercase(),
-                fontSize = 11.sp,
-                color = EncoreColors.GreenLight,
-                dim = 0.5f,
-                letterSpacing = 3.sp,
-                modifier = Modifier.reveal(copyReveal),
-            )
-            Spacer(Modifier.height(18.dp))
-            Text(
-                text = stringResource(R.string.sp_dc_invalid_title),
-                modifier = Modifier.reveal(copyReveal),
-                style = EncoreTheme.typography.titleLarge.copy(
-                    fontSize = 30.sp,
-                    lineHeight = 37.sp,
-                ),
-                color = Color.White,
-                textAlign = TextAlign.Center,
-            )
-            Spacer(Modifier.height(14.dp))
-            Text(
-                text = stringResource(R.string.sp_dc_invalid_body),
-                modifier = Modifier.reveal(copyReveal),
-                style = EncoreTheme.typography.bodyMedium.copy(
-                    fontSize = 15.sp,
-                    lineHeight = 24.sp,
-                ),
-                color = EncoreColors.TextSecondary,
-                textAlign = TextAlign.Center,
-            )
-            Spacer(Modifier.height(44.dp))
-            if (destinations.isEmpty()) {
-                PrimaryPill(
-                    label = stringResource(R.string.sp_dc_invalid_login),
+        if (landscape) {
+            Row(
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .verticalScroll(rememberScrollState())
+                    .widthIn(max = 760.dp)
+                    .padding(horizontal = 48.dp, vertical = 24.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(48.dp),
+            ) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    DuckBadge(diameter = 68.dp, breath = breath, reveal = hero)
+                    Spacer(Modifier.height(22.dp))
+                    SweepGlowText(
+                        text = stringResource(R.string.sp_dc_invalid_eyebrow).uppercase(),
+                        fontSize = 10.sp,
+                        color = EncoreColors.GreenLight,
+                        dim = 0.5f,
+                        letterSpacing = 3.sp,
+                        modifier = Modifier.reveal(copyReveal),
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    Text(
+                        text = stringResource(R.string.sp_dc_invalid_title),
+                        modifier = Modifier.reveal(copyReveal),
+                        style = EncoreTheme.typography.titleLarge.copy(
+                            fontSize = 24.sp,
+                            lineHeight = 30.sp,
+                        ),
+                        color = Color.White,
+                        textAlign = TextAlign.Center,
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    Text(
+                        text = stringResource(R.string.sp_dc_invalid_body),
+                        modifier = Modifier.reveal(copyReveal),
+                        style = EncoreTheme.typography.bodyMedium.copy(
+                            fontSize = 14.sp,
+                            lineHeight = 22.sp,
+                        ),
+                        color = EncoreColors.TextSecondary,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+                Column(
+                    modifier = Modifier.weight(1f),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    SpDcInvalidActions(
+                        destinations = destinations,
+                        enabled = !actionTaken,
+                        reveal = actionsReveal,
+                        onSwitch = { account ->
+                            actionTaken = true
+                            onSwitch(account)
+                        },
+                        onLogin = {
+                            actionTaken = true
+                            onLogin()
+                        },
+                    )
+                }
+            }
+        } else {
+            Column(
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 32.dp)
+                    .padding(top = 48.dp, bottom = 120.dp)
+                    .widthIn(max = 360.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                DuckBadge(diameter = 96.dp, breath = breath, reveal = hero)
+                Spacer(Modifier.height(32.dp))
+                SweepGlowText(
+                    text = stringResource(R.string.sp_dc_invalid_eyebrow).uppercase(),
+                    fontSize = 11.sp,
+                    color = EncoreColors.GreenLight,
+                    dim = 0.5f,
+                    letterSpacing = 3.sp,
+                    modifier = Modifier.reveal(copyReveal),
+                )
+                Spacer(Modifier.height(18.dp))
+                Text(
+                    text = stringResource(R.string.sp_dc_invalid_title),
+                    modifier = Modifier.reveal(copyReveal),
+                    style = EncoreTheme.typography.titleLarge.copy(
+                        fontSize = 30.sp,
+                        lineHeight = 37.sp,
+                    ),
+                    color = Color.White,
+                    textAlign = TextAlign.Center,
+                )
+                Spacer(Modifier.height(14.dp))
+                Text(
+                    text = stringResource(R.string.sp_dc_invalid_body),
+                    modifier = Modifier.reveal(copyReveal),
+                    style = EncoreTheme.typography.bodyMedium.copy(
+                        fontSize = 15.sp,
+                        lineHeight = 24.sp,
+                    ),
+                    color = EncoreColors.TextSecondary,
+                    textAlign = TextAlign.Center,
+                )
+                Spacer(Modifier.height(44.dp))
+                SpDcInvalidActions(
+                    destinations = destinations,
                     enabled = !actionTaken,
                     reveal = actionsReveal,
-                    onClick = {
+                    onSwitch = { account ->
+                        actionTaken = true
+                        onSwitch(account)
+                    },
+                    onLogin = {
                         actionTaken = true
                         onLogin()
                     },
                 )
-            } else {
-                Column(
-                    modifier = Modifier.reveal(actionsReveal),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    destinations.forEach { account ->
-                        AccountPill(
-                            account = account,
-                            enabled = !actionTaken,
-                            onClick = {
-                                actionTaken = true
-                                onSwitch(account)
-                            },
-                        )
-                    }
-                }
             }
         }
         Wordmark(
@@ -502,6 +560,37 @@ private fun SpDcInvalidPage(
                 .padding(bottom = 24.dp),
             reveal = actionsReveal,
         )
+    }
+}
+
+@Composable
+private fun SpDcInvalidActions(
+    destinations: List<EncoreAuth.Account>,
+    enabled: Boolean,
+    reveal: Float,
+    onSwitch: (EncoreAuth.Account) -> Unit,
+    onLogin: () -> Unit,
+) {
+    if (destinations.isEmpty()) {
+        PrimaryPill(
+            label = stringResource(R.string.sp_dc_invalid_login),
+            enabled = enabled,
+            reveal = reveal,
+            onClick = onLogin,
+        )
+    } else {
+        Column(
+            modifier = Modifier.reveal(reveal),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            destinations.forEach { account ->
+                AccountPill(
+                    account = account,
+                    enabled = enabled,
+                    onClick = { onSwitch(account) },
+                )
+            }
+        }
     }
 }
 
