@@ -36,6 +36,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -100,7 +101,8 @@ class SpDcInvalidActivity : ComponentActivity() {
             EncoreAppTheme {
                 val context = LocalContext.current
                 val preview = intent?.action == TestSpDcInvalidAction
-                val destinations = if (preview) {
+                var previewWithAccounts by remember { mutableStateOf(true) }
+                val destinations = if (preview && previewWithAccounts) {
                     remember {
                         listOf(
                             EncoreAuth.Account(
@@ -115,30 +117,44 @@ class SpDcInvalidActivity : ComponentActivity() {
                             ),
                         )
                     }
+                } else if (preview) {
+                    remember { emptyList<EncoreAuth.Account>() }
                 } else {
                     remember { EncoreAuth.customSpDcDestinations(context) }
                 }
-                SpDcInvalidPage(
-                    destinations = destinations,
-                    onSwitch = { account ->
-                        if (preview) {
-                            finish()
-                            return@SpDcInvalidPage
-                        }
-                        if (!EncoreAuth.removeCustomSpDcTo(context, account.id)) {
-                            EncoreAuth.logout(context)
-                        }
-                        relaunch(context)
-                    },
-                    onLogin = {
-                        if (preview) {
-                            finish()
-                            return@SpDcInvalidPage
-                        }
-                        EncoreAuth.removeCustomSpDc(context)
-                        relaunch(context)
-                    },
-                )
+                Box(modifier = Modifier.fillMaxSize()) {
+                    SpDcInvalidPage(
+                        destinations = destinations,
+                        onSwitch = { account ->
+                            if (preview) {
+                                finish()
+                                return@SpDcInvalidPage
+                            }
+                            if (!EncoreAuth.removeCustomSpDcTo(context, account.id)) {
+                                EncoreAuth.logout(context)
+                            }
+                            relaunch(context)
+                        },
+                        onLogin = {
+                            if (preview) {
+                                finish()
+                                return@SpDcInvalidPage
+                            }
+                            EncoreAuth.removeCustomSpDc(context)
+                            relaunch(context)
+                        },
+                    )
+                    if (preview) {
+                        SpDcPreviewModeToggle(
+                            withAccounts = previewWithAccounts,
+                            onPick = { previewWithAccounts = it },
+                            modifier = Modifier
+                                .align(Alignment.TopStart)
+                                .statusBarsPadding()
+                                .padding(start = 16.dp, top = 12.dp),
+                        )
+                    }
+                }
             }
         }
     }
@@ -537,6 +553,65 @@ private fun PrimaryPill(
                 fontSize = 15.sp,
                 letterSpacing = (-0.2).sp,
             ),
+        )
+    }
+}
+
+@Composable
+private fun SpDcPreviewModeToggle(
+    withAccounts: Boolean,
+    onPick: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier
+            .clip(CircleShape)
+            .background(Color(0xFF1A1A1A))
+            .border(1.dp, Color.White.copy(alpha = 0.07f), CircleShape)
+            .padding(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        SpDcPreviewModeChip(
+            label = stringResource(ComposeR.string.debug_spdc_preview_accounts),
+            selected = withAccounts,
+            onClick = { onPick(true) },
+        )
+        SpDcPreviewModeChip(
+            label = stringResource(ComposeR.string.debug_spdc_preview_no_account),
+            selected = !withAccounts,
+            onClick = { onPick(false) },
+        )
+    }
+}
+
+@Composable
+private fun SpDcPreviewModeChip(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    Box(
+        modifier = Modifier
+            .clip(CircleShape)
+            .background(
+                if (selected) {
+                    Brush.horizontalGradient(listOf(EncoreColors.GreenLight, EncoreColors.Green))
+                } else {
+                    Brush.horizontalGradient(listOf(Color.Transparent, Color.Transparent))
+                }
+            )
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 7.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = label,
+            color = if (selected) EncoreColors.PureBlack else EncoreColors.TextSecondary,
+            fontFamily = DmMono,
+            fontWeight = FontWeight.Medium,
+            fontSize = 10.sp,
+            letterSpacing = 1.2.sp,
+            maxLines = 1,
         )
     }
 }
