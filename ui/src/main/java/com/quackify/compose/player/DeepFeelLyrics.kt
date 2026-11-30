@@ -1,14 +1,9 @@
 package com.quackify.compose.player
 
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -17,6 +12,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
@@ -27,6 +23,7 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.drawscope.withTransform
@@ -72,28 +69,31 @@ internal class DeepFeelGlowPhases(
     val sweep: State<Float>
 )
 
+/** One full out-and-back of the glow's breathe, in milliseconds. */
+private const val GLOW_BREATHE_LOOP_MS = 2 * 8_600L
+
+/** One full pass of the glow's sweep, in milliseconds. */
+private const val GLOW_SWEEP_LOOP_MS = 6_400L
+
+/**
+ * The Reverse-mode breathing the old infinite transitions carried: a
+ * sawtooth loop folded back on itself, half a loop each way — the same
+ * 0→1→0 the Reverse repeat ran.
+ */
+private fun reverseWave(clock: Float): Float = 1f - kotlin.math.abs(2f * clock - 1f)
+
 @Composable
 internal fun rememberDeepFeelGlowPhases(): DeepFeelGlowPhases {
-    val transition = rememberInfiniteTransition(label = "deepFeelGlow")
-    val breathe = transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 8600, easing = LinearEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "deepFeelGlowBreathe"
+    // The same capped wall-clock the mesh shimmer rides: these phases used
+    // to run at the display's full frame rate, uncapped — the one ambient
+    // system the Personalization frame cap never reached — and a 120Hz
+    // panel turned the lyrics reader into constant ambient work.
+    val breatheLoop = rememberAmbientClock("deepFeelGlowBreathe", GLOW_BREATHE_LOOP_MS)
+    val sweep = rememberAmbientClock("deepFeelGlowSweep", GLOW_SWEEP_LOOP_MS)
+    return DeepFeelGlowPhases(
+        breathe = remember(breatheLoop) { derivedStateOf { reverseWave(breatheLoop.value) } },
+        sweep = sweep,
     )
-    val sweep = transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 6400, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "deepFeelGlowSweep"
-    )
-    return DeepFeelGlowPhases(breathe, sweep)
 }
 
 private const val DEEP_FEEL_TAU = 6.2831855f
@@ -123,26 +123,19 @@ internal class DeepFeelFlowPhases(
     val blobs: List<DeepFeelBlob>
 )
 
+/** One full pass of the flow's clock, in milliseconds. */
+private const val FLOW_CLOCK_LOOP_MS = 30_000L
+
+/** One full out-and-back of the flow's breathe, in milliseconds. */
+private const val FLOW_BREATHE_LOOP_MS = 2 * 7_000L
+
 @Composable
 internal fun rememberDeepFeelFlowPhases(): DeepFeelFlowPhases {
-    val transition = rememberInfiniteTransition(label = "deepFeelFlow")
-    val clock = transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 30000, easing = LinearEasing)
-        ),
-        label = "deepFeelFlowClock"
-    )
-    val breathe = transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 7000, easing = LinearEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "deepFeelFlowBreathe"
-    )
+    // On the capped wall-clock like every other ambient system — see
+    // rememberDeepFeelGlowPhases.
+    val clock = rememberAmbientClock("deepFeelFlowClock", FLOW_CLOCK_LOOP_MS)
+    val breatheLoop = rememberAmbientClock("deepFeelFlowBreathe", FLOW_BREATHE_LOOP_MS)
+    val breathe = remember(breatheLoop) { derivedStateOf { reverseWave(breatheLoop.value) } }
     val blobs = remember {
         val random = Random()
         List(7 + random.nextInt(4)) {
@@ -257,13 +250,15 @@ internal fun Modifier.deepFeelBackdrop(
     palette: DeepFeelPalette,
     phases: DeepFeelFlowPhases?,
     flowReveal: Float
-): Modifier = drawBehind {
-    drawRect(
-        brush = Brush.verticalGradient(
-            0.0f to topColor,
-            1.0f to bottomColor
-        )
+): Modifier = drawWithCache {
+    // The base wash changes only when its colours do; the blobs change
+    // every tick — cache the one, draw the other.
+    val base = Brush.verticalGradient(
+        0.0f to topColor,
+        1.0f to bottomColor
     )
+    onDrawBehind { drawRect(brush = base) }
+}.drawBehind {
     if (phases == null || flowReveal <= 0.01f) return@drawBehind
     val w = size.width
     val h = size.height
@@ -280,32 +275,36 @@ internal fun Modifier.deepFeelBackdrop(
             1 -> palette.accent
             else -> palette.glow
         }
-        val alpha = blob.maxAlpha * pulse
-        val brush = Brush.radialGradient(
-            0.0f to color.copy(alpha = alpha),
-            0.42f to color.copy(alpha = alpha * 0.5f),
-            1.0f to color.copy(alpha = 0f),
-            center = center,
-            radius = radius
-        )
+        // The blob was a radial gradient brush rebuilt for every blob on
+        // every tick — the same trap the mesh pools fell into. The baked
+        // mask carries the same eased falloff, the tint the colour and the
+        // draw alpha the bloom: one scaled image per blob, nothing rebuilt
+        // per tick.
+        val side = (radius * 2f).toInt().coerceAtLeast(1)
         withTransform({
             rotate(degrees = blob.tiltDeg, pivot = center)
             scale(scaleX = blob.stretchX, scaleY = blob.stretchY, pivot = center)
         }) {
-            drawCircle(brush = brush, radius = radius, center = center, alpha = flowReveal)
+            drawImage(
+                image = DeepFeelMasks.blob,
+                dstOffset = IntOffset((center.x - radius).toInt(), (center.y - radius).toInt()),
+                dstSize = IntSize(side, side),
+                alpha = blob.maxAlpha * pulse * flowReveal,
+                colorFilter = ColorFilter.tint(color),
+            )
         }
     }
     val breath = sin(phases.breathe.value * PI.toFloat())
-    drawRect(
-        brush = Brush.radialGradient(
-            colors = listOf(
-                palette.accent.copy(alpha = 0.12f + 0.08f * breath),
-                palette.accent.copy(alpha = 0f)
-            ),
-            center = Offset(w * 0.5f, h * 1.10f),
-            radius = w * (0.60f + 0.16f * breath)
+    val washRadius = w * (0.60f + 0.16f * breath)
+    drawImage(
+        image = DeepFeelMasks.radial,
+        dstOffset = IntOffset(
+            (w * 0.5f - washRadius).toInt(),
+            (h * 1.10f - washRadius).toInt()
         ),
-        alpha = flowReveal
+        dstSize = IntSize((washRadius * 2f).toInt(), (washRadius * 2f).toInt()),
+        alpha = (0.12f + 0.08f * breath) * flowReveal,
+        colorFilter = ColorFilter.tint(palette.accent),
     )
 }
 /**
@@ -660,6 +659,48 @@ internal fun meshSweepStops(tint: Color, peak: Float): Array<Pair<Float, Color>>
     }
 
 /**
+ * The baked radial falloffs the deep feel blobs and their breathing wash
+ * read: the blob's eased centre-heavy falloff and the plain linear one.
+ * Both were stop-ladder gradient brushes rebuilt for every blob on every
+ * tick — the same trap the mesh pools fell into — and are baked masks now,
+ * tinted and placed per tick exactly the way the pools are.
+ */
+private object DeepFeelMasks {
+    const val SIDE = 256
+
+    /** The blob's own falloff: full at the centre, half at 42%, gone at the rim. */
+    val blob: ImageBitmap by lazy {
+        bake { u ->
+            when {
+                u <= 0.42f -> 1f - 0.5f * (u / 0.42f)
+                else -> 0.5f * (1f - (u - 0.42f) / 0.58f)
+            }
+        }
+    }
+
+    /** The plain linear falloff: full at the centre, gone at the rim. */
+    val radial: ImageBitmap by lazy { bake { u -> 1f - u } }
+
+    private fun bake(falloff: (Float) -> Float): ImageBitmap {
+        val side = SIDE
+        val half = side / 2f
+        val pixels = IntArray(side * side)
+        for (y in 0 until side) {
+            for (x in 0 until side) {
+                val u = (kotlin.math.hypot((x - half).toDouble(), (y - half).toDouble()) / half).toFloat()
+                val a = falloff(u).coerceIn(0f, 1f)
+                pixels[y * side + x] = (a * 255f).toInt().coerceIn(0, 255).shl(24) or 0x00FFFFFF
+            }
+        }
+        val bitmap = android.graphics.Bitmap.createBitmap(
+            side, side, android.graphics.Bitmap.Config.ARGB_8888
+        )
+        bitmap.setPixels(pixels, 0, side, 0, 0, side, side)
+        return bitmap.asImageBitmap()
+    }
+}
+
+/**
  * The mesh gradient shimmer shared by every fullscreen backdrop: four
  * soft colour pools from the artwork palette drifting on lissajous paths,
  * their overlaps reading as one blended mesh, and a slow band of light
@@ -718,13 +759,22 @@ private fun DrawScope.drawNpvMeshShimmer(
     val sweepStops = meshSweepStops(sweepTint, sweepAlpha)
     if (sweepTopToBottom) {
         val sweepCenterY = h * (-0.3f + 1.6f * sweepPhase)
-        drawRect(
-            brush = Brush.linearGradient(
-                *sweepStops,
-                start = Offset(0f, sweepCenterY - h * 0.35f),
-                end = Offset(0f, sweepCenterY + h * 0.35f)
-            )
-        )
+        // The band's stops run alpha-zero at both ends, so everything
+        // outside the band is invisible: only the band itself is filled
+        // now instead of the whole backdrop.
+        val bandTop = (sweepCenterY - h * 0.35f).coerceIn(0f, h)
+        val bandBottom = (sweepCenterY + h * 0.35f).coerceIn(0f, h)
+        if (bandBottom > bandTop) {
+            clipRect(left = 0f, top = bandTop, right = w, bottom = bandBottom) {
+                drawRect(
+                    brush = Brush.linearGradient(
+                        *sweepStops,
+                        start = Offset(0f, sweepCenterY - h * 0.35f),
+                        end = Offset(0f, sweepCenterY + h * 0.35f)
+                    )
+                )
+            }
+        }
     } else {
         val sweepCenterX = w * (-0.3f + 1.6f * sweepPhase)
         drawRect(
@@ -770,21 +820,20 @@ internal fun Modifier.tabletWaveBackdrop(
     dominantColor: Color,
     palette: DeepFeelPalette,
     phases: TabletWavePhases?
-): Modifier = drawBehind {
+): Modifier = drawWithCache {
+    // The base wash changes only when the dominant colour does; the sheets
+    // change every tick — cache the one, draw the other.
+    val base = Brush.horizontalGradient(
+        0.0f to dominantColor,
+        0.42f to lerp(dominantColor, Color(0xFF101012), 0.30f),
+        0.75f to lerp(dominantColor, Color(0xFF0B0B0D), 0.62f),
+        1.0f to Color(0xFF08080A)
+    )
+    onDrawBehind { drawRect(brush = base) }
+}.drawBehind {
     val w = size.width
     val h = size.height
     if (w <= 0f || h <= 0f) return@drawBehind
-
-    // The base: dominant colour on the left dissolving toward dark on the
-    // right, where the anchored shoreline lives.
-    drawRect(
-        brush = Brush.horizontalGradient(
-            0.0f to dominantColor,
-            0.42f to lerp(dominantColor, Color(0xFF101012), 0.30f),
-            0.75f to lerp(dominantColor, Color(0xFF0B0B0D), 0.62f),
-            1.0f to Color(0xFF08080A)
-        )
-    )
 
     if (phases != null) {
         drawNpvMeshShimmer(
@@ -882,15 +931,19 @@ internal fun Modifier.tabletWaveBackdrop(
     }
 
     // The light bloom: a soft glow that breathes against the right edge,
-    // like the waves catching the artwork's light.
+    // like the waves catching the artwork's light. A baked linear falloff,
+    // tinted and placed — the radial brush was rebuilt every tick.
     val bloomPhase = sin(clock * DEEP_FEEL_TAU * 0.5f)
-    drawRect(
-        brush = Brush.radialGradient(
-            0.0f to palette.glow.copy(alpha = 0.16f + 0.08f * (0.5f + 0.5f * bloomPhase)),
-            1.0f to palette.accent.copy(alpha = 0f),
-            center = Offset(w * 0.94f, h * (0.42f + 0.06f * bloomPhase)),
-            radius = w * 0.22f
-        )
+    val bloomRadius = w * 0.22f
+    drawImage(
+        image = DeepFeelMasks.radial,
+        dstOffset = IntOffset(
+            (w * 0.94f - bloomRadius).toInt(),
+            (h * (0.42f + 0.06f * bloomPhase) - bloomRadius).toInt()
+        ),
+        dstSize = IntSize((bloomRadius * 2f).toInt(), (bloomRadius * 2f).toInt()),
+        alpha = 0.16f + 0.08f * (0.5f + 0.5f * bloomPhase),
+        colorFilter = ColorFilter.tint(palette.glow),
     )
 }
 
