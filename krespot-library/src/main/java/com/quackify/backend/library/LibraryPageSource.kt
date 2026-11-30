@@ -119,14 +119,32 @@ object LibraryPageSource {
             .put("folderUri", folderUri ?: JSONObject.NULL)
             .put("includeFoldersWhenFlattening", true)
             .toString()
-        val json = Pathfinder.queryPost(context, token, OP_PAGE, variables) ?: return null
-        val lib = json.optJSONObject("data")
-            ?.optJSONObject("me")
-            ?.optJSONObject("libraryV3")
-            ?: run {
-                log.w("page: no data.me.libraryV3")
-                return null
+        val json = Pathfinder.queryPost(context, token, OP_PAGE, variables)
+        val lib = json?.optJSONObject("data")?.optJSONObject("me")?.optJSONObject("libraryV3")
+        if (lib == null) {
+            if (json != null) log.w("page: no data.me.libraryV3")
+            // The wire would not answer — no network, a refusing endpoint —
+            // so the shelf the library last wore opens instead of nothing,
+            // and the playlists on it stay reachable for their own cached
+            // pages. Search keystrokes keep asking the wire.
+            if (offset == 0 && textFilter.isBlank()) {
+                val cached = LibraryPageCache.load(context, key) ?: return null
+                log.i("page: the wire would not answer, serving the shelf '$key' it last wore")
+                return pageFrom(cached, offset)
             }
+            return null
+        }
+        if (offset == 0 && textFilter.isBlank()) LibraryPageCache.store(context, key, lib)
+        val page = pageFrom(lib, offset)
+        log.i("page offset=$offset filter='$textFilter' order=${page.sort} -> " +
+                "${page.items.size}/${page.fetched} of ${page.total} filters=${page.filters} " +
+                "kinds=${page.items.groupingBy { it.kind }.eachCount()}"
+        )
+        if (offset == 0) cache[key] = Cached(page, System.currentTimeMillis())
+        return page
+    }
+
+    private fun pageFrom(lib: JSONObject, offset: Int): LibraryPage {
         val items = lib.optJSONArray("items")
         val shelves = ArrayList<ShelfItem>(items?.length() ?: 0)
         for (i in 0 until (items?.length() ?: 0)) {
@@ -137,7 +155,7 @@ object LibraryPageSource {
         for (i in 0 until (available?.length() ?: 0)) {
             available?.optJSONObject(i)?.optString("name")?.takeIf { it.isNotBlank() }?.let(filters::add)
         }
-        val page = LibraryPage(
+        return LibraryPage(
             items = shelves,
             filters = filters,
             sort = lib.optJSONObject("selectedSortOrder")?.optString("id").orEmpty(),
@@ -145,12 +163,6 @@ object LibraryPageSource {
             offset = offset,
             fetched = items?.length() ?: 0,
         )
-        log.i("page offset=$offset filter='$textFilter' order=${page.sort} -> " +
-                "${shelves.size}/${page.fetched} of ${page.total} filters=$filters " +
-                "kinds=${shelves.groupingBy { it.kind }.eachCount()}"
-        )
-        if (offset == 0) cache[key] = Cached(page, System.currentTimeMillis())
-        return page
     }
 
     suspend fun setPinned(context: Context, uri: String, pinned: Boolean): Boolean {
