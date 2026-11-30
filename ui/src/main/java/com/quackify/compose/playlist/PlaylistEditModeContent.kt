@@ -730,18 +730,10 @@ private fun EditTrackRow(
             )
         }
 
-        Box(
-            modifier = Modifier
-                .size(40.dp)
-                .dragHandle(state = reorderState, key = itemKey),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                painter = painterResource(id = R.drawable.encore_icon_sort_24),
-                contentDescription = stringResource(R.string.drag_to_reorder),
-                tint = Color(0xFF888888),
-                modifier = Modifier.size(22.dp)
-            )
-        }
+        ReorderHandleIcon(
+            state = reorderState,
+            key = itemKey,
+            contentDescription = stringResource(R.string.drag_to_reorder)
+        )
     }
 }
