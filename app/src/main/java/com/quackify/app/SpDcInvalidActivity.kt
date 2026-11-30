@@ -283,16 +283,11 @@ private fun DuckBadge(diameter: Dp, breath: Float, reveal: Float) {
             contentAlignment = Alignment.Center,
         ) {
             Image(
-                painter = painterResource(R.drawable.ic_launcher_background),
+                painter = painterResource(R.mipmap.ic_launcher),
                 contentDescription = null,
                 modifier = Modifier
                     .size(diameter)
                     .clip(CircleShape),
-            )
-            Image(
-                painter = painterResource(R.mipmap.ic_launcher_foreground),
-                contentDescription = null,
-                modifier = Modifier.size(diameter * 1.18f),
             )
         }
     }
