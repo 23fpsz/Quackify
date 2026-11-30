@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.quackify.compose.R
 import com.quackify.backend.model.HomeChip
+import com.quackify.backend.model.PlaylistChoice
 import com.quackify.compose.components.EncoreChip
 import com.quackify.compose.components.EncoreProfileAvatar
 import com.quackify.compose.components.ShimmerBlock
@@ -384,7 +385,7 @@ private fun QuickAccessCard(
                         modifier = Modifier.fillMaxSize(),
                         cornerRadius = 0.dp
                     )
-                } else if (item.title == "Liked Songs") {
+                } else if (item.uri == PlaylistChoice.LIKED_SONGS_URI) {
                     Icon(
                         painter = painterResource(id = R.drawable.encore_icon_heart_active_24),
                         contentDescription = null,
