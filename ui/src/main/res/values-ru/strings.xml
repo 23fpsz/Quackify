@@ -853,7 +853,9 @@
     <string name="miniplayer_mesh_shimmer">Сияние сетки мини-плеера</string>
     <string name="miniplayer_mesh_shimmer_subtitle">Сетчатый градиент, плывущий по панели мини-плеера</string>
     <string name="fullscreen_mesh_shimmer">Сияние сетки в полном экране</string>
-    <string name="fullscreen_mesh_shimmer_subtitle">Сетчатый градиент, плывущий по плееру в полном экране; на планшете он всегда включён</string>
+    <string name="fullscreen_mesh_shimmer_subtitle">Сетчатый градиент, плывущий по развёрнутому плееру телефона</string>
+    <string name="tablet_fullscreen_ambience">Сияние и волны в полном экране планшета</string>
+    <string name="tablet_fullscreen_ambience_subtitle">Сетчатое сияние и катящиеся волны в развёрнутом плеере планшета; при выключении остаётся простой градиент слева направо</string>
     <string name="logout_confirm_title">Выйти из аккаунта?</string>
     <string name="logout_confirm_message">Вы действительно хотите выйти? Аккаунт будет отключён и удалён с этого устройства.</string>
     <string name="startup_notice_title">Пока вас не было</string>

@@ -929,6 +929,15 @@ fun SettingsScreen(
                             }
                         )
                         SettingsToggleRow(
+                            title = stringResource(R.string.tablet_fullscreen_ambience),
+                            subtitle = stringResource(R.string.tablet_fullscreen_ambience_subtitle),
+                            isChecked = AmbientOptions.tabletNpvAmbience,
+                            enabled = true,
+                            onCheckedChange = { on ->
+                                AmbientOptions.setTabletNpvAmbience(context, on)
+                            }
+                        )
+                        SettingsToggleRow(
                             title = stringResource(R.string.miniplayer_mesh_shimmer),
                             subtitle = stringResource(R.string.miniplayer_mesh_shimmer_subtitle),
                             isChecked = AmbientOptions.miniMeshShimmer,
