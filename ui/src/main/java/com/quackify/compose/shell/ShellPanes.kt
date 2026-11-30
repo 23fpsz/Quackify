@@ -240,6 +240,7 @@ internal fun ShellLoadingState(loading: Boolean, onRetry: () -> Unit) {
 internal fun ShellSettingsPane(
     onBackClick: () -> Unit,
     onLogout: () -> Unit,
+    onArrangeHomeLayout: (() -> Unit)? = null,
     switches: SettingsSwitches,
     locks: SettingsLocks,
     product: String,
@@ -266,6 +267,7 @@ internal fun ShellSettingsPane(
     SettingsScreen(
         onBackClick = onBackClick,
         onLogout = onLogout,
+        onArrangeHomeLayout = onArrangeHomeLayout,
         switches = switches,
         locks = locks,
         product = product,
@@ -753,6 +755,8 @@ internal fun ShellHomePane(
     userDisplayName: String,
     userAvatarUrl: String,
     userColorHex: String = "",
+    arrangeMode: Boolean = false,
+    onArrangeModeChange: (Boolean) -> Unit = {},
     onFacetSelected: (String) -> Unit,
     onOpenNotifications: () -> Unit,
     onOpenHistory: () -> Unit,
@@ -804,6 +808,8 @@ internal fun ShellHomePane(
         userDisplayName = userDisplayName,
         userAvatarUrl = userAvatarUrl,
         userColorHex = userColorHex,
+        arrangeMode = arrangeMode,
+        onArrangeModeChange = onArrangeModeChange,
         listState = listState
     )
 }

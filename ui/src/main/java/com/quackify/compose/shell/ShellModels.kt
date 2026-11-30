@@ -386,6 +386,11 @@ internal class ShellUiFlags {
     var isLogcatOpen by mutableStateOf(false)
     var isArtistListOpen by mutableStateOf(false)
 
+    /** The home screen's arrange mode, entered from Settings and left with
+     *  its Done pill or the back gesture — the home screen itself is the
+     *  arrangement's live preview. */
+    var isHomeArrangeMode by mutableStateOf(false)
+
     /** The settings' "test startup notice" preview. Lives here, above every
      *  screen, so the expanded pill floats over the mini player instead of
      *  being covered by it — the same defect the real notice had. */

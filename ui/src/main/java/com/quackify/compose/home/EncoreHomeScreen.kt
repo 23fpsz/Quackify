@@ -1,5 +1,6 @@
 package com.quackify.compose.home
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -26,6 +28,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
@@ -36,7 +39,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -55,6 +60,9 @@ import com.quackify.compose.components.EncorePlayIndicator
 import com.quackify.compose.components.HomeFeedSkeleton
 import com.quackify.compose.components.EncoreArtworkImage
 import com.quackify.compose.components.rememberSmoothColor
+import com.quackify.compose.playlist.ReorderableLazyListState
+import com.quackify.compose.playlist.dragHandle
+import com.quackify.compose.playlist.rememberReorderableLazyListState
 import com.quackify.compose.theme.EncoreColors
 import com.quackify.compose.theme.EncoreAppTheme
 import com.quackify.compose.theme.EncoreTheme
@@ -89,6 +97,46 @@ private const val HEADER_HOLD = 0.16f
 private const val SURFACE_RED = 0x12 / 255f
 private const val SURFACE_GREEN = 0x12 / 255f
 private const val SURFACE_BLUE = 0x12 / 255f
+
+/**
+ * One of the home screen's arrangeable sections, as the arrangement keys
+ * it: the shortcut grid under its fixed key, every shelf under its id.
+ */
+private sealed interface HomeBlock {
+    val key: String
+
+    /** The shortcut grid, arranged under the store's fixed key. */
+    data object Shortcuts : HomeBlock {
+        override val key: String get() = HomeLayoutStore.SHORTCUTS_KEY
+    }
+
+    /** A shelf of cards or artists, arranged under the shelf's own id. */
+    data class Shelf(val shelf: HomeShelf) : HomeBlock {
+        override val key: String get() = shelf.id
+    }
+}
+
+/**
+ * The blocks in the arrangement's order: arranged keys first, in the
+ * order they were left, then the blocks the arrangement has never seen in
+ * the feed's own order — a fresh shelf lands below the arranged ones
+ * instead of scattering them, and an empty arrangement leaves the feed's
+ * own order standing.
+ */
+private fun applySectionOrder(blocks: List<HomeBlock>, order: List<String>): List<HomeBlock> {
+    if (order.isEmpty()) return blocks
+    val byKey = HashMap<String, HomeBlock>(blocks.size)
+    for (block in blocks) byKey[block.key] = block
+    val seen = HashSet<String>(order.size)
+    val out = ArrayList<HomeBlock>(blocks.size)
+    for (key in order) {
+        val block = byKey[key] ?: continue
+        out += block
+        seen += key
+    }
+    for (block in blocks) if (block.key !in seen) out += block
+    return out
+}
 
 data class ArtistCardItem(
     val name: String,
@@ -129,6 +177,8 @@ fun EncoreHomeScreen(
     selectedFacet: String = "",
     onFacetSelected: (String) -> Unit = {},
     greeting: String = "",
+    arrangeMode: Boolean = false,
+    onArrangeModeChange: (Boolean) -> Unit = {},
     listState: LazyListState = rememberLazyListState(),
     modifier: Modifier = Modifier
 ) {
@@ -154,6 +204,47 @@ fun EncoreHomeScreen(
 
     val shelfSections = remember(shelves) {
         shelves.orEmpty().filter { it.cards.isNotEmpty() || it.artists.isNotEmpty() }
+    }
+
+    // The page's sections as the arrangement holds them: the shortcut grid
+    // and every shelf, in the order the store has. While arranging, this
+    // list itself is the truth — every move lands in the store at once, so
+    // the arrangement survives leaving at any moment, not only a Done.
+    val naturalBlocks = remember(shelfSections, quickItems, selectedFacet) {
+        buildList {
+            if (selectedFacet.isEmpty() && quickItems.isNotEmpty()) add(HomeBlock.Shortcuts)
+            shelfSections.distinctBy { it.id }.forEach { add(HomeBlock.Shelf(it)) }
+        }
+    }
+    val blocks = remember(naturalBlocks) {
+        mutableStateListOf<HomeBlock>().apply {
+            addAll(applySectionOrder(naturalBlocks, HomeLayoutStore.sectionOrder(context)))
+        }
+    }
+
+    val haptic = LocalHapticFeedback.current
+    val reorderState = rememberReorderableLazyListState(
+        listState = listState,
+        onMove = { fromIndex, toIndex ->
+            // The list carries more than blocks — the header, the greeting —
+            // so a move arrives as list indices; translated through the
+            // item keys, which name blocks alone.
+            val visible = listState.layoutInfo.visibleItemsInfo
+            val fromKey = visible.firstOrNull { it.index == fromIndex }?.key
+            val toKey = visible.firstOrNull { it.index == toIndex }?.key
+            val from = blocks.indexOfFirst { it.key == fromKey }
+            val to = blocks.indexOfFirst { it.key == toKey }
+            if (from >= 0 && to >= 0 && from != to) {
+                val moved = blocks.removeAt(from)
+                blocks.add(to, moved)
+                HomeLayoutStore.setSectionOrder(context, blocks.map { it.key })
+                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            }
+        }
+    )
+
+    if (arrangeMode) {
+        BackHandler { onArrangeModeChange(false) }
     }
 
     val tintSeed = quickItems.firstOrNull()?.coverColor
@@ -228,9 +319,14 @@ fun EncoreHomeScreen(
                                     text = chip.label,
                                     isSelected = selectedFacet == chip.id,
                                     onClick = {
-                                        onFacetSelected(
-                                            if (selectedFacet == chip.id) "" else chip.id
-                                        )
+                                        // Arranging trades the section list itself
+                                        // in and out with the facet; a switch
+                                        // mid-gesture would drop the drag.
+                                        if (!arrangeMode) {
+                                            onFacetSelected(
+                                                if (selectedFacet == chip.id) "" else chip.id
+                                            )
+                                        }
                                     }
                                 )
                             }
@@ -256,11 +352,11 @@ fun EncoreHomeScreen(
         }
 
         if (selectedFacet.isEmpty() && !(loading && quickItems.isEmpty())) {
-            item {
+            item(key = "home_greeting") {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 10.dp)
+                        .padding(start = 16.dp, end = 16.dp, top = 10.dp)
                 ) {
                     if (greetingVisible) {
                         Text(
@@ -271,35 +367,23 @@ fun EncoreHomeScreen(
                                 color = EncoreColors.TextPrimary
                             )
                         )
-
+                        // The air between the greeting and whatever follows;
+                        // the grid carried it when both were one item.
                         Spacer(modifier = Modifier.height(14.dp))
                     } else {
                         // The greeting gone, the grid still needs air above it.
                         Spacer(modifier = Modifier.height(4.dp))
                     }
-
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        for (i in quickItems.indices step 2) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                QuickAccessCard(
-                                    item = quickItems[i],
-                                    onClick = { onPlaylistClick(quickItems[i].title, quickItems[i].uri) },
-                                    modifier = Modifier.weight(1f)
-                                )
-                                if (i + 1 < quickItems.size) {
-                                    QuickAccessCard(
-                                        item = quickItems[i + 1],
-                                        onClick = { onPlaylistClick(quickItems[i + 1].title, quickItems[i + 1].uri) },
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                }
-                            }
-                        }
-                    }
                 }
+            }
+        }
+        if (arrangeMode) {
+            item(key = "home_arrange_hint") {
+                Text(
+                    text = stringResource(R.string.arrange_home_hint),
+                    style = EncoreTheme.typography.bodySmall.copy(color = EncoreColors.TextSecondary),
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 8.dp)
+                )
             }
         }
         if (quickItems.isEmpty() && shelfSections.isEmpty()) {
@@ -324,25 +408,139 @@ fun EncoreHomeScreen(
             }
         }
 
-        items(shelfSections.distinctBy { it.id }, key = { it.id }) { shelf ->
-            when {
-                shelf.artists.isNotEmpty() -> ArtistShelfSection(
-                    title = shelf.title,
-                    artists = shelf.artists,
-                    onArtistClick = onArtistClick
-                )
-                shelf.grid -> BaselineGridSection(
-                    cards = shelf.cards,
-                    onCardClick = onPlaylistClick
-                )
-                else -> ShelfSection(
-                    title = shelf.title,
-                    subtitle = "",
-                    cards = shelf.cards,
-                    onCardClick = onPlaylistClick
-                )
+        items(blocks, key = { it.key }) { block ->
+            Box(modifier = if (arrangeMode) Modifier.animateItem() else Modifier) {
+                ArrangeableBlock(
+                    arrangeMode = arrangeMode,
+                    reorderState = reorderState,
+                    blockKey = block.key
+                ) {
+                    when (block) {
+                        HomeBlock.Shortcuts -> ShortcutsGrid(
+                            quickItems = quickItems,
+                            onPlaylistClick = onPlaylistClick,
+                            modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 10.dp)
+                        )
+                        is HomeBlock.Shelf -> when {
+                            block.shelf.artists.isNotEmpty() -> ArtistShelfSection(
+                                title = block.shelf.title,
+                                artists = block.shelf.artists,
+                                onArtistClick = onArtistClick
+                            )
+                            block.shelf.grid -> BaselineGridSection(
+                                cards = block.shelf.cards,
+                                onCardClick = onPlaylistClick
+                            )
+                            else -> ShelfSection(
+                                title = block.shelf.title,
+                                subtitle = "",
+                                cards = block.shelf.cards,
+                                onCardClick = onPlaylistClick
+                            )
+                        }
+                    }
+                }
             }
         }
+        }
+
+        if (arrangeMode) {
+            // The way out of arranging, always at hand: a pill above the
+            // player, the same green the play button wears. The order is
+            // already saved with every move, so leaving is all that's left.
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .navigationBarsPadding()
+                    .padding(bottom = 96.dp)
+            ) {
+                Row(
+                    modifier = Modifier
+                        .shadow(elevation = 12.dp, shape = RoundedCornerShape(24.dp))
+                        .clip(RoundedCornerShape(24.dp))
+                        .background(EncoreColors.Green)
+                        .clickable { onArrangeModeChange(false) }
+                        .padding(horizontal = 28.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = stringResource(R.string.done),
+                        style = EncoreTheme.typography.bodyMedium.copy(
+                            fontWeight = FontWeight.Bold,
+                            color = EncoreColors.PureBlack
+                        )
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * A home section wearing its arrange-mode dress: the content itself
+ * unchanged, the drag handle standing beside it. Out of arrange mode the
+ * block renders bare — the handle is arrange mode's whole costume.
+ */
+@Composable
+private fun ArrangeableBlock(
+    arrangeMode: Boolean,
+    reorderState: ReorderableLazyListState,
+    blockKey: String,
+    content: @Composable () -> Unit
+) {
+    if (!arrangeMode) {
+        content()
+        return
+    }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(end = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(modifier = Modifier.weight(1f)) { content() }
+        Box(
+            modifier = Modifier
+                .dragHandle(reorderState, blockKey)
+                .size(40.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                painter = painterResource(id = R.drawable.encore_icon_sort_24),
+                contentDescription = stringResource(R.string.reorder),
+                tint = EncoreColors.TextSecondary,
+                modifier = Modifier.size(20.dp)
+            )
+        }
+    }
+}
+
+/** The shortcut grid as its own block, so the arrangement can place it anywhere. */
+@Composable
+private fun ShortcutsGrid(
+    quickItems: List<QuickAccessItem>,
+    onPlaylistClick: (String, String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        for (i in quickItems.indices step 2) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                QuickAccessCard(
+                    item = quickItems[i],
+                    onClick = { onPlaylistClick(quickItems[i].title, quickItems[i].uri) },
+                    modifier = Modifier.weight(1f)
+                )
+                if (i + 1 < quickItems.size) {
+                    QuickAccessCard(
+                        item = quickItems[i + 1],
+                        onClick = { onPlaylistClick(quickItems[i + 1].title, quickItems[i + 1].uri) },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
         }
     }
 }

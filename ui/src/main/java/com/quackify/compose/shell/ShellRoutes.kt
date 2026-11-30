@@ -121,6 +121,8 @@ internal fun ShellHomeRoute(
         userDisplayName = env.userDisplayName,
         userAvatarUrl = env.userAvatarUrl,
         userColorHex = env.userColorHex,
+        arrangeMode = env.flags.isHomeArrangeMode,
+        onArrangeModeChange = { arrange -> env.flags.isHomeArrangeMode = arrange },
         onFacetSelected = onHomeFacetSelected,
         onOpenNotifications = {
             env.navController.pushCurrentState()
@@ -550,6 +552,7 @@ internal fun ShellSettingsRoute(
     ShellSettingsPane(
         onBackClick = env.handleBack,
         onLogout = { onLogout?.invoke() },
+        onArrangeHomeLayout = { env.navController.openHomeArrange() },
         switches = switches,
         locks = locks,
         product = product,

@@ -182,6 +182,7 @@ fun SettingsScreen(
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier,
     onLogout: () -> Unit = {},
+    onArrangeHomeLayout: (() -> Unit)? = null,
     switches: SettingsSwitches = SettingsSwitches(),
     locks: SettingsLocks = SettingsLocks(),
     product: String = "",
@@ -842,6 +843,41 @@ fun SettingsScreen(
                             },
                             onLongClick = { homeShortcutsFineTuneOpen = true }
                         )
+                        // The home arrangement's entry: only the shell's own
+                        // settings can offer it — the login-flow settings sit
+                        // above a home screen that does not exist yet.
+                        if (onArrangeHomeLayout != null) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .clickable { onArrangeHomeLayout() }
+                                    .padding(vertical = 10.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(modifier = Modifier.weight(1f).padding(end = 16.dp)) {
+                                    Text(
+                                        text = stringResource(R.string.arrange_home_layout),
+                                        style = EncoreTheme.typography.bodyMedium.copy(
+                                            fontWeight = FontWeight.Medium,
+                                            color = EncoreColors.TextPrimary
+                                        )
+                                    )
+                                    Spacer(modifier = Modifier.height(2.dp))
+                                    Text(
+                                        text = stringResource(R.string.arrange_home_layout_subtitle),
+                                        style = EncoreTheme.typography.bodySmall.copy(color = EncoreColors.TextSecondary)
+                                    )
+                                }
+                                Icon(
+                                    painter = painterResource(R.drawable.encore_icon_chevron_right_24),
+                                    contentDescription = null,
+                                    tint = EncoreColors.TextSecondary,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                        }
                     }
                     item {
                         SettingsSectionHeader(title = stringResource(R.string.player_controls))

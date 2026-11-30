@@ -775,6 +775,9 @@
     <string name="home_shortcuts">主页快捷方式</string>
     <string name="home_shortcuts_subtitle">快捷方式网格显示的最近磁贴数量</string>
     <string name="home_shortcuts_off">关闭</string>
+    <string name="arrange_home_layout">整理主屏幕布局</string>
+    <string name="arrange_home_layout_subtitle">重新排列主页中的各个板块</string>
+    <string name="arrange_home_hint">长按并拖动即可移动板块，主页即时更新。</string>
     <string name="home_layout_player_controls_and_app_icon">主页布局、播放器控件和应用图标</string>
     <string name="song_caching">歌曲缓存</string>
     <string name="song_caching_desc">在流媒体播放时缓存歌曲，让播放过的曲目在离线时也能重播</string>

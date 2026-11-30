@@ -775,6 +775,9 @@
     <string name="home_shortcuts">ホームのショートカット</string>
     <string name="home_shortcuts_subtitle">ショートカットグリッドに表示する最近のタイルの数</string>
     <string name="home_shortcuts_off">オフ</string>
+    <string name="arrange_home_layout">ホーム画面のレイアウトを整理</string>
+    <string name="arrange_home_layout_subtitle">ホームのセクションを並べ替えます</string>
+    <string name="arrange_home_hint">ハンドルを長押ししてドラッグ——ホームはすぐに反映されます。</string>
     <string name="home_layout_player_controls_and_app_icon">ホームのレイアウト、プレーヤー操作、アプリアイコン</string>
     <string name="song_caching">楽曲のキャッシュ</string>
     <string name="song_caching_desc">ストリーミング中に楽曲をキャッシュし、再生済みの曲をオフラインでも聴けるようにします</string>

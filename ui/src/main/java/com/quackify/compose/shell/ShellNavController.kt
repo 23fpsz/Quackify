@@ -144,6 +144,18 @@ internal class ShellNavController(
         }
     }
 
+    /**
+     * Leaves wherever the shell stands for the home screen, and turns on its
+     * arrange mode: the sections the user sees are the arrangement's own
+     * live preview, so arranging happens on the home screen itself.
+     */
+    fun openHomeArrange() {
+        nav.backStack.clear()
+        currentScreen = ShellScreen.HOME
+        selectedNavIndex = 0
+        flags.isHomeArrangeMode = true
+    }
+
     fun openAlbum(context: Context, title: String, artist: String, uri: String) {
         val foundEntity = libraryItems?.find { it.title.equals(title, ignoreCase = true) }
         val albumUriToLoad = uri.takeIf { it.startsWith("spotify:album:") }
