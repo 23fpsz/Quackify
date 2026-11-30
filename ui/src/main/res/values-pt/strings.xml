@@ -56,6 +56,7 @@
     <string name="make_playlist_public">Tornar a playlist pública</string>
     <string name="more">Mais</string>
     <string name="done">Concluído</string>
+    <string name="reset">Redefinir</string>
     <string name="cancel">Cancelar</string>
     <string name="save">Salvar</string>
     <string name="delete">Excluir</string>
