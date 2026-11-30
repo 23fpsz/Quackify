@@ -677,9 +677,6 @@ fun EncoreNowPlayingScreen(
     BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
-            .graphicsLayer {
-                translationY = playerOffsetY.value.coerceAtLeast(0f)
-            }
             .pointerInput(canvasImmersive) {
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
@@ -753,11 +750,18 @@ fun EncoreNowPlayingScreen(
         // The dismiss wrapper: everything the finger can pull on (backdrop,
         // canvas, all three layout arrangements) lives inside it, while the
         // fullscreen overlays below stay outside so their own gestures
-        // never feed the collapse.
+        // never feed the collapse. The translating layer sits below the
+        // gesture in the chain, so the drag and the release velocity track
+        // the finger's own frame — a tracker inside a layer that rides the
+        // pull reads the finger as half its true speed, which is what made
+        // the collapse ask for twice the swipe of every other player.
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .then(contentDismissModifier)
+                .graphicsLayer {
+                    translationY = playerOffsetY.value.coerceAtLeast(0f)
+                }
         ) {
         Box(
             modifier = Modifier
@@ -1635,6 +1639,12 @@ fun EncoreNowPlayingScreen(
  * velocity feed — so a slow pull moves the player exactly as far as the
  * finger traveled. Velocity is only consulted at release, to fling home
  * a decisive swipe; a measured pull decides by distance alone.
+ *
+ * The modifier must sit above the translating layer in its chain: pointer
+ * positions are local to the node, so a tracker on the inside of a layer
+ * that rides its own pull watches the finger in a moving frame and reads
+ * about half its true speed — the pull halves too, and the collapse ends
+ * up asking for twice the swipe it was tuned for.
  */
 private fun Modifier.npvContentDismissGesture(
     coroutineScope: CoroutineScope,
