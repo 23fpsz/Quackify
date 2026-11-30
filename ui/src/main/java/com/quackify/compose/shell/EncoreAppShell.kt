@@ -654,6 +654,7 @@ fun EncoreAppShell(
                 // The toast's whole point is the way out: settings open on
                 // More with the stream sources sheet standing there, so the
                 // lock that failed is one tap away from being lifted.
+                isPlayerExpanded = false
                 flags.settingsDirectCategory = 2
                 flags.isStreamSourcesDirectOpen = true
                 handleOpenSettings()
