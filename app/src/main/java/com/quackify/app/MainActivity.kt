@@ -1603,6 +1603,14 @@ class MainActivity : ComponentActivity() {
         playlistFetch++
     }
 
+    /** The privacy flip already succeeded on the server; patch the loaded
+     *  detail in place so the page's lock/globe icon repaints immediately,
+     *  without a skeleton round-trip refetching the whole playlist. */
+    internal fun applyPlaylistPrivacy(uri: String, isPrivate: Boolean) {
+        if (uri != playlistUri) return
+        playlistDetail = playlistDetail?.copy(isPrivate = isPrivate)
+    }
+
     internal suspend fun createPlaylistWithTrack(trackUri: String) {
         val name = Krespot.playlists.defaultName(applicationContext)
         val uri = Krespot.playlists.create(applicationContext, name, trackUri)

@@ -106,6 +106,9 @@ internal class ShellSheetsEnv(
     val onCanvasResolution: ((Int) -> Unit)?,
     val onPlaylistDefaultName: (suspend () -> String)?,
     val onRemoveTrackFromPlaylist: ((String, String) -> Unit)?,
+    /** Applied after a successful privacy flip so the loaded playlist page
+     *  repaints its lock/globe icon right away. */
+    val onPlaylistPrivacyChanged: ((String, Boolean) -> Unit)?,
 )
 
 /**
@@ -163,14 +166,13 @@ internal fun ShellSheetsHost(env: ShellSheetsEnv) {
                 val ok = runCatching { Krespot.playlists.setPrivacy(env.context, uri, toPublic) }
                     .getOrDefault(false)
                 if (ok) {
-                    Toast.makeText(
-                        env.context,
-                        if (toPublic) playlistNowPublicMsg else playlistNowPrivateMsg,
-                        Toast.LENGTH_SHORT
-                    ).show()
+                    env.onPlaylistPrivacyChanged?.invoke(uri, !toPublic)
+                    env.toastState?.show(
+                        if (toPublic) playlistNowPublicMsg else playlistNowPrivateMsg
+                    )
                 } else {
                     playlistPrivacyOverride = previous
-                    Toast.makeText(env.context, playlistPrivacyFailedMsg, Toast.LENGTH_SHORT).show()
+                    env.toastState?.show(playlistPrivacyFailedMsg)
                 }
             }
         }

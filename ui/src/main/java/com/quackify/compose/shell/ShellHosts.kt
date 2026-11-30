@@ -164,6 +164,7 @@ internal class ShellHosts(
     val onCanvasResolution: ((Int) -> Unit)?,
     val onPlaylistDefaultName: (suspend () -> String)?,
     val onRemoveTrackFromPlaylist: ((String, String) -> Unit)?,
+    val onPlaylistPrivacyChanged: ((String, Boolean) -> Unit)?,
     val profileFollowers: List<ProfileUser>,
     val profileFollowing: List<ProfileUser>,
     val profileFollowLoading: Boolean,
@@ -392,6 +393,7 @@ internal class ShellHosts(
         onCanvasResolution = onCanvasResolution,
         onPlaylistDefaultName = onPlaylistDefaultName,
         onRemoveTrackFromPlaylist = onRemoveTrackFromPlaylist,
+        onPlaylistPrivacyChanged = onPlaylistPrivacyChanged,
     )
 
     fun overlays(): ShellOverlaysEnv = ShellOverlaysEnv(
