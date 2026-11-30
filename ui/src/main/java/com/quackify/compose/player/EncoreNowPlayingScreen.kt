@@ -730,7 +730,10 @@ fun EncoreNowPlayingScreen(
         // The wave sheets are baked once per palette + screen size, so the
         // view's pixel size has to be known before they can exist.
         var waveViewSize by remember { mutableStateOf(IntSize.Zero) }
-        val tabletWavePhases = if (isTabletFullscreen && !videoActive && AmbientOptions.tabletNpvAmbience) {
+        // The lyrics reader covers the player whole while it is open: the
+        // shore and the mesh starve underneath it instead of drawing for an
+        // audience they do not have.
+        val tabletWavePhases = if (isTabletFullscreen && !videoActive && !isLyricsFullscreen && AmbientOptions.tabletNpvAmbience) {
             rememberTabletWavePhases(
                 palette = backdropPalette,
                 viewWidthPx = waveViewSize.width,
@@ -742,7 +745,7 @@ fun EncoreNowPlayingScreen(
         // The phone mesh clock: the Personalization toggle starves the
         // phone-layout backdrop of its clock, while the tablet fullscreen
         // arrangement below answers its own ambience toggle the same way.
-        val phoneMeshClock = if (!isTabletFullscreen && !docked && !videoActive && !canvasImmersive && AmbientOptions.npvMeshShimmer) {
+        val phoneMeshClock = if (!isTabletFullscreen && !docked && !videoActive && !canvasImmersive && !isLyricsFullscreen && AmbientOptions.npvMeshShimmer) {
             rememberNpvBackdropClock("phoneMesh")
         } else {
             null
@@ -828,6 +831,7 @@ fun EncoreNowPlayingScreen(
                 TabletFullscreenNowPlaying(
                     title = title,
                     artist = artist,
+                    ambient = !isLyricsFullscreen,
                     isExplicit = isExplicit,
                     isLiked = isLiked,
                     isEnhancedTrack = isEnhancedTrack,
@@ -3396,7 +3400,10 @@ private fun TabletFullscreenNowPlaying(
     onSkipSeek: (Long) -> Unit,
     onOpenLyrics: () -> Unit,
     onOpenTranscript: () -> Unit,
-    onShareLyrics: () -> Unit
+    onShareLyrics: () -> Unit,
+    /** Whether the blob wash underneath the controls animates: the lyrics
+     *  reader covers the card whole while it is open, so it starves. */
+    ambient: Boolean = true
 ) {
     Column(
         modifier = Modifier
@@ -3645,6 +3652,7 @@ private fun TabletFullscreenNowPlaying(
             onSeek = onSeek,
             onPlaybackSpeed = onPlaybackSpeed,
             onSkipSeek = onSkipSeek,
+            ambient = ambient,
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 24.dp, vertical = 16.dp)
@@ -3690,6 +3698,9 @@ private fun TabletControlCard(
     onSeek: (Float) -> Unit,
     onPlaybackSpeed: (Float) -> Unit,
     onSkipSeek: (Long) -> Unit,
+    /** Whether the blob wash underneath the controls animates: the lyrics
+     *  reader covers the card whole while it is open, so it starves. */
+    ambient: Boolean = true,
     modifier: Modifier = Modifier
 ) {
     BoxWithConstraints(modifier = modifier) {
@@ -3699,7 +3710,7 @@ private fun TabletControlCard(
         // DeepFeel lyrics background: a gradient steeped in the artwork color
         // with slowly drifting color blobs breathing underneath the controls.
         val deepFeelPalette = rememberDeepFeelPalette(dominantColor)
-        val flowPhases = rememberDeepFeelFlowPhases()
+        val flowPhases = if (ambient) rememberDeepFeelFlowPhases() else null
         Column(
             modifier = Modifier
                 .fillMaxWidth()
