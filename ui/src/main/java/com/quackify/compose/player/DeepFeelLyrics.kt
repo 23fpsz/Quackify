@@ -360,12 +360,16 @@ internal class TabletWavePhases(
 private const val WAVE_LOOP_MS = 18_000L
 
 /**
- * The smallest gap between two backdrop clock ticks: the backdrops are slow,
- * blurred ambient motion, so 40 ticks per second read the same at a lower
- * sustained GPU load than the full frame rate, which throttled mid-range
- * devices into idle jank.
+ * The gap between two ambient clock ticks, from the Personalization frame
+ * cap: the backdrops are slow, blurred ambient motion, so a tick rate well
+ * under the display's reads the same at a far lower sustained GPU load,
+ * which is what the cap is for. Zero means uncapped — follow the display.
  */
-private const val BACKDROP_CLOCK_FRAME_NS = 25_000_000L
+private fun ambientFrameNs(): Long {
+    val cap = AmbientOptions.fpsCap
+    if (cap <= 0) return 0L
+    return 1_000_000_000L / cap
+}
 
 /**
  * How long a freshly composed surface stays still before its backdrop clock
@@ -425,8 +429,9 @@ private const val WAVE_CREST_HEIGHT = 0.93f
  * The 0..1 loop fraction every backdrop motion reads: 0..1, restarting
  * forever. Whole-cycle rhythms keep the restart invisible.
  *
- * The fraction advances at most once per [BACKDROP_CLOCK_FRAME_NS] — the
- * loop is wall-clock driven, so a skipped tick never offsets the rhythm.
+ * The fraction advances at most once per cap gap — the loop is wall-clock
+ * driven, so a skipped tick never offsets the rhythm, and a cap changed
+ * mid-flight is picked up on the very next tick without a restart.
  */
 @Composable
 internal fun rememberAmbientClock(label: String, loopMs: Long): State<Float> {
@@ -436,12 +441,13 @@ internal fun rememberAmbientClock(label: String, loopMs: Long): State<Float> {
         var startedAt = -1L
         var lastTick = -1L
         while (true) {
+            val frameNs = ambientFrameNs()
             withFrameNanos { now ->
                 if (startedAt < 0L) {
                     startedAt = now
                     lastTick = now
                 }
-                if (now - lastTick >= BACKDROP_CLOCK_FRAME_NS) {
+                if (frameNs <= 0L || now - lastTick >= frameNs) {
                     lastTick = now
                     clock.value = ((now - startedAt) / 1_000_000f / loopMs) % 1f
                 }

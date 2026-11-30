@@ -830,6 +830,13 @@
     <string name="playback_speed">再生速度</string>
     <string name="pure_black_mode">ピュアブラックモード</string>
     <string name="pure_black_mode_subtitle">AMOLEDディスプレイのピクセルを完全にオフにする、真の黒の背景</string>
+    <string name="ambient_frame_rate">背景のフレームレート</string>
+    <string name="ambient_frame_rate_subtitle">アニメーション背景のフレーム上限。低いほどバッテリーを節約</string>
+    <string name="ambient_fps_match_display">ディスプレイに合わせる</string>
+    <string name="miniplayer_mesh_shimmer">ミニプレーヤーのメッシュ輝き</string>
+    <string name="miniplayer_mesh_shimmer_subtitle">ミニプレーヤーバーを漂うメッシュグラデーション</string>
+    <string name="fullscreen_mesh_shimmer">全画面のメッシュ輝き</string>
+    <string name="fullscreen_mesh_shimmer_subtitle">全画面プレーヤーを漂うメッシュグラデーション。タブレットレイアウトは常時有効</string>
     <string name="logout_confirm_title">ログアウトしますか？</string>
     <string name="logout_confirm_message">本当にログアウトしますか？アカウントはこの端末からサインアウトされ、削除されます。</string>
     <string name="startup_notice_title">いない間に</string>
