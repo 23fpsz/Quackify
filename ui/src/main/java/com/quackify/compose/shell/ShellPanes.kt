@@ -886,6 +886,7 @@ internal fun ShellPlaylistPane(
             creator = playlistDetail?.creator?.takeIf { it.isNotBlank() } ?: if (activePlaylistUri.startsWith("quackify:local:playlist:") || activePlaylistUri.isEmpty()) userDisplayName else "",
             creatorAvatarUrl = playlistDetail?.creatorAvatarUrl.orEmpty(),
             saveCount = playlistDetail?.saveCount.orEmpty(),
+            isPrivate = playlistDetail?.isPrivate == true,
             totalDurationMs = playlistDurationMs,
             totalIsEstimate = playlistDurationIsEstimate,
             tracks = playlistTracks ?: emptyList(),

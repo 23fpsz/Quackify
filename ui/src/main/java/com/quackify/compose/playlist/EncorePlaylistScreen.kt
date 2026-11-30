@@ -277,7 +277,8 @@ fun EncorePlaylistScreen(
     /** The full sorted order behind the list, search filtering excluded; the host feeds it to the play queue. */
     onSortedOrderChange: (List<TrackItem>) -> Unit = {},
     contextUri: String = "",
-    currentContextUri: String = ""
+    currentContextUri: String = "",
+    isPrivate: Boolean = false
 ) {
     var currentTitle by remember(title) { mutableStateOf(title) }
     val rowBelongsToThisList = matchesCurrentContext(currentContextUri, contextUri)
@@ -762,6 +763,7 @@ fun EncorePlaylistScreen(
                                     onEditCoverClick = { onEditCoverClick?.invoke() ?: onPlaylistOptionsClick() },
                                     onChangeTitle = onChangeTitle,
                                     onShareClick = onShareClick,
+                                    isPrivate = isPrivate,
                                     onAddTracksClick = {
                                         if (isEditable || canAddTracks) {
                                             onAddTracksClick?.invoke() ?: run { isSearching = true }
@@ -1005,8 +1007,14 @@ fun EncorePlaylistScreen(
                                     modifier = Modifier.padding(horizontal = 16.dp)
                                 ) {
                                     Icon(
-                                        painter = painterResource(id = R.drawable.encore_icon_globe_24),
-                                        contentDescription = stringResource(R.string.public_playlist),
+                                        painter = painterResource(
+                                            if (isPrivate) R.drawable.encore_icon_locked_24
+                                            else R.drawable.encore_icon_globe_24
+                                        ),
+                                        contentDescription = stringResource(
+                                            if (isPrivate) R.string.private_playlist
+                                            else R.string.public_playlist
+                                        ),
                                         tint = EncoreColors.TextSecondary,
                                         modifier = Modifier.size(14.dp)
                                     )
@@ -1662,6 +1670,7 @@ private fun PlaylistEmptyCurationHeader(
     onEditCoverClick: () -> Unit,
     onChangeTitle: (() -> Unit)?,
     onShareClick: () -> Unit,
+    isPrivate: Boolean = false,
     onAddTracksClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -1853,8 +1862,14 @@ private fun PlaylistEmptyCurationHeader(
             horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Icon(
-                painter = painterResource(id = R.drawable.encore_icon_globe_24),
-                contentDescription = stringResource(R.string.public_playlist),
+                painter = painterResource(
+                    if (isPrivate) R.drawable.encore_icon_locked_24
+                    else R.drawable.encore_icon_globe_24
+                ),
+                contentDescription = stringResource(
+                    if (isPrivate) R.string.private_playlist
+                    else R.string.public_playlist
+                ),
                 tint = Color.White.copy(alpha = 0.7f),
                 modifier = Modifier.size(20.dp)
             )
