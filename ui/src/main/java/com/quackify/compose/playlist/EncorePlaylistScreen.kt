@@ -209,10 +209,7 @@ private fun applyPlaylistSort(
             base
         }
     }
-    // this client adds rows at the top of a playlist, so without stamps the stored order runs newest-first
-    PlaylistSort.DEFAULT -> {
-        if (base.any { it.addedAt > 0L }) base.sortedBy { it.addedAt } else base.reversed()
-    }
+    PlaylistSort.DEFAULT,
     PlaylistSort.CUSTOM -> base
 }
 
