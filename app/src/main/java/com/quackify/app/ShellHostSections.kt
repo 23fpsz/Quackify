@@ -37,6 +37,7 @@ import com.quackify.backend.model.SearchKind
 import com.quackify.compose.shell.ShellAlbumState
 import com.quackify.compose.shell.ShellArtistState
 import com.quackify.compose.shell.ShellDeepLink
+import androidx.compose.ui.res.stringResource
 import com.quackify.compose.R
 import com.quackify.compose.screens.EncoreNotification
 import com.quackify.compose.shell.ShellProfileState
@@ -104,6 +105,9 @@ internal fun MainActivity.rememberHomeFeedData(): ShellHomeData {
     // Read once per data change: the store mutates on every episode stamp,
     // and a lambda over the live prefs would re-read per card.
     val context = applicationContext
+    val likedSongsTitle = stringResource(R.string.liked_songs)
+    val recentlyPlayedTitle = stringResource(R.string.recently_played)
+    val favoriteArtistsTitle = stringResource(R.string.your_favorite_artist)
     val episodeProgress = remember(playHistory, episodeProgressSignal) {
         val fractions = HashMap<String, Float>()
         playHistory.map { it.item.uri }
@@ -120,7 +124,8 @@ internal fun MainActivity.rememberHomeFeedData(): ShellHomeData {
             loading -> emptyList()
             else -> {
                 log.i("feed has no shorts section, deriving the shortcut grid from history")
-                playHistory.map { it.item }.toQuickAccessFallback { episodeProgress[it] }
+                playHistory.map { it.item }.
+                    toQuickAccessFallback(likedSongsTitle) { episodeProgress[it] }
             }
         }
     }
@@ -133,10 +138,14 @@ internal fun MainActivity.rememberHomeFeedData(): ShellHomeData {
         homeArtistImages.size,
         homeArtistImagesPending.size,
         episodeProgress,
+        likedSongsTitle,
+        recentlyPlayedTitle,
+        favoriteArtistsTitle,
     ) {
         listOfNotNull(
-            playHistory.map { it.item }.toRecentlyPlayedShelf { episodeProgress[it] },
+            playHistory.map { it.item }.toRecentlyPlayedShelf(recentlyPlayedTitle) { episodeProgress[it] },
             favoriteArtistsOf(playHistory).toFavoriteArtistsShelf(
+                favoriteArtistsTitle,
                 homeArtistImages,
                 homeArtistImagesPending,
             ),
