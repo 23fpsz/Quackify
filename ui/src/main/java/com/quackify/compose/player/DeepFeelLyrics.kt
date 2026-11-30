@@ -353,10 +353,11 @@ private const val WAVE_LOOP_MS = 18_000
 
 /**
  * The smallest gap between two backdrop clock ticks: the backdrops are slow,
- * blurred ambient motion, so half the frame rate reads the same at half the
- * sustained GPU load that throttled mid-range devices into idle jank.
+ * blurred ambient motion, so 40 ticks per second read the same at a lower
+ * sustained GPU load than the full frame rate, which throttled mid-range
+ * devices into idle jank.
  */
-private const val BACKDROP_CLOCK_FRAME_NS = 33_333_333L
+private const val BACKDROP_CLOCK_FRAME_NS = 25_000_000L
 
 /**
  * Draw-time sheet height as a multiple of the view height. The sheets
