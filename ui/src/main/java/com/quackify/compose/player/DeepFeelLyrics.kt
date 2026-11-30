@@ -9,8 +9,11 @@ import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -20,6 +23,8 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
@@ -31,6 +36,9 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import java.util.Random
 import kotlin.math.PI
 import kotlin.math.sin
@@ -349,7 +357,7 @@ internal class TabletWavePhases(
  * "random but orderly": every layer differs, but the same every frame.
  */
 /** One full pass of the backdrop loop, in milliseconds. */
-private const val WAVE_LOOP_MS = 18_000
+private const val WAVE_LOOP_MS = 18_000L
 
 /**
  * The smallest gap between two backdrop clock ticks: the backdrops are slow,
@@ -358,6 +366,13 @@ private const val WAVE_LOOP_MS = 18_000
  * devices into idle jank.
  */
 private const val BACKDROP_CLOCK_FRAME_NS = 25_000_000L
+
+/**
+ * How long a freshly composed surface stays still before its backdrop clock
+ * starts ticking: the player's entrance animation runs unopposed by the
+ * ambient raster work, which is what made opening it feel laggy.
+ */
+private const val BACKDROP_WAKE_MS = 350L
 
 /**
  * Draw-time sheet height as a multiple of the view height. The sheets
@@ -414,9 +429,10 @@ private const val WAVE_CREST_HEIGHT = 0.93f
  * loop is wall-clock driven, so a skipped tick never offsets the rhythm.
  */
 @Composable
-internal fun rememberNpvBackdropClock(label: String): State<Float> {
+internal fun rememberAmbientClock(label: String, loopMs: Long): State<Float> {
     val clock = remember { mutableFloatStateOf(0f) }
     LaunchedEffect(label) {
+        delay(BACKDROP_WAKE_MS)
         var startedAt = -1L
         var lastTick = -1L
         while (true) {
@@ -427,13 +443,17 @@ internal fun rememberNpvBackdropClock(label: String): State<Float> {
                 }
                 if (now - lastTick >= BACKDROP_CLOCK_FRAME_NS) {
                     lastTick = now
-                    clock.value = ((now - startedAt) / 1_000_000f / WAVE_LOOP_MS) % 1f
+                    clock.value = ((now - startedAt) / 1_000_000f / loopMs) % 1f
                 }
             }
         }
     }
     return clock
 }
+
+@Composable
+internal fun rememberNpvBackdropClock(label: String): State<Float> =
+    rememberAmbientClock(label, WAVE_LOOP_MS)
 
 @Composable
 internal fun rememberTabletWavePhases(
@@ -445,52 +465,69 @@ internal fun rememberTabletWavePhases(
     // the morph and the breathe all read it, so they stay locked together
     // and the loop seam never shows.
     val clock = rememberNpvBackdropClock("tabletWave")
-    return remember(palette, viewWidthPx, viewHeightPx) {
-        if (viewWidthPx <= 0 || viewHeightPx <= 0) return@remember null
-        val random = Random(20261128)
-        val colors = listOf(palette.base, palette.accent, palette.glow)
-        val sheets = colors.mapIndexed { index, color ->
-            // Wider sheets than before: the shore now claims up to ~
-            // two-thirds of the screen width on its front layer, where it
-            // used to top out around half.
-            val widthFraction = (0.5f + random.nextFloat() * 0.14f) *
-                (1f - index * 0.12f).coerceAtLeast(0.62f)
-            val sheetW = (viewWidthPx * widthFraction)
-                .toInt().coerceIn(8, WAVE_BAKE_WIDTH_CAP_PX)
-            val sheetH = (viewHeightPx * WAVE_SHEET_HEIGHT_FACTOR)
-                .toInt().coerceIn(8, WAVE_BAKE_HEIGHT_CAP_PX)
-            val maxAlpha = 0.22f + index * 0.10f
-            // Three baked variants per layer: same fill and rhythm, the
-            // crest bent differently in each, for the morph cross-fade.
-            // The blur is heavy — a strong ambient haze rather than a thin
-            // softening edge — so the shore reads as atmosphere, not lines.
-            val variants = (0 until WAVE_VARIANTS).map { v ->
-                bakeWaveSheet(
-                    color = color,
-                    sheetW = sheetW,
-                    sheetH = sheetH,
-                    blurPx = (64f + index * 16f),
-                    maxAlpha = maxAlpha,
-                    seed = random.nextLong(),
-                )
+    var sheets by remember { mutableStateOf<List<TabletWaveSheet>?>(null) }
+    // Baking blurs nine large bitmaps; on the composition thread it owned
+    // the entrance's first frames, so it runs behind the frame and the
+    // shore fades in over the base wash once it lands.
+    LaunchedEffect(palette, viewWidthPx, viewHeightPx) {
+        if (viewWidthPx <= 0 || viewHeightPx <= 0) {
+            sheets = null
+        } else {
+            sheets = withContext(Dispatchers.Default) {
+                bakeWaveSheets(palette, viewWidthPx, viewHeightPx)
             }
-            TabletWaveSheet(
-                variants = variants,
-                widthFraction = widthFraction,
-                // Whole sheets of travel per loop — anything fractional
-                // leaves the roll mid-travel when the clock restarts, which
-                // reads as the shore snapping back to its start.
-                driftPerLoop = (1f + random.nextInt(2)) *
-                    (if (index % 2 == 0) 1f else -1f),
-                // Exactly one pass around the variant ring per loop, so the
-                // crossfade ends on the pair it began with at the seam.
-                morphPerLoop = WAVE_VARIANTS.toFloat(),
+        }
+    }
+    return sheets?.let { TabletWavePhases(clock, it) }
+}
+
+private fun bakeWaveSheets(
+    palette: DeepFeelPalette,
+    viewWidthPx: Int,
+    viewHeightPx: Int,
+): List<TabletWaveSheet> {
+    val random = Random(20261128)
+    val colors = listOf(palette.base, palette.accent, palette.glow)
+    return colors.mapIndexed { index, color ->
+        // Wider sheets than before: the shore now claims up to ~
+        // two-thirds of the screen width on its front layer, where it
+        // used to top out around half.
+        val widthFraction = (0.5f + random.nextFloat() * 0.14f) *
+            (1f - index * 0.12f).coerceAtLeast(0.62f)
+        val sheetW = (viewWidthPx * widthFraction)
+            .toInt().coerceIn(8, WAVE_BAKE_WIDTH_CAP_PX)
+        val sheetH = (viewHeightPx * WAVE_SHEET_HEIGHT_FACTOR)
+            .toInt().coerceIn(8, WAVE_BAKE_HEIGHT_CAP_PX)
+        val maxAlpha = 0.22f + index * 0.10f
+        // Three baked variants per layer: same fill and rhythm, the
+        // crest bent differently in each, for the morph cross-fade.
+        // The blur is heavy — a strong ambient haze rather than a thin
+        // softening edge — so the shore reads as atmosphere, not lines.
+        val variants = (0 until WAVE_VARIANTS).map { v ->
+            bakeWaveSheet(
+                color = color,
+                sheetW = sheetW,
+                sheetH = sheetH,
+                blurPx = (64f + index * 16f),
                 maxAlpha = maxAlpha,
-                breathePhase = random.nextFloat() * DEEP_FEEL_TAU,
-                wobblePhase = random.nextFloat() * DEEP_FEEL_TAU,
+                seed = random.nextLong(),
             )
         }
-        TabletWavePhases(clock, sheets)
+        TabletWaveSheet(
+            variants = variants,
+            widthFraction = widthFraction,
+            // Whole sheets of travel per loop — anything fractional
+            // leaves the roll mid-travel when the clock restarts, which
+            // reads as the shore snapping back to its start.
+            driftPerLoop = (1f + random.nextInt(2)) *
+                (if (index % 2 == 0) 1f else -1f),
+            // Exactly one pass around the variant ring per loop, so the
+            // crossfade ends on the pair it began with at the seam.
+            morphPerLoop = WAVE_VARIANTS.toFloat(),
+            maxAlpha = maxAlpha,
+            breathePhase = random.nextFloat() * DEEP_FEEL_TAU,
+            wobblePhase = random.nextFloat() * DEEP_FEEL_TAU,
+        )
     }
 }
 
@@ -562,6 +599,61 @@ private fun bakeWaveSheet(
 }
 
 /**
+ * The baked alpha masks and shared stop ladders every mesh shimmer reads.
+ *
+ * The pool falloff and the sweep band were rebuilt as stop ladders on every
+ * tick — around sixty boxed pairs per frame per surface — while each pool
+ * was a full-screen shader gradient. The pools are now one baked 256-step
+ * mask, tinted and placed per tick, and the sweep ladder is built once per
+ * tint variant; the baked falloff also reads smoother than the 12-stop
+ * ladder it replaces, since every quantisation step sits under one level
+ * of alpha.
+ */
+private object MeshShimmerMasks {
+    const val POOL_SIDE = 256
+
+    /** The radial pool falloff, white carrying the eased alpha shape. */
+    val pool: ImageBitmap by lazy { bakePoolMask() }
+
+    private fun bakePoolMask(): ImageBitmap {
+        val side = POOL_SIDE
+        val half = side / 2f
+        val pixels = IntArray(side * side)
+        for (y in 0 until side) {
+            for (x in 0 until side) {
+                val u = (kotlin.math.hypot((x - half).toDouble(), (y - half).toDouble()) / half).toFloat()
+                val a = when {
+                    u >= 1f -> 0f
+                    u <= 0.62f -> 1f - 0.45f * (u / 0.62f)
+                    else -> 0.55f * (1f - (u - 0.62f) / 0.38f)
+                }
+                pixels[y * side + x] =
+                    (a.coerceIn(0f, 1f) * 255f).toInt().coerceIn(0, 255).shl(24) or 0x00FFFFFF
+            }
+        }
+        val bitmap = android.graphics.Bitmap.createBitmap(
+            side, side, android.graphics.Bitmap.Config.ARGB_8888
+        )
+        bitmap.setPixels(pixels, 0, side, 0, 0, side, side)
+        return bitmap.asImageBitmap()
+    }
+}
+
+internal fun meshPoolMask(): ImageBitmap = MeshShimmerMasks.pool
+
+private val meshSweepStopCache = HashMap<Int, Array<Pair<Float, Color>>>()
+
+internal fun meshSweepStops(tint: Color, peak: Float): Array<Pair<Float, Color>> =
+    meshSweepStopCache.getOrPut(tint.copy(alpha = peak).toArgb()) {
+        val steps = 16
+        Array(steps + 1) { step ->
+            val t = step.toFloat() / steps
+            val a = peak * (0.5f - 0.5f * kotlin.math.cos(2f * Math.PI.toFloat() * t))
+            t to tint.copy(alpha = a.coerceIn(0f, peak))
+        }
+    }
+
+/**
  * The mesh gradient shimmer shared by every fullscreen backdrop: four
  * soft colour pools from the artwork palette drifting on lissajous paths,
  * their overlaps reading as one blended mesh, and a slow band of light
@@ -588,6 +680,7 @@ private fun DrawScope.drawNpvMeshShimmer(
     val brightBackdrop = backdropLuma > 0.66f
     val sweepTint = if (brightBackdrop) Color(0xFF0A0A0C) else Color.White
     val sweepAlpha = if (brightBackdrop) 0.14f else 0.10f
+    val mask = meshPoolMask()
     for (i in poolColors.indices) {
         // Every drift term is a whole multiple of the clock's turn, so
         // the pools return to their loop-start pose when it restarts.
@@ -597,28 +690,18 @@ private fun DrawScope.drawNpvMeshShimmer(
         val r = w * (0.42f + 0.12f * sin(phase + i))
         // Each pool blooms to a third alpha and holds most of it deep
         // into the radius: the overlaps carry real colour now, so the
-        // mesh reads as a moving wash instead of a hint.
+        // mesh reads as a moving wash instead of a hint. The baked mask
+        // carries the eased falloff (the 8-bit banding cure), the tint
+        // the colour, and the draw alpha the bloom — one scaled image
+        // per pool, nothing rebuilt per tick.
         val poolAlpha = 0.20f + 0.10f * (0.5f + 0.5f * sin(phase))
-        // A three-stop gradient stretched over this much area bands
-        // visibly in 8-bit; the same falloff rebuilt as a fine eased
-        // ladder keeps each quantisation step under one level of alpha.
-        val poolStops = buildList {
-            val steps = 12
-            for (step in 0..steps) {
-                val t = step.toFloat() / steps
-                val a = when {
-                    t <= 0.62f -> poolAlpha * (1f - 0.45f * (t / 0.62f))
-                    else -> poolAlpha * 0.55f * (1f - (t - 0.62f) / 0.38f)
-                }
-                add(t to poolColors[i].copy(alpha = a.coerceIn(0f, poolAlpha)))
-            }
-        }
-        drawRect(
-            brush = Brush.radialGradient(
-                *poolStops.toTypedArray(),
-                center = Offset(cx, cy),
-                radius = r
-            )
+        val side = (r * 2f).toInt().coerceAtLeast(1)
+        drawImage(
+            image = mask,
+            dstOffset = IntOffset((cx - r).toInt(), (cy - r).toInt()),
+            dstSize = IntSize(side, side),
+            alpha = poolAlpha,
+            colorFilter = ColorFilter.tint(poolColors[i])
         )
     }
     // The shimmer sweep: a band of light crossing the mesh, one pass per
@@ -626,22 +709,12 @@ private fun DrawScope.drawNpvMeshShimmer(
     // light palette the band flips to a shadow pass: same geometry, dark
     // tint, so the shimmer stays visible against near-white art.
     val sweepPhase = (clock % 0.5f) / 0.5f
-    // Same cure as the pools: the band is the widest gradient on screen,
-    // so three stops quantise into stripes. A 16-step raised-cosine
-    // ladder carries the same shape without the steps.
-    val sweepStops = buildList {
-        val steps = 16
-        for (step in 0..steps) {
-            val t = step.toFloat() / steps
-            val a = sweepAlpha * (0.5f - 0.5f * kotlin.math.cos(2f * Math.PI.toFloat() * t))
-            add(t to sweepTint.copy(alpha = a.coerceIn(0f, sweepAlpha)))
-        }
-    }
+    val sweepStops = meshSweepStops(sweepTint, sweepAlpha)
     if (sweepTopToBottom) {
         val sweepCenterY = h * (-0.3f + 1.6f * sweepPhase)
         drawRect(
             brush = Brush.linearGradient(
-                *sweepStops.toTypedArray(),
+                *sweepStops,
                 start = Offset(0f, sweepCenterY - h * 0.35f),
                 end = Offset(0f, sweepCenterY + h * 0.35f)
             )
@@ -650,7 +723,7 @@ private fun DrawScope.drawNpvMeshShimmer(
         val sweepCenterX = w * (-0.3f + 1.6f * sweepPhase)
         drawRect(
             brush = Brush.linearGradient(
-                *sweepStops.toTypedArray(),
+                *sweepStops,
                 start = Offset(sweepCenterX - w * 0.35f, 0f),
                 end = Offset(sweepCenterX + w * 0.35f, h)
             )
