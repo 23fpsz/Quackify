@@ -830,6 +830,13 @@
     <string name="playback_speed">재생 속도</string>
     <string name="pure_black_mode">퓨어 블랙 모드</string>
     <string name="pure_black_mode_subtitle">AMOLED 디스플레이에서 픽셀이 완전히 꺼지는 진짜 검정 배경</string>
+    <string name="ambient_frame_rate">배경 프레임 레이트</string>
+    <string name="ambient_frame_rate_subtitle">애니메이션 배경의 프레임 상한. 낮을수록 배터리 절약</string>
+    <string name="ambient_fps_match_display">디스플레이 따르기</string>
+    <string name="miniplayer_mesh_shimmer">미니 플레이어 메시 쉬머</string>
+    <string name="miniplayer_mesh_shimmer_subtitle">미니 플레이어 바 위를 흐르는 메시 그라데이션</string>
+    <string name="fullscreen_mesh_shimmer">전체 화면 메시 쉬머</string>
+    <string name="fullscreen_mesh_shimmer_subtitle">전체 화면 플레이어를 흐르는 메시 그라데이션. 태블릿 레이아웃은 항상 켜짐</string>
     <string name="logout_confirm_title">로그아웃할까요?</string>
     <string name="logout_confirm_message">정말 로그아웃할까요? 계정이 로그아웃되고 이 기기에서 삭제됩니다.</string>
     <string name="startup_notice_title">머무는 동안</string>

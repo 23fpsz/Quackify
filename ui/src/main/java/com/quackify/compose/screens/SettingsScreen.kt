@@ -109,6 +109,7 @@ import com.quackify.compose.components.EncoreIconButton
 import com.quackify.compose.components.QuackifyToastState
 import com.quackify.compose.components.StartupNoticeDialog
 import com.quackify.compose.components.StartupNoticeItem
+import com.quackify.compose.player.AmbientOptions
 import com.quackify.compose.player.PlayerExtras
 import com.quackify.compose.player.PlayerViewOptions
 import com.quackify.compose.theme.EncoreAnimation
@@ -902,6 +903,32 @@ fun SettingsScreen(
                                 )
                             }
                         }
+                        SettingsToggleRow(
+                            title = stringResource(R.string.miniplayer_mesh_shimmer),
+                            subtitle = stringResource(R.string.miniplayer_mesh_shimmer_subtitle),
+                            isChecked = AmbientOptions.miniMeshShimmer,
+                            enabled = true,
+                            onCheckedChange = { on ->
+                                AmbientOptions.setMiniMeshShimmer(context, on)
+                            }
+                        )
+                        SettingsToggleRow(
+                            title = stringResource(R.string.fullscreen_mesh_shimmer),
+                            subtitle = stringResource(R.string.fullscreen_mesh_shimmer_subtitle),
+                            isChecked = AmbientOptions.npvMeshShimmer,
+                            enabled = true,
+                            onCheckedChange = { on ->
+                                AmbientOptions.setNpvMeshShimmer(context, on)
+                            }
+                        )
+                        SettingsAmbientFpsRow(
+                            cap = AmbientOptions.fpsCap,
+                            onCycle = {
+                                val current = AmbientOptions.FPS_CHOICES.indexOf(AmbientOptions.fpsCap)
+                                val next = AmbientOptions.FPS_CHOICES[(current + 1).mod(AmbientOptions.FPS_CHOICES.size)]
+                                AmbientOptions.setFpsCap(context, next)
+                            }
+                        )
                     }
                     item {
                         SettingsSectionHeader(title = stringResource(R.string.player_controls))
@@ -2469,6 +2496,49 @@ private fun SettingsSliderRow(
                 activeTrackColor = if (enabled) EncoreColors.Green else EncoreColors.TextSecondary,
                 inactiveTrackColor = EncoreColors.Card
             )
+        )
+    }
+}
+
+@Composable
+private fun SettingsAmbientFpsRow(
+    cap: Int,
+    onCycle: () -> Unit
+) {
+    val value = if (cap == AmbientOptions.FPS_DISPLAY) {
+        stringResource(R.string.ambient_fps_match_display)
+    } else {
+        cap.toString()
+    }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onCycle)
+            .padding(vertical = 10.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .padding(end = 16.dp)
+        ) {
+            Text(
+                text = stringResource(R.string.ambient_frame_rate),
+                style = EncoreTheme.typography.bodyMedium.copy(
+                    fontWeight = FontWeight.Medium,
+                    color = EncoreColors.TextPrimary
+                )
+            )
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(
+                text = stringResource(R.string.ambient_frame_rate_subtitle),
+                style = EncoreTheme.typography.bodySmall.copy(color = EncoreColors.TextSecondary)
+            )
+        }
+        Text(
+            text = value,
+            style = EncoreTheme.typography.bodyMedium.copy(color = EncoreColors.TextSecondary)
         )
     }
 }

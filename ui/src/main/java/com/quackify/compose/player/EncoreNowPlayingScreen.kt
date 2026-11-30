@@ -742,7 +742,10 @@ fun EncoreNowPlayingScreen(
         } else {
             null
         }
-        val phoneMeshClock = if (!isTabletFullscreen && !docked && !videoActive && !canvasImmersive) {
+        // The phone mesh clock: the Personalization toggle starves the
+        // phone-layout backdrop of its clock, while the tablet fullscreen
+        // arrangement below keeps its living shoreline whatever the toggle.
+        val phoneMeshClock = if (!isTabletFullscreen && !docked && !videoActive && !canvasImmersive && AmbientOptions.npvMeshShimmer) {
             rememberNpvBackdropClock("phoneMesh")
         } else {
             null
