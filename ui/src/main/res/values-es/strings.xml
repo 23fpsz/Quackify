@@ -779,6 +779,9 @@
     <string name="home_shortcuts">Accesos directos en Inicio</string>
     <string name="home_shortcuts_subtitle">Cuántos mosaicos recientes muestra la cuadrícula de accesos directos</string>
     <string name="home_shortcuts_off">Desactivado</string>
+    <string name="arrange_home_layout">Organizar la pantalla de inicio</string>
+    <string name="arrange_home_layout_subtitle">Reordena las secciones de tu página de inicio</string>
+    <string name="arrange_home_hint">Mantén pulsado un asa y arrastra: tu inicio se actualiza al instante.</string>
     <string name="home_layout_player_controls_and_app_icon">Diseño de Inicio, controles del reproductor e icono de la app</string>
     <string name="song_caching">Almacenar canciones en caché</string>
     <string name="song_caching_desc">Guarda las canciones mientras se reproducen para poder escucharlas luego sin conexión</string>

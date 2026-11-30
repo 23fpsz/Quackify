@@ -777,6 +777,9 @@
     <string name="home_shortcuts">Atalhos no Início</string>
     <string name="home_shortcuts_subtitle">Quantos blocos recentes a grade de atalhos mostra</string>
     <string name="home_shortcuts_off">Desativado</string>
+    <string name="arrange_home_layout">Organizar a tela inicial</string>
+    <string name="arrange_home_layout_subtitle">Reordene as seções da sua tela inicial</string>
+    <string name="arrange_home_hint">Segure uma alça e arraste — sua tela inicial se atualiza na hora.</string>
     <string name="home_layout_player_controls_and_app_icon">Layout do Início, controles do player e ícone do app</string>
     <string name="song_caching">Cache de músicas</string>
     <string name="song_caching_desc">Armazena as músicas durante a reprodução para ouvi-las depois sem conexão</string>
