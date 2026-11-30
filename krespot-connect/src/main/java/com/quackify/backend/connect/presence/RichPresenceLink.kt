@@ -50,8 +50,11 @@ enum class PresencePhase {
  */
 object RichPresenceLink {
 
-    /** The application the card presents itself as. */
-    private const val APPLICATION_ID = "1543679166967193620"
+    /**
+     * The application the card presents itself as: the app's own, carrying
+     * the app's own name and mark.
+     */
+    private const val APPLICATION_ID = "1576810979856228463"
 
     /** Where the app's card points readers who want the app itself. */
     private const val REPO_URL = "https://github.com/23fpsz/Quackify"
@@ -59,10 +62,11 @@ object RichPresenceLink {
     /**
      * The app's own icon where the card's image service can fetch it: the
      * launcher icon itself, served raw from the app's public repo. The card
-     * draws the application's icon wherever an image is not supplied for it,
-     * and the application this card rides on still wears the mark of the
-     * project the app grew out of — so the app's own icon is registered and
-     * handed to the card for both of those slots instead.
+     * draws the application's icon wherever the payload supplies no image
+     * of its own, and the portal's copy of that icon is a separate upload
+     * that can drift from what the app actually ships — so the launcher
+     * icon is registered instead and handed to both of those slots, and
+     * the card wears what the app wears.
      */
     private const val APP_ICON_URL =
         "https://raw.githubusercontent.com/23fpsz/Quackify/main" +
