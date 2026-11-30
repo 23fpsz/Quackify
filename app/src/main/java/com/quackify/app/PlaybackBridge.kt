@@ -2310,8 +2310,15 @@ class PlaybackBridge(private val context: Context) {
             // A parked freeze point beats the cluster's last-reported spot:
             // it is where a stream that died actually stopped, and the
             // replay owes the listener that spot, not wherever the last
-            // periodic report happened to land.
+            // periodic report happened to land. The cluster's snapshot
+            // follows — the spot the screen itself shows — because the
+            // server keeps the last state it heard, and a session that died
+            // offline leaves it holding "playing at the seek" while the
+            // screen rightly paints the raw spot; the state machine's launch
+            // pad only backs them up.
             val from = resumePositionFor(state.trackUri)
+                ?: cluster?.takeIf { it.track.uri == track.uri }
+                    ?.let(::presentedPositionOf)?.takeIf { it > 0L }
                 ?: command.currentState?.initialPositionMs
                 ?: 0L
             log.i("toggle: nothing loaded, starting '${track.name}' from=${from}ms")
@@ -2826,7 +2833,12 @@ class PlaybackBridge(private val context: Context) {
             log.i("toggle: '${track.uri}' blocked, artist '$clusterArtist' is banned")
             return
         }
-        val at = cluster.positionNow()
+        // The seekbar paints the snapshot's raw spot once it goes stale, and
+        // a resume owes the listener exactly that: a session that died
+        // offline leaves the server holding "playing at the seek", and
+        // extrapolating that forward — or wrapping it to zero past the end —
+        // restarts a track the screen still shows mid-flight.
+        val at = presentedPositionOf(cluster)
         if (state.isPlaying && state.trackUri == track.uri) {
             log.i("toggle: the engine holds no source, pausing the stream at ${at}ms")
             pausePresented(cluster, at)
@@ -3280,6 +3292,16 @@ class PlaybackBridge(private val context: Context) {
         resumeUri = ""
         resumeAt = 0L
         return at.takeIf { it > 0L }
+    }
+
+    /** The spot the screen shows for the cluster: the live extrapolation
+     *  only while the snapshot is fresh and playing, the snapshot's own
+     *  position once either goes stale — the same rule the mirror paints
+     *  by, so a resume lands where the seekbar says it is. */
+    private fun presentedPositionOf(cluster: ClusterState): Long {
+        val fresh = cluster.stateAtMs > 0L &&
+                System.currentTimeMillis() - cluster.stateAtMs <= LIVE_STATE_MS
+        return if (cluster.isPlaying && fresh) cluster.positionNow() else cluster.positionMs
     }
 
     private suspend fun skipTo(next: Boolean, force: Boolean = false) {
