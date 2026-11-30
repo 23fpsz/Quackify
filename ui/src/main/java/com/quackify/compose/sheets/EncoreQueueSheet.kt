@@ -51,8 +51,9 @@ import com.quackify.compose.components.EncoreArtworkImage
 import com.quackify.compose.components.QuackifyToastHost
 import com.quackify.compose.components.QuackifyToastState
 import com.quackify.compose.playlist.EditableTrackItem
+import com.quackify.compose.playlist.ReorderHandleIcon
+import com.quackify.compose.playlist.ReorderableLazyListState
 import com.quackify.compose.playlist.TrackItem
-import com.quackify.compose.playlist.dragHandle
 import com.quackify.compose.playlist.rememberReorderableLazyListState
 import com.quackify.compose.theme.EncoreColors
 import com.quackify.compose.theme.EncoreCornerRadii
@@ -233,7 +234,8 @@ fun EncoreQueueSheet(
                             onSelect = { onTrackSelect(track) },
                             onRemove = if (track.isEnhanced) null else ({ onRemoveFromQueue(track) }),
                             onHide = if (track.isEnhanced) ({ onHideRecommendation(track) }) else null,
-                            handleModifier = Modifier.dragHandle(state = reorderState, key = row.id),
+                            reorderState = reorderState,
+                            itemId = row.id,
                             modifier = if (isDragging) {
                                 Modifier
                                     .zIndex(10f)
@@ -272,7 +274,8 @@ private fun QueueTrackRow(
     onSelect: () -> Unit,
     onRemove: (() -> Unit)? = null,
     onHide: (() -> Unit)? = null,
-    handleModifier: Modifier = Modifier,
+    reorderState: ReorderableLazyListState,
+    itemId: Any,
     modifier: Modifier = Modifier
 ) {
     val isBanned = com.quackify.compose.bans.ArtistBans.isBanned(track.artistUri)
@@ -352,17 +355,11 @@ private fun QueueTrackRow(
         }
 
         if (showDragHandle) {
-            Box(
-                modifier = handleModifier.size(40.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    painter = painterResource(id = R.drawable.encore_icon_sort_24),
-                    contentDescription = stringResource(R.string.reorder),
-                    tint = EncoreColors.TextSecondary,
-                    modifier = Modifier.size(20.dp)
-                )
-            }
+            ReorderHandleIcon(
+                state = reorderState,
+                key = itemId,
+                contentDescription = stringResource(R.string.reorder)
+            )
         }
     }
 }

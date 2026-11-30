@@ -64,8 +64,8 @@ import com.quackify.compose.components.EncorePlayIndicator
 import com.quackify.compose.components.HomeFeedSkeleton
 import com.quackify.compose.components.EncoreArtworkImage
 import com.quackify.compose.components.rememberSmoothColor
+import com.quackify.compose.playlist.ReorderHandleIcon
 import com.quackify.compose.playlist.ReorderableLazyListState
-import com.quackify.compose.playlist.dragHandle
 import com.quackify.compose.playlist.rememberReorderableLazyListState
 import com.quackify.compose.theme.EncoreColors
 import com.quackify.compose.theme.EncoreAppTheme
@@ -557,19 +557,11 @@ private fun ArrangeableBlock(
                     .pointerInput(Unit) { detectTapGestures { } }
             )
         }
-        Box(
-            modifier = Modifier
-                .dragHandle(reorderState, blockKey)
-                .size(40.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                painter = painterResource(id = R.drawable.encore_icon_sort_24),
-                contentDescription = stringResource(R.string.reorder),
-                tint = EncoreColors.TextSecondary,
-                modifier = Modifier.size(20.dp)
-            )
-        }
+        ReorderHandleIcon(
+            state = reorderState,
+            key = blockKey,
+            contentDescription = stringResource(R.string.reorder)
+        )
     }
 }
 
