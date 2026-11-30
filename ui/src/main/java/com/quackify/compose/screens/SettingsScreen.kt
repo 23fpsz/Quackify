@@ -525,46 +525,73 @@ fun SettingsScreen(
                     }
                 }
 
-                if (target == 0 && signedIn) {
+                if (target == 0) {
                     item {
-                        SettingsSectionHeader(title = stringResource(R.string.videos_and_canvas))
+                        SettingsSectionHeader(title = stringResource(R.string.account))
+                        val detail = listOfNotNull(
+                            product.takeIf { it.isNotBlank() },
+                            country.takeIf { it.isNotBlank() },
+                        ).joinToString(" · ")
+                        if (detail.isNotBlank()) {
+                            SettingsInfoRow(title = stringResource(R.string.plan), value = detail)
+                        }
+                        // With no session there is nothing to log out of, so
+                        // the row stays visible but grey and inert; a custom
+                        // sp_dc stays clickable (it is how that session ends).
                         Text(
-                            text = stringResource(R.string.it_may_take_some_time_for_your_experience_to_upd),
-                            style = EncoreTheme.typography.bodySmall.copy(color = EncoreColors.TextSecondary),
-                            modifier = Modifier.padding(bottom = 4.dp)
-                        )
-                        SettingsToggleRow(
-                            title = stringResource(R.string.startup_notice_enabled),
-                            subtitle = stringResource(R.string.startup_notice_enabled_subtitle),
-                            isChecked = switches.startupNotice,
-                            enabled = !loading,
-                            onCheckedChange = onToggleStartupNotice
-                        )
-                        SettingsToggleRow(
-                            title = stringResource(R.string.canvas),
-                            subtitle = stringResource(R.string.short_looping_visuals_when_a_song_is_playing),
-                            isChecked = switches.canvas,
-                            enabled = !locks.canvas && !loading,
-                            onCheckedChange = onToggleCanvas
-                        )
-                        SettingsToggleRow(
-                            title = stringResource(R.string.music_videos),
-                            subtitle = stringResource(R.string.when_off_music_videos_and_live_performances_play),
-                            isChecked = switches.musicVideos,
-                            enabled = !locks.musicVideos && !loading,
-                            onCheckedChange = onToggleMusicVideos
-                        )
-                        SettingsToggleRow(
-                            title = stringResource(R.string.other_videos),
-                            subtitle = stringResource(R.string.video_podcasts_and_videos_from_creators_video_ad),
-                            isChecked = switches.otherVideos,
-                            enabled = !locks.otherVideos && !loading,
-                            onCheckedChange = onToggleOtherVideos
+                            text = stringResource(R.string.log_out),
+                            style = EncoreTheme.typography.bodyMediumBold.copy(
+                                color = when {
+                                    !signedIn -> EncoreColors.TextSecondary.copy(alpha = 0.5f)
+                                    activeSpDc.isNotBlank() -> EncoreColors.TextSecondary
+                                    else -> EncoreColors.Error
+                                }
+                            ),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(8.dp))
+                                .clickable(enabled = signedIn && activeSpDc.isBlank()) { logoutConfirmOpen = true }
+                                .padding(vertical = 12.dp)
                         )
                     }
-                }
 
-                if (target == 0) {
+                    item {
+                        SettingsSectionHeader(title = stringResource(R.string.language))
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { appLanguageSheetOpen = true }
+                                .padding(vertical = 10.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = stringResource(R.string.language),
+                                style = EncoreTheme.typography.bodyMedium.copy(
+                                    fontWeight = FontWeight.Medium,
+                                    color = EncoreColors.TextPrimary
+                                )
+                            )
+                            Text(
+                                text = AppLocale.nativeName(appLanguage)
+                                    ?: stringResource(R.string.language_system_default),
+                                style = EncoreTheme.typography.bodySmallBold.copy(color = EncoreColors.Green)
+                            )
+                        }
+                        if (appLanguageSheetOpen) {
+                            AppLanguageSheet(
+                                selected = appLanguage,
+                                onLanguageSelected = { tag ->
+                                    if (tag != appLanguage) {
+                                        AppLocale.set(context, tag)
+                                        (context as? Activity)?.recreate()
+                                    }
+                                },
+                                onDismiss = { appLanguageSheetOpen = false }
+                            )
+                        }
+                    }
+
                     item {
                         SettingsSectionHeader(title = stringResource(R.string.lyrics))
                         // The Lyrics section stays put on a signed-out
@@ -574,6 +601,24 @@ fun SettingsScreen(
                         // enabled logic (the switch gates its children), and
                         // a missing login gates them all.
                         val lyricsAvailable = lyricsEnabled && signedIn
+                        SettingsToggleRow(
+                            title = stringResource(R.string.lyrics_keep_screen_on),
+                            subtitle = stringResource(R.string.lyrics_keep_screen_on_desc),
+                            isChecked = lyricsKeepScreenOn,
+                            enabled = lyricsAvailable,
+                            onCheckedChange = { on ->
+                                LyricsOptions.setKeepScreenOn(context, on)
+                            }
+                        )
+                        SettingsToggleRow(
+                            title = stringResource(R.string.lyrics_preview),
+                            subtitle = stringResource(R.string.lyrics_preview_desc),
+                            isChecked = lyricsPreview,
+                            enabled = lyricsAvailable,
+                            onCheckedChange = { on ->
+                                LyricsOptions.setPreview(context, on)
+                            }
+                        )
                         SettingsToggleRow(
                             title = stringResource(R.string.lyrics_show),
                             subtitle = stringResource(R.string.lyrics_show_desc),
@@ -590,77 +635,6 @@ fun SettingsScreen(
                             enabled = lyricsAvailable,
                             onPick = { choice -> LyricsOptions.setAlignment(context, choice) },
                         )
-                        LyricsLayoutSetting(
-                            title = stringResource(R.string.lyrics_preview_layout),
-                            description = stringResource(R.string.lyrics_preview_layout_desc),
-                            current = LyricsOptions.previewAlignment,
-                            enabled = lyricsAvailable,
-                            onPick = { choice -> LyricsOptions.setPreviewAlignment(context, choice) },
-                        )
-                        SettingsToggleRow(
-                            title = stringResource(R.string.lyrics_preview),
-                            subtitle = stringResource(R.string.lyrics_preview_desc),
-                            isChecked = lyricsPreview,
-                            enabled = lyricsAvailable,
-                            onCheckedChange = { on ->
-                                LyricsOptions.setPreview(context, on)
-                            }
-                        )
-                        SettingsToggleRow(
-                            title = stringResource(R.string.lyrics_card),
-                            subtitle = stringResource(R.string.lyrics_card_desc),
-                            isChecked = lyricsCard,
-                            enabled = lyricsAvailable,
-                            onCheckedChange = { on ->
-                                LyricsOptions.setCard(context, on)
-                            }
-                        )
-                        LyricsLayoutSetting(
-                            title = stringResource(R.string.lyrics_card_layout),
-                            description = stringResource(R.string.lyrics_card_layout_desc),
-                            current = LyricsOptions.cardAlignment,
-                            enabled = lyricsAvailable,
-                            onPick = { choice -> LyricsOptions.setCardAlignment(context, choice) },
-                        )
-                        LyricsLayoutSetting(
-                            title = stringResource(R.string.lyrics_under_cover_layout),
-                            description = stringResource(R.string.lyrics_under_cover_layout_desc),
-                            current = LyricsOptions.underCoverAlignment,
-                            enabled = lyricsAvailable,
-                            onPick = { choice -> LyricsOptions.setUnderCoverAlignment(context, choice) },
-                        )
-                        SettingsToggleRow(
-                            title = stringResource(R.string.lyrics_prioritize_word_synced),
-                            subtitle = stringResource(R.string.lyrics_prioritize_word_synced_desc),
-                            isChecked = lyricsPrioritizeWordSynced,
-                            enabled = lyricsAvailable,
-                            onCheckedChange = { on ->
-                                LyricsOptions.setPrioritizeWordSynced(context, on)
-                            }
-                        )
-                        LyricsWordEffectSetting(
-                            current = LyricsOptions.wordSyncEffect,
-                            enabled = lyricsAvailable,
-                            onPick = { choice -> LyricsOptions.setWordSyncEffect(context, choice) },
-                        )
-                        SettingsToggleRow(
-                            title = stringResource(R.string.lyrics_keep_screen_on),
-                            subtitle = stringResource(R.string.lyrics_keep_screen_on_desc),
-                            isChecked = lyricsKeepScreenOn,
-                            enabled = lyricsAvailable,
-                            onCheckedChange = { on ->
-                                LyricsOptions.setKeepScreenOn(context, on)
-                            }
-                        )
-                        SettingsToggleRow(
-                            title = stringResource(R.string.lyrics_next_up),
-                            subtitle = stringResource(R.string.lyrics_next_up_desc),
-                            isChecked = lyricsNextTrackPeek,
-                            enabled = lyricsAvailable,
-                            onCheckedChange = { on ->
-                                LyricsOptions.setNextTrackPeek(context, on)
-                            }
-                        )
                         SettingsSliderRow(
                             title = stringResource(R.string.lyrics_offset),
                             subtitle = stringResource(R.string.lyrics_offset_desc),
@@ -675,6 +649,20 @@ fun SettingsScreen(
                             },
                             onLongClick = { lyricsOffsetFineTuneOpen = true },
                             enabled = lyricsAvailable
+                        )
+                        LyricsLayoutSetting(
+                            title = stringResource(R.string.lyrics_preview_layout),
+                            description = stringResource(R.string.lyrics_preview_layout_desc),
+                            current = LyricsOptions.previewAlignment,
+                            enabled = lyricsAvailable,
+                            onPick = { choice -> LyricsOptions.setPreviewAlignment(context, choice) },
+                        )
+                        LyricsLayoutSetting(
+                            title = stringResource(R.string.lyrics_card_layout),
+                            description = stringResource(R.string.lyrics_card_layout_desc),
+                            current = LyricsOptions.cardAlignment,
+                            enabled = lyricsAvailable,
+                            onPick = { choice -> LyricsOptions.setCardAlignment(context, choice) },
                         )
                         if (lyricsProviderSheetOpen) {
                             LyricsProviderSheet(
@@ -713,6 +701,40 @@ fun SettingsScreen(
                                 )
                             )
                         }
+                        LyricsLayoutSetting(
+                            title = stringResource(R.string.lyrics_under_cover_layout),
+                            description = stringResource(R.string.lyrics_under_cover_layout_desc),
+                            current = LyricsOptions.underCoverAlignment,
+                            enabled = lyricsAvailable,
+                            onPick = { choice -> LyricsOptions.setUnderCoverAlignment(context, choice) },
+                        )
+                        SettingsToggleRow(
+                            title = stringResource(R.string.lyrics_card),
+                            subtitle = stringResource(R.string.lyrics_card_desc),
+                            isChecked = lyricsCard,
+                            enabled = lyricsAvailable,
+                            onCheckedChange = { on ->
+                                LyricsOptions.setCard(context, on)
+                            }
+                        )
+                        SettingsToggleRow(
+                            title = stringResource(R.string.lyrics_next_up),
+                            subtitle = stringResource(R.string.lyrics_next_up_desc),
+                            isChecked = lyricsNextTrackPeek,
+                            enabled = lyricsAvailable,
+                            onCheckedChange = { on ->
+                                LyricsOptions.setNextTrackPeek(context, on)
+                            }
+                        )
+                        SettingsToggleRow(
+                            title = stringResource(R.string.lyrics_prioritize_word_synced),
+                            subtitle = stringResource(R.string.lyrics_prioritize_word_synced_desc),
+                            isChecked = lyricsPrioritizeWordSynced,
+                            enabled = lyricsAvailable,
+                            onCheckedChange = { on ->
+                                LyricsOptions.setPrioritizeWordSynced(context, on)
+                            }
+                        )
                         SettingsToggleRow(
                             title = stringResource(R.string.lyrics_translation),
                             subtitle = stringResource(R.string.lyrics_translation_desc),
@@ -764,6 +786,11 @@ fun SettingsScreen(
                                 )
                             )
                         }
+                        LyricsWordEffectSetting(
+                            current = LyricsOptions.wordSyncEffect,
+                            enabled = lyricsAvailable,
+                            onPick = { choice -> LyricsOptions.setWordSyncEffect(context, choice) },
+                        )
                     }
 
                     // Profile visibility rides on the account's remote
@@ -790,43 +817,44 @@ fun SettingsScreen(
                         }
                     }
 
-                    item {
-                        SettingsSectionHeader(title = stringResource(R.string.language))
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable { appLanguageSheetOpen = true }
-                                .padding(vertical = 10.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
+                    if (signedIn) {
+                        item {
+                            SettingsSectionHeader(title = stringResource(R.string.videos_and_canvas))
                             Text(
-                                text = stringResource(R.string.language),
-                                style = EncoreTheme.typography.bodyMedium.copy(
-                                    fontWeight = FontWeight.Medium,
-                                    color = EncoreColors.TextPrimary
-                                )
+                                text = stringResource(R.string.it_may_take_some_time_for_your_experience_to_upd),
+                                style = EncoreTheme.typography.bodySmall.copy(color = EncoreColors.TextSecondary),
+                                modifier = Modifier.padding(bottom = 4.dp)
                             )
-                            Text(
-                                text = AppLocale.nativeName(appLanguage)
-                                    ?: stringResource(R.string.language_system_default),
-                                style = EncoreTheme.typography.bodySmallBold.copy(color = EncoreColors.Green)
+                            SettingsToggleRow(
+                                title = stringResource(R.string.startup_notice_enabled),
+                                subtitle = stringResource(R.string.startup_notice_enabled_subtitle),
+                                isChecked = switches.startupNotice,
+                                enabled = !loading,
+                                onCheckedChange = onToggleStartupNotice
                             )
-                        }
-                        if (appLanguageSheetOpen) {
-                            AppLanguageSheet(
-                                selected = appLanguage,
-                                onLanguageSelected = { tag ->
-                                    if (tag != appLanguage) {
-                                        AppLocale.set(context, tag)
-                                        (context as? Activity)?.recreate()
-                                    }
-                                },
-                                onDismiss = { appLanguageSheetOpen = false }
+                            SettingsToggleRow(
+                                title = stringResource(R.string.canvas),
+                                subtitle = stringResource(R.string.short_looping_visuals_when_a_song_is_playing),
+                                isChecked = switches.canvas,
+                                enabled = !locks.canvas && !loading,
+                                onCheckedChange = onToggleCanvas
+                            )
+                            SettingsToggleRow(
+                                title = stringResource(R.string.music_videos),
+                                subtitle = stringResource(R.string.when_off_music_videos_and_live_performances_play),
+                                isChecked = switches.musicVideos,
+                                enabled = !locks.musicVideos && !loading,
+                                onCheckedChange = onToggleMusicVideos
+                            )
+                            SettingsToggleRow(
+                                title = stringResource(R.string.other_videos),
+                                subtitle = stringResource(R.string.video_podcasts_and_videos_from_creators_video_ad),
+                                isChecked = switches.otherVideos,
+                                enabled = !locks.otherVideos && !loading,
+                                onCheckedChange = onToggleOtherVideos
                             )
                         }
                     }
-
                 }
                 if (target == 1) {
 
@@ -929,15 +957,6 @@ fun SettingsScreen(
                             }
                         )
                         SettingsToggleRow(
-                            title = stringResource(R.string.tablet_fullscreen_ambience),
-                            subtitle = stringResource(R.string.tablet_fullscreen_ambience_subtitle),
-                            isChecked = AmbientOptions.tabletNpvAmbience,
-                            enabled = true,
-                            onCheckedChange = { on ->
-                                AmbientOptions.setTabletNpvAmbience(context, on)
-                            }
-                        )
-                        SettingsToggleRow(
                             title = stringResource(R.string.miniplayer_mesh_shimmer),
                             subtitle = stringResource(R.string.miniplayer_mesh_shimmer_subtitle),
                             isChecked = AmbientOptions.miniMeshShimmer,
@@ -955,16 +974,6 @@ fun SettingsScreen(
                                 ThemeOptions.setPureBlack(context, on)
                             }
                         )
-                        SettingsToggleRow(
-                            title = stringResource(R.string.home_greeting),
-                            subtitle = stringResource(R.string.home_greeting_subtitle),
-                            isChecked = homeGreeting,
-                            enabled = true,
-                            onCheckedChange = { on ->
-                                homeGreeting = on
-                                HomeLayoutStore.setGreetingVisible(context, on)
-                            }
-                        )
                         SettingsSliderRow(
                             title = stringResource(R.string.home_shortcuts),
                             subtitle = stringResource(R.string.home_shortcuts_subtitle),
@@ -980,6 +989,25 @@ fun SettingsScreen(
                                 HomeLayoutStore.setShortcutCount(context, count)
                             },
                             onLongClick = { homeShortcutsFineTuneOpen = true }
+                        )
+                        SettingsToggleRow(
+                            title = stringResource(R.string.home_greeting),
+                            subtitle = stringResource(R.string.home_greeting_subtitle),
+                            isChecked = homeGreeting,
+                            enabled = true,
+                            onCheckedChange = { on ->
+                                homeGreeting = on
+                                HomeLayoutStore.setGreetingVisible(context, on)
+                            }
+                        )
+                        SettingsToggleRow(
+                            title = stringResource(R.string.tablet_fullscreen_ambience),
+                            subtitle = stringResource(R.string.tablet_fullscreen_ambience_subtitle),
+                            isChecked = AmbientOptions.tabletNpvAmbience,
+                            enabled = true,
+                            onCheckedChange = { on ->
+                                AmbientOptions.setTabletNpvAmbience(context, on)
+                            }
                         )
                     }
                     item {
@@ -1045,115 +1073,100 @@ fun SettingsScreen(
                     }
 
                 }
-                if (target == 0) {
-                    item {
-                        SettingsSectionHeader(title = stringResource(R.string.account))
-                        val detail = listOfNotNull(
-                            product.takeIf { it.isNotBlank() },
-                            country.takeIf { it.isNotBlank() },
-                        ).joinToString(" · ")
-                        if (detail.isNotBlank()) {
-                            SettingsInfoRow(title = stringResource(R.string.plan), value = detail)
-                        }
-                        // With no session there is nothing to log out of, so
-                        // the row stays visible but grey and inert; a custom
-                        // sp_dc stays clickable (it is how that session ends).
-                        Text(
-                            text = stringResource(R.string.log_out),
-                            style = EncoreTheme.typography.bodyMediumBold.copy(
-                                color = when {
-                                    !signedIn -> EncoreColors.TextSecondary.copy(alpha = 0.5f)
-                                    activeSpDc.isNotBlank() -> EncoreColors.TextSecondary
-                                    else -> EncoreColors.Error
-                                }
-                            ),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(8.dp))
-                                .clickable(enabled = signedIn && activeSpDc.isBlank()) { logoutConfirmOpen = true }
-                                .padding(vertical = 12.dp)
-                        )
-                    }
-
-                }
                 if (target == 2) {
                     item {
-                        SettingsSectionHeader(title = stringResource(R.string.playback))
-                        if (streamSourcesSheetOpen) {
-                            StreamSourcesSheet(
-                                orderedSources = streamSources,
-                                lockedSource = streamSourcesLock,
-                                onOrderSelected = { order ->
-                                    streamSources = order
-                                    StreamSources.save(context, order)
-                                },
-                                onLockSelected = { source ->
-                                    when (source) {
-                                        null -> {
-                                            StreamSources.unlock(context)
-                                            streamSourcesLock = null
-                                            toastState?.show(
-                                                context.getString(R.string.stream_source_unlocked_toast)
-                                            )
-                                        }
-                                        else -> {
-                                            StreamSources.lock(context, source)
-                                            streamSourcesLock = source
-                                            streamSources = StreamSources.order(context)
-                                            toastState?.show(
-                                                context.getString(
-                                                    R.string.stream_source_locked_toast,
-                                                    context.getString(
-                                                        when (source) {
-                                                            StreamSource.SPOTIFY -> R.string.stream_source_spotify
-                                                            StreamSource.YT_MUSIC -> R.string.stream_source_ytmusic
-                                                        }
-                                                    )
-                                                )
-                                            )
-                                        }
-                                    }
-                                },
-                                onDismiss = { streamSourcesSheetOpen = false }
-                            )
-                        }
+                        SettingsSectionHeader(title = stringResource(R.string.about))
+                        Text(
+                            text = stringResource(R.string.quackify_is_a_native_android_music_client_built),
+                            style = EncoreTheme.typography.bodySmall.copy(color = EncoreColors.TextSecondary),
+                            modifier = Modifier.padding(bottom = 8.dp)
+                        )
                         Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable { streamSourcesSheetOpen = true }
-                                .padding(vertical = 10.dp),
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Column(modifier = Modifier.weight(1f).padding(end = 16.dp)) {
+                            Column {
                                 Text(
-                                    text = stringResource(R.string.stream_sources),
-                                    style = EncoreTheme.typography.bodyMedium.copy(
-                                        fontWeight = FontWeight.Medium,
-                                        color = EncoreColors.TextPrimary
-                                    )
+                                    text = stringResource(R.string.latest_version),
+                                    style = EncoreTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium)
                                 )
-                                Spacer(modifier = Modifier.height(2.dp))
                                 Text(
-                                    text = stringResource(R.string.stream_sources_row_desc),
+                                    text = when {
+                                        updateChecking -> "Checking\u2026"
+                                        updateError != null -> stringResource(R.string.update_check_failed)
+                                        updateVersion != null -> stringResource(R.string.update_available)
+                                        updateChecked -> stringResource(R.string.up_to_date)
+                                        else -> "\u2014"
+                                    },
                                     style = EncoreTheme.typography.bodySmall.copy(color = EncoreColors.TextSecondary)
                                 )
                             }
                             Text(
-                                text = streamSourcesLabel,
-                                style = EncoreTheme.typography.bodySmallBold.copy(color = EncoreColors.Green)
+                                text = stringResource(R.string.check),
+                                style = EncoreTheme.typography.bodyMediumBold.copy(color = EncoreColors.Green),
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(EncoreColors.Card)
+                                    .clickable { onCheckUpdates() }
+                                    .padding(horizontal = 14.dp, vertical = 8.dp)
                             )
                         }
-                        SettingsToggleRow(
-                            title = stringResource(R.string.autoplay_on_startup),
-                            subtitle = stringResource(R.string.when_you_open_the_app_the_loaded_track_starts_pl),
-                            isChecked = autoplayOnStartup,
-                            enabled = true,
-                            onCheckedChange = { on ->
-                                autoplayOnStartup = on
-                                clientPrefs.edit().putBoolean("autoplayOnStartup", on).apply()
-                            }
+                        SettingsInfoRow(
+                            title = stringResource(R.string.version),
+                            value = version,
+                            modifier = Modifier.combinedClickable(
+                                onClick = {
+                                    if (!debugUnlocked) {
+                                        versionTaps++
+                                        if (versionTaps >= 5) {
+                                            debugUnlocked = true
+                                            clientPrefs.edit().putBoolean("debugUnlocked", true).apply()
+                                            toastState?.show(debugUnlockedLabel)
+                                        }
+                                    }
+                                },
+                                onLongClick = {
+                                    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                                    if (clipboard != null) {
+                                        clipboard.setPrimaryClip(ClipData.newPlainText("Version", version))
+                                        toastState?.show(versionCopiedLabel)
+                                    }
+                                    if (debugUnlocked || debugLogging) disableDebug()
+                                }
+                            ),
                         )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            AboutLinkButton(label = stringResource(R.string.github), iconRes = R.drawable.ic_github_24, url = GITHUB_URL)
+                            AboutLinkButton(label = stringResource(R.string.discord), iconRes = R.drawable.ic_discord_24, url = DISCORD_URL)
+                        }
+                        Text(
+                            text = stringResource(R.string.copyright),
+                            style = EncoreTheme.typography.bodySmall.copy(color = EncoreColors.TextSecondary),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 12.dp),
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                        )
+                        Spacer(modifier = Modifier.height(120.dp))
+                    }
+
+                    item {
+                        SettingsSectionHeader(title = stringResource(R.string.listening_activity))
+                        // Profile activity posts the now-playing to a linked
+                        // chat account; with no session there is nothing to
+                        // post and nowhere to link, so the row stays visible
+                        // but grey and inert until a login exists.
+                        SettingsCategoryRow(
+                            title = stringResource(R.string.discord_presence),
+                            description = stringResource(R.string.share_what_you_re_listening_to_on_your),
+                            onClick = { category = 4 },
+                            enabled = signedIn
+                        )
+                    }
+
+                    item {
+                        SettingsSectionHeader(title = stringResource(R.string.playback))
                         SettingsToggleRow(
                             title = stringResource(R.string.automix),
                             subtitle = stringResource(R.string.automix_subtitle),
@@ -1176,6 +1189,55 @@ fun SettingsScreen(
                                 clientPrefs.edit().putBoolean("autoplayOnEnd", on).apply()
                             }
                         )
+                        SettingsToggleRow(
+                            title = stringResource(R.string.autoplay_on_startup),
+                            subtitle = stringResource(R.string.when_you_open_the_app_the_loaded_track_starts_pl),
+                            isChecked = autoplayOnStartup,
+                            enabled = true,
+                            onCheckedChange = { on ->
+                                autoplayOnStartup = on
+                                clientPrefs.edit().putBoolean("autoplayOnStartup", on).apply()
+                            }
+                        )
+                        if (songCacheLimitMb > 0) {
+                            SettingsSliderRow(
+                                title = stringResource(R.string.song_cache_limit),
+                                subtitle = stringResource(R.string.song_cache_limit_desc),
+                                value = songCacheLimitMb,
+                                maxValue = 4096,
+                                valueLabel = "${songCacheLimitMb} MB",
+                                onValueChange = { mb ->
+                                    songCacheLimitMb = mb
+                                    SongCache.setLimitMb(context, mb)
+                                },
+                                onLongClick = { cacheFineTuneOpen = true }
+                            )
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable {
+                                        songCacheEntries = SongCache.entries(context)
+                                        songCacheSheetOpen = true
+                                    }
+                                    .padding(vertical = 10.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(modifier = Modifier.weight(1f).padding(end = 16.dp)) {
+                                    Text(
+                                        text = stringResource(R.string.cached_songs),
+                                        style = EncoreTheme.typography.bodyMedium.copy(
+                                            fontWeight = FontWeight.Medium,
+                                            color = EncoreColors.TextPrimary
+                                        )
+                                    )
+                                }
+                                Text(
+                                    text = songCacheSizeLabel,
+                                    style = EncoreTheme.typography.bodySmallBold.copy(color = EncoreColors.Green)
+                                )
+                            }
+                        }
                         SettingsSliderRow(
                             title = stringResource(R.string.crossfade),
                             subtitle = stringResource(R.string.crossfade_subtitle),
@@ -1252,44 +1314,70 @@ fun SettingsScreen(
                                 SongCache.setLimitMb(context, if (on) 512 else 0)
                             }
                         )
-                        if (songCacheLimitMb > 0) {
-                            SettingsSliderRow(
-                                title = stringResource(R.string.song_cache_limit),
-                                subtitle = stringResource(R.string.song_cache_limit_desc),
-                                value = songCacheLimitMb,
-                                maxValue = 4096,
-                                valueLabel = "${songCacheLimitMb} MB",
-                                onValueChange = { mb ->
-                                    songCacheLimitMb = mb
-                                    SongCache.setLimitMb(context, mb)
+                        if (streamSourcesSheetOpen) {
+                            StreamSourcesSheet(
+                                orderedSources = streamSources,
+                                lockedSource = streamSourcesLock,
+                                onOrderSelected = { order ->
+                                    streamSources = order
+                                    StreamSources.save(context, order)
                                 },
-                                onLongClick = { cacheFineTuneOpen = true }
-                            )
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable {
-                                        songCacheEntries = SongCache.entries(context)
-                                        songCacheSheetOpen = true
+                                onLockSelected = { source ->
+                                    when (source) {
+                                        null -> {
+                                            StreamSources.unlock(context)
+                                            streamSourcesLock = null
+                                            toastState?.show(
+                                                context.getString(R.string.stream_source_unlocked_toast)
+                                            )
+                                        }
+                                        else -> {
+                                            StreamSources.lock(context, source)
+                                            streamSourcesLock = source
+                                            streamSources = StreamSources.order(context)
+                                            toastState?.show(
+                                                context.getString(
+                                                    R.string.stream_source_locked_toast,
+                                                    context.getString(
+                                                        when (source) {
+                                                            StreamSource.SPOTIFY -> R.string.stream_source_spotify
+                                                            StreamSource.YT_MUSIC -> R.string.stream_source_ytmusic
+                                                        }
+                                                    )
+                                                )
+                                            )
+                                        }
                                     }
-                                    .padding(vertical = 10.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Column(modifier = Modifier.weight(1f).padding(end = 16.dp)) {
-                                    Text(
-                                        text = stringResource(R.string.cached_songs),
-                                        style = EncoreTheme.typography.bodyMedium.copy(
-                                            fontWeight = FontWeight.Medium,
-                                            color = EncoreColors.TextPrimary
-                                        )
-                                    )
-                                }
+                                },
+                                onDismiss = { streamSourcesSheetOpen = false }
+                            )
+                        }
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { streamSourcesSheetOpen = true }
+                                .padding(vertical = 10.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f).padding(end = 16.dp)) {
                                 Text(
-                                    text = songCacheSizeLabel,
-                                    style = EncoreTheme.typography.bodySmallBold.copy(color = EncoreColors.Green)
+                                    text = stringResource(R.string.stream_sources),
+                                    style = EncoreTheme.typography.bodyMedium.copy(
+                                        fontWeight = FontWeight.Medium,
+                                        color = EncoreColors.TextPrimary
+                                    )
+                                )
+                                Spacer(modifier = Modifier.height(2.dp))
+                                Text(
+                                    text = stringResource(R.string.stream_sources_row_desc),
+                                    style = EncoreTheme.typography.bodySmall.copy(color = EncoreColors.TextSecondary)
                                 )
                             }
+                            Text(
+                                text = streamSourcesLabel,
+                                style = EncoreTheme.typography.bodySmallBold.copy(color = EncoreColors.Green)
+                            )
                         }
                     }
 
@@ -1309,97 +1397,6 @@ fun SettingsScreen(
                                 onDismiss = { songCacheSheetOpen = false }
                             )
                         }
-                    }
-
-                    item {
-                        SettingsSectionHeader(title = stringResource(R.string.listening_activity))
-                        // Profile activity posts the now-playing to a linked
-                        // chat account; with no session there is nothing to
-                        // post and nowhere to link, so the row stays visible
-                        // but grey and inert until a login exists.
-                        SettingsCategoryRow(
-                            title = stringResource(R.string.discord_presence),
-                            description = stringResource(R.string.share_what_you_re_listening_to_on_your),
-                            onClick = { category = 4 },
-                            enabled = signedIn
-                        )
-                    }
-
-                    item {
-                        SettingsSectionHeader(title = stringResource(R.string.about))
-                        Text(
-                            text = stringResource(R.string.quackify_is_a_native_android_music_client_built),
-                            style = EncoreTheme.typography.bodySmall.copy(color = EncoreColors.TextSecondary),
-                            modifier = Modifier.padding(bottom = 8.dp)
-                        )
-                        SettingsInfoRow(
-                            title = stringResource(R.string.version),
-                            value = version,
-                            modifier = Modifier.combinedClickable(
-                                onClick = {
-                                    if (!debugUnlocked) {
-                                        versionTaps++
-                                        if (versionTaps >= 5) {
-                                            debugUnlocked = true
-                                            clientPrefs.edit().putBoolean("debugUnlocked", true).apply()
-                                            toastState?.show(debugUnlockedLabel)
-                                        }
-                                    }
-                                },
-                                onLongClick = {
-                                    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-                                    if (clipboard != null) {
-                                        clipboard.setPrimaryClip(ClipData.newPlainText("Version", version))
-                                        toastState?.show(versionCopiedLabel)
-                                    }
-                                    if (debugUnlocked || debugLogging) disableDebug()
-                                }
-                            ),
-                        )
-                        Row(
-                            modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column {
-                                Text(
-                                    text = stringResource(R.string.latest_version),
-                                    style = EncoreTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium)
-                                )
-                                Text(
-                                    text = when {
-                                        updateChecking -> "Checking\u2026"
-                                        updateError != null -> stringResource(R.string.update_check_failed)
-                                        updateVersion != null -> stringResource(R.string.update_available)
-                                        updateChecked -> stringResource(R.string.up_to_date)
-                                        else -> "\u2014"
-                                    },
-                                    style = EncoreTheme.typography.bodySmall.copy(color = EncoreColors.TextSecondary)
-                                )
-                            }
-                            Text(
-                                text = stringResource(R.string.check),
-                                style = EncoreTheme.typography.bodyMediumBold.copy(color = EncoreColors.Green),
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .background(EncoreColors.Card)
-                                    .clickable { onCheckUpdates() }
-                                    .padding(horizontal = 14.dp, vertical = 8.dp)
-                            )
-                        }
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            AboutLinkButton(label = stringResource(R.string.github), iconRes = R.drawable.ic_github_24, url = GITHUB_URL)
-                            AboutLinkButton(label = stringResource(R.string.discord), iconRes = R.drawable.ic_discord_24, url = DISCORD_URL)
-                        }
-                        Text(
-                            text = stringResource(R.string.copyright),
-                            style = EncoreTheme.typography.bodySmall.copy(color = EncoreColors.TextSecondary),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(top = 12.dp),
-                            textAlign = androidx.compose.ui.text.style.TextAlign.Center
-                        )
-                        Spacer(modifier = Modifier.height(120.dp))
                     }
                 }
 
