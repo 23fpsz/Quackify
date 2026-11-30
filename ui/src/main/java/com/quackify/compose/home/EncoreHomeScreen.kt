@@ -3,6 +3,7 @@ package com.quackify.compose.home
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,12 +23,14 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -40,6 +43,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
@@ -297,7 +301,9 @@ fun EncoreHomeScreen(
                     EncoreProfileAvatar(
                         userDisplayName = userDisplayName,
                         avatarUrl = userAvatarUrl.ifBlank { null },
-                        onClick = onProfileClick,
+                        // Arranging holds the whole page: the drawer stays
+                        // shut until it is done, like the facet chips.
+                        onClick = { if (!arrangeMode) onProfileClick() },
                         colorHex = userColorHex,
                         modifier = Modifier.padding(start = 16.dp)
                     )
@@ -408,7 +414,7 @@ fun EncoreHomeScreen(
             }
         }
 
-        items(blocks, key = { it.key }) { block ->
+        itemsIndexed(blocks, key = { _, block -> block.key }) { blockIndex, block ->
             Box(modifier = if (arrangeMode) Modifier.animateItem() else Modifier) {
                 ArrangeableBlock(
                     arrangeMode = arrangeMode,
@@ -419,7 +425,16 @@ fun EncoreHomeScreen(
                         HomeBlock.Shortcuts -> ShortcutsGrid(
                             quickItems = quickItems,
                             onPlaylistClick = onPlaylistClick,
-                            modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 10.dp)
+                            // The grid was tuned to lead the feed, carrying no
+                            // air of its own; arranged anywhere else, it
+                            // brings its own top gap so nothing it lands
+                            // below sticks to it.
+                            modifier = Modifier.padding(
+                                start = 16.dp,
+                                end = 16.dp,
+                                bottom = 10.dp,
+                                top = if (blockIndex == 0) 0.dp else 16.dp,
+                            )
                         )
                         is HomeBlock.Shelf -> when {
                             block.shelf.artists.isNotEmpty() -> ArtistShelfSection(
@@ -446,30 +461,64 @@ fun EncoreHomeScreen(
 
         if (arrangeMode) {
             // The way out of arranging, always at hand: a pill above the
-            // player, the same green the play button wears. The order is
-            // already saved with every move, so leaving is all that's left.
+            // navigation bar — the player hides while arranging — the same
+            // green the play button wears. The order is already saved with
+            // every move, so leaving is all that's left. Beside it, once a
+            // custom arrangement stands, the way back to the feed's own.
+            val customOrder by remember(blocks, naturalBlocks) {
+                derivedStateOf { blocks.toList() != naturalBlocks }
+            }
+            val resetLayout = {
+                HomeLayoutStore.clearSectionOrder(context)
+                blocks.clear()
+                blocks.addAll(naturalBlocks)
+            }
             Box(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .navigationBarsPadding()
-                    .padding(bottom = 96.dp)
+                    .padding(bottom = 72.dp)
             ) {
                 Row(
-                    modifier = Modifier
-                        .shadow(elevation = 12.dp, shape = RoundedCornerShape(24.dp))
-                        .clip(RoundedCornerShape(24.dp))
-                        .background(EncoreColors.Green)
-                        .clickable { onArrangeModeChange(false) }
-                        .padding(horizontal = 28.dp, vertical = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
-                        text = stringResource(R.string.done),
-                        style = EncoreTheme.typography.bodyMedium.copy(
-                            fontWeight = FontWeight.Bold,
-                            color = EncoreColors.PureBlack
+                    if (customOrder) {
+                        Row(
+                            modifier = Modifier
+                                .shadow(elevation = 12.dp, shape = RoundedCornerShape(24.dp))
+                                .clip(RoundedCornerShape(24.dp))
+                                .background(EncoreColors.CardElevated)
+                                .clickable { resetLayout() }
+                                .padding(horizontal = 28.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = stringResource(R.string.reset),
+                                style = EncoreTheme.typography.bodyMedium.copy(
+                                    fontWeight = FontWeight.Bold,
+                                    color = EncoreColors.TextPrimary
+                                )
+                            )
+                        }
+                    }
+                    Row(
+                        modifier = Modifier
+                            .shadow(elevation = 12.dp, shape = RoundedCornerShape(24.dp))
+                            .clip(RoundedCornerShape(24.dp))
+                            .background(EncoreColors.Green)
+                            .clickable { onArrangeModeChange(false) }
+                            .padding(horizontal = 28.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = stringResource(R.string.done),
+                            style = EncoreTheme.typography.bodyMedium.copy(
+                                fontWeight = FontWeight.Bold,
+                                color = EncoreColors.PureBlack
+                            )
                         )
-                    )
+                    }
                 }
             }
         }
@@ -495,10 +544,19 @@ private fun ArrangeableBlock(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(end = 4.dp),
+            .padding(end = 4.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(modifier = Modifier.weight(1f)) { content() }
+        Box(modifier = Modifier.weight(1f)) {
+            content()
+            // While arranging the sections read as shapes: the cards
+            // underneath stay inert, so nothing opens mid-drag.
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .pointerInput(Unit) { detectTapGestures { } }
+            )
+        }
         Box(
             modifier = Modifier
                 .dragHandle(reorderState, blockKey)

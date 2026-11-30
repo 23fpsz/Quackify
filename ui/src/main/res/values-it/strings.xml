@@ -132,6 +132,7 @@
     <string name="display_the_album_cover_on_the_widgets">Mostra la copertina dell\'album sui widget.</string>
     <string name="don_t_play_this">Non riprodurre questo</string>
     <string name="done">Fine</string>
+    <string name="reset">Ripristina</string>
     <string name="download">Scarica</string>
     <string name="download_episode">Scarica episodio</string>
     <string name="downloaded">Scaricato</string>

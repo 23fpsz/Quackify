@@ -194,6 +194,7 @@
 <string name="display_the_album_cover_on_the_widgets">Tampilkan sampul album pada widget.</string>
 <string name="don_t_play_this">Jangan putar ini</string>
 <string name="done">Selesai</string>
+    <string name="reset">Atur ulang</string>
 <string name="download">Unduh</string>
 <string name="download_episode">Unduh episode</string>
 <string name="downloaded">Diunduh</string>

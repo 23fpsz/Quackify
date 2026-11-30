@@ -88,6 +88,12 @@ object HomeLayoutStore {
             .apply()
     }
 
+    /** The arrangement falls away entirely: the feed's own order is the
+     *  layout again, exactly as a fresh install would hold it. */
+    fun clearSectionOrder(context: Context) {
+        AppPrefs.prefs(context, PREFS).edit().remove(KEY_SECTION_ORDER).apply()
+    }
+
     /** The shortcut grid's key as the arrangement knows it. */
     const val SHORTCUTS_KEY = "shortcuts"
 
