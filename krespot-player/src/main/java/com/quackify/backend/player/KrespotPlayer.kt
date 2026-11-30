@@ -1700,7 +1700,28 @@ class KrespotPlayer(private val context: Context) {
                     }
                 }
                 is PlayerEvent.Ended -> current.copy(playing = false, buffering = false, positionMs = durationMs)
-                is PlayerEvent.Failed -> current.copy(playing = false, buffering = false, trackUri = "")
+                is PlayerEvent.Failed -> {
+                    // The engine's own item is the cut that died - a queued
+                    // one that never reached READY still sits on it - and the
+                    // state must name it, not drop to blank: a blank strands
+                    // the screen on the previous track and mutes the member
+                    // state the cluster reads. A fresh item that never
+                    // started reports a zero, not the previous cut's spot.
+                    val failedUri = engine?.currentUri.orEmpty().ifBlank { current.trackUri }
+                    if (failedUri.isBlank()) {
+                        current.copy(playing = false, buffering = false)
+                    } else {
+                        val freshItem = failedUri != current.trackUri
+                        val failedAt = if (freshItem) 0L
+                            else engine?.currentPositionMs?.takeIf { it > 0L } ?: current.positionMs
+                        current.copy(
+                            playing = false,
+                            buffering = false,
+                            trackUri = failedUri,
+                            positionMs = failedAt,
+                        )
+                    }
+                }
             }
         }
         persistResume()
