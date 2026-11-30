@@ -121,6 +121,7 @@ fun List<HomeSection>.toQuickAccess(): List<QuickAccessItem> =
     }.orEmpty()
 
 fun List<TrackItem>.toQuickAccessFallback(
+    likedSongsTitle: String,
     episodeProgress: (String) -> Float? = { null },
 ): List<QuickAccessItem> {
     val artists = LinkedHashMap<String, TrackItem>()
@@ -132,7 +133,7 @@ fun List<TrackItem>.toQuickAccessFallback(
     }
     val out = ArrayList<QuickAccessItem>(QUICK_ACCESS_SIZE)
     out += QuickAccessItem(
-        title = "Liked Songs",
+        title = likedSongsTitle,
         coverColor = LikedSongsColor,
         uri = LIKED_SONGS_URI,
     )
@@ -163,12 +164,13 @@ fun List<TrackItem>.toQuickAccessFallback(
 
 /** The listening history, newest distinct tracks first, as the home Recently played shelf. */
 fun List<TrackItem>.toRecentlyPlayedShelf(
+    title: String,
     episodeProgress: (String) -> Float? = { null },
 ): HomeShelf? {
     if (isEmpty()) return null
     return HomeShelf(
         id = LOCAL_RECENT_SHELF_ID,
-        title = "Recently played",
+        title = title,
         cards = distinctBy { it.uri }.take(RECENT_SHELF_SIZE).map { track ->
             RecommendationCard(
                 title = track.title,
@@ -187,13 +189,14 @@ fun List<TrackItem>.toRecentlyPlayedShelf(
 
 /** The history's favorite artists, each as its most recent track, as the home favorites shelf. */
 fun List<TrackItem>.toFavoriteArtistsShelf(
+    title: String,
     artistImages: Map<String, String> = emptyMap(),
     pendingImages: Set<String> = emptySet(),
 ): HomeShelf? {
     if (isEmpty()) return null
     return HomeShelf(
         id = LOCAL_FAVORITE_ARTISTS_SHELF_ID,
-        title = "Your favorite artist",
+        title = title,
         artists = map { track ->
             ArtistCardItem(
                 name = track.artist.substringBefore(", "),
