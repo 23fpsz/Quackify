@@ -606,6 +606,7 @@
     <string name="preview">Prévia</string>
     <string name="profiles">Perfis</string>
     <string name="public_playlist">Playlist pública</string>
+    <string name="private_playlist">Playlist privada</string>
     <string name="public_playlists">Playlists públicas</string>
     <string name="quackify">Quackify</string>
     <string name="quackify_is_a_native_android_music_client_built">O Quackify é um cliente de música Android nativo feito com Jetpack Compose, continuando o projeto SpotiDuck.</string>
