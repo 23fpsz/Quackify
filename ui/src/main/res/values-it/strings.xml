@@ -777,6 +777,9 @@
     <string name="home_shortcuts">Scorciatoie nella Home</string>
     <string name="home_shortcuts_subtitle">Quante tessere recenti mostra la griglia delle scorciatoie</string>
     <string name="home_shortcuts_off">Disattivato</string>
+    <string name="arrange_home_layout">Organizza la schermata Home</string>
+    <string name="arrange_home_layout_subtitle">Riordina le sezioni della tua Home</string>
+    <string name="arrange_home_hint">Tieni premuta una maniglia e trascina: la Home si aggiorna in tempo reale.</string>
     <string name="home_layout_player_controls_and_app_icon">Layout della Home, controlli del lettore e icona dell\'app</string>
     <string name="song_caching">Cache dei brani</string>
     <string name="song_caching_desc">Memorizza i brani durante lo streaming per riascoltarli senza connessione</string>

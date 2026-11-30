@@ -778,6 +778,9 @@
     <string name="home_shortcuts">Raccourcis sur l\'Accueil</string>
     <string name="home_shortcuts_subtitle">Nombre de vignettes récentes affichées par la grille de raccourcis</string>
     <string name="home_shortcuts_off">Désactivé</string>
+    <string name="arrange_home_layout">Réorganiser l\'écran d\'accueil</string>
+    <string name="arrange_home_layout_subtitle">Réordonne les sections de ton accueil</string>
+    <string name="arrange_home_hint">Maintiens une poignée et fais-la glisser : ton accueil se met à jour en direct.</string>
     <string name="home_layout_player_controls_and_app_icon">Mise en page de l\'Accueil, commandes du lecteur et icône de l\'app</string>
     <string name="song_caching">Mise en cache des titres</string>
     <string name="song_caching_desc">Met les titres en cache pendant la lecture pour les réécouter sans connexion</string>

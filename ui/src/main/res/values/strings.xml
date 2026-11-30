@@ -816,6 +816,9 @@
     <string name="home_shortcuts">Shortcuts on Home</string>
     <string name="home_shortcuts_subtitle">How many recent tiles the shortcut grid shows</string>
     <string name="home_shortcuts_off">Off</string>
+    <string name="arrange_home_layout">Arrange home screen layout</string>
+    <string name="arrange_home_layout_subtitle">Reorder the sections on your Home screen</string>
+    <string name="arrange_home_hint">Hold a handle and drag — your Home updates as you go.</string>
     <string name="home_layout_player_controls_and_app_icon">Home layout, player controls and app icon</string>
     <string name="song_caching">Song caching</string>
     <string name="song_caching_desc">Cache songs while streaming so previously played tracks replay without a connection</string>
