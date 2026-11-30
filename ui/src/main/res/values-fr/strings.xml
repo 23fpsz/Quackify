@@ -833,6 +833,13 @@
     <string name="playback_speed">Vitesse de lecture</string>
     <string name="pure_black_mode">Mode noir pur</string>
     <string name="pure_black_mode_subtitle">Un arrière-plan d\'un noir profond qui éteint les pixels sur les écrans AMOLED</string>
+    <string name="ambient_frame_rate">Fréquence d\'ambiance</string>
+    <string name="ambient_frame_rate_subtitle">Limite d\'images des arrière-plans animés ; plus basse économise la batterie</string>
+    <string name="ambient_fps_match_display">Suivre l\'écran</string>
+    <string name="miniplayer_mesh_shimmer">Reflet maillé du mini-lecteur</string>
+    <string name="miniplayer_mesh_shimmer_subtitle">Le dégradé maillé qui dérive sur la barre du mini-lecteur</string>
+    <string name="fullscreen_mesh_shimmer">Reflet maillé plein écran</string>
+    <string name="fullscreen_mesh_shimmer_subtitle">Le dégradé maillé qui dérive sur le lecteur agrandi ; la vue tablette reste active</string>
     <string name="logout_confirm_title">Se déconnecter ?</string>
     <string name="logout_confirm_message">Veux-tu vraiment te déconnecter ? Ton compte sera déconnecté et supprimé de cet appareil.</string>
     <string name="startup_notice_title">Pendant votre absence</string>

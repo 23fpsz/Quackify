@@ -1,0 +1,75 @@
+package com.quackify.compose.player
+
+import android.content.Context
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import com.quackify.backend.core.store.AppPrefs
+
+/**
+ * The ambient backdrop switches: the frame cap every ambient clock obeys
+ * and the two mesh shimmers (the mini player bar, the fullscreen phone
+ * player). Held as live state so every clock and surface flips the moment
+ * a setting moves, without a restart. The tablet fullscreen player is not
+ * here on purpose: its shoreline always runs.
+ */
+object AmbientOptions {
+
+    private const val PREFS = "quackify.client"
+
+    private const val KEY_FPS_CAP = "ambientBackdropFpsCap"
+
+    private const val KEY_MINI_MESH = "miniMeshShimmerEnabled"
+
+    private const val KEY_NPV_MESH = "npvMeshShimmerEnabled"
+
+    /**
+     * The cap the shipped tuning settled on: the backdrops are slow,
+     * blurred ambient motion, so 40 ticks per second read the same at a
+     * far lower sustained GPU load than the full frame rate, which
+     * throttled mid-range devices into idle jank.
+     */
+    const val DEFAULT_FPS_CAP = 40
+
+    /** Stands in for "no cap" in [FPS_CHOICES]: follow the display rate. */
+    const val FPS_DISPLAY = 0
+
+    /**
+     * The frame caps offered, in cycling order. 30 leans on the battery
+     * the least, 40 is the tuned default, 60 reads silky on high-refresh
+     * panels, and [FPS_DISPLAY] uncaps to whatever the display runs at.
+     */
+    val FPS_CHOICES = listOf(30, 40, 60, FPS_DISPLAY)
+
+    var fpsCap by mutableIntStateOf(DEFAULT_FPS_CAP)
+        private set
+
+    var miniMeshShimmer by mutableStateOf(true)
+        private set
+
+    var npvMeshShimmer by mutableStateOf(true)
+        private set
+
+    fun load(context: Context) {
+        val prefs = AppPrefs.prefs(context, PREFS)
+        fpsCap = prefs.getInt(KEY_FPS_CAP, DEFAULT_FPS_CAP)
+        miniMeshShimmer = prefs.getBoolean(KEY_MINI_MESH, true)
+        npvMeshShimmer = prefs.getBoolean(KEY_NPV_MESH, true)
+    }
+
+    fun setFpsCap(context: Context, value: Int) {
+        fpsCap = value
+        AppPrefs.edit(context, PREFS).putInt(KEY_FPS_CAP, value).apply()
+    }
+
+    fun setMiniMeshShimmer(context: Context, value: Boolean) {
+        miniMeshShimmer = value
+        AppPrefs.edit(context, PREFS).putBoolean(KEY_MINI_MESH, value).apply()
+    }
+
+    fun setNpvMeshShimmer(context: Context, value: Boolean) {
+        npvMeshShimmer = value
+        AppPrefs.edit(context, PREFS).putBoolean(KEY_NPV_MESH, value).apply()
+    }
+}
