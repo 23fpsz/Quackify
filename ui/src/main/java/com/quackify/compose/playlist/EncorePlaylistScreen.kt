@@ -360,10 +360,40 @@ fun EncorePlaylistScreen(
         if (shouldLoadMore) onLoadMore()
     }
 
-    val maxSearchHeightDp = 50.dp
-    val maxSearchPx = with(density) { maxSearchHeightDp.toPx() }
+    val toolbarHeight = 54.dp
+    val baseTopOffsetDp = toolbarHeight - 8.dp
+    val searchSlotHeightDp = 48.dp
+    val totalSearchTravelDp = baseTopOffsetDp + searchSlotHeightDp
+    val maxSearchPx = with(density) { totalSearchTravelDp.toPx() }
+    val baseTopOffsetPx = with(density) { baseTopOffsetDp.toPx() }
+    val searchSlotPx = with(density) { searchSlotHeightDp.toPx() }
     val searchOffsetAnim = remember { Animatable(0f) }
-    val currentSearchHeightDp = with(density) { searchOffsetAnim.value.toDp() }
+    val searchProgress by remember {
+        derivedStateOf {
+            (searchOffsetAnim.value / maxSearchPx).coerceIn(0f, 1f)
+        }
+    }
+    val searchAlpha by remember {
+        derivedStateOf {
+            ((searchOffsetAnim.value - baseTopOffsetPx) / searchSlotPx).coerceIn(0f, 1f)
+        }
+    }
+    val dynamicTopOffsetDp by remember {
+        derivedStateOf {
+            totalSearchTravelDp * (1f - searchProgress)
+        }
+    }
+    val dynamicTopOffsetPx by remember {
+        derivedStateOf {
+            with(density) { dynamicTopOffsetDp.toPx().toInt() }
+        }
+    }
+
+    LaunchedEffect(isSearching) {
+        if (isSearching) {
+            searchOffsetAnim.snapTo(0f)
+        }
+    }
 
     val nestedScrollConnection = remember {
         object : NestedScrollConnection {
@@ -623,7 +653,6 @@ fun EncorePlaylistScreen(
         } else {
             val isSplitPane = LocalIsSplitPane.current
             val statusBarTop = if (isSplitPane) 0.dp else WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-            val toolbarHeight = 54.dp
             val toolbarBottom = statusBarTop + toolbarHeight
             val playButtonSize = 52.dp
             val playButtonHalf = 26.dp
@@ -632,10 +661,6 @@ fun EncorePlaylistScreen(
 
             val toolbarBottomPx = with(density) { toolbarBottom.toPx() }
             val chipsScrollState = rememberScrollState()
-
-            val searchProgress = (currentSearchHeightDp / maxSearchHeightDp).coerceIn(0f, 1f)
-            val dynamicTopOffsetDp = (toolbarHeight - 8.dp) * (1f - searchProgress)
-            val dynamicTopOffsetPx = with(density) { dynamicTopOffsetDp.toPx().toInt() }
 
             var localLayoutCoordinates: LayoutCoordinates? by remember { mutableStateOf(null) }
             var playButtonRestAnchorYInLocal by remember { mutableFloatStateOf(-1f) }
@@ -648,7 +673,7 @@ fun EncorePlaylistScreen(
                         val item0 = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.index == 0 }
                         if (item0 != null) {
                             val scroll = (-item0.offset).toFloat().coerceAtLeast(0f)
-                            (playButtonRestAnchorYInLocal - scroll).coerceAtLeast(pinnedTopPx)
+                            (playButtonRestAnchorYInLocal - scroll + searchOffsetAnim.value).coerceAtLeast(pinnedTopPx)
                         } else {
                             pinnedTopPx
                         }
@@ -767,43 +792,42 @@ fun EncorePlaylistScreen(
                                     }
                                 )
                             } else {
-                            if (currentSearchHeightDp > 0.dp) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(searchSlotHeightDp)
+                                    .padding(horizontal = 16.dp, vertical = 5.dp)
+                                    .graphicsLayer {
+                                        alpha = searchAlpha
+                                    },
+                                contentAlignment = Alignment.Center
+                            ) {
                                 Box(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .height(currentSearchHeightDp)
-                                        .padding(horizontal = 16.dp),
-                                    contentAlignment = Alignment.Center
+                                        .height(38.dp)
+                                        .clip(RoundedCornerShape(4.dp))
+                                        .background(Color.White.copy(alpha = 0.10f))
+                                        .clickable(enabled = searchAlpha >= 0.5f) { isSearching = true }
+                                        .padding(horizontal = 10.dp),
+                                    contentAlignment = Alignment.CenterStart
                                 ) {
-                                    if (currentSearchHeightDp > 12.dp) {
-                                        Box(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .height(38.dp)
-                                                .clip(RoundedCornerShape(8.dp))
-                                                .background(Color.White.copy(alpha = 0.15f))
-                                                .clickable { isSearching = true }
-                                                .padding(horizontal = 12.dp),
-                                            contentAlignment = Alignment.CenterStart
-                                        ) {
-                                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                                Icon(
-                                                    painter = painterResource(id = R.drawable.encore_icon_search_24),
-                                                    contentDescription = null,
-                                                    tint = Color.White,
-                                                    modifier = Modifier.size(18.dp)
-                                                )
-                                                Spacer(modifier = Modifier.width(8.dp))
-                                                Text(
-                                                    text = stringResource(R.string.find_in_playlist),
-                                                    style = EncoreTheme.typography.bodyMedium.copy(
-                                                        color = Color.White.copy(alpha = 0.85f),
-                                                        fontSize = 13.5.sp,
-                                                        fontWeight = FontWeight.Medium
-                                                    )
-                                                )
-                                            }
-                                        }
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Icon(
+                                            painter = painterResource(id = R.drawable.encore_icon_search_24),
+                                            contentDescription = null,
+                                            tint = Color.White.copy(alpha = 0.85f),
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                        Spacer(modifier = Modifier.width(8.dp))
+                                        Text(
+                                            text = stringResource(R.string.find_in_playlist),
+                                            style = EncoreTheme.typography.bodyMedium.copy(
+                                                color = Color.White.copy(alpha = 0.85f),
+                                                fontSize = 13.5.sp,
+                                                fontWeight = FontWeight.Medium
+                                            )
+                                        )
                                     }
                                 }
                             }
@@ -1154,7 +1178,7 @@ fun EncorePlaylistScreen(
                                                 localLayoutCoordinates?.let { rootCoords ->
                                                     if (rootCoords.isAttached && coords.isAttached && listState.firstVisibleItemIndex == 0) {
                                                         val localPos = rootCoords.localPositionOf(coords, Offset.Zero)
-                                                        playButtonRestAnchorYInLocal = localPos.y + listState.firstVisibleItemScrollOffset
+                                                        playButtonRestAnchorYInLocal = localPos.y + listState.firstVisibleItemScrollOffset - searchOffsetAnim.value
                                                     }
                                                 }
                                             },
