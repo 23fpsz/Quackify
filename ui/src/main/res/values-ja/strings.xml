@@ -841,7 +841,9 @@
     <string name="miniplayer_mesh_shimmer">ミニプレーヤーのメッシュ輝き</string>
     <string name="miniplayer_mesh_shimmer_subtitle">ミニプレーヤーバーを漂うメッシュグラデーション</string>
     <string name="fullscreen_mesh_shimmer">全画面のメッシュ輝き</string>
-    <string name="fullscreen_mesh_shimmer_subtitle">全画面プレーヤーを漂うメッシュグラデーション。タブレットレイアウトは常時有効</string>
+    <string name="fullscreen_mesh_shimmer_subtitle">全画面のスマートフォンプレーヤーを漂うメッシュグラデーション</string>
+    <string name="tablet_fullscreen_ambience">タブレット全画面の輝きと波</string>
+    <string name="tablet_fullscreen_ambience_subtitle">タブレットの全画面プレーヤーのメッシュ輝きと寄せる波。オフにすると左から右への単純なグラデーションだけになります</string>
     <string name="logout_confirm_title">ログアウトしますか？</string>
     <string name="logout_confirm_message">本当にログアウトしますか？アカウントはこの端末からサインアウトされ、削除されます。</string>
     <string name="startup_notice_title">いない間に</string>

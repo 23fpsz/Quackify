@@ -845,7 +845,9 @@
     <string name="miniplayer_mesh_shimmer">Destello de malla del minirreproductor</string>
     <string name="miniplayer_mesh_shimmer_subtitle">El degradado de malla que flota sobre la barra del minirreproductor</string>
     <string name="fullscreen_mesh_shimmer">Destello de malla a pantalla completa</string>
-    <string name="fullscreen_mesh_shimmer_subtitle">El degradado de malla que flota en el reproductor ampliado; el diseño de tableta permanece activo</string>
+    <string name="fullscreen_mesh_shimmer_subtitle">El degradado de malla que flota en el reproductor ampliado del teléfono</string>
+    <string name="tablet_fullscreen_ambience">Destello y olas a pantalla completa en tableta</string>
+    <string name="tablet_fullscreen_ambience_subtitle">Destello de malla y olas que ruedan en el reproductor ampliado de la tableta; desactivado deja solo el degradado simple de izquierda a derecha</string>
     <string name="logout_confirm_title">¿Cerrar sesión?</string>
     <string name="logout_confirm_message">¿Seguro que quieres cerrar sesión? Tu cuenta se cerrará y se eliminará de este dispositivo.</string>
     <string name="startup_notice_title">Mientras no estabas</string>

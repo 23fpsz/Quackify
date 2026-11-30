@@ -845,7 +845,9 @@
     <string name="miniplayer_mesh_shimmer">Kilau mesh miniplayer</string>
     <string name="miniplayer_mesh_shimmer_subtitle">Gradien mesh yang bergerak di bar miniplayer</string>
     <string name="fullscreen_mesh_shimmer">Kilau mesh layar penuh</string>
-    <string name="fullscreen_mesh_shimmer_subtitle">Gradien mesh yang bergerak di pemutar layar penuh; tata letak tablet selalu aktif</string>
+    <string name="fullscreen_mesh_shimmer_subtitle">Gradien mesh yang bergerak di pemutar layar penuh ponsel</string>
+    <string name="tablet_fullscreen_ambience">Kilau dan ombak layar penuh tablet</string>
+    <string name="tablet_fullscreen_ambience_subtitle">Kilau mesh dan ombak yang bergulir di pemutar tablet layar penuh; dimatikan menyisakan gradien kiri ke kanan polos</string>
     <string name="logout_confirm_title">Keluar?</string>
     <string name="logout_confirm_message">Yakin ingin keluar? Akunmu akan dikeluarkan dan dihapus dari perangkat ini.</string>
     <string name="startup_notice_title">Saat kamu pergi</string>
