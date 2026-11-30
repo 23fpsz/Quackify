@@ -84,8 +84,21 @@ class ReorderableLazyListState(
                 val fromIndex = current.index
                 val toIndex = targetItem.index
                 if (fromIndex != toIndex) {
-                    val deltaOffset = (current.offset - targetItem.offset).toFloat()
-                    draggedDistance.snapTo(draggedDistance.value + deltaOffset)
+                    // The dragged row's slot does not shift by its own height
+                    // when it passes a row of another height: moving down it
+                    // lands below the target — a shift of the target's height
+                    // plus everything in between — and moving up it lands on
+                    // the target's own top. The old slot-start delta assumed
+                    // equal heights, so a tall or short row leapt away from
+                    // the finger the moment it passed one and swapped
+                    // straight back — the more its height differed from its
+                    // neighbours, the harder it fought the drag.
+                    val slotShift = if (toIndex > fromIndex) {
+                        (targetItem.offset - current.offset + targetItem.size - current.size).toFloat()
+                    } else {
+                        (targetItem.offset - current.offset).toFloat()
+                    }
+                    draggedDistance.snapTo(draggedDistance.value - slotShift)
                     onMove(fromIndex, toIndex)
                     draggingItemIndex = toIndex
                 }
@@ -93,11 +106,16 @@ class ReorderableLazyListState(
 
             val viewportStart = listState.layoutInfo.viewportStartOffset
             val viewportEnd = listState.layoutInfo.viewportEndOffset
-            val scrollThreshold = current.size * 0.75f
+            // A quiet slice of the viewport, not a fraction of the dragged
+            // row: a row taller than the viewport sits inside both edge
+            // zones at once, the up-edge won every frame, and the row ran
+            // away on its own. The edge only follows the way the finger is
+            // moving, and only while it is moving.
+            val scrollThreshold = (viewportEnd - viewportStart) * 0.1f
 
-            if (currentStart < viewportStart + scrollThreshold) {
+            if (dragAmount.y < 0f && currentStart < viewportStart + scrollThreshold) {
                 scrollChannel.trySend(-(viewportStart + scrollThreshold - currentStart) * 0.2f)
-            } else if (currentEnd > viewportEnd - scrollThreshold) {
+            } else if (dragAmount.y > 0f && currentEnd > viewportEnd - scrollThreshold) {
                 scrollChannel.trySend((currentEnd - (viewportEnd - scrollThreshold)) * 0.2f)
             }
         }
