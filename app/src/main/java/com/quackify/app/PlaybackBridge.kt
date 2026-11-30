@@ -42,6 +42,7 @@ import com.quackify.backend.connect.state.DebugSource
 import com.quackify.backend.connect.state.Snapshot
 import com.quackify.backend.core.auth.EncoreAuth
 import com.quackify.backend.core.log.Logs
+import com.quackify.backend.core.store.StreamSource
 import com.quackify.backend.core.store.StreamSources
 import com.quackify.backend.library.Krespot
 import com.quackify.backend.library.SmartShuffleRow
@@ -5735,7 +5736,13 @@ class PlaybackBridge(private val context: Context) {
     }
 
     private fun threshold(playing: PlayerState) {
-        if (playing.format <= 0) return
+        // A catalogue stream is real once a format resolved on it. The
+        // alternate source carries none — its streams are real by the time
+        // their state exists at all — so the gate guards the Spotify-sourced
+        // states only, and a listen made through the alternate counts into
+        // the server-side recents exactly like one made through the
+        // catalogue instead of never landing there at all.
+        if (playing.format <= 0 && playing.source == StreamSource.SPOTIFY) return
         if (playing.positionMs < THRESHOLD_MS) return
         if (playing.trackUri.isBlank() || thresholdTrack == playing.trackUri) return
         thresholdTrack = playing.trackUri
@@ -5749,7 +5756,7 @@ class PlaybackBridge(private val context: Context) {
                 previousPositionMs = playing.positionMs,
                 speed = 1.0,
                 durationMs = playing.durationMs,
-                format = playing.format.toString(),
+                format = playing.format.takeIf { it > 0 }?.toString().orEmpty(),
                 bitrate = playing.bitrate,
                 quality = playing.quality,
             )
