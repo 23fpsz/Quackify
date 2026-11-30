@@ -843,7 +843,9 @@
     <string name="miniplayer_mesh_shimmer">Brilho de malha do minirreprodutor</string>
     <string name="miniplayer_mesh_shimmer_subtitle">O gradiente de malha que percorre a barra do minirreprodutor</string>
     <string name="fullscreen_mesh_shimmer">Brilho de malha em tela cheia</string>
-    <string name="fullscreen_mesh_shimmer_subtitle">O gradiente de malha que percorre o player expandido; o layout de tablet fica sempre ativo</string>
+    <string name="fullscreen_mesh_shimmer_subtitle">O gradiente de malha que percorre o player expandido do telefone</string>
+    <string name="tablet_fullscreen_ambience">Brilho e ondas em tela cheia no tablet</string>
+    <string name="tablet_fullscreen_ambience_subtitle">Brilho de malha e ondas que rolam no player expandido do tablet; desligado deixa só o gradiente simples da esquerda para a direita</string>
     <string name="logout_confirm_title">Sair?</string>
     <string name="logout_confirm_message">Tem certeza de que quer sair? Sua conta será desconectada e removida deste dispositivo.</string>
     <string name="startup_notice_title">Enquanto você estava fora</string>
