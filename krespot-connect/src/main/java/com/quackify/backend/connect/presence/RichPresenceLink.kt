@@ -56,6 +56,18 @@ object RichPresenceLink {
     /** Where the app's card points readers who want the app itself. */
     private const val REPO_URL = "https://github.com/23fpsz/Quackify"
 
+    /**
+     * The app's own icon where the card's image service can fetch it: the
+     * launcher icon itself, served raw from the app's public repo. The card
+     * draws the application's icon wherever an image is not supplied for it,
+     * and the application this card rides on still wears the mark of the
+     * project the app grew out of — so the app's own icon is registered and
+     * handed to the card for both of those slots instead.
+     */
+    private const val APP_ICON_URL =
+        "https://raw.githubusercontent.com/23fpsz/Quackify/main" +
+            "/app/src/main/res/mipmap-xxxhdpi/ic_launcher.webp"
+
     /** The card's call to action for the app, matching the app's own name. */
     private const val GET_BUTTON = "Get Quackify"
 
@@ -160,10 +172,20 @@ object RichPresenceLink {
             val leftWallMs = ((track.durationMs - track.positionMs).coerceAtLeast(0) / rate)
                 .toLong() / 1000L * 1000L
 
+            // The app's own icon takes the two slots the card would
+            // otherwise fill with the application's icon: the corner circle
+            // every card draws, and the large slot when a track has no
+            // artwork to show. The URL is constant, so after the first
+            // publish the registration cache answers without a round trip.
+            val appIcon = PresenceApi.registerAsset(linked.token, APPLICATION_ID, APP_ICON_URL)
+            if (appIcon == null) {
+                log.w("app icon refused; the card falls back to the application's")
+            }
+
             val artwork = track.artworkUrl
                 ?.takeIf { it.startsWith("http") }
                 ?.let {
-                    val handle = PresenceApi.registerArtwork(linked.token, APPLICATION_ID, it)
+                    val handle = PresenceApi.registerAsset(linked.token, APPLICATION_ID, it)
                     log.i("artwork ${if (handle != null) "registered" else "refused"} for $it")
                     handle
                 }
@@ -192,7 +214,8 @@ object RichPresenceLink {
                             type = PresenceActivity.TYPE_LISTENING,
                             startMs = now - consumedWallMs,
                             endMs = now + leftWallMs,
-                            largeImage = artwork,
+                            largeImage = artwork ?: appIcon,
+                            smallImage = appIcon,
                             buttons = buttons.takeIf { it.isNotEmpty() },
                             applicationId = APPLICATION_ID,
                             displayType = PresenceActivity.DISPLAY_STATE,
