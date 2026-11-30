@@ -211,7 +211,10 @@ internal fun BoxScope.ShellPlayerLayer(
             // Arranging hides the player outright — its Done pill once had
             // to climb over it — while the navigation bar stays, inert.
             showMiniPlayer = env.playerIdentity.trackLoaded && !docked &&
-                !env.flags.isHomeArrangeMode,
+                // Arranging hides the player outright, and so does expanding
+                // it: the full screen covers the bar whole, and its mesh
+                // kept ticking underneath for no one.
+                !env.flags.isHomeArrangeMode && !env.isPlayerExpanded,
             navEnabled = !env.flags.isHomeArrangeMode,
             modifier = bottomBarModifier
         )
