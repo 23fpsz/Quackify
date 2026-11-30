@@ -38,6 +38,7 @@ data class PresenceActivity(
     val endMs: Long? = null,
     val largeImage: String? = null,
     val largeText: String? = null,
+    val smallImage: String? = null,
     val buttons: List<Pair<String, String>>? = null,
     val applicationId: String? = null,
     /** How the card leads: 0 the activity name, 1 the state line under
@@ -56,10 +57,11 @@ data class PresenceActivity(
                 endMs?.let { put("end", it) }
             })
         }
-        if (largeImage != null || largeText != null) {
+        if (largeImage != null || largeText != null || smallImage != null) {
             put("assets", JSONObject().apply {
                 largeImage?.let { put("large_image", it) }
                 largeText?.let { put("large_text", it) }
+                smallImage?.let { put("small_image", it) }
             })
         }
         buttons?.let { pairs ->
