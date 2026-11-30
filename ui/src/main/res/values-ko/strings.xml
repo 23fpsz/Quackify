@@ -604,6 +604,7 @@
     <string name="preview">미리 듣기</string>
     <string name="profiles">프로필</string>
     <string name="public_playlist">공개 플레이리스트</string>
+    <string name="private_playlist">비공개 플레이리스트</string>
     <string name="public_playlists">공개 플레이리스트</string>
     <string name="quackify">Quackify</string>
     <string name="quackify_is_a_native_android_music_client_built">Quackify는 Jetpack Compose로 만든 네이티브 Android 음악 클라이언트이며 SpotiDuck 프로젝트를 이어갑니다.</string>
