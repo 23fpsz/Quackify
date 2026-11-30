@@ -533,13 +533,6 @@ fun SettingsScreen(
                             modifier = Modifier.padding(bottom = 4.dp)
                         )
                         SettingsToggleRow(
-                            title = stringResource(R.string.music_videos),
-                            subtitle = stringResource(R.string.when_off_music_videos_and_live_performances_play),
-                            isChecked = switches.musicVideos,
-                            enabled = !locks.musicVideos && !loading,
-                            onCheckedChange = onToggleMusicVideos
-                        )
-                        SettingsToggleRow(
                             title = stringResource(R.string.startup_notice_enabled),
                             subtitle = stringResource(R.string.startup_notice_enabled_subtitle),
                             isChecked = switches.startupNotice,
@@ -552,6 +545,13 @@ fun SettingsScreen(
                             isChecked = switches.canvas,
                             enabled = !locks.canvas && !loading,
                             onCheckedChange = onToggleCanvas
+                        )
+                        SettingsToggleRow(
+                            title = stringResource(R.string.music_videos),
+                            subtitle = stringResource(R.string.when_off_music_videos_and_live_performances_play),
+                            isChecked = switches.musicVideos,
+                            enabled = !locks.musicVideos && !loading,
+                            onCheckedChange = onToggleMusicVideos
                         )
                         SettingsToggleRow(
                             title = stringResource(R.string.other_videos),
@@ -589,22 +589,12 @@ fun SettingsScreen(
                             enabled = lyricsAvailable,
                             onPick = { choice -> LyricsOptions.setAlignment(context, choice) },
                         )
-                        // The preview strip and the tablet's under-cover strip
-                        // are separate surfaces with their own leans; both
-                        // live only here — the player's sheets stay untouched.
                         LyricsLayoutSetting(
                             title = stringResource(R.string.lyrics_preview_layout),
                             description = stringResource(R.string.lyrics_preview_layout_desc),
                             current = LyricsOptions.previewAlignment,
                             enabled = lyricsAvailable,
                             onPick = { choice -> LyricsOptions.setPreviewAlignment(context, choice) },
-                        )
-                        LyricsLayoutSetting(
-                            title = stringResource(R.string.lyrics_under_cover_layout),
-                            description = stringResource(R.string.lyrics_under_cover_layout_desc),
-                            current = LyricsOptions.underCoverAlignment,
-                            enabled = lyricsAvailable,
-                            onPick = { choice -> LyricsOptions.setUnderCoverAlignment(context, choice) },
                         )
                         SettingsToggleRow(
                             title = stringResource(R.string.lyrics_preview),
@@ -615,11 +605,6 @@ fun SettingsScreen(
                                 LyricsOptions.setPreview(context, on)
                             }
                         )
-                        // The card below the player and the line above the
-                        // title are separate surfaces: a user who wants the
-                        // glanceable line without the scrolling card (or the
-                        // reverse) gets both switches, matching the rows in
-                        // the fullscreen player's three-dot sheet.
                         SettingsToggleRow(
                             title = stringResource(R.string.lyrics_card),
                             subtitle = stringResource(R.string.lyrics_card_desc),
@@ -635,6 +620,13 @@ fun SettingsScreen(
                             current = LyricsOptions.cardAlignment,
                             enabled = lyricsAvailable,
                             onPick = { choice -> LyricsOptions.setCardAlignment(context, choice) },
+                        )
+                        LyricsLayoutSetting(
+                            title = stringResource(R.string.lyrics_under_cover_layout),
+                            description = stringResource(R.string.lyrics_under_cover_layout_desc),
+                            current = LyricsOptions.underCoverAlignment,
+                            enabled = lyricsAvailable,
+                            onPick = { choice -> LyricsOptions.setUnderCoverAlignment(context, choice) },
                         )
                         SettingsToggleRow(
                             title = stringResource(R.string.lyrics_prioritize_word_synced),
@@ -831,42 +823,60 @@ fun SettingsScreen(
 
                 }
                 if (target == 1) {
+
+                    item {
+                        SettingsSectionHeader(title = stringResource(R.string.app_icon))
+                        Text(
+                            text = stringResource(R.string.pick_the_launcher_icon_it_can_take_a_moment_for),
+                            style = EncoreTheme.typography.bodySmall.copy(color = EncoreColors.TextSecondary),
+                            modifier = Modifier.padding(bottom = 10.dp)
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            SettingsIconOption(
+                                label = stringResource(R.string.default_option),
+                                iconRes = R.mipmap.ic_launcher_default,
+                                selected = appIcon == "default",
+                                onClick = {
+                                    appIcon = "default"
+                                    clientPrefs.edit().putString("appIcon", "default").apply()
+                                    onAppIconChange("default")
+                                }
+                            )
+                            SettingsIconOption(
+                                label = stringResource(R.string.normal),
+                                iconRes = R.mipmap.ic_launcher_normal,
+                                selected = appIcon == "normal",
+                                onClick = {
+                                    appIcon = "normal"
+                                    clientPrefs.edit().putString("appIcon", "normal").apply()
+                                    onAppIconChange("normal")
+                                }
+                            )
+                        }
+                    }
+
+                    item {
+                        SettingsSectionHeader(title = stringResource(R.string.display))
+                        SettingsSystemBarsRow(
+                            mode = currentSystemBarsMode,
+                            onCycleMode = {
+                                val next = currentSystemBarsMode.next()
+                                currentSystemBarsMode = next
+                                clientPrefs.edit().putInt("systemBarsMode", next.raw).apply()
+                                onSystemBarsModeChange(next)
+                            }
+                        )
+                    }
+
                     item {
                         SettingsSectionHeader(title = stringResource(R.string.personalization))
-                        SettingsToggleRow(
-                            title = stringResource(R.string.pure_black_mode),
-                            subtitle = stringResource(R.string.pure_black_mode_subtitle),
-                            isChecked = ThemeOptions.pureBlack,
-                            enabled = true,
-                            onCheckedChange = { on ->
-                                ThemeOptions.setPureBlack(context, on)
+                        SettingsAmbientFpsRow(
+                            cap = AmbientOptions.fpsCap,
+                            onCycle = {
+                                val current = AmbientOptions.FPS_CHOICES.indexOf(AmbientOptions.fpsCap)
+                                val next = AmbientOptions.FPS_CHOICES[(current + 1).mod(AmbientOptions.FPS_CHOICES.size)]
+                                AmbientOptions.setFpsCap(context, next)
                             }
-                        )
-                        SettingsToggleRow(
-                            title = stringResource(R.string.home_greeting),
-                            subtitle = stringResource(R.string.home_greeting_subtitle),
-                            isChecked = homeGreeting,
-                            enabled = true,
-                            onCheckedChange = { on ->
-                                homeGreeting = on
-                                HomeLayoutStore.setGreetingVisible(context, on)
-                            }
-                        )
-                        SettingsSliderRow(
-                            title = stringResource(R.string.home_shortcuts),
-                            subtitle = stringResource(R.string.home_shortcuts_subtitle),
-                            value = homeShortcuts,
-                            maxValue = HomeLayoutStore.MAX_SHORTCUTS,
-                            valueLabel = if (homeShortcuts == 0) {
-                                stringResource(R.string.home_shortcuts_off)
-                            } else {
-                                homeShortcuts.toString()
-                            },
-                            onValueChange = { count ->
-                                homeShortcuts = count
-                                HomeLayoutStore.setShortcutCount(context, count)
-                            },
-                            onLongClick = { homeShortcutsFineTuneOpen = true }
                         )
                         // The home arrangement's entry: only the shell's own
                         // settings can offer it — the login-flow settings sit
@@ -904,6 +914,15 @@ fun SettingsScreen(
                             }
                         }
                         SettingsToggleRow(
+                            title = stringResource(R.string.fullscreen_mesh_shimmer),
+                            subtitle = stringResource(R.string.fullscreen_mesh_shimmer_subtitle),
+                            isChecked = AmbientOptions.npvMeshShimmer,
+                            enabled = true,
+                            onCheckedChange = { on ->
+                                AmbientOptions.setNpvMeshShimmer(context, on)
+                            }
+                        )
+                        SettingsToggleRow(
                             title = stringResource(R.string.miniplayer_mesh_shimmer),
                             subtitle = stringResource(R.string.miniplayer_mesh_shimmer_subtitle),
                             isChecked = AmbientOptions.miniMeshShimmer,
@@ -913,25 +932,57 @@ fun SettingsScreen(
                             }
                         )
                         SettingsToggleRow(
-                            title = stringResource(R.string.fullscreen_mesh_shimmer),
-                            subtitle = stringResource(R.string.fullscreen_mesh_shimmer_subtitle),
-                            isChecked = AmbientOptions.npvMeshShimmer,
+                            title = stringResource(R.string.pure_black_mode),
+                            subtitle = stringResource(R.string.pure_black_mode_subtitle),
+                            isChecked = ThemeOptions.pureBlack,
                             enabled = true,
                             onCheckedChange = { on ->
-                                AmbientOptions.setNpvMeshShimmer(context, on)
+                                ThemeOptions.setPureBlack(context, on)
                             }
                         )
-                        SettingsAmbientFpsRow(
-                            cap = AmbientOptions.fpsCap,
-                            onCycle = {
-                                val current = AmbientOptions.FPS_CHOICES.indexOf(AmbientOptions.fpsCap)
-                                val next = AmbientOptions.FPS_CHOICES[(current + 1).mod(AmbientOptions.FPS_CHOICES.size)]
-                                AmbientOptions.setFpsCap(context, next)
+                        SettingsToggleRow(
+                            title = stringResource(R.string.home_greeting),
+                            subtitle = stringResource(R.string.home_greeting_subtitle),
+                            isChecked = homeGreeting,
+                            enabled = true,
+                            onCheckedChange = { on ->
+                                homeGreeting = on
+                                HomeLayoutStore.setGreetingVisible(context, on)
                             }
+                        )
+                        SettingsSliderRow(
+                            title = stringResource(R.string.home_shortcuts),
+                            subtitle = stringResource(R.string.home_shortcuts_subtitle),
+                            value = homeShortcuts,
+                            maxValue = HomeLayoutStore.MAX_SHORTCUTS,
+                            valueLabel = if (homeShortcuts == 0) {
+                                stringResource(R.string.home_shortcuts_off)
+                            } else {
+                                homeShortcuts.toString()
+                            },
+                            onValueChange = { count ->
+                                homeShortcuts = count
+                                HomeLayoutStore.setShortcutCount(context, count)
+                            },
+                            onLongClick = { homeShortcutsFineTuneOpen = true }
                         )
                     }
                     item {
                         SettingsSectionHeader(title = stringResource(R.string.player_controls))
+                        SettingsToggleRow(
+                            title = stringResource(R.string.enable_android_auto),
+                            subtitle = stringResource(R.string.enable_android_auto_desc),
+                            isChecked = playerButtonsConfig.andAutoEnabled,
+                            enabled = true,
+                            onCheckedChange = { enabled ->
+                                val updated = playerButtonsConfig.copy(andAutoEnabled = enabled)
+                                playerButtonsConfig = updated
+                                PlayerButtonsStore.save(context, updated)
+                                val intent = Intent().setClassName(context.packageName, "com.quackify.app.PlaybackService")
+                                    .setAction("com.quackify.app.REFRESH")
+                                runCatching { context.startService(intent) }
+                            }
+                        )
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -962,20 +1013,6 @@ fun SettingsScreen(
                                 modifier = Modifier.size(20.dp)
                             )
                         }
-                        SettingsToggleRow(
-                            title = stringResource(R.string.enable_android_auto),
-                            subtitle = stringResource(R.string.enable_android_auto_desc),
-                            isChecked = playerButtonsConfig.andAutoEnabled,
-                            enabled = true,
-                            onCheckedChange = { enabled ->
-                                val updated = playerButtonsConfig.copy(andAutoEnabled = enabled)
-                                playerButtonsConfig = updated
-                                PlayerButtonsStore.save(context, updated)
-                                val intent = Intent().setClassName(context.packageName, "com.quackify.app.PlaybackService")
-                                    .setAction("com.quackify.app.REFRESH")
-                                runCatching { context.startService(intent) }
-                            }
-                        )
 
                         if (playerButtonsSheetOpen) {
                             PlayerButtonsConfigSheet(
@@ -988,50 +1025,6 @@ fun SettingsScreen(
                                     runCatching { context.startService(intent) }
                                 },
                                 onDismiss = { playerButtonsSheetOpen = false }
-                            )
-                        }
-                    }
-
-                    item {
-                        SettingsSectionHeader(title = stringResource(R.string.display))
-                        SettingsSystemBarsRow(
-                            mode = currentSystemBarsMode,
-                            onCycleMode = {
-                                val next = currentSystemBarsMode.next()
-                                currentSystemBarsMode = next
-                                clientPrefs.edit().putInt("systemBarsMode", next.raw).apply()
-                                onSystemBarsModeChange(next)
-                            }
-                        )
-                    }
-
-                    item {
-                        SettingsSectionHeader(title = stringResource(R.string.app_icon))
-                        Text(
-                            text = stringResource(R.string.pick_the_launcher_icon_it_can_take_a_moment_for),
-                            style = EncoreTheme.typography.bodySmall.copy(color = EncoreColors.TextSecondary),
-                            modifier = Modifier.padding(bottom = 10.dp)
-                        )
-                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            SettingsIconOption(
-                                label = stringResource(R.string.default_option),
-                                iconRes = R.mipmap.ic_launcher_default,
-                                selected = appIcon == "default",
-                                onClick = {
-                                    appIcon = "default"
-                                    clientPrefs.edit().putString("appIcon", "default").apply()
-                                    onAppIconChange("default")
-                                }
-                            )
-                            SettingsIconOption(
-                                label = stringResource(R.string.normal),
-                                iconRes = R.mipmap.ic_launcher_normal,
-                                selected = appIcon == "normal",
-                                onClick = {
-                                    appIcon = "normal"
-                                    clientPrefs.edit().putString("appIcon", "normal").apply()
-                                    onAppIconChange("normal")
-                                }
                             )
                         }
                     }
@@ -1147,6 +1140,18 @@ fun SettingsScreen(
                             }
                         )
                         SettingsToggleRow(
+                            title = stringResource(R.string.automix),
+                            subtitle = stringResource(R.string.automix_subtitle),
+                            isChecked = automix,
+                            enabled = true,
+                            badge = stringResource(R.string.beta),
+                            badgeInfo = stringResource(R.string.automix_warning),
+                            onCheckedChange = { on ->
+                                automix = on
+                                clientPrefs.edit().putBoolean("automix", on).apply()
+                            }
+                        )
+                        SettingsToggleRow(
                             title = stringResource(R.string.autoplay),
                             subtitle = stringResource(R.string.keep_playing_a_station_when_the_album_or_playlis),
                             isChecked = autoplayOnEnd,
@@ -1154,6 +1159,21 @@ fun SettingsScreen(
                             onCheckedChange = { on ->
                                 autoplayOnEnd = on
                                 clientPrefs.edit().putBoolean("autoplayOnEnd", on).apply()
+                            }
+                        )
+                        SettingsSliderRow(
+                            title = stringResource(R.string.crossfade),
+                            subtitle = stringResource(R.string.crossfade_subtitle),
+                            value = crossfadeSeconds,
+                            maxValue = 12,
+                            valueLabel = if (crossfadeSeconds == 0) {
+                                stringResource(R.string.crossfade_off)
+                            } else {
+                                stringResource(R.string.crossfade_seconds, crossfadeSeconds)
+                            },
+                            onValueChange = { seconds ->
+                                crossfadeSeconds = seconds
+                                clientPrefs.edit().putInt("crossfadeMs", seconds * 1000).apply()
                             }
                         )
                         SettingsToggleRow(
@@ -1177,33 +1197,6 @@ fun SettingsScreen(
                                 PlayerExtras.setHighlightJumpEnabled(context, on)
                             }
                         )
-                        SettingsSliderRow(
-                            title = stringResource(R.string.crossfade),
-                            subtitle = stringResource(R.string.crossfade_subtitle),
-                            value = crossfadeSeconds,
-                            maxValue = 12,
-                            valueLabel = if (crossfadeSeconds == 0) {
-                                stringResource(R.string.crossfade_off)
-                            } else {
-                                stringResource(R.string.crossfade_seconds, crossfadeSeconds)
-                            },
-                            onValueChange = { seconds ->
-                                crossfadeSeconds = seconds
-                                clientPrefs.edit().putInt("crossfadeMs", seconds * 1000).apply()
-                            }
-                        )
-                        SettingsToggleRow(
-                            title = stringResource(R.string.automix),
-                            subtitle = stringResource(R.string.automix_subtitle),
-                            isChecked = automix,
-                            enabled = true,
-                            badge = stringResource(R.string.beta),
-                            badgeInfo = stringResource(R.string.automix_warning),
-                            onCheckedChange = { on ->
-                                automix = on
-                                clientPrefs.edit().putBoolean("automix", on).apply()
-                            }
-                        )
                         SettingsToggleRow(
                             title = stringResource(R.string.pause_on_disconnect),
                             subtitle = stringResource(R.string.pause_when_the_bluetooth_usb_or_wired_audio),
@@ -1222,6 +1215,16 @@ fun SettingsScreen(
                             onCheckedChange = { on ->
                                 resumeOnConnect = on
                                 clientPrefs.edit().putBoolean("resumeOnConnect", on).apply()
+                            }
+                        )
+                        SettingsToggleRow(
+                            title = stringResource(R.string.resume_on_headphone_plug),
+                            subtitle = stringResource(R.string.resume_when_wired_headphones_are_plugged_in),
+                            isChecked = resumeOnHeadphone,
+                            enabled = true,
+                            onCheckedChange = { on ->
+                                resumeOnHeadphone = on
+                                clientPrefs.edit().putBoolean("resumeOnHeadphone", on).apply()
                             }
                         )
                         SettingsToggleRow(
@@ -1273,16 +1276,6 @@ fun SettingsScreen(
                                 )
                             }
                         }
-                        SettingsToggleRow(
-                            title = stringResource(R.string.resume_on_headphone_plug),
-                            subtitle = stringResource(R.string.resume_when_wired_headphones_are_plugged_in),
-                            isChecked = resumeOnHeadphone,
-                            enabled = true,
-                            onCheckedChange = { on ->
-                                resumeOnHeadphone = on
-                                clientPrefs.edit().putBoolean("resumeOnHeadphone", on).apply()
-                            }
-                        )
                     }
 
                     // The fine-tune sheets used to live in an item here, in
