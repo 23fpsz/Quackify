@@ -431,6 +431,11 @@ class PlaybackBridge(private val context: Context) {
     @Volatile
     private var resumeAt = 0L
 
+    /** The track whose stream last failed, named so a play press replays
+     *  that cut instead of knocking on an engine that no longer answers. */
+    @Volatile
+    private var streamFailedUri = ""
+
     @Volatile
     private var queuedTail: List<TrackItem> = emptyList()
 
@@ -2325,13 +2330,27 @@ class PlaybackBridge(private val context: Context) {
             player.play(track, connect.spclientHost, from)
             return
         }
+        if (streamFailedUri.isNotBlank() && !player.isPlaying) {
+            // The engine sits on a corpse after a stream failure and
+            // resume() answers nothing there; replay the failed track where
+            // it froze - the same one the screen now names - so the controls
+            // never strand on a paused stream that cannot start.
+            val track = command.currentTrack?.takeIf { it.uri == state.trackUri }
+            if (track != null && remoteTarget().isBlank()) {
+                val at = resumePositionFor(state.trackUri) ?: player.positionMs
+                streamFailedUri = ""
+                log.i("toggle: the failed '${track.name}' replays from ${at}ms")
+                player.play(track, connect.spclientHost, at)
+                return
+            }
+        }
         if (!player.isPlaying && resumeUri == state.trackUri && resumeAt > 0L) {
             // The engine sits idle after a stream failure and resume() is a
             // no-op there; replay the source at the parked freeze point so a
             // weak-network stall restarts where it froze, not at 0:00.
             val track = command.currentTrack
             val at = resumePositionFor(state.trackUri) ?: resumeAt
-            if (track != null && remoteTarget().isBlank()) {
+            if (track != null && track.uri == state.trackUri && remoteTarget().isBlank()) {
                 log.i("toggle: the stalled '${track.name}' replays from ${at}ms")
                 player.play(track, connect.spclientHost, at)
                 return
@@ -3278,8 +3297,7 @@ class PlaybackBridge(private val context: Context) {
      * a skip echo, a re-entry from the server - resumes there instead of
      * restarting from zero. Cleared by the next track change like the engine
      * does for its own resume store. */
-    private fun parkResumeAt(positionMs: Long) {
-        val uri = state.trackUri
+    private fun parkResumeAt(uri: String, positionMs: Long) {
         if (uri.isBlank() || positionMs <= 0L) return
         resumeUri = uri
         resumeAt = positionMs
@@ -3302,6 +3320,67 @@ class PlaybackBridge(private val context: Context) {
         val fresh = cluster.stateAtMs > 0L &&
                 System.currentTimeMillis() - cluster.stateAtMs <= LIVE_STATE_MS
         return if (cluster.isPlaying && fresh) cluster.positionNow() else cluster.positionMs
+    }
+
+    /**
+     * A stream failure freezes the whole presentation on one coherent
+     * identity: the engine's own item is the cut that died - the mirror
+     * now names it in the player state - so the screen, the parked resume
+     * pair, the play session and the member state all say the same track,
+     * not the previous one the deferred repaint left standing. The resume
+     * pair is planted from that same uri with the engine's frozen spot, so
+     * a replay answers the track the screen shows at the place it froze.
+     */
+    private fun presentStreamFailure(command: PlaybackCommand?): String {
+        val failedUri = if (videoActive()) state.trackUri
+        else player.state.value.trackUri.ifBlank { state.trackUri }
+        val failedAt = player.positionMs
+        streamFailedUri = failedUri
+        endPlaySession(failedUri, "trackerror")
+        parkResumeAt(failedUri, failedAt)
+        if (failedUri != state.trackUri) {
+            val known = command?.currentTrack?.takeIf { it.uri == failedUri }
+                ?: held?.takeIf { it.uri == failedUri }
+            if (known != null) {
+                held = null
+                state = state.copy(
+                    title = known.name,
+                    artist = known.artists,
+                    coverUrl = known.imageUrl,
+                    trackUri = failedUri,
+                    albumName = known.album,
+                    explicit = known.explicit,
+                    isPlaying = false,
+                    isBuffering = false,
+                )
+                progress.set(failedAt, known.durationMs.takeIf { it > 0L } ?: progress.durationMs)
+            } else {
+                val candidate = decorated[failedUri] ?: queuedTail.firstOrNull { it.uri == failedUri }
+                state = state.copy(
+                    title = candidate?.title.orEmpty(),
+                    artist = candidate?.artist.orEmpty(),
+                    coverUrl = candidate?.imageUrl.orEmpty(),
+                    trackUri = failedUri,
+                    albumName = candidate?.albumName.orEmpty(),
+                    explicit = candidate?.isExplicit ?: false,
+                    isPlaying = false,
+                    isBuffering = false,
+                )
+                if (candidate == null || candidate.imageUrl.isNullOrBlank()) scheduleDecorate(listOf(failedUri))
+                progress.set(failedAt, progress.durationMs)
+            }
+        } else {
+            state = state.copy(isPlaying = false, isBuffering = false)
+        }
+        scope.launch {
+            runCatching {
+                publishLocalFromEngine(
+                    positionMs = failedAt,
+                    playing = false,
+                )
+            }
+        }
+        return failedUri
     }
 
     private suspend fun skipTo(next: Boolean, force: Boolean = false) {
@@ -5421,6 +5500,7 @@ class PlaybackBridge(private val context: Context) {
         if (command == null) {
             when (event) {
                 is PlayerEvent.Started -> {
+                    streamFailedUri = ""
                     if (event.uri.isNotBlank() && event.uri == player.queuedNextUri) {
                         pendingReasonEnd = REASON_TRACKDONE
                         openPlaySession(event.uri, player.positionMs)
@@ -5453,18 +5533,8 @@ class PlaybackBridge(private val context: Context) {
                     if (StreamSources.locked(context) != null && event.message != "focus") {
                         scope.launch { lockedStreamFailedSignal++ }
                     }
-                    endPlaySession(state.trackUri, "trackerror")
-                    parkResumeAt(progress.positionMs)
+                    presentStreamFailure(null)
                     gaplessQueuedUri = ""
-                    state = state.copy(isPlaying = false, isBuffering = false)
-                    scope.launch {
-                        runCatching {
-                            publishLocalFromEngine(
-                                positionMs = progress.positionMs,
-                                playing = false,
-                            )
-                        }
-                    }
                     if (videoActive()) {
                         fallbackFromVideo()
                         return
@@ -5482,6 +5552,7 @@ class PlaybackBridge(private val context: Context) {
         val position = if (duration > 0L) raw.coerceAtMost(duration) else raw
         when (event) {
             is PlayerEvent.Started -> {
+                streamFailedUri = ""
                 val startedUri = event.uri.ifBlank { track?.uri.orEmpty() }
                 if (event.uri.isNotBlank() && event.uri == player.queuedNextUri) {
                     pendingReasonEnd = REASON_TRACKDONE
@@ -5594,17 +5665,7 @@ class PlaybackBridge(private val context: Context) {
                 if (StreamSources.locked(context) != null && event.message != "focus") {
                     scope.launch { lockedStreamFailedSignal++ }
                 }
-                endPlaySession(state.trackUri, "trackerror")
-                parkResumeAt(progress.positionMs)
-                state = state.copy(isPlaying = false, isBuffering = false)
-                scope.launch {
-                    runCatching {
-                        publishLocalFromEngine(
-                            positionMs = progress.positionMs,
-                            playing = false,
-                        )
-                    }
-                }
+                val failedUri = presentStreamFailure(command)
                 if (videoActive()) {
                     fallbackFromVideo()
                     return
@@ -5613,7 +5674,7 @@ class PlaybackBridge(private val context: Context) {
                     log.w("gapless: the queued '${gaplessQueuedUri.takeLast(12)}' failed to take over, advancing the hard way")
                     gaplessQueuedUri = ""
                     player.clearQueuedNext()
-                    scope.launch { advance(state.trackUri) }
+                    scope.launch { advance(failedUri) }
                     return
                 }
                 if (event.message.startsWith("license") || event.message.startsWith("licence")) {
