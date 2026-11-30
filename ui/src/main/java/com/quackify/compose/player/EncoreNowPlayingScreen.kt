@@ -3735,20 +3735,30 @@ private fun TabletControlCard(
                         )
                     }
 
-                    TabletTransportControls(
-                        shuffleMode = shuffleMode,
-                        repeatMode = repeatMode,
-                        isPlaying = isPlaying,
-                        isLoading = isLoading,
-                        canShuffle = canShuffle,
-                        canRepeat = canRepeat,
-                        canSkipPrevious = canSkipPrevious,
-                        onShuffleClick = onShuffleClick,
-                        onSkipPreviousClick = onSkipPreviousClick,
-                        onPlayPauseClick = onPlayPauseClick,
-                        onSkipNextClick = onSkipNextClick,
-                        onRepeatClick = onRepeatClick
-                    )
+                    // The transport row rides in a slot the track info's
+                    // weight mirrors, aligned to its far edge: with the two
+                    // outer slots equal, the seek bar between them sits
+                    // dead-center of the card at every width — a fixed-width
+                    // row here left the bar leaning toward the controls.
+                    Row(
+                        modifier = Modifier.weight(1f),
+                        horizontalArrangement = Arrangement.End
+                    ) {
+                        TabletTransportControls(
+                            shuffleMode = shuffleMode,
+                            repeatMode = repeatMode,
+                            isPlaying = isPlaying,
+                            isLoading = isLoading,
+                            canShuffle = canShuffle,
+                            canRepeat = canRepeat,
+                            canSkipPrevious = canSkipPrevious,
+                            onShuffleClick = onShuffleClick,
+                            onSkipPreviousClick = onSkipPreviousClick,
+                            onPlayPauseClick = onPlayPauseClick,
+                            onSkipNextClick = onSkipNextClick,
+                            onRepeatClick = onRepeatClick
+                        )
+                    }
                 }
             } else {
                 TabletTrackInfo(
