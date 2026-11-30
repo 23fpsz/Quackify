@@ -843,7 +843,9 @@
     <string name="miniplayer_mesh_shimmer">Bagliore mesh del miniplayer</string>
     <string name="miniplayer_mesh_shimmer_subtitle">Il gradiente mesh che scorre sulla barra del miniplayer</string>
     <string name="fullscreen_mesh_shimmer">Bagliore mesh a schermo intero</string>
-    <string name="fullscreen_mesh_shimmer_subtitle">Il gradiente mesh che scorre nel lettore a schermo intero; il layout tablet resta attivo</string>
+    <string name="fullscreen_mesh_shimmer_subtitle">Il gradiente mesh che scorre nel lettore a schermo intero del telefono</string>
+    <string name="tablet_fullscreen_ambience">Bagliore e onde a schermo intero su tablet</string>
+    <string name="tablet_fullscreen_ambience_subtitle">Bagliore mesh e onde che scorrono nel lettore a schermo intero del tablet; spento resta solo il semplice gradiente da sinistra a destra</string>
     <string name="logout_confirm_title">Disconnettersi?</string>
     <string name="logout_confirm_message">Vuoi davvero disconnetterti? L\'account verrà disconnesso e rimosso da questo dispositivo.</string>
     <string name="startup_notice_title">Mentre eri via</string>

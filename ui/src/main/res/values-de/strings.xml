@@ -843,7 +843,9 @@
     <string name="miniplayer_mesh_shimmer">Miniplayer-Mesh-Schimmer</string>
     <string name="miniplayer_mesh_shimmer_subtitle">Der wandernde Mesh-Farbverlauf auf der Miniplayer-Leiste</string>
     <string name="fullscreen_mesh_shimmer">Vollbild-Mesh-Schimmer</string>
-    <string name="fullscreen_mesh_shimmer_subtitle">Der wandernde Mesh-Farbverlauf im Vollbild-Player; das Tablet-Layout bleibt aktiv</string>
+    <string name="fullscreen_mesh_shimmer_subtitle">Der wandernde Mesh-Farbverlauf im Vollbild-Player des Handys</string>
+    <string name="tablet_fullscreen_ambience">Tablet-Vollbild-Schimmer und Wellen</string>
+    <string name="tablet_fullscreen_ambience_subtitle">Mesh-Schimmer und rollende Wellen im Tablet-Vollbild-Player; aus lässt nur den schlichten Links-nach-rechts-Verlauf übrig</string>
     <string name="logout_confirm_title">Abmelden?</string>
     <string name="logout_confirm_message">Möchtest du dich wirklich abmelden? Dein Konto wird abgemeldet und von diesem Gerät entfernt.</string>
     <string name="startup_notice_title">Während du weg warst</string>

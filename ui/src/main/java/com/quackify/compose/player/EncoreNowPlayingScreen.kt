@@ -733,7 +733,7 @@ fun EncoreNowPlayingScreen(
         // The wave sheets are baked once per palette + screen size, so the
         // view's pixel size has to be known before they can exist.
         var waveViewSize by remember { mutableStateOf(IntSize.Zero) }
-        val tabletWavePhases = if (isTabletFullscreen && !videoActive) {
+        val tabletWavePhases = if (isTabletFullscreen && !videoActive && AmbientOptions.tabletNpvAmbience) {
             rememberTabletWavePhases(
                 palette = backdropPalette,
                 viewWidthPx = waveViewSize.width,
@@ -744,7 +744,7 @@ fun EncoreNowPlayingScreen(
         }
         // The phone mesh clock: the Personalization toggle starves the
         // phone-layout backdrop of its clock, while the tablet fullscreen
-        // arrangement below keeps its living shoreline whatever the toggle.
+        // arrangement below answers its own ambience toggle the same way.
         val phoneMeshClock = if (!isTabletFullscreen && !docked && !videoActive && !canvasImmersive && AmbientOptions.npvMeshShimmer) {
             rememberNpvBackdropClock("phoneMesh")
         } else {
@@ -781,7 +781,7 @@ fun EncoreNowPlayingScreen(
                 .onSizeChanged { waveViewSize = it }
                 .then(
                     when {
-                        isTabletFullscreen && !videoActive -> Modifier.tabletWaveBackdrop(
+                        isTabletFullscreen && !videoActive && AmbientOptions.tabletNpvAmbience -> Modifier.tabletWaveBackdrop(
                             dominantColor = animatedDominantColor,
                             palette = backdropPalette,
                             phases = tabletWavePhases

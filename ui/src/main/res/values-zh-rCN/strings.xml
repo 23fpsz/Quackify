@@ -841,7 +841,9 @@
     <string name="miniplayer_mesh_shimmer">迷你播放器网格微光</string>
     <string name="miniplayer_mesh_shimmer_subtitle">在迷你播放器栏上流动的网格渐变</string>
     <string name="fullscreen_mesh_shimmer">全屏网格微光</string>
-    <string name="fullscreen_mesh_shimmer_subtitle">在全屏播放器上流动的网格渐变；平板布局始终保持开启</string>
+    <string name="fullscreen_mesh_shimmer_subtitle">在展开的手机全屏播放器上流动的网格渐变</string>
+    <string name="tablet_fullscreen_ambience">平板全屏微光与波浪</string>
+    <string name="tablet_fullscreen_ambience_subtitle">展开的平板全屏播放器上的网格微光与滚动的波浪；关闭后仅保留从左到右的纯渐变</string>
     <string name="logout_confirm_title">退出登录？</string>
     <string name="logout_confirm_message">确定要退出登录吗？账号将退出登录并从此设备中移除。</string>
     <string name="startup_notice_title">在你离开期间</string>

@@ -841,7 +841,9 @@
     <string name="miniplayer_mesh_shimmer">미니 플레이어 메시 쉬머</string>
     <string name="miniplayer_mesh_shimmer_subtitle">미니 플레이어 바 위를 흐르는 메시 그라데이션</string>
     <string name="fullscreen_mesh_shimmer">전체 화면 메시 쉬머</string>
-    <string name="fullscreen_mesh_shimmer_subtitle">전체 화면 플레이어를 흐르는 메시 그라데이션. 태블릿 레이아웃은 항상 켜짐</string>
+    <string name="fullscreen_mesh_shimmer_subtitle">전체 화면 스마트폰 플레이어를 흐르는 메시 그라데이션</string>
+    <string name="tablet_fullscreen_ambience">태블릿 전체 화면 쉬머와 물결</string>
+    <string name="tablet_fullscreen_ambience_subtitle">확장된 태블릿 플레이어의 메시 쉬머와 흐르는 물결; 끄면 단순한 왼쪽에서 오른쪽 그라데이션만 남습니다</string>
     <string name="logout_confirm_title">로그아웃할까요?</string>
     <string name="logout_confirm_message">정말 로그아웃할까요? 계정이 로그아웃되고 이 기기에서 삭제됩니다.</string>
     <string name="startup_notice_title">머무는 동안</string>

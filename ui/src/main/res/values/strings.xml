@@ -852,7 +852,9 @@
     <string name="miniplayer_mesh_shimmer">Mini player mesh shimmer</string>
     <string name="miniplayer_mesh_shimmer_subtitle">The drifting mesh gradient behind the mini player bar</string>
     <string name="fullscreen_mesh_shimmer">Fullscreen mesh shimmer</string>
-    <string name="fullscreen_mesh_shimmer_subtitle">The drifting mesh gradient on the expanded player; the tablet player stays on</string>
+    <string name="fullscreen_mesh_shimmer_subtitle">The drifting mesh gradient on the expanded phone player</string>
+    <string name="tablet_fullscreen_ambience">Tablet fullscreen shimmer and waves</string>
+    <string name="tablet_fullscreen_ambience_subtitle">The mesh shimmer and rolling waves on the expanded tablet player; off leaves the plain left-to-right gradient</string>
     <string name="logout_confirm_title">Log out?</string>
     <string name="logout_confirm_message">Are you sure you want to log out? Your account will be signed out and removed from this device.</string>
     <string name="startup_notice_title">While you were away</string>
