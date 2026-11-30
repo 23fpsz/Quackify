@@ -165,6 +165,7 @@
     <string name="display_the_album_cover_on_the_widgets">Display the album cover on the widgets.</string>
     <string name="don_t_play_this">Don\'t play this</string>
     <string name="done">Done</string>
+    <string name="reset">Reset</string>
     <string name="download">Download</string>
     <string name="download_episode">Download episode</string>
     <string name="downloaded">Downloaded</string>
