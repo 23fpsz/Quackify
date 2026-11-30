@@ -604,6 +604,7 @@
     <string name="preview">プレビュー</string>
     <string name="profiles">プロフィール</string>
     <string name="public_playlist">公開プレイリスト</string>
+    <string name="private_playlist">非公開プレイリスト</string>
     <string name="public_playlists">公開プレイリスト</string>
     <string name="quackify">Quackify</string>
     <string name="quackify_is_a_native_android_music_client_built">Quackify は Jetpack Compose で作られたネイティブ Android 音楽クライアントで、SpotiDuck プロジェクトを引き継いでいます。</string>

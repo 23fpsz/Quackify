@@ -391,6 +391,7 @@
     <string name="previous">Previous</string>
     <string name="profiles">Profiles</string>
     <string name="public_playlist">Public playlist</string>
+    <string name="private_playlist">Private playlist</string>
     <string name="public_playlists">Public playlists</string>
     <string name="quackify">Quackify</string>
     <string name="quackify_is_a_native_android_music_client_built">Quackify is a native Android music client built with Jetpack Compose, continuing the SpotiDuck project.</string>
