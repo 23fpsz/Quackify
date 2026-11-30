@@ -27,6 +27,7 @@ import com.quackify.backend.connect.command.AudioFile
 import com.quackify.backend.connect.command.CommandTrack
 import com.quackify.backend.core.auth.EncoreAuth
 import com.quackify.backend.core.log.Logs
+import com.quackify.backend.core.net.ConnectivityMonitor
 import com.quackify.backend.core.store.AppPrefs
 import com.quackify.backend.core.store.StreamSource
 import com.quackify.backend.core.store.StreamSources
@@ -341,7 +342,7 @@ class KrespotPlayer(private val context: Context) {
         // A closed licence gate routes the pre-queue onto the alternate as
         // well, so the queued cut never asks a refusing endpoint for a licence
         // at transition time.
-        val alternateLeads = StreamSources.order(context).firstOrNull() == StreamSource.YT_MUSIC ||
+        val alternateLeads = StreamSources.stack(context).firstOrNull() == StreamSource.YT_MUSIC ||
             (LicenseGate.remainingMs() > 0L &&
                 StreamSources.after(context, StreamSource.SPOTIFY).isNotEmpty())
         val ticket = queueTicket.incrementAndGet()
@@ -353,8 +354,13 @@ class KrespotPlayer(private val context: Context) {
                 if (source != null) {
                     preResolveAlternate(track)
                     Cut.Catalogue(source, track.uri)
-                } else {
+                } else if (StreamSources.locked(context) == null) {
+                    // Only an unlocked stack falls over from a missing
+                    // catalogue file onto the alternate; a locked source
+                    // stands alone, whatever happens.
                     resolveAlternate(track)?.let { Cut.Alternate(it, track.uri) }
+                } else {
+                    null
                 }
             }
             if (cut == null) {
@@ -412,7 +418,7 @@ class KrespotPlayer(private val context: Context) {
      * handoff walks straight out of the resolve cache.
      */
     private fun warmAlternateNext(track: CommandTrack) {
-        if (!StreamSources.order(context).contains(StreamSource.YT_MUSIC)) return
+        if (!StreamSources.stack(context).contains(StreamSource.YT_MUSIC)) return
         if (!track.uri.startsWith("spotify:track:")) return
         synchronized(alternateWarming) {
             if (!alternateWarming.add(track.uri)) return
@@ -429,7 +435,13 @@ class KrespotPlayer(private val context: Context) {
     private fun alternateDeferred(track: CommandTrack): Deferred<YtStream?> {
         alternates[track.uri]?.let { return it }
         val deferred = scope.async {
-            runCatching { YtMusicStreams.resolve(context, track) }.getOrNull()
+            // Offline, the wire resolve cannot answer — the stored copy is
+            // the only rendition there is. Online it still sits behind the
+            // fresh resolve but ahead of giving up, for the copy plays with
+            // no round trip at all.
+            OfflineSongs.stream(context, track.uri).takeIf { ConnectivityMonitor.isOffline() }
+                ?: runCatching { YtMusicStreams.resolve(context, track) }.getOrNull()
+                ?: OfflineSongs.stream(context, track.uri)
         }
         deferred.invokeOnCompletion { alternates.remove(track.uri, deferred) }
         val racing = alternates.putIfAbsent(track.uri, deferred)
@@ -991,7 +1003,7 @@ class KrespotPlayer(private val context: Context) {
         job = scope.launch {
             var player: AudioEngine? = null
             try {
-                val stack = StreamSources.order(context)
+                val stack = StreamSources.stack(context)
                 // A closed licence gate means a spotify attempt is guaranteed to
                 // burn another refusal and extend the wait, so while it holds
                 // the alternate stream rides first even with spotify primary.
@@ -1016,10 +1028,24 @@ class KrespotPlayer(private val context: Context) {
                     } else {
                         log.w("youtube music leads the stack but the track did not resolve, trying spotify")
                     }
+                    // A locked source stands alone whatever happens, so a
+                    // locked youtube music that did not resolve surfaces its
+                    // failure instead of quietly borrowing spotify.
+                    if (StreamSources.locked(context) == StreamSource.YT_MUSIC) {
+                        log.w("youtube music is locked and the track did not resolve, surfacing the failure")
+                        if (id == generation) settleStopped()
+                        _events.emit(PlayerEvent.Failed("no source"))
+                        return@launch
+                    }
                 }
                 val source = sourceFor(track.uri) ?: warmSource(track.uri, spclient)
                 if (source == null) {
-                    if (stack.firstOrNull() != StreamSource.YT_MUSIC) {
+                    // No lock means the alternate stands in for the missing
+                    // catalogue file, whatever leads; a locked spotify refuses
+                    // the handover, whatever happens.
+                    if (StreamSources.locked(context) == null &&
+                        stack.firstOrNull() != StreamSource.YT_MUSIC
+                    ) {
                         val alternate = resolveAlternate(track)
                         if (alternate != null) {
                             playYtMusic(track, alternate, fromMs)

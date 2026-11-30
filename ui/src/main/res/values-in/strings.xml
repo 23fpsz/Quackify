@@ -710,6 +710,13 @@
     <string name="sp_dc_pending_name">Akun sp_dc</string>
     <string name="sp_dc_signed_in_unchecked">Berhasil masuk — profil akan disinkronkan saat koneksi kembali tersedia</string>
     <string name="stream_source_fallback">Sumber cadangan</string>
+    <string name="stream_source_lock">Kunci sebagai satu-satunya sumber</string>
+    <string name="stream_source_unlock">Buka kunci sumber stream</string>
+    <string name="stream_source_only_source">Utama — hanya sumber ini yang digunakan</string>
+    <string name="stream_source_locked_toast">%1$s dikunci sebagai satu-satunya sumber stream</string>
+    <string name="stream_source_unlocked_toast">Stream cadangan dipulihkan</string>
+    <string name="stream_source_locked_label">Hanya %1$s</string>
+    <string name="locked_stream_failed">Sumber stream yang dikunci mengalami galat</string>
     <string name="stream_source_move_down">Pindahkan ke bawah</string>
     <string name="stream_source_move_up">Pindahkan ke atas</string>
     <string name="stream_source_primary">Utama</string>

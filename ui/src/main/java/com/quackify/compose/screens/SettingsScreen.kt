@@ -183,6 +183,8 @@ fun SettingsScreen(
     modifier: Modifier = Modifier,
     onLogout: () -> Unit = {},
     onArrangeHomeLayout: (() -> Unit)? = null,
+    openCategoryDirect: Int? = null,
+    openStreamSourcesDirect: Boolean = false,
     switches: SettingsSwitches = SettingsSwitches(),
     locks: SettingsLocks = SettingsLocks(),
     product: String = "",
@@ -321,7 +323,7 @@ fun SettingsScreen(
     var playerButtonsSheetOpen by remember { mutableStateOf(false) }
     var homeGreeting by remember { mutableStateOf(HomeLayoutStore.greetingVisible(context)) }
     var homeShortcuts by remember { mutableStateOf(HomeLayoutStore.shortcutCount(context)) }
-    var category by remember { mutableStateOf<Int?>(null) }
+    var category by remember { mutableStateOf<Int?>(openCategoryDirect) }
     var presenceLoginOpen by remember { mutableStateOf(false) }
     var spDcDialogOpen by remember { mutableStateOf(false) }
     var spDcExportWarnOpen by remember { mutableStateOf(false) }
@@ -371,9 +373,10 @@ fun SettingsScreen(
     var translationLanguageSheetOpen by remember { mutableStateOf(false) }
     var appLanguageSheetOpen by remember { mutableStateOf(false) }
     var streamSources by remember { mutableStateOf(StreamSources.order(context)) }
-    var streamSourcesSheetOpen by remember { mutableStateOf(false) }
-    val streamSourcesLabel = remember(streamSources) {
-        streamSources.joinToString(" → ") { source ->
+    var streamSourcesLock by remember { mutableStateOf(StreamSources.locked(context)) }
+    var streamSourcesSheetOpen by remember { mutableStateOf(openStreamSourcesDirect) }
+    val streamSourcesLabel = remember(streamSources, streamSourcesLock) {
+        val order = streamSources.joinToString(" → ") { source ->
             context.getString(
                 when (source) {
                     StreamSource.SPOTIFY -> R.string.stream_source_spotify
@@ -381,6 +384,18 @@ fun SettingsScreen(
                 }
             )
         }
+        // A locked source is the whole stack, so the label says so instead
+        // of naming fallbacks nothing can reach.
+        val lock = streamSourcesLock ?: return@remember order
+        context.getString(
+            R.string.stream_source_locked_label,
+            context.getString(
+                when (lock) {
+                    StreamSource.SPOTIFY -> R.string.stream_source_spotify
+                    StreamSource.YT_MUSIC -> R.string.stream_source_ytmusic
+                }
+            )
+        )
     }
     val appLanguage = remember { AppLocale.current(context) }
 
@@ -1023,9 +1038,37 @@ fun SettingsScreen(
                         if (streamSourcesSheetOpen) {
                             StreamSourcesSheet(
                                 orderedSources = streamSources,
+                                lockedSource = streamSourcesLock,
                                 onOrderSelected = { order ->
                                     streamSources = order
                                     StreamSources.save(context, order)
+                                },
+                                onLockSelected = { source ->
+                                    when (source) {
+                                        null -> {
+                                            StreamSources.unlock(context)
+                                            streamSourcesLock = null
+                                            toastState?.show(
+                                                context.getString(R.string.stream_source_unlocked_toast)
+                                            )
+                                        }
+                                        else -> {
+                                            StreamSources.lock(context, source)
+                                            streamSourcesLock = source
+                                            streamSources = StreamSources.order(context)
+                                            toastState?.show(
+                                                context.getString(
+                                                    R.string.stream_source_locked_toast,
+                                                    context.getString(
+                                                        when (source) {
+                                                            StreamSource.SPOTIFY -> R.string.stream_source_spotify
+                                                            StreamSource.YT_MUSIC -> R.string.stream_source_ytmusic
+                                                        }
+                                                    )
+                                                )
+                                            )
+                                        }
+                                    }
                                 },
                                 onDismiss = { streamSourcesSheetOpen = false }
                             )

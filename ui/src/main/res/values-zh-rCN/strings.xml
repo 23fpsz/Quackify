@@ -320,6 +320,13 @@
     <string name="stream_source_ytmusic">YouTube Music</string>
     <string name="stream_source_primary">主源</string>
     <string name="stream_source_fallback">备用</string>
+    <string name="stream_source_lock">仅锁定使用此音源</string>
+    <string name="stream_source_unlock">解锁音源</string>
+    <string name="stream_source_only_source">主音源 — 仅使用此音源</string>
+    <string name="stream_source_locked_toast">已将 %1$s 锁定为唯一音源</string>
+    <string name="stream_source_unlocked_toast">已恢复备用音源</string>
+    <string name="stream_source_locked_label">仅 %1$s</string>
+    <string name="locked_stream_failed">锁定的音源出现了错误</string>
     <string name="stream_source_move_up">上移</string>
     <string name="stream_source_move_down">下移</string>
     <string name="sleep_timer_set">设置定时器</string>
