@@ -23,7 +23,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -359,27 +358,22 @@ fun EncoreHomeScreen(
 
         if (selectedFacet.isEmpty() && !(loading && quickItems.isEmpty())) {
             item(key = "home_greeting") {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(start = 16.dp, end = 16.dp, top = 10.dp)
-                ) {
-                    if (greetingVisible) {
-                        Text(
-                            text = getGreeting(userDisplayName, greeting),
-                            style = EncoreTheme.typography.headlineMedium.copy(
-                                fontSize = 24.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = EncoreColors.TextPrimary
-                            )
-                        )
-                        // The air between the greeting and whatever follows;
-                        // the grid carried it when both were one item.
-                        Spacer(modifier = Modifier.height(14.dp))
-                    } else {
-                        // The greeting gone, the grid still needs air above it.
-                        Spacer(modifier = Modifier.height(4.dp))
-                    }
+                // The greeting carries no trailing air of its own: the first
+                // section below brings the same top gap from its slot as
+                // every other section, so the gap under the greeting is the
+                // gap between sections.
+                if (greetingVisible) {
+                    Text(
+                        text = getGreeting(userDisplayName, greeting),
+                        style = EncoreTheme.typography.headlineMedium.copy(
+                            fontSize = 24.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = EncoreColors.TextPrimary
+                        ),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = 16.dp, end = 16.dp, top = 10.dp)
+                    )
                 }
             }
         }
@@ -388,7 +382,7 @@ fun EncoreHomeScreen(
                 Text(
                     text = stringResource(R.string.arrange_home_hint),
                     style = EncoreTheme.typography.bodySmall.copy(color = EncoreColors.TextSecondary),
-                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 8.dp)
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 2.dp)
                 )
             }
         }
@@ -414,8 +408,17 @@ fun EncoreHomeScreen(
             }
         }
 
-        itemsIndexed(blocks, key = { _, block -> block.key }) { blockIndex, block ->
-            Box(modifier = if (arrangeMode) Modifier.animateItem() else Modifier) {
+        items(blocks, key = { it.key }) { block ->
+            Box(
+                modifier = Modifier
+                    // The slot owns the air between sections, not the
+                    // section: every section carries the same top gap from
+                    // wherever it lands, so any arrangement spaces out the
+                    // same way — swapping sections swaps nothing about the
+                    // spacing, and no section ever sticks to another.
+                    .padding(top = 16.dp)
+                    .then(if (arrangeMode) Modifier.animateItem() else Modifier)
+            ) {
                 ArrangeableBlock(
                     arrangeMode = arrangeMode,
                     reorderState = reorderState,
@@ -425,16 +428,7 @@ fun EncoreHomeScreen(
                         HomeBlock.Shortcuts -> ShortcutsGrid(
                             quickItems = quickItems,
                             onPlaylistClick = onPlaylistClick,
-                            // The grid was tuned to lead the feed, carrying no
-                            // air of its own; arranged anywhere else, it
-                            // brings its own top gap so nothing it lands
-                            // below sticks to it.
-                            modifier = Modifier.padding(
-                                start = 16.dp,
-                                end = 16.dp,
-                                bottom = 10.dp,
-                                top = if (blockIndex == 0) 0.dp else 16.dp,
-                            )
+                            modifier = Modifier.padding(start = 16.dp, end = 16.dp)
                         )
                         is HomeBlock.Shelf -> when {
                             block.shelf.artists.isNotEmpty() -> ArtistShelfSection(
@@ -544,7 +538,7 @@ private fun ArrangeableBlock(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(end = 4.dp, top = 6.dp, bottom = 6.dp),
+            .padding(end = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(modifier = Modifier.weight(1f)) {
@@ -770,7 +764,7 @@ private fun ShelfSection(
     subtitle: String? = null,
     onSeeAllClick: (() -> Unit)? = null
 ) {
-    Column(modifier = Modifier.padding(top = 16.dp)) {
+    Column {
         SectionHeading(
             title = title,
             subtitle = subtitle,
@@ -889,7 +883,7 @@ private fun ArtistShelfSection(
     subtitle: String? = null,
     onSeeAllClick: (() -> Unit)? = null
 ) {
-    Column(modifier = Modifier.padding(top = 16.dp)) {
+    Column {
         SectionHeading(
             title = title,
             subtitle = subtitle,
@@ -961,7 +955,7 @@ private fun BaselineGridSection(
     cards: List<RecommendationCard>,
     onCardClick: (String, String) -> Unit
 ) {
-    Column(modifier = Modifier.padding(top = 16.dp)) {
+    Column {
         cards.forEach { card ->
             Row(
                 modifier = Modifier
