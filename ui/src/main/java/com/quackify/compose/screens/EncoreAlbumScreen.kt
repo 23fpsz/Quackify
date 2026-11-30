@@ -41,9 +41,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
@@ -153,7 +155,8 @@ fun EncoreAlbumScreen(
         if (shouldLoadMore) onLoadMore()
     }
 
-    val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val isSplitPane = LocalIsSplitPane.current
+    val statusBarTop = if (isSplitPane) 0.dp else WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val toolbarHeight = 54.dp
     val toolbarBottom = statusBarTop + toolbarHeight
     val toolbarBottomPx = with(density) { toolbarBottom.toPx() }
@@ -164,33 +167,37 @@ fun EncoreAlbumScreen(
 
     val scrollPx by remember {
         derivedStateOf {
-            if (listState.firstVisibleItemIndex == 0) listState.firstVisibleItemScrollOffset.toFloat() else 2000f
+            val item0 = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.index == 0 }
+            if (item0 != null) {
+                (-item0.offset).toFloat().coerceAtLeast(0f)
+            } else {
+                if (listState.firstVisibleItemIndex > 0) 1000f else 0f
+            }
         }
     }
-    var playButtonRestAnchorYInRoot by remember { mutableFloatStateOf(-1f) }
+    var localLayoutCoordinates: LayoutCoordinates? by remember { mutableStateOf(null) }
+    var playButtonRestAnchorYInLocal by remember { mutableFloatStateOf(-1f) }
 
-    val isPlayButtonSlotMeasured by remember {
-        derivedStateOf { playButtonRestAnchorYInRoot > 0f }
-    }
-    val isHeaderOffScreen by remember {
-        derivedStateOf { listState.firstVisibleItemIndex > 0 }
-    }
-    val playButtonSlotYInRoot by remember {
+    val currentPlayButtonY by remember {
         derivedStateOf {
-            if (isHeaderOffScreen || playButtonRestAnchorYInRoot <= 0f) -1f else
-                playButtonRestAnchorYInRoot - listState.firstVisibleItemScrollOffset
+            if (playButtonRestAnchorYInLocal <= 0f) {
+                -1f
+            } else {
+                val item0 = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.index == 0 }
+                if (item0 != null) {
+                    val scroll = (-item0.offset).toFloat().coerceAtLeast(0f)
+                    (playButtonRestAnchorYInLocal - scroll).coerceAtLeast(pinnedTopPx)
+                } else {
+                    pinnedTopPx
+                }
+            }
         }
     }
 
     val dockDistancePx by remember {
         derivedStateOf {
-            if (isHeaderOffScreen) {
-                0f
-            } else if (isPlayButtonSlotMeasured) {
-                (playButtonSlotYInRoot - pinnedTopPx).coerceAtLeast(0f)
-            } else {
-                with(density) { 300.dp.toPx() }
-            }
+            if (currentPlayButtonY < 0f) 0f
+            else (currentPlayButtonY - pinnedTopPx).coerceAtLeast(0f)
         }
     }
     val dockThresholdPx = with(density) { 56.dp.toPx() }
@@ -199,7 +206,7 @@ fun EncoreAlbumScreen(
     }
 
     val topBarThreeDotsAlpha by remember {
-        derivedStateOf { if (isHeaderOffScreen) 0f else dockFraction }
+        derivedStateOf { dockFraction }
     }
     val topBarTitleAlpha by remember {
         derivedStateOf {
@@ -221,14 +228,21 @@ fun EncoreAlbumScreen(
 
     val currentGradientHeightDp by remember {
         derivedStateOf {
-            maxOf(toolbarBottom, toolbarBottom + with(density) { (320.dp.toPx() - scrollPx).toDp() })
+            val item0 = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.index == 0 }
+            if (item0 == null) {
+                toolbarBottom
+            } else {
+                val headerBottomInContainer = toolbarBottomPx + item0.offset + item0.size
+                val maxGradientBottom = toolbarBottomPx + with(density) { 360.dp.toPx() } - scrollPx
+                val bottom = minOf(headerBottomInContainer, maxGradientBottom)
+                with(density) { maxOf(toolbarBottomPx, bottom).toDp() }
+            }
         }
     }
 
     val shrinkFraction by remember {
         derivedStateOf {
-            val scrollOffset = if (listState.firstVisibleItemIndex == 0) listState.firstVisibleItemScrollOffset.toFloat() else with(density) { 200.dp.toPx() }
-            (scrollOffset / with(density) { 200.dp.toPx() }).coerceIn(0f, 1f)
+            (scrollPx / with(density) { 200.dp.toPx() }).coerceIn(0f, 1f)
         }
     }
     val artworkSize by remember {
@@ -242,6 +256,9 @@ fun EncoreAlbumScreen(
         modifier = modifier
             .fillMaxSize()
             .background(Color(0xFF121212))
+            .onGloballyPositioned { coords ->
+                localLayoutCoordinates = coords
+            }
     ) {
         Box(
             modifier = Modifier
@@ -470,14 +487,16 @@ fun EncoreAlbumScreen(
                                     modifier = Modifier
                                         .size(playButtonSize)
                                         .onGloballyPositioned { coords ->
-                                            if (listState.firstVisibleItemIndex == 0) {
-                                                val currentY = coords.positionInRoot().y
-                                                playButtonRestAnchorYInRoot = currentY + listState.firstVisibleItemScrollOffset
+                                            localLayoutCoordinates?.let { rootCoords ->
+                                                if (rootCoords.isAttached && coords.isAttached && listState.firstVisibleItemIndex == 0) {
+                                                    val localPos = rootCoords.localPositionOf(coords, Offset.Zero)
+                                                    playButtonRestAnchorYInLocal = localPos.y + listState.firstVisibleItemScrollOffset
+                                                }
                                             }
                                         },
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    if (!isPlayButtonSlotMeasured || playButtonSlotYInRoot > toolbarBottomPx) {
+                                    if (playButtonRestAnchorYInLocal <= 0f) {
                                         EncorePlayButton(
                                             isPlaying = isPlaying,
                                             onClick = onPlayPauseClick,
@@ -692,7 +711,7 @@ fun EncoreAlbumScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .align(Alignment.TopCenter)
-                .statusBarsPadding()
+                .then(if (isSplitPane) Modifier else Modifier.statusBarsPadding())
                 .height(toolbarHeight)
                 .padding(horizontal = 16.dp)
                 .zIndex(10f),
@@ -758,18 +777,13 @@ fun EncoreAlbumScreen(
             }
         }
 
-        if (isPlayButtonSlotMeasured && (playButtonSlotYInRoot <= toolbarBottomPx || isHeaderOffScreen)) {
-            val targetY = if (isHeaderOffScreen || playButtonSlotYInRoot < pinnedTopPx) {
-                pinnedTopPx
-            } else {
-                playButtonSlotYInRoot
-            }
+        if (playButtonRestAnchorYInLocal > 0f) {
             Box(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
                     .padding(end = 16.dp)
                     .graphicsLayer {
-                        translationY = targetY
+                        translationY = currentPlayButtonY
                     }
                     .zIndex(20f)
             ) {

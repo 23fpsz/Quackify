@@ -125,7 +125,8 @@ fun EncorePodcastScreen(
     var hasNotifications by remember { mutableStateOf(false) }
     val bottomPadding = rememberBottomPadding()
 
-    val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val isSplitPane = LocalIsSplitPane.current
+    val statusBarTop = if (isSplitPane) 0.dp else WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val toolbarHeight = 54.dp
     val toolbarBottom = statusBarTop + toolbarHeight
     val toolbarBottomPx = with(density) { toolbarBottom.toPx() }
@@ -705,7 +706,7 @@ fun EncorePodcastScreen(
                 .fillMaxWidth()
                 .align(Alignment.TopCenter)
                 .background(topBarBgColor)
-                .statusBarsPadding()
+                .then(if (isSplitPane) Modifier else Modifier.statusBarsPadding())
                 .height(toolbarHeight)
                 .padding(horizontal = 16.dp)
                 .zIndex(10f),

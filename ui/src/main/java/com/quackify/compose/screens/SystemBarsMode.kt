@@ -46,6 +46,7 @@ enum class SystemBarsMode(val raw: Int) {
 }
 
 val LocalSystemBarsMode = staticCompositionLocalOf { SystemBarsMode.BOTH }
+val LocalIsSplitPane = staticCompositionLocalOf { false }
 
 fun findDialogWindow(view: View): Window? {
     var parent = view.parent
