@@ -574,6 +574,7 @@ internal fun MainActivity.ShellAppHostSection(
     expandPlayerSignal = if (loggedIn) openPlayerSignal else 0,
     queueEditResult = bridge.queueEditResult,
     licenceRateLimitedSignal = bridge.licenceRateLimitedSignal,
+    lockedStreamFailedSignal = bridge.lockedStreamFailedSignal,
         homeQuickAccessItems = home.quick,
     homeShelves = if (homeFacet.isBlank() && !loading) home.historyShelves + home.shelves else home.shelves,
     homeChips = homeChips,

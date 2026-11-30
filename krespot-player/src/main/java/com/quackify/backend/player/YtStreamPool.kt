@@ -115,6 +115,24 @@ internal object YtStreamPool {
         synchronized(pool) {
             held(key, body)?.let { return Ref(it) }
         }
+        // A completed alternate plays straight off the offline copy: no
+        // probe, no wire — the url the resolve carried has long expired,
+        // and the bytes on disk are the same ones the last play landed.
+        if (key.endsWith(YtStreamTable.SUFFIX)) {
+            OfflineSongs.open(context, key.substringBeforeLast('#'))?.let { offline ->
+                synchronized(pool) {
+                    held(key, body)?.let {
+                        runCatching { offline.close() }
+                        return Ref(it)
+                    }
+                    val entry = Entry(key, body.url, offline)
+                    pool[key] = entry
+                    entry.refs = 1
+                    log.i("offline buffer served for '${key.takeLast(16)}', ${offline.size}B")
+                    return Ref(entry)
+                }
+            }
+        }
         val opened = StreamBuffer.open(
             body.url,
             body.headers,
@@ -122,6 +140,19 @@ internal object YtStreamPool {
             tagFor(key),
             body.head,
             body.total,
+            onComplete = if (key.endsWith(YtStreamTable.SUFFIX)) {
+                { buffer ->
+                    OfflineSongs.promote(
+                        context,
+                        key.substringBeforeLast('#'),
+                        YtStreamTable.of(key),
+                        buffer.scratchFile,
+                        buffer.totalBytes,
+                    )
+                }
+            } else {
+                null
+            },
         ) ?: return null
         synchronized(pool) {
             // Lost the open race: the winner's bytes serve, ours were wasted.

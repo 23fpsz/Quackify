@@ -173,6 +173,7 @@ fun EncoreAppShell(
     expandPlayerSignal: Int = 0,
     queueEditResult: QueueEditResult = QueueEditResult(),
     licenceRateLimitedSignal: Int = 0,
+    lockedStreamFailedSignal: Int = 0,
     isComposeUiEnabled: Boolean = true,
     onToggleComposeUi: (Boolean) -> Unit = {},
     onOpenQuackifySettings: (() -> Unit)? = null,
@@ -641,6 +642,23 @@ fun EncoreAppShell(
             pushCurrentState()
             currentScreen = ShellScreen.SETTINGS
         }
+    }
+
+    val lockedStreamFailedLabel = stringResource(R.string.locked_stream_failed)
+    val streamSourcesActionLabel = stringResource(R.string.stream_sources)
+    LaunchedEffect(lockedStreamFailedSignal) {
+        if (lockedStreamFailedSignal > 0) toast.show(
+            lockedStreamFailedLabel,
+            actionLabel = streamSourcesActionLabel,
+            onAction = {
+                // The toast's whole point is the way out: settings open on
+                // More with the stream sources sheet standing there, so the
+                // lock that failed is one tap away from being lifted.
+                flags.settingsDirectCategory = 2
+                flags.isStreamSourcesDirectOpen = true
+                handleOpenSettings()
+            }
+        )
     }
 
     val handleOpenLogcat: () -> Unit = {

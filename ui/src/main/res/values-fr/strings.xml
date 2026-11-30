@@ -320,6 +320,13 @@
     <string name="stream_source_ytmusic">YouTube Music</string>
     <string name="stream_source_primary">Principale</string>
     <string name="stream_source_fallback">Repli</string>
+    <string name="stream_source_lock">Utiliser uniquement cette source</string>
+    <string name="stream_source_unlock">Déverrouiller la source</string>
+    <string name="stream_source_only_source">Principale — seule cette source est utilisée</string>
+    <string name="stream_source_locked_toast">%1$s verrouillée comme unique source</string>
+    <string name="stream_source_unlocked_toast">Les sources de repli sont rétablies</string>
+    <string name="stream_source_locked_label">%1$s uniquement</string>
+    <string name="locked_stream_failed">La source verrouillée a rencontré une erreur</string>
     <string name="stream_source_move_up">Monter</string>
     <string name="stream_source_move_down">Descendre</string>
     <string name="sleep_timer_set">Définir la minuterie</string>

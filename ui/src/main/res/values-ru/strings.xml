@@ -320,6 +320,13 @@
     <string name="stream_source_ytmusic">YouTube Music</string>
     <string name="stream_source_primary">Основной</string>
     <string name="stream_source_fallback">Резервный</string>
+    <string name="stream_source_lock">Использовать только этот источник</string>
+    <string name="stream_source_unlock">Снять блокировку источника</string>
+    <string name="stream_source_only_source">Основной — используется только этот источник</string>
+    <string name="stream_source_locked_toast">%1$s закреплён как единственный источник</string>
+    <string name="stream_source_unlocked_toast">Резервные источники восстановлены</string>
+    <string name="stream_source_locked_label">Только %1$s</string>
+    <string name="locked_stream_failed">Закреплённый источник столкнулся с ошибкой</string>
     <string name="stream_source_move_up">Переместить вверх</string>
     <string name="stream_source_move_down">Переместить вниз</string>
     <string name="sleep_timer_set">Установить таймер</string>

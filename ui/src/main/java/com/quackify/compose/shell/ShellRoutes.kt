@@ -1,6 +1,7 @@
 package com.quackify.compose.shell
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -549,10 +550,22 @@ internal fun ShellSettingsRoute(
     systemBarsMode: com.quackify.compose.screens.SystemBarsMode = com.quackify.compose.screens.SystemBarsMode.BOTH,
     onSystemBarsModeChange: ((com.quackify.compose.screens.SystemBarsMode) -> Unit)? = null,
 ) {
+    // The locked stream's failure toast lands the settings screen on More
+    // with the stream sources sheet already open; the one-shots clear the
+    // moment the settings screen has taken them, so the next visit opens
+    // on its own feet.
+    val directCategory = env.flags.settingsDirectCategory
+    val directStreamSources = env.flags.isStreamSourcesDirectOpen
+    LaunchedEffect(directCategory, directStreamSources) {
+        if (directCategory != null) env.flags.settingsDirectCategory = null
+        if (directStreamSources) env.flags.isStreamSourcesDirectOpen = false
+    }
     ShellSettingsPane(
         onBackClick = env.handleBack,
         onLogout = { onLogout?.invoke() },
         onArrangeHomeLayout = { env.navController.openHomeArrange() },
+        openCategoryDirect = directCategory,
+        openStreamSourcesDirect = directStreamSources,
         switches = switches,
         locks = locks,
         product = product,

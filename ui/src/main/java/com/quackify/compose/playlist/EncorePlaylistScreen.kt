@@ -81,6 +81,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.quackify.backend.model.PlaylistMember
 import com.quackify.compose.R
+import com.quackify.backend.player.OfflineSongs
 import com.quackify.compose.components.EncoreChip
 import com.quackify.compose.components.EncorePlayButton
 import com.quackify.compose.components.matchesCurrent
@@ -103,6 +104,7 @@ import com.quackify.compose.theme.EncoreColors
 import com.quackify.compose.theme.EncoreAppTheme
 import com.quackify.compose.theme.EncoreTheme
 import com.quackify.compose.theme.rememberBottomPadding
+import com.quackify.compose.util.rememberIsOffline
 import com.quackify.compose.util.search.GenericSearchEngine
 import com.quackify.compose.util.search.SearchableFieldExtractor
 import kotlinx.coroutines.launch
@@ -295,6 +297,10 @@ fun EncorePlaylistScreen(
     val realShuffle = onShuffleToggleClick != null
     val shuffleActive = if (realShuffle) shuffleMode != ShuffleMode.OFF else isShuffle
     val sortContext = LocalContext.current
+    // Offline, the page's own contents still open from the page cache, but
+    // only the rows with a whole, unencrypted copy on disk can play — the
+    // rest wear the disabled look until the network comes back.
+    val offline = rememberIsOffline()
     val sortPreferences = remember(sortContext) {
         com.quackify.backend.core.store.AppPrefs.prefs(sortContext, SORT_PREFS)
     }
@@ -607,6 +613,7 @@ fun EncorePlaylistScreen(
                             hasVideo = track.hasVideo,
                             imageUrl = track.imageUrl,
                             artistUri = track.artistUri,
+                            playable = !offline || OfflineSongs.has(sortContext, track.uri),
                             onClick = { onTrackSelect(track) },
                             onMoreClick = { onTrackOptionsClick(track) },
                             saved = track.saved,

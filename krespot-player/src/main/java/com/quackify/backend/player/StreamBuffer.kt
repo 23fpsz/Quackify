@@ -70,6 +70,7 @@ internal class StreamBuffer private constructor(
     private val body: RandomAccessFile,
     private val tag: String,
     seeded: Int = 0,
+    private val onComplete: ((StreamBuffer) -> Unit)? = null,
 ) : MediaDataSource() {
 
     private val lock = ReentrantLock()
@@ -84,6 +85,9 @@ internal class StreamBuffer private constructor(
     @Volatile
     private var closed = false
 
+    @Volatile
+    private var completed = false
+
     /** False parks the background pull; reads still pull their own ranges. */
     @Volatile
     private var prefetching = true
@@ -91,6 +95,9 @@ internal class StreamBuffer private constructor(
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     val totalBytes: Long get() = total
+
+    /** The scratch file the body lands in; the store promotes it whole. */
+    internal val scratchFile: File get() = scratch
 
     init {
         // chunk 0 usually rode along with the open probe, but only counts as
@@ -187,7 +194,18 @@ internal class StreamBuffer private constructor(
                 body.seek(from)
                 body.write(got, 0, take)
             }
-            lock.withLock { present[index] = true }
+            // The last chunk to land fires the completion once: the body is
+            // whole on disk, so the store can promote it as it is.
+            val landed = lock.withLock {
+                present[index] = true
+                if (!completed && present.all { it }) {
+                    completed = true
+                    true
+                } else {
+                    false
+                }
+            }
+            if (landed) onComplete?.invoke(this)
         } finally {
             lock.withLock {
                 busy[index] = false
@@ -271,6 +289,7 @@ internal class StreamBuffer private constructor(
             tag: String,
             seed: ByteArray? = null,
             seedTotal: Long = 0L,
+            onComplete: ((StreamBuffer) -> Unit)? = null,
         ): MediaDataSource? {
             if (seed != null && seedTotal in 1..seed.size.toLong()) {
                 log.i("$tag open: the ${seed.size}B seed covers the whole body")
@@ -293,7 +312,7 @@ internal class StreamBuffer private constructor(
                             throw failure
                         }
                         log.i("$tag open: ${seedTotal}B streams in ${CHUNK}B pulls, ${seed.size}B seeded")
-                        StreamBuffer(url, headers, seedTotal, scratch, body, tag, seed.size)
+                        StreamBuffer(url, headers, seedTotal, scratch, body, tag, seed.size, onComplete)
                     }.getOrElse {
                         log.e("$tag open failed ${it.javaClass.simpleName}: ${it.message}")
                         null
@@ -332,7 +351,7 @@ internal class StreamBuffer private constructor(
                         throw failure
                     }
                     log.i("$tag open: ${total}B streams in ${CHUNK}B pulls")
-                    StreamBuffer(url, headers, total, scratch, body, tag, seeded)
+                    StreamBuffer(url, headers, total, scratch, body, tag, seeded, onComplete)
                 } catch (failure: Throwable) {
                     log.e("$tag open failed ${failure.javaClass.simpleName}: ${failure.message}")
                     null
