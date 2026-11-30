@@ -777,6 +777,9 @@
     <string name="home_shortcuts">Verknüpfungen auf der Startseite</string>
     <string name="home_shortcuts_subtitle">Wie viele aktuelle Kacheln das Verknüpfungsraster zeigt</string>
     <string name="home_shortcuts_off">Aus</string>
+    <string name="arrange_home_layout">Home-Bildschirm anordnen</string>
+    <string name="arrange_home_layout_subtitle">Die Bereiche deiner Startseite neu anordnen</string>
+    <string name="arrange_home_hint">Halte einen Griff und zieh – deine Startseite aktualisiert sich sofort.</string>
     <string name="home_layout_player_controls_and_app_icon">Startseiten-Layout, Player-Steuerung und App-Symbol</string>
     <string name="song_caching">Song-Caching</string>
     <string name="song_caching_desc">Songs beim Streaming zwischenspeichern, damit bereits gespielte Titel auch ohne Verbindung laufen</string>

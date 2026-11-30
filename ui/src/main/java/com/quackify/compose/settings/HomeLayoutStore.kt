@@ -37,6 +37,8 @@ object HomeLayoutStore {
 
     private const val KEY_SHORTCUTS = "homeShortcutCount"
 
+    private const val KEY_SECTION_ORDER = "homeSectionOrder"
+
     /** The greeting's default: shown, as it always was. */
     const val DEFAULT_GREETING = true
 
@@ -59,6 +61,35 @@ object HomeLayoutStore {
             .putInt(KEY_SHORTCUTS, count.coerceIn(MIN_SHORTCUTS, MAX_SHORTCUTS))
             .apply()
     }
+
+    /**
+     * The home screen's section arrangement, top to bottom: the shortcut
+     * grid's key followed by each shelf's. Keys the feed no longer shows
+     * simply fall away, and sections the arrangement has never seen follow
+     * in the feed's own order — so a fresh feed never scatters a saved
+     * arrangement, and an empty one (the default) leaves it untouched.
+     */
+    fun sectionOrder(context: Context): List<String> {
+        val raw = AppPrefs.prefs(context, PREFS).getString(KEY_SECTION_ORDER, null) ?: return emptyList()
+        val keys = ArrayList<String>()
+        val array = runCatching { org.json.JSONArray(raw) }.getOrNull()
+            ?: return emptyList()
+        for (i in 0 until array.length()) {
+            array.optString(i).takeIf { it.isNotBlank() }?.let { keys += it }
+        }
+        return keys
+    }
+
+    fun setSectionOrder(context: Context, order: List<String>) {
+        val array = org.json.JSONArray()
+        order.forEach { array.put(it) }
+        AppPrefs.prefs(context, PREFS).edit()
+            .putString(KEY_SECTION_ORDER, array.toString())
+            .apply()
+    }
+
+    /** The shortcut grid's key as the arrangement knows it. */
+    const val SHORTCUTS_KEY = "shortcuts"
 
     const val MIN_SHORTCUTS = 0
 

@@ -775,6 +775,9 @@
     <string name="home_shortcuts">홈의 바로 가기</string>
     <string name="home_shortcuts_subtitle">바로 가기 그리드에 표시되는 최근 타일 수</string>
     <string name="home_shortcuts_off">꺼짐</string>
+    <string name="arrange_home_layout">홈 화면 레이아웃 정렬</string>
+    <string name="arrange_home_layout_subtitle">홈의 섹션을 다시 배치합니다</string>
+    <string name="arrange_home_hint">핸들을 길게 눌러 드래그하세요. 홈이 바로 반영됩니다.</string>
     <string name="home_layout_player_controls_and_app_icon">홈 레이아웃, 재생 컨트롤 및 앱 아이콘</string>
     <string name="song_caching">노래 캐싱</string>
     <string name="song_caching_desc">스트리밍 중 노래를 캐시에 저장해 연결 없이도 이전에 재생한 곡을 다시 들을 수 있습니다</string>

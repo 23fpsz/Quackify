@@ -787,6 +787,9 @@
     <string name="home_shortcuts">Ярлыки на главной</string>
     <string name="home_shortcuts_subtitle">Сколько недавних плиток показывает сетка ярлыков</string>
     <string name="home_shortcuts_off">Выключено</string>
+    <string name="arrange_home_layout">Настроить экран «Главная»</string>
+    <string name="arrange_home_layout_subtitle">Измените порядок разделов на главном экране</string>
+    <string name="arrange_home_hint">Удерживайте и перетащите — главная страница обновится сразу.</string>
     <string name="home_layout_player_controls_and_app_icon">Оформление главной, управление плеером и значок приложения</string>
     <string name="song_caching">Кэширование песен</string>
     <string name="song_caching_desc">Кэширует песни при воспроизведении, чтобы слушать их позже без подключения</string>

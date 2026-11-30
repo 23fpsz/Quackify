@@ -779,6 +779,9 @@
     <string name="home_shortcuts">Pintasan di Beranda</string>
     <string name="home_shortcuts_subtitle">Berapa banyak tile terbaru yang ditampilkan grid pintasan</string>
     <string name="home_shortcuts_off">Mati</string>
+    <string name="arrange_home_layout">Atur tata letak layar Beranda</string>
+    <string name="arrange_home_layout_subtitle">Susun ulang bagian di layar Beranda</string>
+    <string name="arrange_home_hint">Tahan gagang lalu geser — Beranda langsung mengikuti.</string>
     <string name="home_layout_player_controls_and_app_icon">Tata letak Beranda, kontrol pemutar, dan ikon aplikasi</string>
     <string name="song_caching">Cache lagu</string>
     <string name="song_caching_desc">Simpan lagu saat streaming agar lagu yang sudah diputar bisa diputar lagi tanpa koneksi</string>
