@@ -5806,7 +5806,21 @@ class PlaybackBridge(private val context: Context) {
             queued != null || serverQueued.isNotEmpty() -> awaitServerNext(endedIn)
             else -> serverNext(endedIn)
         }
-        val moved = next?.currentTrack
+        var moved = next?.currentTrack
+        // A server pick that names a row the list already played is the
+        // machine echoing its own wrap (or a stale push), not a continuation.
+        // The client owes the repeat check the server omits, so with repeat
+        // off the pick is dropped and the list is treated as ended.
+        if (moved != null && at > 0 && !repeatContextOn(server)) {
+            val movedAt = rows.indexOf(moved.uri)
+            val fromQueue = moved.uri == queued?.uri || serverQueued.any { it.uri == moved.uri }
+            if (!fromQueue && movedAt in 0 until at) {
+                log.i("advance: the server named '${moved.name}' at row $movedAt behind the " +
+                        "ended row $at, treating the context as ended"
+                )
+                moved = null
+            }
+        }
         val engine = player.state.value.trackUri
         val engineOnEnded = engine.isBlank() || engine == endedIn ||
                 (endedIn.startsWith(AD_PREFIX) && engine.startsWith(AD_PREFIX))
@@ -5960,20 +5974,26 @@ class PlaybackBridge(private val context: Context) {
             ?.filter { it.startsWith("spotify:track:") || it.startsWith("spotify:episode:") }
             .orEmpty()
         val played = autoplayPlayedUris() + ended
-        val usable = rows.filterNot { it in played }.ifEmpty { rows.filter { it != ended } }
-        val start = usable.indexOfFirst { it != ended }
-        val first = usable.getOrNull(start)
-        if (first == null) {
-            log.w("autoplay: the station '$station' has no playable rows, staying quiet")
+        val current = chainRows + queuedTail.map { it.uri }
+        // The station seeded by the outgoing track overlaps the context it
+        // came from heavily, so the fresh rows come first and the ring only
+        // relaxes to "not the list itself" when every row was played; the
+        // album that just ended never feeds itself back through the station.
+        val usable = rows.filterNot { it in played }
+            .ifEmpty { rows.filterNot { it in current || it == ended } }
+            .shuffled()
+        if (usable.isEmpty()) {
+            log.w("autoplay: the station '$station' holds only rows the list has played, staying quiet")
             return
         }
+        val first = usable.first()
         log.i("autoplay -> '${first.takeLast(12)}' from the station '$station' " +
-                "seeded by '${seed.takeLast(12)}', ${usable.size} of ${rows.size} row(s) fresh at row $start"
+                "seeded by '${seed.takeLast(12)}', ${usable.size} of ${rows.size} row(s) shuffled"
         )
         chainRows = usable
         chainContext = station
-        resumeRow = start
-        playTrack(first, station, start)
+        resumeRow = 0
+        playTrack(first, station, 0)
     }
 
     private fun autoplayEnabled(): Boolean =
@@ -5985,7 +6005,28 @@ class PlaybackBridge(private val context: Context) {
         val same = command.currentTrack?.uri.orEmpty() == ended
         val following = if (same) command.following() else command
         val track = following?.currentTrack ?: return null
-        return if (track.uri.isBlank() || track.uri == ended) null else following
+        if (track.uri.isBlank() || track.uri == ended) return null
+        if (same && !repeatContextOn(connect.cluster.value) && machineWrapsBack(command, following)) {
+            log.i("advance: the machine wraps '${ended.takeLast(12)}' back to " +
+                    "'${track.name}' without repeat, treating the context as ended"
+            )
+            return null
+        }
+        return following
+    }
+
+    /**
+     * The machines wrap: the advance transition off a context's last row
+     * points back at its first, whether or not the account repeats. The
+     * server leaves that check to the client, so a transition landing on an
+     * earlier track of the same machine is the wrap, not a pick.
+     */
+    private fun machineWrapsBack(command: PlaybackCommand, following: PlaybackCommand?): Boolean {
+        val moved = following?.currentTrack ?: return false
+        if (moved.isAd) return false
+        val from = command.currentState ?: return false
+        val to = following.currentState ?: return false
+        return to.trackIndex < from.trackIndex
     }
 
     private suspend fun awaitServerNext(ended: String): PlaybackCommand? {
