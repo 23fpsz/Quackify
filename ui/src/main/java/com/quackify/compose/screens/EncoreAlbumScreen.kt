@@ -260,7 +260,11 @@ fun EncoreAlbumScreen(
                 )
         )
 
-        EncoreFastScroll(listState) {
+        EncoreFastScroll(
+            listState = listState,
+            topInset = statusBarTop + toolbarHeight,
+            bottomInset = bottomPadding
+        ) {
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
