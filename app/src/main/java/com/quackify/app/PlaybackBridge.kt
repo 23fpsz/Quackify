@@ -3123,9 +3123,11 @@ class PlaybackBridge(private val context: Context) {
         // serialises it back to the cluster, and a queue row or a smart
         // shuffle recommendation that goes out as plain "context" loses its
         // badge (and its queue placement) on the next cluster read.
+        val smartLive = smartOn(connect.cluster.value)
         val provider = connect.cluster.value?.window()
             ?.firstOrNull { it.uri == uri }?.provider.orEmpty()
-            .ifBlank { if (enhancedCached(uri)) "enhanced_recommendation" else "" }
+            .takeIf { smartLive || it != "enhanced_recommendation" }.orEmpty()
+            .ifBlank { if (smartLive && enhancedCached(uri)) "enhanced_recommendation" else "" }
         return ClusterTrack(
             uri = uri,
             uid = TrackUid.get(uri),
@@ -3199,7 +3201,13 @@ class PlaybackBridge(private val context: Context) {
     private fun queueTailRows(contextUri: String): List<ClusterTrack> {
         val at = connect.cluster.value
         val follows = at?.contextUri.orEmpty().isNotBlank() && at?.contextUri == contextUri
-        val serverRows = if (follows) at.fromContext else emptyList()
+        val serverRows = if (follows) {
+            if (smartOn(at)) at.fromContext else at.fromContext.map { row ->
+                if (row.isEnhanced) row.copy(provider = "") else row
+            }
+        } else {
+            emptyList()
+        }
         val serverEnhanced = serverRows.any { it.isEnhanced }
         val enhanced = if (!serverEnhanced) enhancedQueue(contextUri) else emptyList()
         if (enhanced.isNotEmpty()) {
@@ -4821,6 +4829,7 @@ class PlaybackBridge(private val context: Context) {
         val upcomingShown = upcoming
             .filterNot { it.uri in queuedUrisShown }
             .distinctBy { it.uri }
+            .map { row -> if (!smartActive && row.isEnhanced) row.copy(isEnhanced = false) else row }
         val previousRow = previousRowFor(anchor)
         val nextRow = (queuedShown.filter { it.uri != anchor } + upcomingShown).firstOrNull()
         val sparse = ((if (enhancedTail.isNotEmpty()) emptyList() else contextRows) + queued)
@@ -4959,7 +4968,9 @@ class PlaybackBridge(private val context: Context) {
      * queue sheet loses the smart-shuffle marker the moment titles arrive.
      */
     private fun enhancedCached(uri: String): Boolean {
-        val window = connect.cluster.value?.window()
+        val cluster = connect.cluster.value
+        if (!smartOn(cluster)) return false
+        val window = cluster?.window()
         if (window != null && window.any { it.uri == uri }) {
             return window.first { it.uri == uri }.isEnhanced
         }
