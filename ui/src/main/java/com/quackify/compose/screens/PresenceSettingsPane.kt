@@ -37,6 +37,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import androidx.compose.ui.res.painterResource
 import com.quackify.backend.connect.presence.LinkedAccount
 import com.quackify.backend.connect.presence.PresenceApi
 import com.quackify.backend.connect.presence.PresenceLinkStore
@@ -214,30 +215,15 @@ internal fun PresenceSettingsPane(
                     .padding(16.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                if (account?.avatarUrl != null) {
-                    AsyncImage(
-                        model = account!!.avatarUrl,
-                        contentDescription = null,
-                        modifier = Modifier
-                            .size(40.dp)
-                            .clip(CircleShape)
-                    )
-                } else {
-                    Box(
-                        modifier = Modifier
-                            .size(40.dp)
-                            .clip(CircleShape)
-                            .background(EncoreColors.TextSecondary.copy(alpha = 0.3f)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        BasicText(
-                            text = account?.displayName?.firstOrNull()?.toString() ?: "?",
-                            style = EncoreTheme.typography.titleMedium.copy(
-                                color = Color.White
-                            )
-                        )
-                    }
-                }
+                AsyncImage(
+                    model = account?.avatarUrl?.takeIf { it.isNotBlank() },
+                    contentDescription = null,
+                    error = painterResource(R.drawable.ic_discord_default_avatar),
+                    fallback = painterResource(R.drawable.ic_discord_default_avatar),
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(CircleShape)
+                )
                 Spacer(modifier = Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     BasicText(
@@ -351,11 +337,11 @@ internal fun PresenceSettingsPane(
 /**
  * The listening card as the linked service draws it on a profile, in that
  * service's own geometry rather than this app's row idiom: the member's
- * avatar with their presence dot beside their name, the artwork spanning
- * the card, both text lines under it, a flat progress rule with the clock
- * on either end, and each action button a full-width row of its own.
- * Blank lines fold away, so an idle preview shows one honest sentence
- * instead of empty placeholders.
+ * avatar with their presence dot beside their name, the artwork beside
+ * both text lines with the song in white and the artist under it, a flat
+ * progress rule with the clock on either end, and each action button a
+ * full-width row of its own. Blank lines fold away, so an idle preview
+ * shows one honest sentence instead of empty placeholders.
  */
 @Composable
 private fun PresenceCardPreview(
@@ -398,31 +384,15 @@ private fun PresenceCardPreview(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(modifier = Modifier.size(36.dp)) {
-                    if (avatarUrl != null) {
-                        AsyncImage(
-                            model = avatarUrl,
-                            contentDescription = null,
-                            modifier = Modifier
-                                .size(36.dp)
-                                .clip(CircleShape)
-                        )
-                    } else {
-                        Box(
-                            modifier = Modifier
-                                .size(36.dp)
-                                .clip(CircleShape)
-                                .background(EncoreColors.TextSecondary.copy(alpha = 0.3f)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            BasicText(
-                                text = name.take(1).uppercase(),
-                                style = EncoreTheme.typography.bodyMedium.copy(
-                                    color = Color.White,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            )
-                        }
-                    }
+                    AsyncImage(
+                        model = avatarUrl?.takeIf { it.isNotBlank() },
+                        contentDescription = null,
+                        error = painterResource(R.drawable.ic_discord_default_avatar),
+                        fallback = painterResource(R.drawable.ic_discord_default_avatar),
+                        modifier = Modifier
+                            .size(36.dp)
+                            .clip(CircleShape)
+                    )
                     // The presence dot, ringed in the slab's own colour so it
                     // reads as punched out of the avatar rather than on it.
                     Box(
@@ -455,71 +425,69 @@ private fun PresenceCardPreview(
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            // The artwork: the card's widest element, the way the service
-            // lays it out, with the hairline the dark theme gives it.
+            // The artwork beside both text lines, the way the service lays
+            // it out, with the hairline the dark theme gives it.
             val artShape = RoundedCornerShape(6.dp)
-            if (artworkUrl != null) {
-                AsyncImage(
-                    model = artworkUrl,
-                    contentDescription = null,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(96.dp)
-                        .clip(artShape)
-                        .border(
-                            width = 1.dp,
-                            color = Color.White.copy(alpha = 0.12f),
-                            shape = artShape,
-                        ),
-                )
-            } else {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(96.dp)
-                        .clip(artShape)
-                        .background(EncoreColors.GreenLight.copy(alpha = 0.30f))
-                        .border(
-                            width = 1.dp,
-                            color = Color.White.copy(alpha = 0.12f),
-                            shape = artShape,
-                        ),
-                    contentAlignment = Alignment.Center
-                ) {
-                    BasicText(
-                        text = "♫",
-                        style = EncoreTheme.typography.titleMedium.copy(
-                            color = Color.White.copy(alpha = 0.85f)
-                        )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (artworkUrl != null) {
+                    AsyncImage(
+                        model = artworkUrl,
+                        contentDescription = null,
+                        modifier = Modifier
+                            .size(64.dp)
+                            .clip(artShape)
+                            .border(
+                                width = 1.dp,
+                                color = Color.White.copy(alpha = 0.12f),
+                                shape = artShape,
+                            ),
                     )
+                } else {
+                    Box(
+                        modifier = Modifier
+                            .size(64.dp)
+                            .clip(artShape)
+                            .background(EncoreColors.GreenLight.copy(alpha = 0.30f))
+                            .border(
+                                width = 1.dp,
+                                color = Color.White.copy(alpha = 0.12f),
+                                shape = artShape,
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        BasicText(
+                            text = "\u266B",
+                            style = EncoreTheme.typography.titleMedium.copy(
+                                color = Color.White.copy(alpha = 0.85f)
+                            )
+                        )
+                    }
                 }
-            }
-
-            Spacer(modifier = Modifier.height(10.dp))
-
-            // Both text lines sit under the artwork: the song in white, the
-            // artist under it, one line each.
-            BasicText(
-                text = details,
-                style = EncoreTheme.typography.bodyMedium.copy(
-                    color = Color.White,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 14.sp
-                ),
-                maxLines = 1,
-                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-            )
-            if (state.isNotBlank()) {
-                Spacer(modifier = Modifier.height(3.dp))
-                BasicText(
-                    text = state,
-                    style = EncoreTheme.typography.bodyMedium.copy(
-                        color = EncoreColors.TextSecondary,
-                        fontSize = 13.sp
-                    ),
-                    maxLines = 1,
-                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                )
+                Spacer(modifier = Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    BasicText(
+                        text = details,
+                        style = EncoreTheme.typography.bodyMedium.copy(
+                            color = Color.White,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 14.sp
+                        ),
+                        maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    )
+                    if (state.isNotBlank()) {
+                        Spacer(modifier = Modifier.height(3.dp))
+                        BasicText(
+                            text = state,
+                            style = EncoreTheme.typography.bodyMedium.copy(
+                                color = EncoreColors.TextSecondary,
+                                fontSize = 13.sp
+                            ),
+                            maxLines = 1,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                        )
+                    }
+                }
             }
 
             // A flat rule with the clock either side — the service's own
