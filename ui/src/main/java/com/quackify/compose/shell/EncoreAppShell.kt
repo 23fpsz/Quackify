@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -41,6 +42,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalContext
+import com.quackify.compose.screens.LocalIsSplitPane
 import com.quackify.backend.api.Collection2
 import com.quackify.backend.core.auth.EncoreAuth
 import com.quackify.backend.core.net.Pathfinder
@@ -1293,8 +1295,10 @@ fun EncoreAppShell(
                         .clip(paneShape)
                         .background(EncoreColors.Background)
                 ) {
-                    screenHost()
-                    ShellPlayerLayer(env = hosts.player(), docked = true)
+                    CompositionLocalProvider(LocalIsSplitPane provides true) {
+                        screenHost()
+                        ShellPlayerLayer(env = hosts.player(), docked = true)
+                    }
                 }
                 Spacer(modifier = Modifier.width(splitGap.dp))
                 Box(
@@ -1321,8 +1325,10 @@ fun EncoreAppShell(
                         .clip(paneShape)
                         .background(EncoreColors.Background)
                 ) {
-                    screenHost()
-                    ShellPlayerLayer(env = hosts.player(), docked = true)
+                    CompositionLocalProvider(LocalIsSplitPane provides true) {
+                        screenHost()
+                        ShellPlayerLayer(env = hosts.player(), docked = true)
+                    }
                 }
                 Spacer(modifier = Modifier.width(splitGap.dp))
                 Box(

@@ -66,6 +66,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
@@ -79,6 +80,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.quackify.compose.screens.LocalIsSplitPane
 import com.quackify.backend.model.PlaylistMember
 import com.quackify.compose.R
 import com.quackify.compose.components.EncoreChip
@@ -415,7 +417,12 @@ fun EncorePlaylistScreen(
 
     val scrollPx by remember {
         derivedStateOf {
-            if (listState.firstVisibleItemIndex == 0) listState.firstVisibleItemScrollOffset.toFloat() else 2000f
+            val item0 = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.index == 0 }
+            if (item0 != null) {
+                (-item0.offset).toFloat().coerceAtLeast(0f)
+            } else {
+                if (listState.firstVisibleItemIndex > 0) 1000f else 0f
+            }
         }
     }
 
@@ -460,10 +467,11 @@ fun EncorePlaylistScreen(
                 }
             )
         } else if (isSearching) {
+            val isSplitPane = LocalIsSplitPane.current
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .statusBarsPadding()
+                    .then(if (isSplitPane) Modifier else Modifier.statusBarsPadding())
                     .background(Color(0xFF121212))
                     .padding(horizontal = 8.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
@@ -616,8 +624,8 @@ fun EncorePlaylistScreen(
                 }
             }
         } else {
-
-            val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+            val isSplitPane = LocalIsSplitPane.current
+            val statusBarTop = if (isSplitPane) 0.dp else WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
             val toolbarHeight = 54.dp
             val toolbarBottom = statusBarTop + toolbarHeight
             val playButtonSize = 52.dp
@@ -628,36 +636,33 @@ fun EncorePlaylistScreen(
             val toolbarBottomPx = with(density) { toolbarBottom.toPx() }
             val chipsScrollState = rememberScrollState()
 
-            var headerBottomRestAnchorYInRoot by remember { mutableFloatStateOf(-1f) }
-
             val searchProgress = (currentSearchHeightDp / maxSearchHeightDp).coerceIn(0f, 1f)
             val dynamicTopOffsetDp = (toolbarHeight - 8.dp) * (1f - searchProgress)
             val dynamicTopOffsetPx = with(density) { dynamicTopOffsetDp.toPx().toInt() }
 
-            var playButtonRestAnchorYInRoot by remember { mutableFloatStateOf(-1f) }
+            var localLayoutCoordinates: LayoutCoordinates? by remember { mutableStateOf(null) }
+            var playButtonRestAnchorYInLocal by remember { mutableFloatStateOf(-1f) }
 
-            val isPlayButtonSlotMeasured by remember {
-                derivedStateOf { playButtonRestAnchorYInRoot > 0f }
-            }
-            val isHeaderOffScreen by remember {
-                derivedStateOf { listState.firstVisibleItemIndex > 0 }
-            }
-            val playButtonSlotYInRoot by remember {
+            val currentPlayButtonY by remember {
                 derivedStateOf {
-                    if (isHeaderOffScreen || playButtonRestAnchorYInRoot <= 0f) -1f else
-                        playButtonRestAnchorYInRoot - listState.firstVisibleItemScrollOffset
+                    if (playButtonRestAnchorYInLocal <= 0f) {
+                        -1f
+                    } else {
+                        val item0 = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.index == 0 }
+                        if (item0 != null) {
+                            val scroll = (-item0.offset).toFloat().coerceAtLeast(0f)
+                            (playButtonRestAnchorYInLocal - scroll).coerceAtLeast(pinnedTopPx)
+                        } else {
+                            pinnedTopPx
+                        }
+                    }
                 }
             }
 
             val dockDistancePx by remember {
                 derivedStateOf {
-                    if (isHeaderOffScreen) {
-                        0f
-                    } else if (isPlayButtonSlotMeasured) {
-                        (playButtonSlotYInRoot - pinnedTopPx).coerceAtLeast(0f)
-                    } else {
-                        with(density) { 300.dp.toPx() }
-                    }
+                    if (currentPlayButtonY < 0f) 0f
+                    else (currentPlayButtonY - pinnedTopPx).coerceAtLeast(0f)
                 }
             }
             val dockThresholdPx = with(density) { 56.dp.toPx() }
@@ -665,7 +670,7 @@ fun EncorePlaylistScreen(
                 derivedStateOf { (dockDistancePx / dockThresholdPx).coerceIn(0f, 1f) }
             }
             val topBarThreeDotsAlpha by remember {
-                derivedStateOf { if (isHeaderOffScreen) 0f else dockFraction }
+                derivedStateOf { dockFraction }
             }
             val topBarTitleAlpha by remember {
                 derivedStateOf {
@@ -685,15 +690,14 @@ fun EncorePlaylistScreen(
 
             val currentGradientHeightDp by remember {
                 derivedStateOf {
-                    if (headerBottomRestAnchorYInRoot > 0f) {
-                        if (listState.firstVisibleItemIndex > 0) {
-                            toolbarBottom
-                        } else {
-                            val currentBottomPx = headerBottomRestAnchorYInRoot - listState.firstVisibleItemScrollOffset
-                            maxOf(toolbarBottom, with(density) { currentBottomPx.toDp() })
-                        }
+                    val item0 = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.index == 0 }
+                    if (item0 == null) {
+                        toolbarBottom
                     } else {
-                        maxOf(toolbarBottom, toolbarBottom + with(density) { (360.dp.toPx() - scrollPx).toDp() })
+                        val headerBottomInContainer = toolbarBottomPx + item0.offset + item0.size
+                        val maxGradientBottom = toolbarBottomPx + with(density) { 360.dp.toPx() } - scrollPx
+                        val bottom = minOf(headerBottomInContainer, maxGradientBottom)
+                        with(density) { maxOf(toolbarBottomPx, bottom).toDp() }
                     }
                 }
             }
@@ -702,6 +706,9 @@ fun EncorePlaylistScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .background(Color(0xFF121212))
+                    .onGloballyPositioned { coords ->
+                        localLayoutCoordinates = coords
+                    }
             ) {
                 Box(
                     modifier = Modifier
@@ -737,12 +744,6 @@ fun EncorePlaylistScreen(
                                     val placeable = measurable.measure(constraints)
                                     layout(placeable.width, placeable.height - dynamicTopOffsetPx) {
                                         placeable.placeRelative(0, -dynamicTopOffsetPx)
-                                    }
-                                }
-                                .onGloballyPositioned { coords ->
-                                    if (listState.firstVisibleItemIndex == 0) {
-                                        val currentBottom = coords.positionInRoot().y + coords.size.height
-                                        headerBottomRestAnchorYInRoot = currentBottom + listState.firstVisibleItemScrollOffset
                                     }
                                 }
                         ) {
@@ -1153,14 +1154,16 @@ fun EncorePlaylistScreen(
                                         modifier = Modifier
                                             .size(playButtonSize)
                                             .onGloballyPositioned { coords ->
-                                                if (listState.firstVisibleItemIndex == 0) {
-                                                    val currentY = coords.positionInRoot().y
-                                                    playButtonRestAnchorYInRoot = currentY + listState.firstVisibleItemScrollOffset
+                                                localLayoutCoordinates?.let { rootCoords ->
+                                                    if (rootCoords.isAttached && coords.isAttached && listState.firstVisibleItemIndex == 0) {
+                                                        val localPos = rootCoords.localPositionOf(coords, Offset.Zero)
+                                                        playButtonRestAnchorYInLocal = localPos.y + listState.firstVisibleItemScrollOffset
+                                                    }
                                                 }
                                             },
                                         contentAlignment = Alignment.Center
                                     ) {
-                                        if (!isPlayButtonSlotMeasured || playButtonSlotYInRoot > toolbarBottomPx) {
+                                        if (playButtonRestAnchorYInLocal <= 0f) {
                                             EncorePlayButton(
                                                 isPlaying = isPlaying,
                                                 onClick = onPlayPauseClick,
@@ -1180,36 +1183,36 @@ fun EncorePlaylistScreen(
 
                 if (displayedTracks.isNotEmpty() && (isEditable || canAddTracks)) {
                     stickyHeader(key = "filter_chips_row") {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .background(Color(0xFF121212))
-                            .padding(vertical = 8.dp)
-                    ) {
-                        PlaylistChipsRow(
-                            scrollState = chipsScrollState,
-                            onAddClick = {
-                                if (!isEditable && canAddTracks) {
-                                    onAddTracksClick?.invoke()
-                                } else {
-                                    scope.launch {
-                                        listState.animateScrollToItem(displayedTracks.size + 2)
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(Color(0xFF121212))
+                                .padding(vertical = 8.dp)
+                        ) {
+                            PlaylistChipsRow(
+                                scrollState = chipsScrollState,
+                                onAddClick = {
+                                    if (!isEditable && canAddTracks) {
+                                        onAddTracksClick?.invoke()
+                                    } else {
+                                        scope.launch {
+                                            listState.animateScrollToItem(displayedTracks.size + 2)
+                                        }
                                     }
+                                },
+                                onEditClick = if (isEditable) {
+                                    { isEditMode = true; onEditModeChange(true) }
+                                } else {
+                                    null
+                                },
+                                onNameDetailsClick = if (isEditable) {
+                                    { isEditDetailsOpen = true }
+                                } else {
+                                    null
                                 }
-                            },
-                            onEditClick = if (isEditable) {
-                                { isEditMode = true; onEditModeChange(true) }
-                            } else {
-                                null
-                            },
-                            onNameDetailsClick = if (isEditable) {
-                                { isEditDetailsOpen = true }
-                            } else {
-                                null
-                            }
-                        )
+                            )
+                        }
                     }
-                }
                 }
 
                 if (loading && displayedTracks.isEmpty()) {
@@ -1432,7 +1435,7 @@ fun EncorePlaylistScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .align(Alignment.TopCenter)
-                    .statusBarsPadding()
+                    .then(if (isSplitPane) Modifier else Modifier.statusBarsPadding())
                     .height(toolbarHeight)
                     .padding(horizontal = 16.dp)
                     .zIndex(10f),
@@ -1498,18 +1501,13 @@ fun EncorePlaylistScreen(
                 }
             }
 
-            if (isPlayButtonSlotMeasured && (playButtonSlotYInRoot <= toolbarBottomPx || isHeaderOffScreen)) {
-                val targetY = if (isHeaderOffScreen || playButtonSlotYInRoot < pinnedTopPx) {
-                    pinnedTopPx
-                } else {
-                    playButtonSlotYInRoot
-                }
+            if (playButtonRestAnchorYInLocal > 0f) {
                 Box(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
                         .padding(end = 16.dp)
                         .graphicsLayer {
-                            translationY = targetY
+                            translationY = currentPlayButtonY
                         }
                         .zIndex(20f)
                 ) {
