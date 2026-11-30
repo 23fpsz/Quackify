@@ -125,11 +125,21 @@ object CollectionSource {
             .put("offset", offset)
             .put("limit", limit)
             .toString()
-        return Pathfinder.queryPost(context, token, OP_LIKED, variables)
-            ?.optJSONObject("data")
-            ?.optJSONObject("me")
-            ?.optJSONObject("library")
-            ?.optJSONObject("tracks")
+        val fresh = Pathfinder.queryPost(context, token, OP_LIKED, variables)
+        val node = fresh?.optJSONObject("data")?.optJSONObject("me")
+            ?.optJSONObject("library")?.optJSONObject("tracks")
+        if (node != null && offset == 0) {
+            PlaylistPageCache.store(context, uri, node)
+            return node
+        }
+        // The wire would not answer — no network, a refusal — so the page
+        // this list last wore opens instead of nothing.
+        if (node == null && offset == 0) {
+            val cached = PlaylistPageCache.load(context, uri) ?: return null
+            log.i("liked $uri served from the page cache")
+            return cached
+        }
+        return node
     }
 
     private fun likedRows(page: JSONObject): List<TrackRow> {
@@ -156,9 +166,22 @@ object CollectionSource {
             .put("enableWatchFeedEntrypoint", false)
             .put("includeEpisodeContentRatingsV2", true)
             .toString()
-        return Pathfinder.queryPost(context, token, OP_PLAYLIST, variables)
-            ?.optJSONObject("data")
-            ?.optJSONObject("playlistV2")
+        val fresh = Pathfinder.queryPost(context, token, OP_PLAYLIST, variables)
+        val node = fresh?.optJSONObject("data")?.optJSONObject("playlistV2")
+        if (node != null && offset == 0) {
+            PlaylistPageCache.store(context, uri, node)
+            return node
+        }
+        // The wire would not answer — no network, a refusal — so the page
+        // this playlist last wore opens instead: the page shows its
+        // contents with the rows it cannot play dimmed, until the network
+        // comes back.
+        if (node == null && offset == 0) {
+            val cached = PlaylistPageCache.load(context, uri) ?: return null
+            log.i("playlist $uri served from the page cache")
+            return cached
+        }
+        return node
     }
 
     private fun playlistRows(content: JSONObject?): List<TrackRow> {
