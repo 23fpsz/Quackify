@@ -44,10 +44,12 @@ import com.quackify.compose.theme.EncoreTheme
 fun StreamSourcesSheet(
     orderedSources: List<StreamSource>,
     onOrderSelected: (List<StreamSource>) -> Unit,
+    onLockSelected: (StreamSource?) -> Unit,
     onDismiss: () -> Unit,
+    lockedSource: StreamSource? = null,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    var order by remember { mutableStateOf(orderedSources) }
+    var order by remember(orderedSources) { mutableStateOf(orderedSources) }
 
     EncoreModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -92,11 +94,16 @@ fun StreamSourcesSheet(
                     source = source,
                     isFirst = index == 0,
                     isLast = index == order.lastIndex,
+                    isLocked = source == lockedSource,
+                    lockHeld = lockedSource != null,
                     onMoveUp = {
                         order = order.moved(index, index - 1)?.also(onOrderSelected) ?: order
                     },
                     onMoveDown = {
                         order = order.moved(index, index + 1)?.also(onOrderSelected) ?: order
+                    },
+                    onLockToggle = {
+                        onLockSelected(if (source == lockedSource) null else source)
                     },
                 )
             }
@@ -119,8 +126,11 @@ private fun SourceRow(
     source: StreamSource,
     isFirst: Boolean,
     isLast: Boolean,
+    isLocked: Boolean,
+    lockHeld: Boolean,
     onMoveUp: () -> Unit,
     onMoveDown: () -> Unit,
+    onLockToggle: () -> Unit,
 ) {
     Row(
         modifier = Modifier
@@ -151,23 +161,39 @@ private fun SourceRow(
             )
             Text(
                 text = stringResource(
-                    if (isFirst) R.string.stream_source_primary else R.string.stream_source_fallback
+                    when {
+                        isLocked -> R.string.stream_source_only_source
+                        isFirst -> R.string.stream_source_primary
+                        else -> R.string.stream_source_fallback
+                    }
                 ),
                 style = EncoreTheme.typography.bodySmall.copy(color = EncoreColors.TextSecondary)
             )
         }
+        // The lock pins its source to the top and cuts the fallbacks off:
+        // while one holds, the order below it is unreachable, so the arrows
+        // stand quiet until the lock lifts.
+        EncoreIconButton(
+            iconRes = R.drawable.encore_icon_locked_24,
+            contentDescription = stringResource(
+                if (isLocked) R.string.stream_source_unlock else R.string.stream_source_lock
+            ),
+            onClick = onLockToggle,
+            tint = if (isLocked) EncoreColors.Green else EncoreColors.TextSecondary,
+            modifier = Modifier.size(40.dp)
+        )
         EncoreIconButton(
             iconRes = R.drawable.encore_icon_arrow_up_24,
             contentDescription = stringResource(R.string.stream_source_move_up),
             onClick = onMoveUp,
-            enabled = !isFirst,
+            enabled = !isFirst && !lockHeld,
             modifier = Modifier.size(40.dp)
         )
         EncoreIconButton(
             iconRes = R.drawable.encore_icon_arrow_down_24,
             contentDescription = stringResource(R.string.stream_source_move_down),
             onClick = onMoveDown,
-            enabled = !isLast,
+            enabled = !isLast && !lockHeld,
             modifier = Modifier.size(40.dp)
         )
     }

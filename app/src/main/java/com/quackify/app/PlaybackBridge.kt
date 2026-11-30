@@ -42,6 +42,7 @@ import com.quackify.backend.connect.state.DebugSource
 import com.quackify.backend.connect.state.Snapshot
 import com.quackify.backend.core.auth.EncoreAuth
 import com.quackify.backend.core.log.Logs
+import com.quackify.backend.core.store.StreamSources
 import com.quackify.backend.library.Krespot
 import com.quackify.backend.library.SmartShuffleRow
 import com.quackify.backend.library.SmartShuffleSource
@@ -579,6 +580,13 @@ class PlaybackBridge(private val context: Context) {
     /** Bumped whenever the licence endpoint answers 429, so the shell can
      * toast why playback is stalling while the gate retries on its own. */
     var licenceRateLimitedSignal by mutableStateOf(0)
+        private set
+
+    /** Bumped whenever the locked stream source fails on its own — a stream
+     * error, a licence error, a track it cannot resolve — so the shell can
+     * toast the failure with the way out: the stream sources settings,
+     * where the lock that failed is one tap away from being lifted. */
+    var lockedStreamFailedSignal by mutableStateOf(0)
         private set
 
     val progress = PlaybackProgress()
@@ -1134,7 +1142,13 @@ class PlaybackBridge(private val context: Context) {
                 log.i("the other app is done, the volume is back")
         }
         player.onLicenceRateLimited = {
-            scope.launch { licenceRateLimitedSignal++ }
+            // With a lock standing, the same refusal is the locked source
+            // dying on its own: it reads as a stream error with a way out,
+            // not as the quiet stall an unlocked last-source refusal is.
+            scope.launch {
+                if (StreamSources.locked(context) != null) lockedStreamFailedSignal++
+                else licenceRateLimitedSignal++
+            }
         }
         player.warm()
         if (autoplayOnStartup) {
@@ -5402,6 +5416,9 @@ class PlaybackBridge(private val context: Context) {
                 }
                 is PlayerEvent.Failed -> {
                     log.w("player failed with no command: ${event.message}")
+                    if (StreamSources.locked(context) != null && event.message != "focus") {
+                        scope.launch { lockedStreamFailedSignal++ }
+                    }
                     endPlaySession(state.trackUri, "trackerror")
                     parkResumeAt(progress.positionMs)
                     gaplessQueuedUri = ""
@@ -5540,6 +5557,9 @@ class PlaybackBridge(private val context: Context) {
 
             is PlayerEvent.Failed -> {
                 log.w("player failed: ${event.message}")
+                if (StreamSources.locked(context) != null && event.message != "focus") {
+                    scope.launch { lockedStreamFailedSignal++ }
+                }
                 endPlaySession(state.trackUri, "trackerror")
                 parkResumeAt(progress.positionMs)
                 state = state.copy(isPlaying = false, isBuffering = false)

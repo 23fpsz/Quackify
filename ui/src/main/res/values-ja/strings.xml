@@ -320,6 +320,13 @@
     <string name="stream_source_ytmusic">YouTube Music</string>
     <string name="stream_source_primary">メイン</string>
     <string name="stream_source_fallback">フォールバック</string>
+    <string name="stream_source_lock">このソースのみに固定</string>
+    <string name="stream_source_unlock">ソースの固定を解除</string>
+    <string name="stream_source_only_source">優先 — このソースのみ使用</string>
+    <string name="stream_source_locked_toast">%1$sを唯一のソースに固定しました</string>
+    <string name="stream_source_unlocked_toast">フォールバックを元に戻しました</string>
+    <string name="stream_source_locked_label">%1$sのみ</string>
+    <string name="locked_stream_failed">固定したソースでエラーが発生しました</string>
     <string name="stream_source_move_up">上へ移動</string>
     <string name="stream_source_move_down">下へ移動</string>
     <string name="sleep_timer_set">タイマーを設定</string>

@@ -391,6 +391,12 @@ internal class ShellUiFlags {
      *  arrangement's live preview. */
     var isHomeArrangeMode by mutableStateOf(false)
 
+    /** The locked stream's failure toast asks for Settings > More with the
+     *  stream sources sheet already open; these one-shots carry that ask
+     *  into the settings screen, and clear the moment it takes them. */
+    var settingsDirectCategory by mutableStateOf<Int?>(null)
+    var isStreamSourcesDirectOpen by mutableStateOf(false)
+
     /** The settings' "test startup notice" preview. Lives here, above every
      *  screen, so the expanded pill floats over the mini player instead of
      *  being covered by it — the same defect the real notice had. */
