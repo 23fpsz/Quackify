@@ -23,24 +23,24 @@ data class LinkedAccount(
 /**
  * The few REST calls the presence needs beside its socket. Kept apart from
  * [GatewaySocket] because they answer different questions: the socket carries
- * the live card, these say who is linked and turn artwork URLs into ones the
+ * the live card, these say who is linked and turn image URLs into ones the
  * card is allowed to show.
  */
 object PresenceApi {
 
     private const val API = "https://discord.com/api/v9"
 
-    /** How many registered covers stay mapped; each is tiny but the list is unbounded without it. */
-    private const val ARTWORK_CACHE = 48
+    /** How many registered images stay mapped; each is tiny but the list is unbounded without it. */
+    private const val ASSET_CACHE = 48
 
     /**
-     * Registered handles by source url, so a cover the service has already
+     * Registered handles by source url, so an image the service has already
      * seen resolves instantly on the next track change instead of paying the
      * round trip — and the endpoint is spared a re-register per push.
      */
-    private val artworkHandles = object : LinkedHashMap<String, String>(32, 0.75f, true) {
+    private val assetHandles = object : LinkedHashMap<String, String>(32, 0.75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, String>): Boolean {
-            return size > ARTWORK_CACHE
+            return size > ASSET_CACHE
         }
     }
 
@@ -109,14 +109,15 @@ object PresenceApi {
      * Registers [imageUrl] with the application so the card may show it. The
      * card only draws images the service has seen before; external URLs go
      * through this call and come back as a handle it accepts. A failure is
-     * not fatal — the card simply falls back to no artwork.
+     * not fatal — the card simply falls back to whatever it can show without
+     * the image.
      */
-    suspend fun registerArtwork(
+    suspend fun registerAsset(
         token: String,
         applicationId: String,
         imageUrl: String,
     ): String? = withContext(Dispatchers.IO) {
-        synchronized(artworkHandles) { artworkHandles[imageUrl] }?.let { return@withContext it }
+        synchronized(assetHandles) { assetHandles[imageUrl] }?.let { return@withContext it }
         val handle = runCatching {
             val body = """{"urls":["$imageUrl"]}"""
                 .toRequestBody("application/json".toMediaType())
@@ -129,7 +130,7 @@ object PresenceApi {
                 .build()
             client.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) {
-                    log.w("artwork registration http ${response.code}")
+                    log.w("asset registration http ${response.code}")
                     return@runCatching null
                 }
                 val text = response.body?.string() ?: return@runCatching null
@@ -141,7 +142,7 @@ object PresenceApi {
             }
         }.getOrNull()
         if (handle != null) {
-            synchronized(artworkHandles) { artworkHandles[imageUrl] = handle }
+            synchronized(assetHandles) { assetHandles[imageUrl] = handle }
         }
         handle
     }
