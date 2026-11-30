@@ -375,6 +375,15 @@ fun SettingsScreen(
     var streamSources by remember { mutableStateOf(StreamSources.order(context)) }
     var streamSourcesLock by remember { mutableStateOf(StreamSources.locked(context)) }
     var streamSourcesSheetOpen by remember { mutableStateOf(openStreamSourcesDirect) }
+    // The locked stream's failure toast can fire while settings already
+    // stand open; the one-shots only seed the remember above on a fresh
+    // open, so they also steer the live screen whenever they arrive.
+    LaunchedEffect(openCategoryDirect) {
+        if (openCategoryDirect != null) category = openCategoryDirect
+    }
+    LaunchedEffect(openStreamSourcesDirect) {
+        if (openStreamSourcesDirect) streamSourcesSheetOpen = true
+    }
     val streamSourcesLabel = remember(streamSources, streamSourcesLock) {
         val order = streamSources.joinToString(" → ") { source ->
             context.getString(
