@@ -129,9 +129,10 @@ fun EncoreMiniPlayer(
 
     // The same mesh gradient shimmer the tablet fullscreen backdrop runs,
     // scaled to a bar: pools drift over the tint and a light pass crosses
-    // it, so the mini player carries the artwork's colour in motion.
+    // it, so the mini player carries the artwork's colour in motion. The
+    // Personalization toggle simply starves it of its clock.
     val meshPalette = rememberDeepFeelPalette(coverColor)
-    val meshClock = rememberMiniMeshClock()
+    val meshClock = if (AmbientOptions.miniMeshShimmer) rememberMiniMeshClock() else null
 
     LaunchedEffect(title) {
         if (!titleOffsetX.isRunning && titleOffsetX.value != 0f) {

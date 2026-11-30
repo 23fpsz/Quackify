@@ -832,6 +832,13 @@
     <string name="playback_speed">Velocità di riproduzione</string>
     <string name="pure_black_mode">Modalità nero puro</string>
     <string name="pure_black_mode_subtitle">Uno sfondo nero assoluto che spegne i pixel sugli schermi AMOLED</string>
+    <string name="ambient_frame_rate">Frequenza dell\'ambiente</string>
+    <string name="ambient_frame_rate_subtitle">Limite di fotogrammi degli sfondi animati; più basso risparmia batteria</string>
+    <string name="ambient_fps_match_display">Come lo schermo</string>
+    <string name="miniplayer_mesh_shimmer">Bagliore mesh del miniplayer</string>
+    <string name="miniplayer_mesh_shimmer_subtitle">Il gradiente mesh che scorre sulla barra del miniplayer</string>
+    <string name="fullscreen_mesh_shimmer">Bagliore mesh a schermo intero</string>
+    <string name="fullscreen_mesh_shimmer_subtitle">Il gradiente mesh che scorre nel lettore a schermo intero; il layout tablet resta attivo</string>
     <string name="logout_confirm_title">Disconnettersi?</string>
     <string name="logout_confirm_message">Vuoi davvero disconnetterti? L\'account verrà disconnesso e rimosso da questo dispositivo.</string>
     <string name="startup_notice_title">Mentre eri via</string>

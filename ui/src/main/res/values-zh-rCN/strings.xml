@@ -830,6 +830,13 @@
     <string name="playback_speed">播放速度</string>
     <string name="pure_black_mode">纯黑模式</string>
     <string name="pure_black_mode_subtitle">纯黑背景可在 AMOLED 屏幕上完全关闭像素</string>
+    <string name="ambient_frame_rate">背景帧率</string>
+    <string name="ambient_frame_rate_subtitle">动态背景的帧率上限；越低越省电</string>
+    <string name="ambient_fps_match_display">跟随屏幕</string>
+    <string name="miniplayer_mesh_shimmer">迷你播放器网格微光</string>
+    <string name="miniplayer_mesh_shimmer_subtitle">在迷你播放器栏上流动的网格渐变</string>
+    <string name="fullscreen_mesh_shimmer">全屏网格微光</string>
+    <string name="fullscreen_mesh_shimmer_subtitle">在全屏播放器上流动的网格渐变；平板布局始终保持开启</string>
     <string name="logout_confirm_title">退出登录？</string>
     <string name="logout_confirm_message">确定要退出登录吗？账号将退出登录并从此设备中移除。</string>
     <string name="startup_notice_title">在你离开期间</string>

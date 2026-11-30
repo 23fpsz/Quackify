@@ -834,6 +834,13 @@
     <string name="playback_speed">Kecepatan pemutaran</string>
     <string name="pure_black_mode">Mode hitam pekat</string>
     <string name="pure_black_mode_subtitle">Latar belakang hitam pekat yang mematikan piksel pada layar AMOLED</string>
+    <string name="ambient_frame_rate">Frame rate latar</string>
+    <string name="ambient_frame_rate_subtitle">Batas frame untuk latar animasi; lebih rendah lebih hemat baterai</string>
+    <string name="ambient_fps_match_display">Sesuai layar</string>
+    <string name="miniplayer_mesh_shimmer">Kilau mesh miniplayer</string>
+    <string name="miniplayer_mesh_shimmer_subtitle">Gradien mesh yang bergerak di bar miniplayer</string>
+    <string name="fullscreen_mesh_shimmer">Kilau mesh layar penuh</string>
+    <string name="fullscreen_mesh_shimmer_subtitle">Gradien mesh yang bergerak di pemutar layar penuh; tata letak tablet selalu aktif</string>
     <string name="logout_confirm_title">Keluar?</string>
     <string name="logout_confirm_message">Yakin ingin keluar? Akunmu akan dikeluarkan dan dihapus dari perangkat ini.</string>
     <string name="startup_notice_title">Saat kamu pergi</string>
