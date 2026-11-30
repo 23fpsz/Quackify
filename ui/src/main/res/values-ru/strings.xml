@@ -25,6 +25,10 @@
     <string name="turn_on_lyrics_card">Включить текст под плеером</string>
     <string name="lyrics_prioritize_word_synced">Приоритет пословному тексту</string>
     <string name="lyrics_prioritize_word_synced_desc">Продолжает искать в других источниках пословную синхронизацию, если верхний источник даёт только построчный текст</string>
+    <string name="word_sync_effect">Эффект пословной синхронизации</string>
+    <string name="lyrics_word_sync_effect_desc">Как подсвечиваются синхронные слова во время пения</string>
+    <string name="word_sync_effect_sweep">Заливка</string>
+    <string name="word_sync_effect_scale">Масштаб</string>
     <string name="lyrics_source">Источник текста песни</string>
     <string name="lyrics_source_desc">Меняйте порядок стрелками. Источники опробуются в этом порядке.</string>
     <string name="lyrics_source_stream_desc">Провайдеры, используемые, пока звук воспроизводится из %1$s. Меняйте порядок стрелками; источники опробуются в этом порядке.</string>

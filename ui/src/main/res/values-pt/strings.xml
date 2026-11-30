@@ -25,6 +25,10 @@
     <string name="turn_on_lyrics_card">Ativar a letra sob o player</string>
     <string name="lyrics_prioritize_word_synced">Priorizar letras sincronizadas por palavra</string>
     <string name="lyrics_prioritize_word_synced_desc">Continua buscando em outras fontes uma sincronização palavra por palavra quando a fonte principal só tem letras sincronizadas por linha</string>
+    <string name="word_sync_effect">Efeito de palavras sincronizadas</string>
+    <string name="lyrics_word_sync_effect_desc">Como as palavras sincronizadas são destacadas ao serem cantadas</string>
+    <string name="word_sync_effect_sweep">Varredura</string>
+    <string name="word_sync_effect_scale">Escala</string>
     <string name="lyrics_source">Fonte das letras</string>
     <string name="lyrics_source_desc">Use as setas para reordenar. As fontes são tentadas nesta ordem.</string>
     <string name="lyrics_source_stream_desc">Provedores usados enquanto o áudio é transmitido de %1$s. Use as setas para reordenar; as fontes são tentadas nesta ordem.</string>

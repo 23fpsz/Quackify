@@ -120,6 +120,7 @@ import com.quackify.compose.player.LyricsOptions
 import com.quackify.compose.player.LYRICS_OFFSET_TENTHS_MAX
 import com.quackify.compose.player.LYRICS_OFFSET_TENTHS_MIN
 import com.quackify.compose.player.TRANSLATION_DEVICE_LANGUAGE
+import com.quackify.compose.player.WordSyncEffect
 import com.quackify.compose.sheets.AppLanguageSheet
 import com.quackify.compose.sheets.DeleteConfirmDialog
 import com.quackify.compose.sheets.LyricsProviderSheet
@@ -644,6 +645,11 @@ fun SettingsScreen(
                             onCheckedChange = { on ->
                                 LyricsOptions.setPrioritizeWordSynced(context, on)
                             }
+                        )
+                        LyricsWordEffectSetting(
+                            current = LyricsOptions.wordSyncEffect,
+                            enabled = lyricsAvailable,
+                            onPick = { choice -> LyricsOptions.setWordSyncEffect(context, choice) },
                         )
                         SettingsToggleRow(
                             title = stringResource(R.string.lyrics_keep_screen_on),
@@ -3068,6 +3074,59 @@ private fun LyricsLayoutSetting(
                 active = current == LyricsAlignment.RIGHT,
                 enabled = enabled,
                 onClick = { onPick(LyricsAlignment.RIGHT) },
+                modifier = Modifier.weight(1f),
+            )
+        }
+        Spacer(modifier = Modifier.height(8.dp))
+    }
+}
+
+/**
+ * The word-synced highlight effect — the karaoke sweep, or the word-scale
+ * pop — shared by every lyrics surface. The transcript keeps its own pick
+ * in the transcript's three-dot menu.
+ */
+@Composable
+private fun LyricsWordEffectSetting(
+    current: WordSyncEffect,
+    enabled: Boolean,
+    onPick: (WordSyncEffect) -> Unit,
+) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Text(
+            text = stringResource(R.string.word_sync_effect),
+            style = EncoreTheme.typography.bodyMedium.copy(
+                fontWeight = FontWeight.Medium,
+                color = if (enabled) EncoreColors.TextPrimary
+                else EncoreColors.TextSecondary.copy(alpha = 0.5f)
+            ),
+            modifier = Modifier.padding(horizontal = 8.dp)
+        )
+        Spacer(modifier = Modifier.height(2.dp))
+        Text(
+            text = stringResource(R.string.lyrics_word_sync_effect_desc),
+            style = EncoreTheme.typography.bodySmall.copy(color = EncoreColors.TextSecondary),
+            modifier = Modifier.padding(horizontal = 8.dp)
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            LyricsAlignPick(
+                label = stringResource(R.string.word_sync_effect_sweep),
+                active = current == WordSyncEffect.SWEEP,
+                enabled = enabled,
+                onClick = { onPick(WordSyncEffect.SWEEP) },
+                modifier = Modifier.weight(1f),
+            )
+            LyricsAlignPick(
+                label = stringResource(R.string.word_sync_effect_scale),
+                active = current == WordSyncEffect.SCALE,
+                enabled = enabled,
+                onClick = { onPick(WordSyncEffect.SCALE) },
                 modifier = Modifier.weight(1f),
             )
         }

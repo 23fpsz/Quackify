@@ -25,6 +25,10 @@
     <string name="turn_on_lyrics_card">Songtext unter dem Player aktivieren</string>
     <string name="lyrics_prioritize_word_synced">Wortgenaue Songtexte bevorzugen</string>
     <string name="lyrics_prioritize_word_synced_desc">Sucht weitere Quellen nach Wort-für-Wort-Timing ab, wenn die oberste Quelle nur zeilensynchrone Songtexte liefert</string>
+    <string name="word_sync_effect">Wort-Sync-Effekt</string>
+    <string name="lyrics_word_sync_effect_desc">Wie synchronisierte Wörter beim Singen hervorgehoben werden</string>
+    <string name="word_sync_effect_sweep">Ausfüllen</string>
+    <string name="word_sync_effect_scale">Skalieren</string>
     <string name="lyrics_source">Songtext-Quelle</string>
     <string name="lyrics_source_desc">Nutze die Pfeile zum Sortieren. Die Quellen werden in dieser Reihenfolge ausprobiert.</string>
     <string name="lyrics_source_stream_desc">Anbieter, die genutzt werden, während der Ton von %1$s gestreamt wird. Nutze die Pfeile zum Sortieren; die Quellen werden in dieser Reihenfolge ausprobiert.</string>
