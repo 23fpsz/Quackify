@@ -56,6 +56,7 @@ data class SmartShuffleRow(
 object SmartShuffleSource {
 
     private const val LIKED_SONGS = "spotify:collection:tracks"
+    private const val LIKED_SONGS_LENS = "spotify:playlist:37i9dQZF1F5p3rmiWPIYgZ"
     private const val LENS_ENHANCE = "enhance"
     private const val BASE = "https://spclient.wg.spotify.com"
     private const val ENHANCED_PROVIDER = "enhanced_recommendation"
@@ -204,10 +205,16 @@ object SmartShuffleSource {
         return rows
     }
 
+    /**
+     * The lookup and the lens both need a playlist the service can resolve: a
+     * collection context rides the fixed stand-in playlist the platform keeps
+     * for liked songs, so eligibility answers for the collection instead of
+     * failing to resolve it.
+     */
     private fun lensCandidate(contextUri: String): String = when {
         contextUri.startsWith("spotify:playlist:") -> contextUri
-        contextUri.startsWith("spotify:user:") && contextUri.endsWith(":collection") -> LIKED_SONGS
-        contextUri == LIKED_SONGS -> LIKED_SONGS
+        contextUri.startsWith("spotify:user:") && contextUri.endsWith(":collection") -> LIKED_SONGS_LENS
+        contextUri == LIKED_SONGS -> LIKED_SONGS_LENS
         else -> ""
     }
 
