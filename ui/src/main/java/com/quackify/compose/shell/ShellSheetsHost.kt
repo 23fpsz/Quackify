@@ -320,6 +320,7 @@ internal fun ShellSheetsHost(env: ShellSheetsEnv) {
         },
         onArtistRadio = {
             flags.isArtistOptionsOpen = false
+            env.setIsPlayerExpanded(false)
             val artistUriNow = sheetArtistUri
             if (artistUriNow.startsWith("spotify:artist:")) {
                 env.shellScope.launch {
