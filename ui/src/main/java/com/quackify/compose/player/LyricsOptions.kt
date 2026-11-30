@@ -19,6 +19,9 @@ const val LYRICS_OFFSET_TENTHS_MAX = 100
 /** Which third of the screen the fullscreen lyrics column occupies. */
 enum class LyricsAlignment { LEFT, CENTER, RIGHT }
 
+/** How a word-synced line highlights the word being sung. */
+enum class WordSyncEffect { SWEEP, SCALE }
+
 object LyricsOptions {
 
     private const val PREFS = "quackify.client"
@@ -63,6 +66,9 @@ object LyricsOptions {
     /** Where the lyrics preview under the player sits: left, centre or right. */
     private const val KEY_CARD_ALIGNMENT = "lyricsCardAlignment"
 
+    /** How word-synced lines highlight the sung word: sweep or scale. */
+    private const val KEY_WORD_SYNC_EFFECT = "lyricsWordSyncEffect"
+
     private const val KEY_TRANSCRIPT_SMOOTH_SWEEP = "transcriptSmoothSweepEnabled"
 
     private const val KEY_TRANSCRIPT_OFFSET_TENTHS = "transcriptOffsetTenths"
@@ -74,6 +80,9 @@ object LyricsOptions {
 
     /** Where the fullscreen transcript's column sits: left, centre or right. */
     private const val KEY_TRANSCRIPT_ALIGNMENT = "transcriptAlignment"
+
+    /** How word-synced transcript lines highlight the spoken word. */
+    private const val KEY_TRANSCRIPT_WORD_SYNC_EFFECT = "transcriptWordSyncEffect"
 
     var enabled by mutableStateOf(true)
         private set
@@ -141,6 +150,11 @@ object LyricsOptions {
     var cardAlignment by mutableStateOf(LyricsAlignment.LEFT)
         private set
 
+    /** How word-synced lines highlight the sung word. The sweep is the
+     *  long-standing default; the scale grows each word as it is sung. */
+    var wordSyncEffect by mutableStateOf(WordSyncEffect.SWEEP)
+        private set
+
     var transcriptSmoothSweep by mutableStateOf(true)
         private set
 
@@ -157,6 +171,11 @@ object LyricsOptions {
     /** Where the fullscreen transcript's column sits. The transcript is
      *  prose, so it starts on the left; the reader can centre or right it. */
     var transcriptAlignment by mutableStateOf(LyricsAlignment.LEFT)
+        private set
+
+    /** How word-synced transcript lines highlight the spoken word, picked
+     *  from the transcript's three-dot menu rather than Settings. */
+    var transcriptWordSyncEffect by mutableStateOf(WordSyncEffect.SWEEP)
         private set
 
     fun load(context: Context) {
@@ -193,6 +212,9 @@ object LyricsOptions {
         cardAlignment = prefs.getString(KEY_CARD_ALIGNMENT, null)
             ?.let { saved -> LyricsAlignment.entries.firstOrNull { it.name == saved } }
             ?: LyricsAlignment.LEFT
+        wordSyncEffect = prefs.getString(KEY_WORD_SYNC_EFFECT, null)
+            ?.let { saved -> WordSyncEffect.entries.firstOrNull { it.name == saved } }
+            ?: WordSyncEffect.SWEEP
         transcriptSmoothSweep = prefs.getBoolean(KEY_TRANSCRIPT_SMOOTH_SWEEP, true)
         transcriptOffsetTenths = prefs.getInt(KEY_TRANSCRIPT_OFFSET_TENTHS, 0)
             .coerceIn(LYRICS_OFFSET_TENTHS_MIN, LYRICS_OFFSET_TENTHS_MAX)
@@ -201,6 +223,9 @@ object LyricsOptions {
         transcriptAlignment = prefs.getString(KEY_TRANSCRIPT_ALIGNMENT, null)
             ?.let { saved -> LyricsAlignment.entries.firstOrNull { it.name == saved } }
             ?: LyricsAlignment.LEFT
+        transcriptWordSyncEffect = prefs.getString(KEY_TRANSCRIPT_WORD_SYNC_EFFECT, null)
+            ?.let { saved -> WordSyncEffect.entries.firstOrNull { it.name == saved } }
+            ?: WordSyncEffect.SWEEP
     }
 
     fun setEnabled(context: Context, value: Boolean) {
@@ -313,6 +338,11 @@ object LyricsOptions {
         AppPrefs.edit(context, PREFS).putString(KEY_CARD_ALIGNMENT, value.name).apply()
     }
 
+    fun setWordSyncEffect(context: Context, value: WordSyncEffect) {
+        wordSyncEffect = value
+        AppPrefs.edit(context, PREFS).putString(KEY_WORD_SYNC_EFFECT, value.name).apply()
+    }
+
     fun setTranscriptSmoothSweep(context: Context, value: Boolean) {
         transcriptSmoothSweep = value
         AppPrefs.edit(context, PREFS).putBoolean(KEY_TRANSCRIPT_SMOOTH_SWEEP, value).apply()
@@ -337,6 +367,11 @@ object LyricsOptions {
     fun setTranscriptAlignment(context: Context, value: LyricsAlignment) {
         transcriptAlignment = value
         AppPrefs.edit(context, PREFS).putString(KEY_TRANSCRIPT_ALIGNMENT, value.name).apply()
+    }
+
+    fun setTranscriptWordSyncEffect(context: Context, value: WordSyncEffect) {
+        transcriptWordSyncEffect = value
+        AppPrefs.edit(context, PREFS).putString(KEY_TRANSCRIPT_WORD_SYNC_EFFECT, value.name).apply()
     }
 
     /** The sweep position offset to apply, in milliseconds. */
