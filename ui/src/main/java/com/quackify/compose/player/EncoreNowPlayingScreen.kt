@@ -2727,9 +2727,9 @@ private fun NowPlayingSyncedLyricLine(
                 label = "1LineLyricsContent"
             ) { line ->
                 if (line != null && line.isWordSynced) {
-                    // Karaoke sweep on the one-line strip too: same frame
-                    // clock, same draw-phase clip as the fullscreen view.
-                    WordSyncedLyricSweepText(
+                    // The picked word-sync effect on the one-line strip too:
+                    // same frame clock as the fullscreen view.
+                    WordSyncedLyricText(
                         lyric = line,
                         positionMs = clockMs,
                         sungColor = Color.White,
@@ -4247,7 +4247,7 @@ private fun NowPlayingLyricsCard(
                             horizontalAlignment = columnAlignment,
                         ) {
                             if (isActive && lyric.isWordSynced) {
-                                WordSyncedLyricSweepText(
+                                WordSyncedLyricText(
                                     lyric = lyric,
                                     positionMs = clockMs,
                                     sungColor = ink,
@@ -5064,7 +5064,7 @@ private fun FullscreenLyricsView(
                             horizontalAlignment = columnAlign
                         ) {
                             if (isCurrentLine && line.isWordSynced) {
-                                WordSyncedLyricSweepText(
+                                WordSyncedLyricText(
                                     lyric = line,
                                     positionMs = clockMs,
                                     sungColor = ink,
@@ -5073,8 +5073,8 @@ private fun FullscreenLyricsView(
                                         fontSize = lineFont.sp,
                                         lineHeight = (lineFont * 1.42f).sp,
                                         fontWeight = FontWeight.Bold,
-                                        textAlign = lineTextAlign,
                                     ),
+                                    textAlign = lineTextAlign,
                                     modifier = Modifier.fillMaxWidth()
                                 )
                             } else {
@@ -5463,11 +5463,15 @@ private fun NowPlayingTranscriptLine(
                 label = "transcriptPreviewContent"
             ) { row ->
                 Column {
-                    // Same sweep as the fullscreen view when the smooth animation
-                    // is on: the boundary is clipped in the draw phase against the
-                    // frame clock, so the one-line strip never recomposes per frame.
-                    if (row != null && LyricsOptions.transcriptSmoothSweep && row.words.isNotEmpty()) {
-                        TranscriptSweepText(
+                    // Same word-sync rendering as the fullscreen view when the
+                    // smooth sweep is on or the reader picked the scale effect:
+                    // the work happens against the frame clock, so the one-line
+                    // strip never recomposes per frame.
+                    if (row != null && row.words.isNotEmpty() &&
+                        (LyricsOptions.transcriptSmoothSweep ||
+                            LyricsOptions.transcriptWordSyncEffect == WordSyncEffect.SCALE)
+                    ) {
+                        TranscriptSyncText(
                             line = row,
                             positionMs = clockMs,
                             sungColor = ink,
@@ -5608,8 +5612,11 @@ private fun NowPlayingTranscriptCard(
                             val isActive = i == activeIndex
                             val showsTranslation = isActive && line.translation.isNotBlank()
                             Column(modifier = Modifier.fillMaxWidth()) {
-                                if (isActive && LyricsOptions.transcriptSmoothSweep && line.words.isNotEmpty()) {
-                                    TranscriptSweepText(
+                                if (isActive && line.words.isNotEmpty() &&
+                                    (LyricsOptions.transcriptSmoothSweep ||
+                                        LyricsOptions.transcriptWordSyncEffect == WordSyncEffect.SCALE)
+                                ) {
+                                    TranscriptSyncText(
                                         line = line,
                                         positionMs = clockMs,
                                         sungColor = ink,
@@ -5801,10 +5808,12 @@ private fun FullscreenTranscriptView(
                     )
                 } else {
                     val isCurrentLine = index == activeIndex
-                    val smooth = isCurrentLine && LyricsOptions.transcriptSmoothSweep && line.words.isNotEmpty()
+                    val smooth = isCurrentLine && line.words.isNotEmpty() &&
+                        (LyricsOptions.transcriptSmoothSweep ||
+                            LyricsOptions.transcriptWordSyncEffect == WordSyncEffect.SCALE)
                     Column(horizontalAlignment = columnAlign) {
                         if (smooth) {
-                            TranscriptSweepText(
+                            TranscriptSyncText(
                                 line = line,
                                 positionMs = clockMs,
                                 sungColor = ink,
@@ -5981,6 +5990,44 @@ private fun transcriptBoundary(line: TranscriptLine, positionMs: Long): Float {
     return 0f
 }
 
+/** The transcript line under either word-sync effect — the karaoke sweep
+ *  or the word-scale pop — picked from the transcript's three-dot menu. */
+@Composable
+private fun TranscriptSyncText(
+    line: TranscriptLine,
+    positionMs: State<Long>,
+    sungColor: Color,
+    unsungColor: Color,
+    style: TextStyle,
+    modifier: Modifier = Modifier,
+    maxLines: Int = Int.MAX_VALUE,
+    overflow: TextOverflow = TextOverflow.Clip,
+) {
+    if (LyricsOptions.transcriptWordSyncEffect == WordSyncEffect.SWEEP) {
+        TranscriptSweepText(
+            line = line,
+            positionMs = positionMs,
+            sungColor = sungColor,
+            unsungColor = unsungColor,
+            style = style,
+            modifier = modifier,
+            maxLines = maxLines,
+            overflow = overflow,
+        )
+    } else {
+        WordScaleFlowText(
+            segments = remember(line) { transcriptScaleSegments(line) },
+            positionMs = positionMs,
+            sungColor = sungColor,
+            unsungColor = unsungColor,
+            style = style,
+            modifier = modifier,
+            maxLines = maxLines,
+            textAlign = style.textAlign,
+        )
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun TranscriptShortcutSheet(
@@ -5989,6 +6036,7 @@ private fun TranscriptShortcutSheet(
 ) {
     val context = LocalContext.current
     val smooth = LyricsOptions.transcriptSmoothSweep
+    val transcriptEffect = LyricsOptions.transcriptWordSyncEffect
     val offsetTenths = LyricsOptions.transcriptOffsetTenths
     val translationEnabled = LyricsOptions.transcriptTranslationEnabled
     val transcriptAlignment = LyricsOptions.transcriptAlignment
@@ -6083,6 +6131,35 @@ private fun TranscriptShortcutSheet(
                 Switch(checked = smooth, onCheckedChange = { on ->
                     LyricsOptions.setTranscriptSmoothSweep(context, on)
                 })
+            }
+            Spacer(modifier = Modifier.height(12.dp))
+            Text(
+                text = stringResource(R.string.word_sync_effect),
+                style = EncoreTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium)
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                TranscriptLayoutPick(
+                    label = stringResource(R.string.word_sync_effect_sweep),
+                    active = transcriptEffect == WordSyncEffect.SWEEP,
+                    onClick = {
+                        LyricsOptions.setTranscriptWordSyncEffect(context, WordSyncEffect.SWEEP)
+                    },
+                    modifier = Modifier.weight(1f),
+                )
+                TranscriptLayoutPick(
+                    label = stringResource(R.string.word_sync_effect_scale),
+                    active = transcriptEffect == WordSyncEffect.SCALE,
+                    onClick = {
+                        LyricsOptions.setTranscriptWordSyncEffect(context, WordSyncEffect.SCALE)
+                    },
+                    modifier = Modifier.weight(1f),
+                )
             }
             Spacer(modifier = Modifier.height(8.dp))
             Row(
