@@ -208,7 +208,11 @@ internal fun BoxScope.ShellPlayerLayer(
                 }
             },
             hasTrack = env.playerIdentity.trackLoaded,
-            showMiniPlayer = env.playerIdentity.trackLoaded && !docked,
+            // Arranging hides the player outright — its Done pill once had
+            // to climb over it — while the navigation bar stays, inert.
+            showMiniPlayer = env.playerIdentity.trackLoaded && !docked &&
+                !env.flags.isHomeArrangeMode,
+            navEnabled = !env.flags.isHomeArrangeMode,
             modifier = bottomBarModifier
         )
     }
