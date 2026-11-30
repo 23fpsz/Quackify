@@ -25,6 +25,10 @@
     <string name="turn_on_lyrics_card">Activer les paroles sous le lecteur</string>
     <string name="lyrics_prioritize_word_synced">Prioriser les paroles synchronisées par mot</string>
     <string name="lyrics_prioritize_word_synced_desc">Continue de chercher dans d\'autres sources un minutage mot à mot quand la source principale n\'a que des paroles synchronisées par ligne</string>
+    <string name="word_sync_effect">Effet de mots synchronisés</string>
+    <string name="lyrics_word_sync_effect_desc">Comment les mots synchronisés se mettent en valeur pendant le chant</string>
+    <string name="word_sync_effect_sweep">Balayage</string>
+    <string name="word_sync_effect_scale">Zoom</string>
     <string name="lyrics_source">Source des paroles</string>
     <string name="lyrics_source_desc">Utilisez les flèches pour réorganiser. Les sources sont essayées dans cet ordre.</string>
     <string name="lyrics_source_stream_desc">Fournisseurs utilisés pendant que l\'audio est diffusé depuis %1$s. Utilisez les flèches pour réorganiser ; les sources sont essayées dans cet ordre.</string>

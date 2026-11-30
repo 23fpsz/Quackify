@@ -524,6 +524,7 @@ internal fun MainActivity.ShellAppHostSection(
     val onDeletePlaylistBound: suspend (String) -> Boolean = { uri -> onDeletePlaylistHandler(context, uri) }
     val onTogglePlaylistSavedBound: (String, Boolean) -> Unit = { uri, saved -> onTogglePlaylistSavedHandler(scope, uri, saved) }
     val onRemoveTrackFromPlaylistBound: (String, String) -> Unit = { pUri, tUri -> onRemoveTrackFromPlaylistHandler(scope, pUri, tUri) }
+    val onPlaylistPrivacyChangedBound: (String, Boolean) -> Unit = { uri, isPrivate -> applyPlaylistPrivacy(uri, isPrivate) }
     val onRemoveLibraryItemBound: (String) -> Unit = { uri -> onRemoveLibraryItemHandler(scope, uri) }
     val onSetLibraryItemPinnedBound: (String, Boolean) -> Unit = { uri, pinned -> onSetLibraryItemPinnedHandler(scope, uri, pinned) }
     val onCreateFolderBound: suspend (String) -> String? = { name -> onCreateFolderHandler(context, name) }
@@ -657,6 +658,7 @@ onEditPlaylistDetails = onEditPlaylistDetailsBound,
 onDeletePlaylist = onDeletePlaylistBound,
 onTogglePlaylistSaved = onTogglePlaylistSavedBound,
 onRemoveTrackFromPlaylist = onRemoveTrackFromPlaylistBound,
+onPlaylistPrivacyChanged = onPlaylistPrivacyChangedBound,
 onRemoveLibraryItem = onRemoveLibraryItemBound,
 onSetLibraryItemPinned = onSetLibraryItemPinnedBound,
 onCreateFolder = onCreateFolderBound,
