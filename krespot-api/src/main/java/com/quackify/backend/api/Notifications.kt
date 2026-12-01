@@ -42,9 +42,15 @@ object Notifications {
     private const val APP_VERSION = "9.1.92.3058"
 
     /** Latest entries of the feed; null means the call failed. */
-    suspend fun feed(context: Context): ActivityFeed? {
+    suspend fun feed(context: Context, cursor: String = ""): ActivityFeed? {
+        val path = if (cursor.isBlank()) {
+            "$GANDER/GetNotifications?locale=&limit=$LIMIT"
+        } else {
+            "$GANDER/GetNotifications?locale=&limit=$LIMIT&cursor=" +
+                java.net.URLEncoder.encode(cursor, "UTF-8")
+        }
         val response = Net.get(
-            "$GANDER/GetNotifications?locale=&limit=$LIMIT",
+            path,
             headers(context),
             "notifications/feed",
         )
@@ -58,6 +64,7 @@ object Notifications {
         val feed = ActivityFeed(
             items = items,
             latestCursor = root.optString("latestCursor"),
+            forwardCursor = root.optString("forwardCursor"),
         )
         log.i("feed ${items.size} item(s) new=${items.count { it.isNew }} " +
                 "cursor=${feed.latestCursor.ifBlank { "-" }}"
