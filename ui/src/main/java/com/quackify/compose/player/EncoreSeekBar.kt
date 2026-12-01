@@ -141,7 +141,10 @@ fun EncoreSeekBar(
                 .then(
                     if (enabled) Modifier.pointerInput(widthPx) {
                         awaitEachGesture {
-                            val down = awaitFirstDown(requireUnconsumed = false)
+                            // The idle wake above swallows Ambient Focus's first
+                            // whole gesture; a down someone above already took
+                            // must not start a seek under it.
+                            val down = awaitFirstDown(requireUnconsumed = true)
                             isDragging = true
                             dragProgress = (down.position.x / widthPx).coerceIn(0f, 1f)
                             var released = false
