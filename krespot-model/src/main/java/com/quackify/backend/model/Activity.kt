@@ -42,6 +42,7 @@ data class ActivityNotification(
 data class ActivityFeed(
     val items: List<ActivityNotification> = emptyList(),
     val latestCursor: String = "",
+    val forwardCursor: String = "",
 )
 
 /** The current user as described by the profileAttributes persisted query. */

@@ -73,9 +73,13 @@ data class ActivityFeedState(
     val failed: Boolean = false,
     val self: SelfProfile? = null,
     val unread: Boolean = false,
+    val hasMore: Boolean = false,
+    val loadingMore: Boolean = false,
     val onOpen: () -> Unit = {},
     val onRetry: () -> Unit = {},
     val onLeave: () -> Unit = {},
+    val onLoadMore: () -> Unit = {},
+    val onMarkRead: (String) -> Unit = {},
     val onDrawerOpened: () -> Unit = {},
 )
 
