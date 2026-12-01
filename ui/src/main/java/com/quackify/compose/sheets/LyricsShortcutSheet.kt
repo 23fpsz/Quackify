@@ -1,7 +1,16 @@
 package com.quackify.compose.sheets
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -51,6 +60,7 @@ import com.quackify.compose.player.LyricsOptions
 import com.quackify.compose.player.LYRICS_OFFSET_TENTHS_MAX
 import com.quackify.compose.player.LYRICS_OFFSET_TENTHS_MIN
 import com.quackify.compose.player.TRANSLATION_DEVICE_LANGUAGE
+import com.quackify.compose.theme.EncoreAnimation
 import com.quackify.compose.theme.EncoreColors
 import com.quackify.compose.theme.EncoreTheme
 import java.util.Locale
@@ -87,6 +97,7 @@ fun LyricsShortcutSheet(
     val offsetLabel = remember(offsetTenths) {
         String.format(Locale.US, "%+.1f s", offsetTenths / 10f)
     }
+    var fineTuneOpen by remember { mutableStateOf(false) }
     val deviceLanguageName = remember(appLocale) {
         appLocale.displayLanguage.takeIf { it.isNotBlank() && !it.equals(appLocale.language, ignoreCase = true) }
             ?: appLocale.getDisplayLanguage(appLocale)
@@ -102,7 +113,7 @@ fun LyricsShortcutSheet(
 
     EncoreModalBottomSheet(
         onDismissRequest = onDismiss,
-        properties = DarkSystemBarsSheet,
+        properties = BackNotDismissSheet,
         sheetState = sheetState,
         containerColor = EncoreColors.Card,
         dragHandle = {
@@ -116,6 +127,50 @@ fun LyricsShortcutSheet(
             )
         }
     ) {
+        BackHandler {
+            if (fineTuneOpen) fineTuneOpen = false else onDismiss()
+        }
+        AnimatedContent(
+            targetState = fineTuneOpen,
+            transitionSpec = {
+                if (targetState) {
+                    (slideInVertically(
+                        tween(EncoreAnimation.ScreenEnterDuration, easing = EncoreAnimation.BoxInterpolator)
+                    ) { it } + fadeIn(tween(EncoreAnimation.ScreenEnterDuration))) togetherWith
+                        (slideOutVertically(
+                            tween(EncoreAnimation.ScreenExitDuration, easing = EncoreAnimation.BoxInterpolator)
+                        ) { -it / 5 } + fadeOut(tween(EncoreAnimation.ScreenExitDuration)))
+                } else {
+                    (slideInVertically(
+                        tween(EncoreAnimation.ScreenEnterDuration, easing = EncoreAnimation.BoxInterpolator)
+                    ) { -it / 5 } + fadeIn(tween(EncoreAnimation.ScreenEnterDuration))) togetherWith
+                        (slideOutVertically(
+                            tween(EncoreAnimation.ScreenExitDuration, easing = EncoreAnimation.BoxInterpolator)
+                        ) { it } + fadeOut(tween(EncoreAnimation.ScreenExitDuration)))
+                }
+            },
+            label = "lyricsFineTunePage"
+        ) { showFineTune ->
+            if (showFineTune) {
+                FineTuneSliderPage(
+                    title = stringResource(R.string.lyrics_offset),
+                    subtitle = stringResource(R.string.fine_tune_subtitle),
+                    value = offsetTenths,
+                    minValue = LYRICS_OFFSET_TENTHS_MIN,
+                    maxValue = LYRICS_OFFSET_TENTHS_MAX,
+                    step = 1,
+                    formatValue = { tenths ->
+                        String.format(Locale.US, "%+.1f s", tenths / 10f)
+                    },
+                    onValueChange = { tenths ->
+                        LyricsOptions.setOffsetTenths(context, tenths)
+                    },
+                    onReset = {
+                        LyricsOptions.setOffsetTenths(context, 0)
+                    },
+                    onBack = { fineTuneOpen = false },
+                )
+            } else {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -225,7 +280,8 @@ fun LyricsShortcutSheet(
                 offsetLabel = offsetLabel,
                 onOffsetChange = { tenths ->
                     LyricsOptions.setOffsetTenths(context, tenths)
-                }
+                },
+                onLongPress = { fineTuneOpen = true }
             )
 
             ShortcutValueRow(
@@ -239,6 +295,8 @@ fun LyricsShortcutSheet(
             )
 
             Spacer(modifier = Modifier.height(16.dp))
+        }
+            }
         }
     }
 }
@@ -330,9 +388,17 @@ private fun ShortcutToggleRow(
 private fun ShortcutOffsetRow(
     offsetTenths: Int,
     offsetLabel: String,
-    onOffsetChange: (Int) -> Unit
+    onOffsetChange: (Int) -> Unit,
+    onLongPress: () -> Unit,
 ) {
-    Column(modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp)) {
+    Column(modifier = Modifier
+        .fillMaxWidth()
+        .padding(vertical = 10.dp)
+        .combinedClickable(
+            onClick = {},
+            onLongClick = onLongPress
+        )
+    ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,

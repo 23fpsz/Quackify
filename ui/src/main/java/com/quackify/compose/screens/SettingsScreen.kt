@@ -280,6 +280,7 @@ fun SettingsScreen(
     var cacheFineTuneOpen by remember { mutableStateOf(false) }
     var lyricsOffsetFineTuneOpen by remember { mutableStateOf(false) }
     var homeShortcutsFineTuneOpen by remember { mutableStateOf(false) }
+    var crossfadeFineTuneOpen by remember { mutableStateOf(false) }
     val songCacheSizeLabel by remember(songCacheLimitMb) {
         mutableStateOf(formatCacheSize(SongCache.sizeBytes(context)))
     }
@@ -1300,7 +1301,8 @@ fun SettingsScreen(
                             onValueChange = { seconds ->
                                 crossfadeSeconds = seconds
                                 clientPrefs.edit().putInt("crossfadeMs", seconds * 1000).apply()
-                            }
+                            },
+                            onLongClick = { crossfadeFineTuneOpen = true }
                         )
                         SettingsToggleRow(
                             title = stringResource(R.string.gapless_playback),
@@ -1801,6 +1803,29 @@ fun SettingsScreen(
                 SongCache.setLimitMb(context, 512)
             },
             onDismiss = { cacheFineTuneOpen = false },
+        )
+    }
+    if (crossfadeFineTuneOpen) {
+        FineTuneSliderSheet(
+            title = stringResource(R.string.crossfade),
+            subtitle = stringResource(R.string.fine_tune_subtitle),
+            value = crossfadeSeconds,
+            minValue = 0,
+            maxValue = 12,
+            step = 1,
+            formatValue = { seconds ->
+                if (seconds == 0) context.getString(R.string.crossfade_off)
+                else context.getString(R.string.crossfade_seconds, seconds)
+            },
+            onValueChange = { seconds ->
+                crossfadeSeconds = seconds
+                clientPrefs.edit().putInt("crossfadeMs", seconds * 1000).apply()
+            },
+            onReset = {
+                crossfadeSeconds = 0
+                clientPrefs.edit().putInt("crossfadeMs", 0).apply()
+            },
+            onDismiss = { crossfadeFineTuneOpen = false },
         )
     }
 
@@ -2900,6 +2925,9 @@ private fun FineTuneSliderSheet(
         val clamped = next.coerceIn(minValue, maxValue)
         localValue = clamped
         onValueChange(clamped)
+    }
+    LaunchedEffect(value) {
+        localValue = value.coerceIn(minValue, maxValue)
     }
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Text(
