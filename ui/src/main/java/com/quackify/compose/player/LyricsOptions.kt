@@ -51,6 +51,8 @@ object LyricsOptions {
 
     private const val KEY_DEEP_FEEL = "lyricsDeepFeel"
 
+    private const val KEY_COOL_LYRICS = "lyricsCoolLyrics"
+
     /** The fullscreen reader ends with a blurred sneak peek of the next track's opening lines. */
     private const val KEY_NEXT_TRACK_PEEK = "lyricsNextTrackPeek"
 
@@ -127,6 +129,9 @@ object LyricsOptions {
     var deepFeelEnabled by mutableStateOf(false)
         private set
 
+    var coolLyricsEnabled by mutableStateOf(false)
+        private set
+
     var nextTrackPeek by mutableStateOf(true)
         private set
 
@@ -199,6 +204,7 @@ object LyricsOptions {
         offsetTenths = prefs.getInt(KEY_OFFSET_TENTHS, 0).coerceIn(LYRICS_OFFSET_TENTHS_MIN, LYRICS_OFFSET_TENTHS_MAX)
         keepScreenOn = prefs.getBoolean(KEY_KEEP_SCREEN_ON, false)
         deepFeelEnabled = prefs.getBoolean(KEY_DEEP_FEEL, false)
+        coolLyricsEnabled = prefs.getBoolean(KEY_COOL_LYRICS, false)
         nextTrackPeek = prefs.getBoolean(KEY_NEXT_TRACK_PEEK, true)
         alignment = prefs.getString(KEY_ALIGNMENT, null)
             ?.let { saved -> LyricsAlignment.entries.firstOrNull { it.name == saved } }
@@ -311,6 +317,11 @@ object LyricsOptions {
     fun setDeepFeelEnabled(context: Context, value: Boolean) {
         deepFeelEnabled = value
         AppPrefs.edit(context, PREFS).putBoolean(KEY_DEEP_FEEL, value).apply()
+    }
+
+    fun setCoolLyricsEnabled(context: Context, value: Boolean) {
+        coolLyricsEnabled = value
+        AppPrefs.edit(context, PREFS).putBoolean(KEY_COOL_LYRICS, value).apply()
     }
 
     fun setNextTrackPeek(context: Context, value: Boolean) {

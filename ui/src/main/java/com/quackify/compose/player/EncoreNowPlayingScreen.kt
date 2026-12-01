@@ -4623,6 +4623,8 @@ private fun FullscreenLyricsView(
     val deepFeelPalette = rememberDeepFeelPalette(artworkColor)
     val glowPhases = if (deepFeel) rememberDeepFeelGlowPhases() else null
     val flowPhases = if (deepFeel) rememberDeepFeelFlowPhases() else null
+    val coolReaderActive = LyricsOptions.coolLyricsEnabled && !handoffExit &&
+        sheetLyrics.any { it.isWordSynced }
     var heldLyricIndex by remember { mutableStateOf<Int?>(null) }
     // While the reader holds a lyric down (and for a short grace window
     // after they let go), the auto-scroll that chases the active line is
@@ -4819,6 +4821,15 @@ private fun FullscreenLyricsView(
         Spacer(modifier = Modifier.height(EncoreSpacers.Looser2))
 
         Box(modifier = Modifier.fillMaxSize()) {
+            if (coolReaderActive) {
+                CoolLyricsStage(
+                    lyrics = sheetLyrics,
+                    clockMs = clockMs,
+                    activeIndex = activeIndex,
+                    ink = ink,
+                    modifier = Modifier.fillMaxSize()
+                )
+            } else {
         LazyColumn(
             state = listState,
             // The hand-off rides the list: while the old song's sheet exits
@@ -5188,6 +5199,7 @@ private fun FullscreenLyricsView(
                 }
             }
         }
+            }
 
         if (lyricsToast.entries.isNotEmpty()) {
             QuackifyToastHost(

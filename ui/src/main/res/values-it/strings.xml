@@ -277,6 +277,8 @@
     <string name="lyrics_keep_screen_on_desc">Mantiene lo schermo attivo mentre i testi a schermo intero sono aperti</string>
     <string name="lyrics_deepfeel">Testi DeepFeel</string>
     <string name="lyrics_deepfeel_desc">Una tela scura e cinematografica in cui solo la riga corrente brilla dei colori della copertina</string>
+    <string name="lyrics_cool">CoolLyrics</string>
+    <string name="lyrics_cool_desc">Una riga alla volta, parola per parola, su una tela in orizzontale</string>
     <string name="lyrics_next_up">A seguire</string>
     <string name="lyrics_next_up_desc">Dà un\'occhiata alle prime righe del brano successivo alla fine dei testi</string>
     <string name="lyrics_next_track_name">%1$s (%2$s)</string>

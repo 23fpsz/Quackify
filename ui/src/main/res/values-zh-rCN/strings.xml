@@ -44,6 +44,8 @@
     <string name="lyrics_keep_screen_on_desc">全屏歌词打开期间保持屏幕不休眠</string>
     <string name="lyrics_deepfeel">DeepFeel 歌词</string>
     <string name="lyrics_deepfeel_desc">电影般的暗色画布，只有当前行在专辑封面的色彩中发光</string>
+    <string name="lyrics_cool">CoolLyrics</string>
+    <string name="lyrics_cool_desc">在横屏画布上一次一行，逐词显示</string>
     <string name="lyrics_next_up">即将播放</string>
     <string name="lyrics_next_up_desc">在歌词结尾预览下一首的开头几行</string>
     <string name="lyrics_next_track_name">%1$s（%2$s）</string>
