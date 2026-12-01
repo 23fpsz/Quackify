@@ -42,6 +42,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
@@ -72,7 +73,10 @@ fun EncoreSeekBar(
     bufferProgress: Float = 0f,
     isLoading: Boolean = false,
     enabled: Boolean = true,
-    markers: List<Float> = emptyList()
+    markers: List<Float> = emptyList(),
+    /** Ambient Focus: the timeline thins to 3dp and its thumb hides — the
+     *  reach and the seeking keep working under the quieter look. */
+    minimal: Boolean = false
 ) {
     var isDragging by remember { mutableStateOf(false) }
     var dragProgress by remember { mutableFloatStateOf(progress) }
@@ -111,6 +115,13 @@ fun EncoreSeekBar(
         targetValue = if (isDragging) 12.dp else 8.dp,
         animationSpec = spring(stiffness = 600f),
         label = "thumbDotSize"
+    )
+    // The idle timeline thins with the Ambient Focus fade: the track keeps
+    // its place and its reach, only quieter.
+    val trackHeight by animateDpAsState(
+        targetValue = if (minimal) 3.dp else 4.dp,
+        animationSpec = tween(durationMillis = 350),
+        label = "seekTrackHeight"
     )
 
     BoxWithConstraints(
@@ -182,7 +193,7 @@ fun EncoreSeekBar(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(4.dp)
+                        .height(trackHeight)
                         .clip(RoundedCornerShape(2.dp))
                         .background(pulseBrush)
                 )
@@ -190,7 +201,7 @@ fun EncoreSeekBar(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(4.dp)
+                        .height(trackHeight)
                         .clip(RoundedCornerShape(2.dp))
                         .background(inactiveColor)
                 )
@@ -200,7 +211,7 @@ fun EncoreSeekBar(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth(bufferProgress.coerceIn(0f, 1f))
-                        .height(4.dp)
+                        .height(trackHeight)
                         .clip(RoundedCornerShape(2.dp))
                         .background(Color.White.copy(alpha = 0.50f))
                 )
@@ -209,7 +220,7 @@ fun EncoreSeekBar(
             Box(
                 modifier = Modifier
                     .fillMaxWidth(displayProgress)
-                    .height(4.dp)
+                    .height(trackHeight)
                     .clip(RoundedCornerShape(2.dp))
                     .background(if (isDragging) EncoreColors.Green else activeColor)
             )
@@ -242,6 +253,7 @@ fun EncoreSeekBar(
                 Box(
                     modifier = Modifier
                         .size(thumbDotSize)
+                        .graphicsLayer { alpha = if (minimal) 0f else 1f }
                         .shadow(
                             elevation = if (isDragging) 4.dp else 0.dp,
                             shape = CircleShape
