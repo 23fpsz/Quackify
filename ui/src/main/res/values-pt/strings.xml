@@ -54,6 +54,11 @@
     <string name="lyrics_offset_value">%1$.1f s</string>
     <string name="lyrics_provided_by">Letras fornecidas por %1$s</string>
     <string name="share_lyrics_desc">Compartilha as letras desta faixa</string>
+    <string name="share_card_profile">Perfil</string>
+    <string name="share_card_datetime">Data e hora</string>
+    <string name="share_card_note">Nota</string>
+    <string name="share_note_title">Adicionar uma nota ao cartão</string>
+    <string name="share_note_hint">Algumas palavras com a sua voz</string>
     <string name="make_playlist_private">Tornar a playlist privada</string>
     <string name="make_playlist_public">Tornar a playlist pública</string>
     <string name="more">Mais</string>
