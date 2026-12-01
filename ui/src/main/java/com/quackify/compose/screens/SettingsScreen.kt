@@ -796,26 +796,15 @@ fun SettingsScreen(
                         )
                     }
 
-                    // Profile visibility rides on the account's remote
-                    // settings, exactly like Videos and canvas above: with no
-                    // session there is nothing to read or flip, so the whole
-                    // section hides on a signed-out install.
                     if (signedIn) {
                         item {
-                            SettingsSectionHeader(title = stringResource(R.string.what_others_can_see_on_your_profile))
+                            SettingsSectionHeader(title = stringResource(R.string.notifications))
                             SettingsToggleRow(
-                                title = stringResource(R.string.followers_and_following),
-                                subtitle = stringResource(R.string.on_your_profile_people_can_see_who_s_following_y),
-                                isChecked = switches.showFollows,
+                                title = stringResource(R.string.startup_notice_enabled),
+                                subtitle = stringResource(R.string.startup_notice_enabled_subtitle),
+                                isChecked = switches.startupNotice,
                                 enabled = !loading,
-                                onCheckedChange = onToggleShowFollows
-                            )
-                            SettingsToggleRow(
-                                title = stringResource(R.string.public_playlists),
-                                subtitle = stringResource(R.string.people_can_see_the_playlists_you_ve_added_to_you),
-                                isChecked = switches.showPlaylists,
-                                enabled = !loading,
-                                onCheckedChange = onToggleShowPlaylists
+                                onCheckedChange = onToggleStartupNotice
                             )
                         }
                     }
@@ -827,13 +816,6 @@ fun SettingsScreen(
                                 text = stringResource(R.string.it_may_take_some_time_for_your_experience_to_upd),
                                 style = EncoreTheme.typography.bodySmall.copy(color = EncoreColors.TextSecondary),
                                 modifier = Modifier.padding(bottom = 4.dp)
-                            )
-                            SettingsToggleRow(
-                                title = stringResource(R.string.startup_notice_enabled),
-                                subtitle = stringResource(R.string.startup_notice_enabled_subtitle),
-                                isChecked = switches.startupNotice,
-                                enabled = !loading,
-                                onCheckedChange = onToggleStartupNotice
                             )
                             SettingsToggleRow(
                                 title = stringResource(R.string.canvas),
@@ -855,6 +837,30 @@ fun SettingsScreen(
                                 isChecked = switches.otherVideos,
                                 enabled = !locks.otherVideos && !loading,
                                 onCheckedChange = onToggleOtherVideos
+                            )
+                        }
+                    }
+
+                    // Profile visibility rides on the account's remote
+                    // settings, exactly like Videos and canvas above: with no
+                    // session there is nothing to read or flip, so the whole
+                    // section hides on a signed-out install.
+                    if (signedIn) {
+                        item {
+                            SettingsSectionHeader(title = stringResource(R.string.what_others_can_see_on_your_profile))
+                            SettingsToggleRow(
+                                title = stringResource(R.string.followers_and_following),
+                                subtitle = stringResource(R.string.on_your_profile_people_can_see_who_s_following_y),
+                                isChecked = switches.showFollows,
+                                enabled = !loading,
+                                onCheckedChange = onToggleShowFollows
+                            )
+                            SettingsToggleRow(
+                                title = stringResource(R.string.public_playlists),
+                                subtitle = stringResource(R.string.people_can_see_the_playlists_you_ve_added_to_you),
+                                isChecked = switches.showPlaylists,
+                                enabled = !loading,
+                                onCheckedChange = onToggleShowPlaylists
                             )
                         }
                     }
