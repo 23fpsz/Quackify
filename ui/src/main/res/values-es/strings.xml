@@ -277,6 +277,8 @@
     <string name="lyrics_keep_screen_on_desc">Mantiene la pantalla despierta mientras las letras a pantalla completa están abiertas</string>
     <string name="lyrics_deepfeel">Letras DeepFeel</string>
     <string name="lyrics_deepfeel_desc">Un lienzo oscuro y cinematográfico donde solo la línea actual brilla con los colores de la portada</string>
+    <string name="lyrics_cool">CoolLyrics</string>
+    <string name="lyrics_cool_desc">Una línea a la vez, palabra por palabra, en un lienzo horizontal</string>
     <string name="lyrics_next_up">A continuación</string>
     <string name="lyrics_next_up_desc">Echa un vistazo a las primeras líneas de la próxima canción al final de las letras</string>
     <string name="lyrics_next_track_name">%1$s (%2$s)</string>

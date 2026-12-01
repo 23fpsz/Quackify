@@ -44,6 +44,8 @@
     <string name="lyrics_keep_screen_on_desc">Maintient l\'écran éveillé pendant que les paroles en plein écran sont ouvertes</string>
     <string name="lyrics_deepfeel">Paroles DeepFeel</string>
     <string name="lyrics_deepfeel_desc">Une toile sombre et cinématographique où seule la ligne en cours brille des couleurs de la pochette</string>
+    <string name="lyrics_cool">CoolLyrics</string>
+    <string name="lyrics_cool_desc">Une ligne à la fois, mot à mot, sur une toile en paysage</string>
     <string name="lyrics_next_up">À suivre</string>
     <string name="lyrics_next_up_desc">Aperçu des premières lignes du morceau suivant à la fin des paroles</string>
     <string name="lyrics_next_track_name">%1$s (%2$s)</string>

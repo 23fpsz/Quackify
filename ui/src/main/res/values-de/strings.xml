@@ -44,6 +44,8 @@
     <string name="lyrics_keep_screen_on_desc">Hält den Bildschirm wach, während der Vollbild-Songtext geöffnet ist</string>
     <string name="lyrics_deepfeel">DeepFeel-Songtext</string>
     <string name="lyrics_deepfeel_desc">Eine filmische dunkle Leinwand, auf der nur die aktuelle Zeile in den Farben des Covers leuchtet</string>
+    <string name="lyrics_cool">CoolLyrics</string>
+    <string name="lyrics_cool_desc">Eine Zeile nach der anderen, Wort für Wort, auf einer Querformat-Leinwand</string>
     <string name="lyrics_next_up">Als Nächstes</string>
     <string name="lyrics_next_up_desc">Wirft einen Blick auf die Anfangszeilen des nächsten Titels am Ende des Songtexts</string>
     <string name="lyrics_next_track_name">%1$s (%2$s)</string>
