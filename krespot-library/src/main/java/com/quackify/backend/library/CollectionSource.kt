@@ -83,7 +83,11 @@ object CollectionSource {
                 val playlist = playlistPage(context, token, uri, offset, PAGE) ?: return@withContext null
                 val content = playlist.optJSONObject("content")
                 TrackPage(
-                    rows = withSaved(context, playlistRows(content)),
+                    rows = RadioStations.inGenerationOrder(
+                        context,
+                        uri,
+                        withSaved(context, playlistRows(content)),
+                    ),
                     total = content?.optInt("totalCount", 0) ?: 0,
                     offset = offset,
                     fetched = content?.optJSONArray("items")?.length() ?: 0,
@@ -262,7 +266,11 @@ object CollectionSource {
         withContext(Dispatchers.Default) {
             val playlist = playlistPage(context, token, uri, 0, PAGE) ?: return@withContext null
             val content = playlist.optJSONObject("content")
-            val rows = if (hydrateSaved) withSaved(context, playlistRows(content)) else playlistRows(content)
+            val rows = RadioStations.inGenerationOrder(
+                context,
+                uri,
+                if (hydrateSaved) withSaved(context, playlistRows(content)) else playlistRows(content),
+            )
             val total = content?.optInt("totalCount", rows.size) ?: rows.size
             val owner = playlist.optJSONObject("ownerV2")?.optJSONObject("data")
             val followers = playlist.optLong("followers", 0L)

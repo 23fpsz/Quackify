@@ -251,7 +251,9 @@ object ArtistSource {
         val items = response.json()?.optJSONArray("mediaItems") ?: return null
         val first = items.optJSONObject(0)?.optString("uri").orEmpty()
         log.i("artist radio $uri -> '$first' (${items.length()} items)")
-        return first.takeIf { it.startsWith("spotify:") }
+        // The station URI is remembered the moment it resolves: the
+        // playlist pages turn around for it from this fetch on.
+        return first.takeIf { it.startsWith("spotify:") }?.also { RadioStations.register(context, it) }
     }
 
     suspend fun popularTrackUris(context: Context, uri: String): List<String> {
