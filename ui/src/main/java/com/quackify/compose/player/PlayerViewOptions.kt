@@ -19,6 +19,8 @@ object PlayerViewOptions {
 
     private const val KEY_FULLSCREEN_LAYOUT = "fullscreenLandscapeLayout"
 
+    private const val KEY_IDLE_MODE = "npvIdleModeEnabled"
+
     /**
      * Which arrangement the landscape fullscreen player uses. [FullscreenLayout.AUTO]
      * follows the device class (tablets take the tablet arrangement, phones the
@@ -41,10 +43,19 @@ object PlayerViewOptions {
     var fullscreenLayout by mutableStateOf(FullscreenLayout.AUTO)
         private set
 
+    /**
+     * Ambient Focus: after ten quiet seconds the fullscreen player steps
+     * aside — the chrome fades, the timeline thins — and any touch brings
+     * it back. Off by default: the quiet step is the listener's call.
+     */
+    var idleMode by mutableStateOf(false)
+        private set
+
     fun load(context: Context) {
         val prefs = AppPrefs.prefs(context, PREFS)
         landscapeDualView = prefs.getBoolean(KEY_LANDSCAPE_DUAL, true)
         fullscreenLayout = FullscreenLayout.fromName(prefs.getString(KEY_FULLSCREEN_LAYOUT, null))
+        idleMode = prefs.getBoolean(KEY_IDLE_MODE, false)
     }
 
     fun setLandscapeDualView(context: Context, value: Boolean) {
@@ -55,5 +66,10 @@ object PlayerViewOptions {
     fun setFullscreenLayout(context: Context, value: FullscreenLayout) {
         fullscreenLayout = value
         AppPrefs.edit(context, PREFS).putString(KEY_FULLSCREEN_LAYOUT, value.name).apply()
+    }
+
+    fun setIdleMode(context: Context, value: Boolean) {
+        idleMode = value
+        AppPrefs.edit(context, PREFS).putBoolean(KEY_IDLE_MODE, value).apply()
     }
 }

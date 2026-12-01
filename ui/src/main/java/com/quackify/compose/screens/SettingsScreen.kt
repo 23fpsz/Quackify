@@ -1029,6 +1029,15 @@ fun SettingsScreen(
                                 AmbientOptions.setTabletNpvAmbience(context, on)
                             }
                         )
+                        SettingsToggleRow(
+                            title = stringResource(R.string.idle_mode),
+                            subtitle = stringResource(R.string.idle_mode_subtitle),
+                            isChecked = PlayerViewOptions.idleMode,
+                            enabled = true,
+                            onCheckedChange = { on ->
+                                PlayerViewOptions.setIdleMode(context, on)
+                            }
+                        )
                     }
                     item {
                         SettingsSectionHeader(title = stringResource(R.string.player_controls))
