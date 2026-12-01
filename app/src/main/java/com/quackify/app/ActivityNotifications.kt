@@ -79,7 +79,8 @@ class ActivityFeedController(
             loadingMore = true
             val next = runCatching { Notifications.feed(context, forwardCursor) }.getOrNull()
             if (next != null) {
-                feed = feed + next.items
+                val known = feed.mapTo(HashSet()) { it.id }
+                feed = feed + next.items.filter { it.id !in known }
                 cursor = next.latestCursor.ifBlank { cursor }
                 forwardCursor = next.forwardCursor
             }
