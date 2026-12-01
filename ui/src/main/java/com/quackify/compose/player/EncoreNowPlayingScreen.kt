@@ -617,13 +617,23 @@ fun EncoreNowPlayingScreen(
         animationSpec = mediaTransition,
         label = "mediaPadding"
     )
+    // The canvas focus mode hides the same stretch of content the video
+    // mode does: the weighted spacers below absorb the column's leftover
+    // height, and with the controls hidden the leftover grew by everything
+    // focus removes — a quarter of it landing between the lyric strip and
+    // the title — so entering focus floated the lyrics far above the title,
+    // and every tap changed the gap again as the reveal changed the
+    // leftover. The spacers fold flat for focus the way they already do
+    // for video: the lyrics sit tight above the title whatever the reveal
+    // does.
+    val focusHidesContent = canvasImmersive && !canvasControlsShown
     val topSpacerWeight by animateFloatAsState(
-        targetValue = if (videoActive) 0f else 1f,
+        targetValue = if (videoActive || focusHidesContent) 0f else 1f,
         animationSpec = tween(350, easing = EncoreAnimation.DecelerateInterpolator),
         label = "topSpacerWeight"
     )
     val bottomSpacerWeight by animateFloatAsState(
-        targetValue = if (videoActive) 0f else 1f,
+        targetValue = if (videoActive || focusHidesContent) 0f else 1f,
         animationSpec = tween(350, easing = EncoreAnimation.DecelerateInterpolator),
         label = "bottomSpacerWeight"
     )
