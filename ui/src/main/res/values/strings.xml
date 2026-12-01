@@ -321,6 +321,10 @@
     <string name="share_card_profile">Profile</string>
     <string name="share_card_datetime">Date &amp; time</string>
     <string name="share_card_note">Note</string>
+    <string name="share_card_style_classic">Classic</string>
+    <string name="share_card_style_cinematic">Cinematic</string>
+    <string name="share_card_style_minimalist">Minimalist</string>
+    <string name="share_card_style_poster">Poster</string>
     <string name="share_note_title">Add a note to the card</string>
     <string name="share_note_hint">A few words in your own voice</string>
     <string name="make_playlist_private">Make playlist private</string>

@@ -57,6 +57,10 @@
     <string name="share_card_profile">プロフィール</string>
     <string name="share_card_datetime">日付と時刻</string>
     <string name="share_card_note">メモ</string>
+    <string name="share_card_style_classic">クラシック</string>
+    <string name="share_card_style_cinematic">シネマティック</string>
+    <string name="share_card_style_minimalist">ミニマル</string>
+    <string name="share_card_style_poster">ポスター</string>
     <string name="share_note_title">カードにメモを追加</string>
     <string name="share_note_hint">あなた自身の言葉で少しだけ</string>
     <string name="make_playlist_private">プレイリストを非公開にする</string>
