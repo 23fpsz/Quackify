@@ -272,6 +272,9 @@
     <string name="plan">プラン</string>
     <string name="general">全般</string>
     <string name="about">アプリについて</string>
+    <string name="app_links">アプリリンク</string>
+    <string name="open_app_links">アプリリンクを開く</string>
+    <string name="open_app_links_subtitle">SpotifyのリンクをQuackifyで開くかどうかを選択します</string>
     <string name="version">バージョン</string>
     <string name="latest_version">最新バージョン</string>
     <string name="update_available">アップデートあり</string>
