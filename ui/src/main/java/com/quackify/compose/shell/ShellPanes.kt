@@ -331,8 +331,11 @@ internal fun ShellActivityPane(
     notifications: List<ActivityNotification>,
     loading: Boolean,
     loadFailed: Boolean,
+    hasMore: Boolean = false,
+    loadingMore: Boolean = false,
     onRetry: () -> Unit,
     onOpenNotification: (ActivityNotification) -> Unit,
+    onLoadMore: () -> Unit = {},
     onLeave: () -> Unit = {}
 ) {
     /** Leaving the screen — back, row tap, anything — resets the server-side
@@ -346,8 +349,11 @@ internal fun ShellActivityPane(
         notifications = notifications,
         loading = loading,
         loadFailed = loadFailed,
+        hasMore = hasMore,
+        loadingMore = loadingMore,
         onRetry = onRetry,
-        onOpenNotification = onOpenNotification
+        onOpenNotification = onOpenNotification,
+        onLoadMore = onLoadMore
     )
 }
 

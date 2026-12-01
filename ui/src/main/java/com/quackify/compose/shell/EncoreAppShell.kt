@@ -423,9 +423,13 @@ fun EncoreAppShell(
     val activityLoading = activityState?.loading == true
     val activityFailed = activityState?.failed == true
     val activityUnread = activityState?.unread == true
+    val activityHasMore = activityState?.hasMore == true
+    val activityLoadingMore = activityState?.loadingMore == true
     val onOpenActivity = activityState?.onOpen
     val onRetryActivity = activityState?.onRetry
     val onLeaveActivity = activityState?.onLeave
+    val onLoadMoreActivity = activityState?.onLoadMore
+    val onMarkReadActivity = activityState?.onMarkRead
     val onProfileDrawerOpened = activityState?.onDrawerOpened
     val friendActivityFeed = friendActivityState?.feed.orEmpty()
     val friendActivityLoading = friendActivityState?.loading == true
@@ -1211,8 +1215,12 @@ fun EncoreAppShell(
                         notifications = activityFeed,
                         loading = activityLoading,
                         loadFailed = activityFailed,
+                        hasMore = activityHasMore,
+                        loadingMore = activityLoadingMore,
                         onRetry = onRetryActivity,
                         onLeave = onLeaveActivity,
+                        onLoadMore = onLoadMoreActivity,
+                        onMarkRead = onMarkReadActivity,
                     )
 
                     ShellScreen.FRIEND_ACTIVITY -> ShellFriendActivityRoute(

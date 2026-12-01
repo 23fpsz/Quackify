@@ -1748,14 +1748,20 @@ internal fun MainActivity.mapSearchRecent(recents: List<RecentSearches.Entry>): 
 /** Extracted so the composable stays under the JVM 64KB method cap. */
 private fun buildActivityFeedState(activity: ActivityFeedController): ActivityFeedState {
     return ActivityFeedState(
-        feed = activity.feed,
+        feed = activity.feed.map { item ->
+            if (item.isNew && item.id in activity.readIds) item.copy(isNew = false) else item
+        },
         loading = activity.loading,
         failed = activity.failed,
         self = activity.self,
         unread = activity.unread,
+        hasMore = activity.hasMore,
+        loadingMore = activity.loadingMore,
         onOpen = activity::open,
         onRetry = activity::open,
         onLeave = activity::leave,
+        onLoadMore = activity::loadMore,
+        onMarkRead = activity::markRead,
         onDrawerOpened = activity::refreshUnread,
     )
 }

@@ -1961,6 +1961,12 @@ class MainActivity : ComponentActivity() {
         LaunchedEffect(Unit) {
             activity.refreshUnread()
         }
+        LaunchedEffect(Unit) {
+            while (true) {
+                kotlinx.coroutines.delay(3 * 60 * 60 * 1000L)
+                if (!activity.unread) activity.refreshUnread()
+            }
+        }
         val home = rememberHomeFeedData()
         val recents by RecentSearches.observe().collectAsState()
         LaunchedEffect(activeAccountId) {

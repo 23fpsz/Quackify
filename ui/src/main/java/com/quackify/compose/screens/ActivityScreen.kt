@@ -16,12 +16,18 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -56,8 +62,11 @@ fun ActivityScreen(
     notifications: List<ActivityNotification> = emptyList(),
     loading: Boolean = false,
     loadFailed: Boolean = false,
+    hasMore: Boolean = false,
+    loadingMore: Boolean = false,
     onRetry: () -> Unit = {},
     onOpenNotification: (ActivityNotification) -> Unit = {},
+    onLoadMore: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val bottomPadding = rememberBottomPadding()
@@ -149,18 +158,47 @@ fun ActivityScreen(
                     )
                 }
             }
-            else -> LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = bottomPadding)
-            ) {
-                items(notifications, key = { it.id }) { item ->
-                    ActivityRow(
-                        item = item,
-                        onClick = { onOpenNotification(item) }
-                    )
+            else -> {
+                val listState = rememberLazyListState()
+                val nearEnd by remember {
+                    derivedStateOf {
+                        val last = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
+                        last >= notifications.size - 4 && notifications.isNotEmpty()
+                    }
                 }
-                item {
-                    Spacer(modifier = Modifier.height(120.dp))
+                LaunchedEffect(nearEnd, hasMore, loadingMore) {
+                    if (nearEnd && hasMore && !loadingMore) onLoadMore()
+                }
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = bottomPadding)
+                ) {
+                    items(notifications, key = { it.id }) { item ->
+                        ActivityRow(
+                            item = item,
+                            onClick = { onOpenNotification(item) }
+                        )
+                    }
+                    if (hasMore) {
+                        item(key = "activity_more") {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 18.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                CircularProgressIndicator(
+                                    color = EncoreColors.Green,
+                                    strokeWidth = 2.dp,
+                                    modifier = Modifier.size(22.dp)
+                                )
+                            }
+                        }
+                    }
+                    item {
+                        Spacer(modifier = Modifier.height(120.dp))
+                    }
                 }
             }
         }
