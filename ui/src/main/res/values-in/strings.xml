@@ -428,6 +428,7 @@
     <string name="play_button_long_press_hint">Tahan untuk diskografi lengkap</string>
     <string name="whats_new_play_all">Putar semua rilis baru</string>
     <string name="whats_new_play_all_desc">Memutar semua rilis baru dari artis yang kamu ikuti, terbaru lebih dulu.</string>
+    <string name="whats_new_section_new">Baru</string>
     <string name="play_all_nothing_to_play">Belum ada yang bisa diputar</string>
 <string name="switch_to_dual_view">Beralih ke tampilan ganda</string>
 <string name="switch_to_full_view">Beralih ke pemutar layar penuh</string>

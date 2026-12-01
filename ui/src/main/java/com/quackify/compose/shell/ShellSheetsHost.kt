@@ -90,6 +90,7 @@ internal class ShellSheetsEnv(
     val onOpenActivity: (() -> Unit)?,
     val onOpenFriendActivity: (() -> Unit)? = null,
     val activityUnread: Boolean,
+    val whatsNewUnread: Boolean = false,
     val onAddToPlaylist: ((TrackItem) -> Unit)?,
     val onShowCredits: ((String) -> Unit)?,
     val onEditPlaylist: ((String) -> Unit)?,
@@ -443,6 +444,7 @@ internal fun ShellSheetsHost(env: ShellSheetsEnv) {
             env.onOpenActivity?.invoke()
         },
         notificationsUnread = env.activityUnread,
+        whatsNewUnread = env.whatsNewUnread,
         onFriendActivity = {
             env.navController.openFriendActivity()
             env.onOpenFriendActivity?.invoke()

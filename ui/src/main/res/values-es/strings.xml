@@ -435,6 +435,7 @@
     <string name="play_button_long_press_hint">Mantén pulsado para ver toda la discografía</string>
     <string name="whats_new_play_all">Reproducir todos los lanzamientos nuevos</string>
     <string name="whats_new_play_all_desc">Reproduce todos los lanzamientos nuevos de los artistas que sigues, del más reciente al más antiguo.</string>
+    <string name="whats_new_section_new">Nuevo</string>
     <string name="play_all_nothing_to_play">Todavía no hay nada que reproducir</string>
     <string name="switch_to_dual_view">Cambiar a vista doble</string>
     <string name="switch_to_full_view">Cambiar al reproductor a pantalla completa</string>

@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -26,6 +27,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
@@ -75,7 +78,10 @@ fun NotificationsScreen(
     notifications: List<EncoreNotification> = emptyList(),
     loading: Boolean = false,
     loadFailed: Boolean = false,
+    hasMore: Boolean = false,
+    loadingMore: Boolean = false,
     onRetry: () -> Unit = {},
+    onLoadMore: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     var selectedFilterIndex by remember { mutableIntStateOf(0) }
@@ -230,83 +236,149 @@ fun NotificationsScreen(
                 }
             }
         } else {
+            val listState = rememberLazyListState()
+            val nearEnd by remember {
+                derivedStateOf {
+                    val last = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
+                    last >= notifications.size - 4 && notifications.isNotEmpty()
+                }
+            }
+            LaunchedEffect(nearEnd, hasMore, loadingMore) {
+                if (nearEnd && hasMore && !loadingMore) onLoadMore()
+            }
             LazyColumn(
+                state = listState,
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = bottomPadding)
             ) {
-                items(filtered) { item ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { onPlayClick(item) }
-                            .padding(vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(56.dp)
-                                .clip(RoundedCornerShape(6.dp))
-                                .background(
-                                    Brush.linearGradient(
-                                        if (item.isMusic) listOf(Color(0xFF8D67AB), Color(0xFF1E3264))
-                                        else listOf(Color(0xFF006450), Color(0xFF1DB954))
-                                    )
-                                ),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            if (item.imageUrl.isNotBlank()) {
-                                EncoreArtworkImage(
-                                    imageUrl = item.imageUrl,
-                                    contentDescription = item.title,
-                                    modifier = Modifier.fillMaxSize(),
-                                    cornerRadius = 6.dp
-                                )
-                            } else {
-                                Icon(
-                                    painter = painterResource(
-                                        id = if (item.isMusic) R.drawable.encore_icon_album_24
-                                        else R.drawable.encore_icon_podcasts_24
-                                    ),
-                                    contentDescription = null,
-                                    tint = Color.White,
-                                    modifier = Modifier.size(24.dp)
-                                )
-                            }
-                        }
-
-                        Spacer(modifier = Modifier.width(14.dp))
-
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = item.title,
-                                style = EncoreTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold)
-                            )
-                            Spacer(modifier = Modifier.height(2.dp))
-                            Text(
-                                text = item.subtitle,
-                                style = EncoreTheme.typography.bodySmall.copy(color = EncoreColors.TextSecondary)
-                            )
-                            Spacer(modifier = Modifier.height(2.dp))
-                            Text(
-                                text = relativeTime(item.timestamp),
-                                style = EncoreTheme.typography.marginal.copy(color = EncoreColors.TextSecondary)
-                            )
-                        }
-
-                        EncorePlayButton(
-                            isPlaying = false,
-                            onClick = { onPlayClick(item) },
-                            size = 36.dp,
-                            iconSize = 16.dp
+                val newItems = filtered.filter { it.isNew }
+                val earlierItems = filtered.filter { !it.isNew }
+                if (newItems.isNotEmpty()) {
+                    item(key = "whats_new_section_new") {
+                        WhatsNewSectionHeader(text = stringResource(R.string.whats_new_section_new))
+                    }
+                }
+                items(newItems, key = { it.id.ifBlank { "new_${it.uri}" } }) { item ->
+                    WhatsNewRow(item = item, onPlayClick = onPlayClick)
+                }
+                if (earlierItems.isNotEmpty()) {
+                    item(key = "whats_new_section_earlier") {
+                        WhatsNewSectionHeader(
+                            text = stringResource(R.string.earlier),
+                            modifier = Modifier.padding(top = if (newItems.isEmpty()) 0.dp else 10.dp)
                         )
                     }
                 }
-
+                items(earlierItems, key = { it.id.ifBlank { "earlier_${it.uri}" } }) { item ->
+                    WhatsNewRow(item = item, onPlayClick = onPlayClick)
+                }
+                if (hasMore) {
+                    item(key = "whats_new_more") {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 18.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            CircularProgressIndicator(
+                                color = EncoreColors.Green,
+                                strokeWidth = 2.dp,
+                                modifier = Modifier.size(22.dp)
+                            )
+                        }
+                    }
+                }
                 item {
                     Spacer(modifier = Modifier.height(120.dp))
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun WhatsNewSectionHeader(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text = text,
+        style = EncoreTheme.typography.titleMedium.copy(
+            fontWeight = FontWeight.Bold,
+            color = Color.White
+        ),
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(top = 12.dp, bottom = 8.dp)
+    )
+}
+
+@Composable
+private fun WhatsNewRow(
+    item: EncoreNotification,
+    onPlayClick: (EncoreNotification) -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onPlayClick(item) }
+            .padding(vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .size(56.dp)
+                .clip(RoundedCornerShape(6.dp))
+                .background(
+                    Brush.linearGradient(
+                        if (item.isMusic) listOf(Color(0xFF8D67AB), Color(0xFF1E3264))
+                        else listOf(Color(0xFF006450), Color(0xFF1DB954))
+                    )
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            if (item.imageUrl.isNotBlank()) {
+                EncoreArtworkImage(
+                    imageUrl = item.imageUrl,
+                    contentDescription = item.title,
+                    modifier = Modifier.fillMaxSize(),
+                    cornerRadius = 6.dp
+                )
+            } else {
+                Icon(
+                    painter = painterResource(
+                        id = if (item.isMusic) R.drawable.encore_icon_album_24
+                        else R.drawable.encore_icon_podcasts_24
+                    ),
+                    contentDescription = null,
+                    tint = Color.White,
+                    modifier = Modifier.size(24.dp)
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.width(14.dp))
+
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = item.title,
+                style = EncoreTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold)
+            )
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(
+                text = item.subtitle,
+                style = EncoreTheme.typography.bodySmall.copy(color = EncoreColors.TextSecondary)
+            )
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(
+                text = relativeTime(item.timestamp),
+                style = EncoreTheme.typography.marginal.copy(color = EncoreColors.TextSecondary)
+            )
+        }
+
+        EncorePlayButton(
+            isPlaying = false,
+            onClick = { onPlayClick(item) },
+            size = 36.dp,
+            iconSize = 16.dp
+        )
     }
 }
 

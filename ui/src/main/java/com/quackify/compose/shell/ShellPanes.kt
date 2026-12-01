@@ -308,17 +308,28 @@ internal fun ShellNotificationsPane(
     notifications: List<EncoreNotification>,
     loading: Boolean,
     loadFailed: Boolean,
+    hasMore: Boolean = false,
+    loadingMore: Boolean = false,
     onRetry: () -> Unit,
     onPlay: (EncoreNotification) -> Unit,
+    onLoadMore: () -> Unit = {},
     onPlayAll: (() -> Unit)? = null,
     playAllInProgress: Boolean = false,
+    onLeave: () -> Unit = {},
 ) {
+    val leave by rememberUpdatedState(onLeave)
+    DisposableEffect(Unit) {
+        onDispose { leave() }
+    }
     NotificationsScreen(
         onBackClick = onBackClick,
         notifications = notifications,
         loading = loading,
         loadFailed = loadFailed,
+        hasMore = hasMore,
+        loadingMore = loadingMore,
         onRetry = onRetry,
+        onLoadMore = onLoadMore,
         onPlayClick = onPlay,
         onPlayAllClick = onPlayAll,
         playAllInProgress = playAllInProgress

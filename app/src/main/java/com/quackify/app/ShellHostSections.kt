@@ -719,10 +719,18 @@ onToggleSetting = onToggleSettingBound,
     notifications = whatsNew,
     notificationsLoading = whatsNewLoading,
     notificationsFailed = whatsNewFailed,
+    notificationsHasMore = whatsNewHasMore,
+    notificationsLoadingMore = whatsNewLoadingMore,
     onRefreshWhatsNew = { whatsNewFetch++ },
     onPlayAllWhatsNew = { onWhatsNewPlayAllHandler(scope, context, bridge, whatsNew) },
+    onLoadMoreWhatsNew = { onLoadMoreWhatsNewHandler(scope, context) },
+    onLeaveWhatsNew = { onLeaveWhatsNewHandler(scope, context) },
+    whatsNewUnread = whatsNewHasNew,
     notificationsPlayAllInProgress = playAllBusy,
-    activityState = buildActivityFeedState(activity),
+    activityState = buildActivityFeedState(activity, onDrawerOpened = {
+        activity.refreshUnread()
+        refreshWhatsNewDot(scope, context)
+    }),
     friendActivityState = buildFriendActivityState(friendActivity),
     historyToday = home.historyToday,
     historyYesterday = home.historyYesterday,
@@ -1204,8 +1212,62 @@ internal fun MainActivity.onArtistPlayAllHandler(
     }
 }
 
-/** "Play all new releases" on the What's New tab: every album from the
- *  followed artists' feed, newest first, in feed order. */
+internal fun mapWhatsNewItem(item: com.quackify.backend.model.WhatsNewItem): EncoreNotification =
+    EncoreNotification(
+        title = item.title,
+        subtitle = item.subtitle,
+        timestamp = item.timestamp,
+        isMusic = item.isMusic,
+        id = item.id,
+        isNew = item.isNew,
+        imageUrl = item.imageUrl,
+        uri = item.uri,
+        kind = item.kind,
+    )
+
+internal fun MainActivity.onLoadMoreWhatsNewHandler(
+    scope: kotlinx.coroutines.CoroutineScope,
+    context: Context,
+) {
+    if (whatsNewLoadingMore || whatsNewLoading || !whatsNewHasMore) return
+    val offset = whatsNewNextOffset ?: return
+    scope.launch {
+        whatsNewLoadingMore = true
+        val feed = runCatching { com.quackify.backend.api.WhatsNew.feed(context, offset = offset) }.getOrNull()
+        if (feed != null) {
+            whatsNew = whatsNew + feed.items.map { mapWhatsNewItem(it) }
+            whatsNewNextOffset = feed.nextOffset
+            whatsNewHasMore = feed.nextOffset != null
+        }
+        whatsNewLoadingMore = false
+    }
+}
+
+internal fun MainActivity.onLeaveWhatsNewHandler(
+    scope: kotlinx.coroutines.CoroutineScope,
+    context: Context,
+) {
+    scope.launch {
+        val ids = whatsNew.filter { it.isNew && it.id.isNotBlank() }.map { it.id }
+        if (ids.isNotEmpty()) {
+            val ok = runCatching { com.quackify.backend.api.WhatsNew.markSeen(context, ids) }
+                .getOrDefault(false)
+            log.i("whats new markSeen ${ids.size} item(s) ok=$ok")
+        }
+        refreshWhatsNewDot(scope, context)
+    }
+}
+
+internal fun MainActivity.refreshWhatsNewDot(
+    scope: kotlinx.coroutines.CoroutineScope,
+    context: Context,
+) {
+    scope.launch {
+        whatsNewHasNew = runCatching { com.quackify.backend.api.WhatsNew.hasNew(context) }
+            .getOrDefault(false)
+    }
+}
+
 internal fun MainActivity.onWhatsNewPlayAllHandler(
     scope: kotlinx.coroutines.CoroutineScope,
     context: Context,
@@ -1746,7 +1808,10 @@ internal fun MainActivity.mapSearchRecent(recents: List<RecentSearches.Entry>): 
 }
 
 /** Extracted so the composable stays under the JVM 64KB method cap. */
-private fun buildActivityFeedState(activity: ActivityFeedController): ActivityFeedState {
+private fun buildActivityFeedState(
+    activity: ActivityFeedController,
+    onDrawerOpened: () -> Unit,
+): ActivityFeedState {
     return ActivityFeedState(
         feed = activity.feed.map { item ->
             if (item.isNew && item.id in activity.readIds) item.copy(isNew = false) else item
@@ -1762,7 +1827,7 @@ private fun buildActivityFeedState(activity: ActivityFeedController): ActivityFe
         onLeave = activity::leave,
         onLoadMore = activity::loadMore,
         onMarkRead = activity::markRead,
-        onDrawerOpened = activity::refreshUnread,
+        onDrawerOpened = onDrawerOpened,
     )
 }
 

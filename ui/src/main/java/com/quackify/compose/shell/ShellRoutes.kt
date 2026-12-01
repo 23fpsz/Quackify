@@ -597,18 +597,26 @@ internal fun ShellNotificationsRoute(
     notifications: List<EncoreNotification>,
     loading: Boolean,
     loadFailed: Boolean,
+    hasMore: Boolean = false,
+    loadingMore: Boolean = false,
     onRefresh: (() -> Unit)?,
     onLoadPlaylist: ((String) -> Unit)?,
     onOpenEpisode: ((String) -> Unit)?,
     onPlayAll: (() -> Unit)? = null,
     playAllInProgress: Boolean = false,
+    onLoadMore: (() -> Unit)? = null,
+    onLeave: (() -> Unit)? = null,
 ) {
     ShellNotificationsPane(
         onBackClick = env.handleBack,
         notifications = notifications,
         loading = loading,
         loadFailed = loadFailed,
+        hasMore = hasMore,
+        loadingMore = loadingMore,
         onRetry = { onRefresh?.invoke() },
+        onLoadMore = { onLoadMore?.invoke() },
+        onLeave = { onLeave?.invoke() },
         onPlay = { item ->
             when {
                 item.uri.startsWith("spotify:album:") -> env.openAlbum(item.title, "", item.uri)
