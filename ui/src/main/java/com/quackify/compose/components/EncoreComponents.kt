@@ -15,6 +15,7 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -46,6 +47,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -508,33 +510,23 @@ fun EncorePlayIndicator(
         label = "bar3Height"
     )
 
-    androidx.compose.foundation.layout.Arrangement.SpaceBetween
-    Row(
-        modifier = modifier.size(size),
-        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.Bottom
-    ) {
-        Box(
-            modifier = Modifier
-                .width(2.dp)
-                .height(if (isPlaying) bar1Height.dp else 2.dp)
-                .clip(RoundedCornerShape(1.dp))
-                .background(color)
-        )
-        Box(
-            modifier = Modifier
-                .width(2.dp)
-                .height(if (isPlaying) bar2Height.dp else 2.dp)
-                .clip(RoundedCornerShape(1.dp))
-                .background(color)
-        )
-        Box(
-            modifier = Modifier
-                .width(2.dp)
-                .height(if (isPlaying) bar3Height.dp else 2.dp)
-                .clip(RoundedCornerShape(1.dp))
-                .background(color)
-        )
+    Canvas(modifier = modifier.size(size)) {
+        val barWidth = 2.dp.toPx()
+        val radius = CornerRadius(1.dp.toPx())
+        repeat(3) { i ->
+            val barHeight = when (i) {
+                0 -> if (isPlaying) bar1Height else 2f
+                1 -> if (isPlaying) bar2Height else 2f
+                else -> if (isPlaying) bar3Height else 2f
+            }.dp.toPx()
+            val left = i * (this.size.width - barWidth) / 2f
+            drawRoundRect(
+                color = color,
+                topLeft = Offset(left, this.size.height - barHeight),
+                size = Size(barWidth, barHeight),
+                cornerRadius = radius
+            )
+        }
     }
 }
 
