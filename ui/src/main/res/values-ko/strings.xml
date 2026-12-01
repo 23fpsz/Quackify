@@ -57,6 +57,10 @@
     <string name="share_card_profile">프로필</string>
     <string name="share_card_datetime">날짜 및 시간</string>
     <string name="share_card_note">메모</string>
+    <string name="share_card_style_classic">클래식</string>
+    <string name="share_card_style_cinematic">시네마틱</string>
+    <string name="share_card_style_minimalist">미닐</string>
+    <string name="share_card_style_poster">포스터</string>
     <string name="share_note_title">카드에 메모 추가</string>
     <string name="share_note_hint">당신만의 몇 마디</string>
     <string name="make_playlist_private">재생목록을 비공개로 전환</string>

@@ -303,6 +303,10 @@
     <string name="share_card_profile">Profil</string>
     <string name="share_card_datetime">Tanggal &amp; waktu</string>
     <string name="share_card_note">Catatan</string>
+    <string name="share_card_style_classic">Klasik</string>
+    <string name="share_card_style_cinematic">Sinematik</string>
+    <string name="share_card_style_minimalist">Minimalis</string>
+    <string name="share_card_style_poster">Poster</string>
     <string name="share_note_title">Tambahkan catatan ke kartu</string>
     <string name="share_note_hint">Beberapa kata dengan caramu sendiri</string>
 <string name="minutes_played">Menit diputar</string>
