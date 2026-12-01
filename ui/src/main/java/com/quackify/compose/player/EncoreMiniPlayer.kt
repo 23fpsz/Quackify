@@ -233,30 +233,49 @@ fun EncoreMiniPlayer(
                                 }
                         ) {
                             val deviceRow = !connectedDeviceName.isNullOrBlank()
-                            Text(
-                                text = buildAnnotatedString {
-                                    append(title)
-                                    if (deviceRow && artist.isNotBlank()) {
-                                        append(" \u2022 ")
-                                        withStyle(SpanStyle(color = EncoreColors.TextSecondary)) {
-                                            append(artist)
-                                        }
-                                    }
-                                },
-                                style = EncoreTheme.typography.bodySmallBold.copy(
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = EncoreColors.TextPrimary
-                                ),
-                                maxLines = 1,
-                                overflow = TextOverflow.Clip,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .basicMarquee(
-                                        iterations = Int.MAX_VALUE,
-                                        initialDelayMillis = 2000,
-                                        velocity = 30.dp
+                            val badgesOnTitle = deviceRow || artist.isBlank()
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                if (badgesOnTitle && isExplicit) {
+                                    EncoreExplicitTag(modifier = Modifier.padding(end = 4.dp))
+                                }
+                                if (badgesOnTitle && isSmartShuffle) {
+                                    Icon(
+                                        painter = painterResource(id = R.drawable.encore_icon_enhance_badge_16),
+                                        contentDescription = stringResource(R.string.smart_shuffle_on),
+                                        tint = EncoreColors.Green,
+                                        modifier = Modifier
+                                            .padding(end = 4.dp)
+                                            .size(14.dp)
                                     )
-                            )
+                                }
+                                Text(
+                                    text = buildAnnotatedString {
+                                        append(title)
+                                        if (deviceRow && artist.isNotBlank()) {
+                                            append(" \u2022 ")
+                                            withStyle(SpanStyle(color = EncoreColors.TextSecondary)) {
+                                                append(artist)
+                                            }
+                                        }
+                                    },
+                                    style = EncoreTheme.typography.bodySmallBold.copy(
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = EncoreColors.TextPrimary
+                                    ),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Clip,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .basicMarquee(
+                                            iterations = Int.MAX_VALUE,
+                                            initialDelayMillis = 2000,
+                                            velocity = 30.dp
+                                        )
+                                )
+                            }
                             if (!deviceRow) {
                                 if (artist.isNotBlank()) {
                                     Row(
