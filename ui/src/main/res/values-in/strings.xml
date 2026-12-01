@@ -2,6 +2,9 @@
 <resources>
     <string name="a_thin_playback_line_on_the_3x2_and_3x3_widgets">Garis pemutaran tipis pada widget 3x2 dan 3x3.</string>
     <string name="about">Tentang</string>
+    <string name="app_links">Tautan aplikasi</string>
+    <string name="open_app_links">Buka tautan aplikasi</string>
+    <string name="open_app_links_subtitle">Pilih kapan tautan Spotify dibuka di Quackify</string>
     <string name="debug">Debug</string>
     <string name="developer_tools_and_diagnostics">Alat pengembang dan diagnostik</string>
     <string name="debug_unlocked">Mode debug dibuka</string>

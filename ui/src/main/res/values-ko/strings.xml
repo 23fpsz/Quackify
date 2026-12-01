@@ -272,6 +272,9 @@
     <string name="plan">요금제</string>
     <string name="general">일반</string>
     <string name="about">정보</string>
+    <string name="app_links">앱 링크</string>
+    <string name="open_app_links">앱 링크 열기</string>
+    <string name="open_app_links_subtitle">Spotify 링크를 Quackify에서 열 시기를 선택하세요</string>
     <string name="version">버전</string>
     <string name="latest_version">최신 버전</string>
     <string name="update_available">업데이트 있음</string>
