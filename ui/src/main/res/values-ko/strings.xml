@@ -44,6 +44,8 @@
     <string name="lyrics_keep_screen_on_desc">전체 화면 가사가 열려 있는 동안 화면이 꺼지지 않게 유지합니다</string>
     <string name="lyrics_deepfeel">DeepFeel 가사</string>
     <string name="lyrics_deepfeel_desc">현재 가사 줄만 앨범 커버 색으로 빛나는 영화 같은 어두운 캔버스</string>
+    <string name="lyrics_cool">CoolLyrics</string>
+    <string name="lyrics_cool_desc">가로 캔버스에 한 번에 한 줄씩, 단어별로 표시</string>
     <string name="lyrics_next_up">다음 곡</string>
     <string name="lyrics_next_up_desc">가사 끝에서 다음 곡의 첫 줄을 미리 보여 줍니다</string>
     <string name="lyrics_next_track_name">%1$s (%2$s)</string>
