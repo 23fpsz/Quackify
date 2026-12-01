@@ -61,6 +61,7 @@ import com.quackify.compose.theme.EncoreAppTheme
 import com.quackify.compose.theme.EncoreTheme
 import com.quackify.compose.theme.EncoreCornerRadii
 import com.quackify.compose.theme.rememberBottomPadding
+import com.quackify.compose.util.rememberIsOffline
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.pluralStringResource
 import java.text.DateFormat
@@ -657,6 +658,7 @@ private fun RecentlyPlayedSection(
     val todayLabel = stringResource(R.string.today)
     val yesterdayLabel = stringResource(R.string.yesterday)
     val earlierLabel = stringResource(R.string.earlier)
+    val offline = rememberIsOffline()
     val expandedContexts = remember { mutableStateMapOf<String, Boolean>() }
     val groups = remember(items, todayLabel, yesterdayLabel, earlierLabel) {
         groupRecentsByDay(items, todayLabel, yesterdayLabel, earlierLabel)
@@ -668,6 +670,41 @@ private fun RecentlyPlayedSection(
                 .fillMaxSize()
                 .padding(top = 8.dp)
         )
+
+        offline && items.isEmpty() -> Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 32.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Icon(
+                    painter = painterResource(id = R.drawable.encore_icon_cloud_off_24),
+                    contentDescription = null,
+                    tint = EncoreColors.TextSecondary,
+                    modifier = Modifier.size(32.dp)
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+                Text(
+                    text = stringResource(R.string.youre_offline),
+                    style = EncoreTheme.typography.titleLarge,
+                    textAlign = TextAlign.Center
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = stringResource(R.string.check_your_internet_connection_and_try_again),
+                    style = EncoreTheme.typography.bodyMedium.copy(color = EncoreColors.TextSecondary),
+                    textAlign = TextAlign.Center
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+                TextButton(onClick = onRetry) {
+                    Text(
+                        text = stringResource(R.string.try_again),
+                        color = EncoreColors.Green
+                    )
+                }
+            }
+        }
 
         failed && items.isEmpty() -> Box(
             modifier = Modifier
