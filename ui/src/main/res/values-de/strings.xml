@@ -665,6 +665,7 @@
     <string name="play_button_long_press_hint">Für die vollständige Diskografie halten</string>
     <string name="whats_new_play_all">Alle neuen Veröffentlichungen abspielen</string>
     <string name="whats_new_play_all_desc">Spielt alle neuen Veröffentlichungen der Artists, denen du folgst, neueste zuerst.</string>
+    <string name="whats_new_section_new">Neu</string>
     <string name="play_all_nothing_to_play">Noch nichts zum Abspielen</string>
     <string name="switch_to_dual_view">Zur Dual-Ansicht wechseln</string>
     <string name="switch_to_full_view">Zum Vollbild-Player wechseln</string>

@@ -220,6 +220,10 @@ class MainActivity : ComponentActivity() {
     internal var whatsNewLoading by mutableStateOf(false)
     internal var whatsNewFailed by mutableStateOf(false)
     internal var whatsNewFetch by mutableStateOf(0)
+    internal var whatsNewHasMore by mutableStateOf(false)
+    internal var whatsNewLoadingMore by mutableStateOf(false)
+    internal var whatsNewHasNew by mutableStateOf(false)
+    internal var whatsNewNextOffset by mutableStateOf<Int?>(null)
     internal var recentlyPlayedLoading by mutableStateOf(false)
     internal var recentlyPlayedFailed by mutableStateOf(false)
     internal var recentlyPlayedFetch by mutableStateOf(0)
@@ -711,19 +715,9 @@ class MainActivity : ComponentActivity() {
                             whatsNewLoading = true
                             val feed = WhatsNew.feed(context)
                             whatsNewFailed = feed == null
-                            whatsNew = feed?.items.orEmpty().map { item ->
-                                EncoreNotification(
-                                    title = item.title,
-                                    subtitle = item.subtitle,
-                                    timestamp = item.timestamp,
-                                    isMusic = item.isMusic,
-                                    id = item.id,
-                                    isNew = item.isNew,
-                                    imageUrl = item.imageUrl,
-                                    uri = item.uri,
-                                    kind = item.kind,
-                                )
-                            }
+                            whatsNew = feed?.items.orEmpty().map { mapWhatsNewItem(it) }
+                            whatsNewNextOffset = feed?.nextOffset
+                            whatsNewHasMore = feed?.nextOffset != null
                             whatsNewLoading = false
                         }
 
@@ -1967,11 +1961,18 @@ class MainActivity : ComponentActivity() {
         }
         LaunchedEffect(Unit) {
             activity.refreshUnread()
+            refreshWhatsNewDot(scope, context)
         }
         LaunchedEffect(Unit) {
             while (true) {
                 kotlinx.coroutines.delay(3 * 60 * 60 * 1000L)
                 if (!activity.unread) activity.refreshUnread()
+            }
+        }
+        LaunchedEffect(Unit) {
+            while (true) {
+                kotlinx.coroutines.delay(4 * 60 * 60 * 1000L)
+                refreshWhatsNewDot(scope, context)
             }
         }
         val home = rememberHomeFeedData()
