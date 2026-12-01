@@ -649,7 +649,13 @@ class MainActivity : ComponentActivity() {
                             )
                             val attrs = Settings.attributes(context)
                             if (attrs != null) {
-                                settingsSwitches = SettingsSwitches(
+                                // The account's answers ride the same object the
+                                // local-only switches do: a fresh construct
+                                // dropped startupNotice — and anything else the
+                                // account does not carry — back to its default
+                                // on every start, so a saved "on" toggle read
+                                // off again after a restart.
+                                settingsSwitches = settingsSwitches.copy(
                                     musicVideos = !attrs.musicVideoDisabled,
                                     canvas = !attrs.canvasDisabled,
                                     otherVideos = !attrs.otherVideoDisabled,
@@ -1920,6 +1926,7 @@ class MainActivity : ComponentActivity() {
             onToggleOtherVideos = { on -> onToggleSettingHandler(scope, null, "otherVideoDisabled", !on) },
             onToggleShowFollows = { on -> onToggleSettingHandler(scope, null, "showFollows", on) },
             onToggleShowPlaylists = { on -> onToggleSettingHandler(scope, null, "showPublishedPlaylists", on) },
+            onToggleStartupNotice = { on -> onToggleSettingHandler(scope, null, "startupNoticeEnabled", on) },
             updateChecking = updates.checking,
             updateChecked = updates.checked,
             updateError = updates.error,
