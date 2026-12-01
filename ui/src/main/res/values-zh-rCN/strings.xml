@@ -272,6 +272,9 @@
     <string name="plan">套餐</string>
     <string name="general">通用</string>
     <string name="about">关于</string>
+    <string name="app_links">应用链接</string>
+    <string name="open_app_links">打开应用链接</string>
+    <string name="open_app_links_subtitle">选择何时在 Quackify 中打开 Spotify 链接</string>
     <string name="version">版本</string>
     <string name="latest_version">最新版本</string>
     <string name="update_available">有可用更新</string>

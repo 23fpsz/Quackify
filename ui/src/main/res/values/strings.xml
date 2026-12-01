@@ -2,6 +2,9 @@
 <resources>
     <string name="a_thin_playback_line_on_the_3x2_and_3x3_widgets">A thin playback line on the 3x2 and 3x3 widgets.</string>
     <string name="about">About</string>
+    <string name="app_links">App links</string>
+    <string name="open_app_links">Open app links</string>
+    <string name="open_app_links_subtitle">Choose when Spotify links open in Quackify</string>
     <string name="debug">Debug</string>
     <string name="developer_tools_and_diagnostics">Developer tools and diagnostics</string>
     <string name="debug_unlocked">Debug unlocked</string>
