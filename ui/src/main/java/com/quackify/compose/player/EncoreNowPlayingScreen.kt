@@ -211,6 +211,13 @@ private const val AXIS_YIELD = 3
 
 /** Reveal choreography: the artwork lands first, then the rest follows. */
 private const val REVEAL_MS = 420
+
+/**
+ * Ambient Focus: how long the fullscreen player waits for a quiet hand
+ * before it steps aside, and how long the stepping takes.
+ */
+private const val AMBIENT_IDLE_MS = 10_000L
+private const val AMBIENT_IDLE_FADE_MS = 350
 private const val REVEAL_ARTWORK_DELAY_MS = 0
 private const val REVEAL_INFO_DELAY_MS = 90
 private const val REVEAL_CONTROLS_DELAY_MS = 160
@@ -599,6 +606,29 @@ fun EncoreNowPlayingScreen(
         if (isCanvasEnabled && !prevCanvasEnabled) canvasControlsRevealed = false
         prevCanvasEnabled = isCanvasEnabled
     }
+    // Ambient Focus: after AMBIENT_IDLE_MS without a touch, the fullscreen
+    // player steps aside — the chrome fades, the timeline thins — and any
+    // touch brings it back. The canvas video keeps its own minimal mode
+    // exactly as it is: the quiet hand only presses its button, it never
+    // stages a second state over it.
+    var ambientIdle by remember { mutableStateOf(false) }
+    var idleTick by remember { mutableStateOf(0) }
+    val idleArmed = PlayerViewOptions.idleMode && !docked && !landscapeDual &&
+        !videoActive && !isLyricsFullscreen && !isTranscriptFullscreen
+    LaunchedEffect(idleTick, idleArmed, canvasImmersive) {
+        if (!idleArmed) {
+            ambientIdle = false
+            return@LaunchedEffect
+        }
+        ambientIdle = false
+        delay(AMBIENT_IDLE_MS)
+        if (canvasImmersive) canvasControlsRevealed = false else ambientIdle = true
+    }
+    val idleChromeAlpha by animateFloatAsState(
+        targetValue = if (ambientIdle) 0f else 1f,
+        animationSpec = tween(AMBIENT_IDLE_FADE_MS, easing = EncoreAnimation.DecelerateInterpolator),
+        label = "idleChromeAlpha"
+    )
     val screenHeightPx = with(density) { configuration.screenHeightDp.dp.toPx() }
     val dismissThresholdPx = with(density) { DISMISS_THRESHOLD_DP.dp.toPx() }
     val videoTopHeight = (configuration.screenWidthDp * 9f / 16f).dp
@@ -714,6 +744,17 @@ fun EncoreNowPlayingScreen(
                         onSkipToPreviousClick()
                     } else if (canvasImmersive && !consumed && dragDistance <= viewConfiguration.touchSlop) {
                         canvasControlsRevealed = !canvasControlsRevealed
+                    }
+                }
+            }
+            .pointerInput(Unit) {
+                // Every touch winds the quiet hand back, wherever it lands
+                // and whoever consumes it: the idle watch stands at the
+                // Initial pass, before the children have their say.
+                awaitPointerEventScope {
+                    while (true) {
+                        awaitPointerEvent(PointerEventPass.Initial)
+                        idleTick++
                     }
                 }
             }
@@ -844,6 +885,7 @@ fun EncoreNowPlayingScreen(
                     title = title,
                     artist = artist,
                     ambient = !isLyricsFullscreen,
+                    idle = ambientIdle,
                     isExplicit = isExplicit,
                     isLiked = isLiked,
                     isEnhancedTrack = isEnhancedTrack,
@@ -1014,15 +1056,18 @@ fun EncoreNowPlayingScreen(
                                     .heightIn(min = paneHeight),
                                 verticalArrangement = Arrangement.SpaceBetween
                             ) {
-                                NowPlayingHeaderRow(
-                                    resolvedContextTitle = resolvedContextTitle,
-                                    contextSubtitle = if (hasSubtitle) albumOrPlaylistContext else null,
-                                    showCollapse = !docked,
-                                    onCollapseClick = onCollapseClick,
-                                    onMoreClick = onMoreClick,
-                                    dominantColor = animatedDominantColor,
-                                    onToggleViewLayout = onToggleViewLayout
-                                )
+                                // Idle keeps the header's place and only dims it.
+                                Box(modifier = Modifier.graphicsLayer { alpha = idleChromeAlpha }) {
+                                    NowPlayingHeaderRow(
+                                        resolvedContextTitle = resolvedContextTitle,
+                                        contextSubtitle = if (hasSubtitle) albumOrPlaylistContext else null,
+                                        showCollapse = !docked,
+                                        onCollapseClick = onCollapseClick,
+                                        onMoreClick = onMoreClick,
+                                        dominantColor = animatedDominantColor,
+                                        onToggleViewLayout = onToggleViewLayout
+                                    )
+                                }
 
                                 Column(
                                     modifier = Modifier.fillMaxWidth()
@@ -1057,12 +1102,14 @@ fun EncoreNowPlayingScreen(
                                         onOpenTranscript = { isTranscriptFullscreen = true }
                                     )
 
-                                    MusicVideoSwitchRow(
-                                        available = musicVideoAvailable,
-                                        active = videoActive,
-                                        switching = videoSwitching,
-                                        onSwitch = onSwitchVideo
-                                    )
+                                    Box(modifier = Modifier.graphicsLayer { alpha = idleChromeAlpha }) {
+                                        MusicVideoSwitchRow(
+                                            available = musicVideoAvailable,
+                                            active = videoActive,
+                                            switching = videoSwitching,
+                                            onSwitch = onSwitchVideo
+                                        )
+                                    }
 
                                     if (previewLineVisible) {
                                         Spacer(modifier = Modifier.height(8.dp))
@@ -1091,7 +1138,8 @@ fun EncoreNowPlayingScreen(
                                         onSeek = onSeek,
                                         isLoading = effectiveIsLoading,
                                         canSeek = canSeek,
-                                        markers = chapterFractions(chapters, durationMs)
+                                        markers = chapterFractions(chapters, durationMs),
+                                        minimal = ambientIdle
                                     )
 
                                     Spacer(modifier = Modifier.height(16.dp))
@@ -1103,6 +1151,7 @@ fun EncoreNowPlayingScreen(
                                             currentPositionMs = currentPositionMs,
                                             onSeek = onSeek,
                                             modifier = Modifier.align(Alignment.CenterHorizontally)
+                                                .graphicsLayer { alpha = idleChromeAlpha }
                                         )
                                         Spacer(modifier = Modifier.height(12.dp))
                                     }
@@ -1116,7 +1165,8 @@ fun EncoreNowPlayingScreen(
                                             onSkipSeek = onSkipSeek,
                                             onSkipPreviousClick = onSkipPreviousClick,
                                             onPlayPauseClick = onPlayPauseClick,
-                                            onSkipNextClick = onSkipNextClick
+                                            onSkipNextClick = onSkipNextClick,
+                                            modifier = Modifier.graphicsLayer { alpha = idleChromeAlpha }
                                         )
                                     } else {
                                         NowPlayingControlsRow(
@@ -1132,7 +1182,8 @@ fun EncoreNowPlayingScreen(
                                             onSkipPreviousClick = onSkipPreviousClick,
                                             onPlayPauseClick = onPlayPauseClick,
                                             onSkipNextClick = onSkipNextClick,
-                                            onRepeatClick = onRepeatClick
+                                            onRepeatClick = onRepeatClick,
+                                            modifier = Modifier.graphicsLayer { alpha = idleChromeAlpha }
                                         )
                                     }
                                 }
@@ -1141,7 +1192,8 @@ fun EncoreNowPlayingScreen(
                                     connectedDeviceName = connectedDeviceName,
                                     onDeviceClick = onDeviceClick,
                                     onQueueClick = onQueueClick,
-                                    onShareClick = onShareClick
+                                    onShareClick = onShareClick,
+                                    modifier = Modifier.graphicsLayer { alpha = idleChromeAlpha }
                                 )
                             }
 
@@ -1156,7 +1208,8 @@ fun EncoreNowPlayingScreen(
                             peekHeight = LANDSCAPE_LYRICS_PEEK_HEIGHT,
                             alignment = LyricsOptions.cardAlignment,
                             onOpenLyrics = { isLyricsFullscreen = true },
-                            onShareLyrics = { isLyricsShareOpen = true }
+                            onShareLyrics = { isLyricsShareOpen = true },
+                            modifier = Modifier.graphicsLayer { alpha = idleChromeAlpha }
                         )
 
                         NowPlayingTranscriptCard(
@@ -1169,7 +1222,8 @@ fun EncoreNowPlayingScreen(
                             clockMs = transcriptClock,
                             dominantColor = dynamicArtworkColor,
                             peekHeight = LANDSCAPE_LYRICS_PEEK_HEIGHT,
-                            onOpenTranscript = { isTranscriptFullscreen = true }
+                            onOpenTranscript = { isTranscriptFullscreen = true },
+                            modifier = Modifier.graphicsLayer { alpha = idleChromeAlpha }
                         )
 
                         if (!effectiveIsLoading && showAboutArtist) {
@@ -1188,7 +1242,8 @@ fun EncoreNowPlayingScreen(
                                 isFollowingArtist = effectiveIsFollowing,
                                 onFollowToggle = { effectiveOnFollowToggle(!effectiveIsFollowing) },
                                 onArtistClick = onArtistClick,
-                                isPodcastPublisher = isEpisode
+                                isPodcastPublisher = isEpisode,
+                                modifier = Modifier.graphicsLayer { alpha = idleChromeAlpha }
                             )
 
                             if (isEpisode) {
@@ -1202,7 +1257,8 @@ fun EncoreNowPlayingScreen(
                                     onRemoveReaction = onRemoveCommentReaction,
                                     onLoadReactions = onLoadCommentReactions,
                                     selfUserUri = selfUserUri,
-                                    onDeleteComment = onDeleteComment
+                                    onDeleteComment = onDeleteComment,
+                                    modifier = Modifier.graphicsLayer { alpha = idleChromeAlpha }
                                 )
                             }
 
@@ -1229,6 +1285,9 @@ fun EncoreNowPlayingScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .then(if (!docked) Modifier.statusBarsPadding() else Modifier)
+                                    // Idle keeps the header's place — the artwork
+                                    // must not move — and only dims it.
+                                    .graphicsLayer { alpha = idleChromeAlpha }
                             ) {
                                 NowPlayingHeaderRow(
                                     resolvedContextTitle = resolvedContextTitle,
@@ -1344,6 +1403,7 @@ fun EncoreNowPlayingScreen(
 
                             AnimatedVisibility(
                                 visible = canvasControlsShown,
+                                modifier = Modifier.graphicsLayer { alpha = idleChromeAlpha },
                                 enter = fadeIn(tween(200)) + expandVertically(tween(300, easing = EncoreAnimation.DecelerateInterpolator)),
                                 exit = fadeOut(tween(200)) + shrinkVertically(tween(300))
                             ) {
@@ -1379,7 +1439,8 @@ fun EncoreNowPlayingScreen(
                                 onSeek = onSeek,
                                 isLoading = effectiveIsLoading,
                                 canSeek = canSeek,
-                                markers = chapterFractions(chapters, durationMs)
+                                markers = chapterFractions(chapters, durationMs),
+                                minimal = ambientIdle
                             )
 
                             if (!isEpisode) {
@@ -1387,12 +1448,14 @@ fun EncoreNowPlayingScreen(
                                     lyrics = lyrics,
                                     durationMs = durationMs,
                                     currentPositionMs = currentPositionMs,
-                                    onSeek = onSeek
+                                    onSeek = onSeek,
+                                    modifier = Modifier.graphicsLayer { alpha = idleChromeAlpha }
                                 )
                             }
 
                             AnimatedVisibility(
                                 visible = canvasControlsShown,
+                                modifier = Modifier.graphicsLayer { alpha = idleChromeAlpha },
                                 enter = fadeIn(tween(200)) + expandVertically(tween(300, easing = EncoreAnimation.DecelerateInterpolator)),
                                 exit = fadeOut(tween(200)) + shrinkVertically(tween(300))
                             ) {
@@ -1408,7 +1471,8 @@ fun EncoreNowPlayingScreen(
                                             onSkipSeek = onSkipSeek,
                                             onSkipPreviousClick = onSkipPreviousClick,
                                             onPlayPauseClick = onPlayPauseClick,
-                                            onSkipNextClick = onSkipNextClick
+                                            onSkipNextClick = onSkipNextClick,
+                                            modifier = Modifier.graphicsLayer { alpha = idleChromeAlpha }
                                         )
                                     } else {
                                         NowPlayingControlsRow(
@@ -1424,7 +1488,8 @@ fun EncoreNowPlayingScreen(
                                             onSkipPreviousClick = onSkipPreviousClick,
                                             onPlayPauseClick = onPlayPauseClick,
                                             onSkipNextClick = onSkipNextClick,
-                                            onRepeatClick = onRepeatClick
+                                            onRepeatClick = onRepeatClick,
+                                            modifier = Modifier.graphicsLayer { alpha = idleChromeAlpha }
                                         )
                                     }
 
@@ -1434,7 +1499,8 @@ fun EncoreNowPlayingScreen(
                                         connectedDeviceName = connectedDeviceName,
                                         onDeviceClick = onDeviceClick,
                                         onQueueClick = onQueueClick,
-                                        onShareClick = onShareClick
+                                        onShareClick = onShareClick,
+                                        modifier = Modifier.graphicsLayer { alpha = idleChromeAlpha }
                                     )
                                 }
                             }
@@ -1445,6 +1511,9 @@ fun EncoreNowPlayingScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .revealAt(reveal, REVEAL_REST_DELAY_MS / REVEAL_MS.toFloat())
+                            // Two graphicsLayer alphas stack multiplicatively:
+                            // the entrance keeps its own, idle dims on top.
+                            .graphicsLayer { alpha = idleChromeAlpha }
                     ) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             NowPlayingLyricsCard(
@@ -2935,6 +3004,8 @@ private fun NowPlayingSeekBarSection(
     isLoading: Boolean,
     canSeek: Boolean = true,
     markers: List<Float> = emptyList(),
+    /** Ambient Focus: the timeline thins and its marks go quiet. */
+    minimal: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
@@ -2945,6 +3016,7 @@ private fun NowPlayingSeekBarSection(
             isLoading = isLoading,
             enabled = canSeek,
             markers = markers,
+            minimal = minimal,
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 24.dp)
@@ -2960,7 +3032,7 @@ private fun NowPlayingSeekBarSection(
                 text = formatTime(currentPositionMs),
                 style = EncoreTheme.typography.marginal.copy(
                     fontSize = 12.sp,
-                    color = Color.White.copy(alpha = 0.70f),
+                    color = Color.White.copy(alpha = if (minimal) 0.45f else 0.70f),
                     fontFeatureSettings = "tnum"
                 )
             )
@@ -2968,7 +3040,7 @@ private fun NowPlayingSeekBarSection(
                 text = formatTime(durationMs),
                 style = EncoreTheme.typography.marginal.copy(
                     fontSize = 12.sp,
-                    color = Color.White.copy(alpha = 0.70f),
+                    color = Color.White.copy(alpha = if (minimal) 0.45f else 0.70f),
                     fontFeatureSettings = "tnum"
                 )
             )
@@ -3415,23 +3487,33 @@ private fun TabletFullscreenNowPlaying(
     onShareLyrics: () -> Unit,
     /** Whether the blob wash underneath the controls animates: the lyrics
      *  reader covers the card whole while it is open, so it starves. */
-    ambient: Boolean = true
+    ambient: Boolean = true,
+    /** Ambient Focus: whether the quiet hand has stepped the chrome aside. */
+    idle: Boolean = false
 ) {
+    val idleChromeAlpha by animateFloatAsState(
+        targetValue = if (idle) 0f else 1f,
+        animationSpec = tween(AMBIENT_IDLE_FADE_MS, easing = EncoreAnimation.DecelerateInterpolator),
+        label = "tabletIdleChromeAlpha"
+    )
     Column(
         modifier = Modifier
             .fillMaxSize()
             .statusBarsPadding()
             .navigationBarsPadding()
     ) {
-        NowPlayingHeaderRow(
-            resolvedContextTitle = resolvedContextTitle,
-            contextSubtitle = contextSubtitle,
-            showCollapse = true,
-            onCollapseClick = onCollapseClick,
-            onMoreClick = onMoreClick,
-            dominantColor = dominantColor,
-            onToggleViewLayout = onToggleViewLayout
-        )
+        // Idle keeps the header's place and only dims it.
+        Box(modifier = Modifier.graphicsLayer { alpha = idleChromeAlpha }) {
+            NowPlayingHeaderRow(
+                resolvedContextTitle = resolvedContextTitle,
+                contextSubtitle = contextSubtitle,
+                showCollapse = true,
+                onCollapseClick = onCollapseClick,
+                onMoreClick = onMoreClick,
+                dominantColor = dominantColor,
+                onToggleViewLayout = onToggleViewLayout
+            )
+        }
 
         Row(
             modifier = Modifier
@@ -3517,12 +3599,14 @@ private fun TabletFullscreenNowPlaying(
                         // It keeps its own fixed centre lean.
                         alignment = LyricsAlignment.CENTER
                     )
-                    MusicVideoSwitchRow(
-                        available = musicVideoAvailable,
-                        active = videoActive,
-                        switching = videoSwitching,
-                        onSwitch = onSwitchVideo
-                    )
+                    Box(modifier = Modifier.graphicsLayer { alpha = idleChromeAlpha }) {
+                        MusicVideoSwitchRow(
+                            available = musicVideoAvailable,
+                            active = videoActive,
+                            switching = videoSwitching,
+                            onSwitch = onSwitchVideo
+                        )
+                    }
                     Spacer(modifier = Modifier.height(16.dp))
                 }
             }
@@ -3545,6 +3629,7 @@ private fun TabletFullscreenNowPlaying(
                     peekHeight = TABLET_LYRICS_PEEK_HEIGHT,
                     alignment = LyricsOptions.cardAlignment,
                     modifier = Modifier.revealAt(reveal, REVEAL_INFO_DELAY_MS / REVEAL_MS.toFloat())
+                        .graphicsLayer { alpha = idleChromeAlpha }
                 )
 
                 NowPlayingTranscriptCard(
@@ -3558,6 +3643,7 @@ private fun TabletFullscreenNowPlaying(
                     onOpenTranscript = onOpenTranscript,
                     peekHeight = TABLET_LYRICS_PEEK_HEIGHT,
                     modifier = Modifier.revealAt(reveal, REVEAL_INFO_DELAY_MS / REVEAL_MS.toFloat())
+                        .graphicsLayer { alpha = idleChromeAlpha }
                 )
 
                 // The action row sits between the lyrics preview and the
@@ -3589,6 +3675,7 @@ private fun TabletFullscreenNowPlaying(
                     modifier = Modifier
                         .fillMaxWidth()
                         .revealAt(reveal, REVEAL_REST_DELAY_MS / REVEAL_MS.toFloat())
+                        .graphicsLayer { alpha = idleChromeAlpha }
                 )
 
                 if (!isLoading && showAboutArtist) {
@@ -3605,6 +3692,7 @@ private fun TabletFullscreenNowPlaying(
                         onArtistClick = onArtistClick,
                         isPodcastPublisher = isEpisode,
                         modifier = Modifier.revealAt(reveal, REVEAL_CONTROLS_DELAY_MS / REVEAL_MS.toFloat())
+                            .graphicsLayer { alpha = idleChromeAlpha }
                     )
 
                     if (isEpisode) {
@@ -3621,6 +3709,7 @@ private fun TabletFullscreenNowPlaying(
                             selfUserUri = selfUserUri,
                             onDeleteComment = onDeleteComment,
                             modifier = Modifier.revealAt(reveal, REVEAL_CONTROLS_DELAY_MS / REVEAL_MS.toFloat())
+                                .graphicsLayer { alpha = idleChromeAlpha }
                         )
                     }
                 }
@@ -3665,6 +3754,7 @@ private fun TabletFullscreenNowPlaying(
             onPlaybackSpeed = onPlaybackSpeed,
             onSkipSeek = onSkipSeek,
             ambient = ambient,
+            idle = idle,
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 24.dp, vertical = 16.dp)
@@ -3713,10 +3803,19 @@ private fun TabletControlCard(
     /** Whether the blob wash underneath the controls animates: the lyrics
      *  reader covers the card whole while it is open, so it starves. */
     ambient: Boolean = true,
+    /** Ambient Focus: whether the quiet hand has dimmed the transport row. */
+    idle: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     BoxWithConstraints(modifier = modifier) {
         val wide = !isEpisode && maxWidth >= TABLET_CONTROL_WIDE_MIN_WIDTH_DP
+        // Ambient Focus keeps every slot's place and only dims the chrome:
+        // the card must not reflow while the interface steps aside.
+        val idleChromeAlpha by animateFloatAsState(
+            targetValue = if (idle) 0f else 1f,
+            animationSpec = tween(AMBIENT_IDLE_FADE_MS, easing = EncoreAnimation.DecelerateInterpolator),
+            label = "controlCardIdleChromeAlpha"
+        )
         val shape = RoundedCornerShape(EncoreCornerRadii.Larger3)
         // The card rides on the same dimmed-black animated wash as the
         // DeepFeel lyrics background: a gradient steeped in the artwork color
@@ -3767,7 +3866,8 @@ private fun TabletControlCard(
                             onSeek = onSeek,
                             isLoading = isLoading,
                             canSeek = canSeek,
-                            markers = chapterFractions(chapters, durationMs)
+                            markers = chapterFractions(chapters, durationMs),
+                            minimal = idle
                         )
                     }
 
@@ -3777,7 +3877,9 @@ private fun TabletControlCard(
                     // dead-center of the card at every width — a fixed-width
                     // row here left the bar leaning toward the controls.
                     Row(
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier
+                            .weight(1f)
+                            .graphicsLayer { alpha = idleChromeAlpha },
                         horizontalArrangement = Arrangement.End
                     ) {
                         TabletTransportControls(
@@ -3821,7 +3923,8 @@ private fun TabletControlCard(
                     onSeek = onSeek,
                     isLoading = isLoading,
                     canSeek = canSeek,
-                    markers = chapterFractions(chapters, durationMs)
+                    markers = chapterFractions(chapters, durationMs),
+                    minimal = idle
                 )
 
                 Spacer(modifier = Modifier.height(8.dp))
@@ -3835,7 +3938,8 @@ private fun TabletControlCard(
                         onSkipSeek = onSkipSeek,
                         onSkipPreviousClick = onSkipPreviousClick,
                         onPlayPauseClick = onPlayPauseClick,
-                        onSkipNextClick = onSkipNextClick
+                        onSkipNextClick = onSkipNextClick,
+                        modifier = Modifier.graphicsLayer { alpha = idleChromeAlpha }
                     )
                 } else {
                     NowPlayingControlsRow(
@@ -3853,6 +3957,7 @@ private fun TabletControlCard(
                         onSkipNextClick = onSkipNextClick,
                         onRepeatClick = onRepeatClick,
                         modifier = Modifier.fillMaxWidth()
+                            .graphicsLayer { alpha = idleChromeAlpha }
                     )
                 }
             }
@@ -3973,6 +4078,8 @@ private fun TabletSeekSection(
     isLoading: Boolean,
     canSeek: Boolean,
     markers: List<Float>,
+    /** Ambient Focus: the timeline thins and its marks go quiet. */
+    minimal: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
@@ -3983,6 +4090,7 @@ private fun TabletSeekSection(
             isLoading = isLoading,
             enabled = canSeek,
             markers = markers,
+            minimal = minimal,
             modifier = Modifier.fillMaxWidth()
         )
 
@@ -3994,7 +4102,7 @@ private fun TabletSeekSection(
                 text = formatTime(currentPositionMs),
                 style = EncoreTheme.typography.marginal.copy(
                     fontSize = 12.sp,
-                    color = Color.White.copy(alpha = 0.70f),
+                    color = Color.White.copy(alpha = if (minimal) 0.45f else 0.70f),
                     fontFeatureSettings = "tnum"
                 )
             )
@@ -4002,7 +4110,7 @@ private fun TabletSeekSection(
                 text = formatTime(durationMs),
                 style = EncoreTheme.typography.marginal.copy(
                     fontSize = 12.sp,
-                    color = Color.White.copy(alpha = 0.70f),
+                    color = Color.White.copy(alpha = if (minimal) 0.45f else 0.70f),
                     fontFeatureSettings = "tnum"
                 )
             )
