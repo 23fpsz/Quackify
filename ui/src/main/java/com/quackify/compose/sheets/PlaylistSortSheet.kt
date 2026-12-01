@@ -90,13 +90,15 @@ fun PlaylistSortSheet(
             Spacer(modifier = Modifier.height(8.dp))
 
             PlaylistSort.values().filter { it != PlaylistSort.CUSTOM }.forEach { option ->
-                val isSelected = option == currentSort
+                val isSelected = option == currentSort || (option == PlaylistSort.DEFAULT && currentSort == PlaylistSort.CUSTOM)
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable {
                             if (isSelected) {
-                                onSortSelected(PlaylistSort.CUSTOM, SortDirection.ASCENDING)
+                                if (option.reversible) {
+                                    onSortSelected(option, currentDirection.toggle())
+                                }
                             } else {
                                 onSortSelected(option, option.defaultDirection)
                             }
@@ -159,8 +161,6 @@ fun PlaylistSortSheet(
                                 contentDescription = stringResource(R.string.selected),
                                 tint = EncoreColors.Green,
                                 modifier = Modifier
-                                    .clip(RoundedCornerShape(50))
-                                    .clickable { onSortSelected(PlaylistSort.CUSTOM, SortDirection.ASCENDING) }
                                     .padding(6.dp)
                                     .size(20.dp)
                             )
