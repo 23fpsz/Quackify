@@ -127,7 +127,8 @@ fun EncoreCategoryScreen(
 ) {
     val listState = rememberLazyListState()
     val bottomPadding = rememberBottomPadding()
-    val statusBarHeight = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val isSplitPane = LocalIsSplitPane.current
+    val statusBarHeight = if (isSplitPane) 0.dp else WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val toolbarHeight = 48.dp
 
     val (fallbackShelves, fallbackSubgenres) = remember(categoryTitle, categoryColor) {
@@ -374,7 +375,7 @@ fun EncoreCategoryScreen(
                 .fillMaxWidth()
                 .zIndex(10f)
                 .background(categoryColor.copy(alpha = topBarAlpha))
-                .statusBarsPadding()
+                .then(if (isSplitPane) Modifier else Modifier.statusBarsPadding())
                 .height(toolbarHeight)
                 .padding(horizontal = 16.dp)
         ) {
