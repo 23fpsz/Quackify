@@ -1302,7 +1302,7 @@ fun EncorePlaylistScreen(
                         hasVideo = track.hasVideo,
                         imageUrl = track.imageUrl,
                         artistUri = track.artistUri,
-                        playable = track.playable,
+                        playable = !offline || OfflineSongs.has(sortContext, track.uri),
                         onClick = { onTrackSelect(track) },
                         onMoreClick = { onTrackOptionsClick(track) },
                         saved = track.saved,
