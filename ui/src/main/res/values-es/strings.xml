@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="about">Acerca de</string>
+    <string name="app_links">Enlaces de apps</string>
+    <string name="open_app_links">Abrir enlaces de apps</string>
+    <string name="open_app_links_subtitle">Elige cuándo los enlaces de Spotify se abren en Quackify</string>
     <string name="about_the_artist">Acerca del artista</string>
     <string name="about_the_show">Acerca del programa</string>
     <string name="comments">Comentarios</string>
