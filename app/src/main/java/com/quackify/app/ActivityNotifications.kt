@@ -33,17 +33,13 @@ class ActivityFeedController(
     var loadingMore by mutableStateOf(false)
         private set
 
-    /** The locally read ids: opened rows lose their blue dot at once, the way
-     *  the web player keeps a per-session set on top of isNew. */
     val readIds = mutableStateSetOf<String>()
 
-    /** True while a next page exists behind the forward cursor. */
     val hasMore: Boolean get() = forwardCursor.isNotBlank()
 
     /** Latest read cursor of the last successful feed load. */
     private var cursor = ""
 
-    /** The forward cursor of the last page, when another page exists. */
     private var forwardCursor = ""
 
     /** Bumped by open(); MainActivity's effect reloads on every change. */
@@ -77,8 +73,6 @@ class ActivityFeedController(
         }
     }
 
-    /** Appends the page behind the forward cursor, the web player's next
-     *  cursor page of twenty. */
     fun loadMore() {
         if (loadingMore || loading || forwardCursor.isBlank()) return
         scope.launch {
@@ -107,7 +101,6 @@ class ActivityFeedController(
         }
     }
 
-    /** Drops one row's unread dot at once; the server cursor follows on leave. */
     fun markRead(id: String) {
         if (id.isNotBlank()) readIds.add(id)
     }
