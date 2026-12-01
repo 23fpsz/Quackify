@@ -79,6 +79,7 @@ fun LyricsShortcutSheet(
     val prioritizeWordSynced = LyricsOptions.prioritizeWordSynced
     val keepScreenOn = LyricsOptions.keepScreenOn
     val deepFeelEnabled = LyricsOptions.deepFeelEnabled
+    val coolLyricsEnabled = LyricsOptions.coolLyricsEnabled
     val nextTrackPeek = LyricsOptions.nextTrackPeek
     val offsetTenths = LyricsOptions.offsetTenths
     val activeStream = StreamSource.entries.firstOrNull { it.key == streamSource }
@@ -148,6 +149,16 @@ fun LyricsShortcutSheet(
                 onCheckedChange = { on ->
                     onDismiss()
                     LyricsOptions.setDeepFeelEnabled(context, on)
+                }
+            )
+
+            ShortcutToggleRow(
+                title = stringResource(R.string.lyrics_cool),
+                subtitle = stringResource(R.string.lyrics_cool_desc),
+                isChecked = coolLyricsEnabled,
+                onCheckedChange = { on ->
+                    onDismiss()
+                    LyricsOptions.setCoolLyricsEnabled(context, on)
                 }
             )
 

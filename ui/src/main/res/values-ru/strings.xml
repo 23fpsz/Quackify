@@ -44,6 +44,8 @@
     <string name="lyrics_keep_screen_on_desc">Держит экран включённым, пока открыт текст песни на весь экран</string>
     <string name="lyrics_deepfeel">DeepFeel-текст песни</string>
     <string name="lyrics_deepfeel_desc">Кинематографичный тёмный холст, где только текущая строка светится цветами обложки</string>
+    <string name="lyrics_cool">CoolLyrics</string>
+    <string name="lyrics_cool_desc">Одна строка за раз, слово за словом, на горизонтальном холсте</string>
     <string name="lyrics_next_up">Далее</string>
     <string name="lyrics_next_up_desc">Показывает первые строки следующего трека в конце текста песни</string>
     <string name="lyrics_next_track_name">%1$s (%2$s)</string>

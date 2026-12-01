@@ -705,6 +705,8 @@
 <string name="player_controls_and_app_icon">Kontrol pemutar dan ikon aplikasi</string>
     <string name="lyrics_deepfeel">Lirik DeepFeel</string>
     <string name="lyrics_deepfeel_desc">Tampilan lirik sinematik bernuansa gelap yang hanya menyorot baris lirik saat ini dengan warna dari artwork</string>
+    <string name="lyrics_cool">CoolLyrics</string>
+    <string name="lyrics_cool_desc">Satu baris dalam satu waktu, kata demi kata, di kanvas lanskap</string>
     <string name="lyrics_next_track_name">%1$s (%2$s)</string>
     <string name="lyrics_next_up">Berikutnya</string>
     <string name="lyrics_next_up_desc">Lihat sekilas baris pembuka lagu berikutnya saat lirik mencapai akhir</string>
