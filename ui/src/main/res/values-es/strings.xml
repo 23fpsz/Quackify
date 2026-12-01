@@ -287,6 +287,11 @@
     <string name="lyrics_offset_value">%1$.1f s</string>
     <string name="lyrics_provided_by">Letras proporcionadas por %1$s</string>
     <string name="share_lyrics_desc">Comparte las letras de esta canción</string>
+    <string name="share_card_profile">Perfil</string>
+    <string name="share_card_datetime">Fecha y hora</string>
+    <string name="share_card_note">Nota</string>
+    <string name="share_note_title">Añade una nota a la tarjeta</string>
+    <string name="share_note_hint">Unas palabras en tu propia voz</string>
     <string name="make_playlist_private">Hacer la playlist privada</string>
     <string name="make_playlist_public">Hacer la playlist pública</string>
     <string name="minutes_played">Minutos reproducidos</string>
