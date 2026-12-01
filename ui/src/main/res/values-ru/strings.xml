@@ -57,6 +57,10 @@
     <string name="share_card_profile">Профиль</string>
     <string name="share_card_datetime">Дата и время</string>
     <string name="share_card_note">Заметка</string>
+    <string name="share_card_style_classic">Классический</string>
+    <string name="share_card_style_cinematic">Кинематографичный</string>
+    <string name="share_card_style_minimalist">Минимализм</string>
+    <string name="share_card_style_poster">Постер</string>
     <string name="share_note_title">Добавить заметку к карточке</string>
     <string name="share_note_hint">Пара слов от себя</string>
     <string name="make_playlist_private">Сделать плейлист приватным</string>

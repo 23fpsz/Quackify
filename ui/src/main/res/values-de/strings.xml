@@ -57,6 +57,10 @@
     <string name="share_card_profile">Profil</string>
     <string name="share_card_datetime">Datum &amp; Uhrzeit</string>
     <string name="share_card_note">Notiz</string>
+    <string name="share_card_style_classic">Klassisch</string>
+    <string name="share_card_style_cinematic">Filmisch</string>
+    <string name="share_card_style_minimalist">Minimalistisch</string>
+    <string name="share_card_style_poster">Poster</string>
     <string name="share_note_title">Notiz zur Karte hinzufügen</string>
     <string name="share_note_hint">Ein paar Worte in deinen eigenen Worten</string>
     <string name="make_playlist_private">Playlist auf privat stellen</string>

@@ -57,6 +57,10 @@
     <string name="share_card_profile">个人资料</string>
     <string name="share_card_datetime">日期和时间</string>
     <string name="share_card_note">备注</string>
+    <string name="share_card_style_classic">经典</string>
+    <string name="share_card_style_cinematic">电影感</string>
+    <string name="share_card_style_minimalist">极简</string>
+    <string name="share_card_style_poster">海报</string>
     <string name="share_note_title">在卡片上添加备注</string>
     <string name="share_note_hint">用你自己的话写几句</string>
     <string name="make_playlist_private">将播放列表设为私密</string>
