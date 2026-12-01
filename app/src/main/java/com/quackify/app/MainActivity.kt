@@ -679,6 +679,24 @@ class MainActivity : ComponentActivity() {
                                     showPlaylists = privacy.showPublishedPlaylists,
                                 )
                             }
+                            // The mixing mechanism that follows the account adopts
+                            // whatever the account carries; with nothing carried —
+                            // the account has no automix or crossfade of its own
+                            // today — this device's own answers stand.
+                            if (com.quackify.backend.core.store.MixMechanisms.current(context) ==
+                                com.quackify.backend.core.store.MixMechanism.SERVER_FALLBACK_LOCAL
+                            ) {
+                                com.quackify.backend.api.MixSettings.pull(context)?.let { carried ->
+                                    carried.automix?.let {
+                                        com.quackify.backend.core.store.AppPrefs
+                                            .putBoolean(context, CLIENT_PREFS, "automix", it)
+                                    }
+                                    carried.crossfadeMs?.let {
+                                        com.quackify.backend.core.store.AppPrefs
+                                            .putInt(context, CLIENT_PREFS, "crossfadeMs", it.coerceIn(0, 12_000))
+                                    }
+                                }
+                            }
                             settingsLoading = false
                         }
 
