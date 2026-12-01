@@ -125,9 +125,15 @@ object NetworkTap {
             if (window.__quackifyNetTap) return;
             window.__quackifyNetTap = 1;
 
+            var callSent = false;
+
             function send(kind, payload){
                 try {
                     if (!window.AndNet) return;
+                    if (kind !== 'pf' && kind !== 'cred') {
+                        if (callSent) return;
+                        callSent = true;
+                    }
                     var s = JSON.stringify(payload);
                     if (kind === 'pf') window.AndNet.pathfinder(s);
                     else if (kind === 'cred') window.AndNet.headers(s);
@@ -265,7 +271,7 @@ object NetworkTap {
                 var self = this;
                 this.addEventListener('loadend', function(){
                     try { report(t.u, t.m, t.b, self.status, Date.now() - t0); } catch(e) {}
-                });
+                }, { once: true });
                 return xs.apply(this, arguments);
             };
         })();
