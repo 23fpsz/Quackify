@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -28,6 +29,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -46,17 +48,26 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import coil.compose.AsyncImage
+import coil.request.ImageRequest
+import com.quackify.backend.core.auth.EncoreAuth
 import com.quackify.compose.R
 import com.quackify.compose.components.EncoreIconButton
 import com.quackify.compose.theme.EncoreColors
@@ -64,13 +75,28 @@ import com.quackify.compose.theme.EncoreTheme
 import androidx.core.content.FileProvider
 import kotlinx.coroutines.launch
 import java.io.File
+import java.text.DateFormat
+import java.util.Date
+import java.util.Locale
 import androidx.compose.ui.res.stringResource
+
+private const val SHARE_NOTE_LIMIT = 140
+
+private fun Color.luminance(): Float = 0.299f * red + 0.587f * green + 0.114f * blue
+
+private fun shade(color: Color, factor: Float): Color = Color(
+    red = color.red * factor,
+    green = color.green * factor,
+    blue = color.blue * factor,
+    alpha = 1f,
+)
 
 /**
  * - `lyrics_share_button_action_label`
  * - `enhanced_share_card_text_alignment_state_center` / left / right
  * - Story card preview with multi-line selection (up to 5 lines)
  * - Color swatch background palette selection
+ * - Profile, date-and-time and note stamps over light or dark backgrounds
  */
 @Composable
 fun LyricsShareDialog(
@@ -98,7 +124,13 @@ fun LyricsShareDialog(
             Color(0xFF2E77D0), // Blue
             Color(0xFFE1306C), // Magenta
             Color(0xFFF59B23), // Amber
-            Color(0xFF282828)  // Dark Graphite
+            Color(0xFF282828), // Dark Graphite
+            Color(0xFFFFFFFF),  // White
+            Color(0xFFF3E7D3), // Cream
+            Color(0xFFBBD7F2), // Sky
+            Color(0xFFF4D9EC), // Blush
+            Color(0xFF12406B), // Night Blue
+            Color(0xFF0F5F5A)  // Deep Teal
         )
     }
 
@@ -111,14 +143,35 @@ fun LyricsShareDialog(
         else -> TextAlign.End
     }
 
+    val context = LocalContext.current
+    val account = remember { EncoreAuth.account(context) }
+    var showProfile by remember { mutableStateOf(account != null) }
+    var showDateTime by remember { mutableStateOf(true) }
+    var note by remember { mutableStateOf("") }
+    var noteOpen by remember { mutableStateOf(false) }
+    val stamp = remember {
+        val locale = context.resources.configuration.locales[0] ?: Locale.getDefault()
+        val date = DateFormat.getDateInstance(DateFormat.MEDIUM, locale).format(Date())
+        val time = DateFormat.getTimeInstance(DateFormat.SHORT, locale).format(Date())
+        "$date · $time"
+    }
+    val ink = if (selectedColor.luminance() > 0.55f) Color(0xFF161616) else Color.White
+
     val configuration = LocalConfiguration.current
     val isLandscape = configuration.screenWidthDp > configuration.screenHeightDp
 
     val cardLayer = rememberGraphicsLayer()
-    val context = LocalContext.current
     val shareScope = rememberCoroutineScope()
 
     BackHandler(onBack = onDismiss)
+
+    if (noteOpen) {
+        ShareNoteDialog(
+            initialNote = note,
+            onSave = { note = it },
+            onDismiss = { noteOpen = false }
+        )
+    }
 
     Column(
         modifier = modifier
@@ -155,7 +208,7 @@ fun LyricsShareDialog(
                             val card = runCatching {
                                 cardLayer.toImageBitmap().asAndroidBitmap()
                             }.getOrNull()
-                            shareLyricCard(context, card, selectedLines, title, artist)
+                            shareLyricCard(context, card, selectedLines, title, artist, note)
                             onShareConfirm(selectedLines, selectedColor, textAlign)
                         }
                     }
@@ -185,8 +238,15 @@ fun LyricsShareDialog(
                     lyrics = lyrics,
                     selectedIndices = selectedIndices,
                     selectedColor = selectedColor,
+                    ink = ink,
                     textAlign = textAlign,
                     textAlignIndex = textAlignIndex,
+                    stamp = stamp,
+                    showDateTime = showDateTime,
+                    showProfile = showProfile,
+                    profileName = account?.name.orEmpty(),
+                    profileAvatarUrl = account?.imageUrl.orEmpty(),
+                    note = note,
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight()
@@ -211,7 +271,14 @@ fun LyricsShareDialog(
                         palette = palette,
                         selectedColor = selectedColor,
                         onSelectColor = { selectedColor = it },
-                        selectedCount = selectedIndices.size
+                        selectedCount = selectedIndices.size,
+                        showProfile = showProfile,
+                        profileAvailable = account != null,
+                        onToggleProfile = { showProfile = !showProfile },
+                        showDateTime = showDateTime,
+                        onToggleDateTime = { showDateTime = !showDateTime },
+                        noteActive = note.isNotBlank(),
+                        onEditNote = { noteOpen = true }
                     )
 
                     Spacer(modifier = Modifier.height(12.dp))
@@ -240,8 +307,15 @@ fun LyricsShareDialog(
                 lyrics = lyrics,
                 selectedIndices = selectedIndices,
                 selectedColor = selectedColor,
+                ink = ink,
                 textAlign = textAlign,
                 textAlignIndex = textAlignIndex,
+                stamp = stamp,
+                showDateTime = showDateTime,
+                showProfile = showProfile,
+                profileName = account?.name.orEmpty(),
+                profileAvatarUrl = account?.imageUrl.orEmpty(),
+                note = note,
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f)
@@ -261,7 +335,14 @@ fun LyricsShareDialog(
                 palette = palette,
                 selectedColor = selectedColor,
                 onSelectColor = { selectedColor = it },
-                selectedCount = selectedIndices.size
+                selectedCount = selectedIndices.size,
+                showProfile = showProfile,
+                profileAvailable = account != null,
+                onToggleProfile = { showProfile = !showProfile },
+                showDateTime = showDateTime,
+                onToggleDateTime = { showDateTime = !showDateTime },
+                noteActive = note.isNotBlank(),
+                onEditNote = { noteOpen = true }
             )
 
             Spacer(modifier = Modifier.height(12.dp))
@@ -292,8 +373,15 @@ private fun ShareCardPreview(
     lyrics: List<TimeSyncedLyric>,
     selectedIndices: List<Int>,
     selectedColor: Color,
+    ink: Color,
     textAlign: TextAlign,
     textAlignIndex: Int,
+    stamp: String,
+    showDateTime: Boolean,
+    showProfile: Boolean,
+    profileName: String,
+    profileAvatarUrl: String,
+    note: String,
     modifier: Modifier = Modifier
 ) {
     Box(
@@ -304,8 +392,8 @@ private fun ShareCardPreview(
                 Brush.verticalGradient(
                     colors = listOf(
                         selectedColor,
-                        selectedColor.copy(alpha = 0.85f),
-                        Color(0xFF101010)
+                        shade(selectedColor, 0.88f),
+                        shade(selectedColor, 0.68f)
                     )
                 )
             )
@@ -322,10 +410,20 @@ private fun ShareCardPreview(
                 else -> Alignment.End
             }
         ) {
+            if (showDateTime) {
+                Text(
+                    text = stamp,
+                    style = EncoreTheme.typography.marginal.copy(color = ink.copy(alpha = 0.62f)),
+                    textAlign = textAlign,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 20.dp)
+                )
+            }
             if (selectedIndices.isEmpty()) {
                 Text(
                     text = stringResource(R.string.tap_up_to_5_lines_to_share),
-                    style = EncoreTheme.typography.bodyMedium.copy(color = Color.White.copy(alpha = 0.6f)),
+                    style = EncoreTheme.typography.bodyMedium.copy(color = ink.copy(alpha = 0.6f)),
                     textAlign = textAlign
                 )
             } else {
@@ -336,12 +434,27 @@ private fun ShareCardPreview(
                             fontWeight = FontWeight.ExtraBold,
                             fontSize = 20.sp,
                             lineHeight = 28.sp,
-                            color = Color.White
+                            color = ink
                         ),
                         textAlign = textAlign,
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(vertical = 4.dp)
+                    )
+                }
+                if (note.isNotBlank()) {
+                    Text(
+                        text = "\u201C${note}\u201D",
+                        style = EncoreTheme.typography.bodyMedium.copy(
+                            fontStyle = FontStyle.Italic,
+                            fontSize = 15.sp,
+                            lineHeight = 21.sp,
+                            color = ink.copy(alpha = 0.78f)
+                        ),
+                        textAlign = textAlign,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 14.dp)
                     )
                 }
             }
@@ -354,11 +467,55 @@ private fun ShareCardPreview(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(modifier = Modifier.weight(1f)) {
+                    if (showProfile && profileName.isNotBlank()) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.padding(bottom = 10.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(28.dp)
+                                    .clip(CircleShape)
+                                    .background(ink.copy(alpha = 0.14f)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                if (profileAvatarUrl.isNotBlank()) {
+                                    AsyncImage(
+                                        model = ImageRequest.Builder(LocalContext.current)
+                                            .data(profileAvatarUrl)
+                                            .crossfade(true)
+                                            .build(),
+                                        contentDescription = null,
+                                        contentScale = ContentScale.Crop,
+                                        modifier = Modifier.fillMaxSize()
+                                    )
+                                } else {
+                                    Text(
+                                        text = profileName.trim().firstOrNull()?.uppercase() ?: "?",
+                                        style = EncoreTheme.typography.bodySmallBold.copy(
+                                            color = ink,
+                                            fontSize = 13.sp
+                                        )
+                                    )
+                                }
+                            }
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = profileName,
+                                style = EncoreTheme.typography.bodySmallBold.copy(
+                                    color = ink,
+                                    fontWeight = FontWeight.Bold
+                                ),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
                     Text(
                         text = title,
                         style = EncoreTheme.typography.bodySmallBold.copy(
                             fontWeight = FontWeight.Bold,
-                            color = Color.White
+                            color = ink
                         ),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -366,7 +523,7 @@ private fun ShareCardPreview(
                     Text(
                         text = artist,
                         style = EncoreTheme.typography.marginal.copy(
-                            color = Color.White.copy(alpha = 0.7f)
+                            color = ink.copy(alpha = 0.7f)
                         ),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -394,7 +551,7 @@ private fun ShareCardPreview(
                         style = EncoreTheme.typography.bodySmallBold.copy(
                             fontWeight = FontWeight.Bold,
                             letterSpacing = 0.5.sp,
-                            color = Color.White
+                            color = ink
                         )
                     )
                 }
@@ -410,7 +567,14 @@ private fun ShareFormatControls(
     palette: List<Color>,
     selectedColor: Color,
     onSelectColor: (Color) -> Unit,
-    selectedCount: Int
+    selectedCount: Int,
+    showProfile: Boolean,
+    profileAvailable: Boolean,
+    onToggleProfile: () -> Unit,
+    showDateTime: Boolean,
+    onToggleDateTime: () -> Unit,
+    noteActive: Boolean,
+    onEditNote: () -> Unit
 ) {
     Column {
         Row(
@@ -462,6 +626,30 @@ private fun ShareFormatControls(
 
         Spacer(modifier = Modifier.height(6.dp))
 
+        Row(
+            modifier = Modifier.horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            ShareOptionChip(
+                label = stringResource(R.string.share_card_profile),
+                active = showProfile,
+                enabled = profileAvailable,
+                onClick = onToggleProfile
+            )
+            ShareOptionChip(
+                label = stringResource(R.string.share_card_datetime),
+                active = showDateTime,
+                onClick = onToggleDateTime
+            )
+            ShareOptionChip(
+                label = stringResource(R.string.share_card_note),
+                active = noteActive,
+                onClick = onEditNote
+            )
+        }
+
+        Spacer(modifier = Modifier.height(6.dp))
+
         Text(
             text = stringResource(R.string.select_lines_limit, selectedCount),
             style = EncoreTheme.typography.marginal.copy(
@@ -469,6 +657,150 @@ private fun ShareFormatControls(
                 color = EncoreColors.TextSecondary
             )
         )
+    }
+}
+
+@Composable
+private fun ShareOptionChip(
+    label: String,
+    active: Boolean,
+    onClick: () -> Unit,
+    enabled: Boolean = true
+) {
+    Box(
+        modifier = Modifier
+            .clip(RoundedCornerShape(999.dp))
+            .background(
+                when {
+                    active -> EncoreColors.Green
+                    else -> Color(0xFF282828)
+                }
+            )
+            .clickable(enabled = enabled, onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 8.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = label,
+            style = EncoreTheme.typography.marginal.copy(
+                fontWeight = FontWeight.SemiBold,
+                color = if (active) Color.Black else Color.White.copy(
+                    alpha = if (enabled) 1f else 0.4f
+                )
+            )
+        )
+    }
+}
+
+@Composable
+private fun ShareNoteDialog(
+    initialNote: String,
+    onSave: (String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var draft by remember(initialNote) { mutableStateOf(initialNote) }
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false,
+            decorFitsSystemWindows = false
+        )
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color(0xB0000000))
+                .imePadding(),
+            contentAlignment = Alignment.Center
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 40.dp)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(Color(0xFF242424))
+                    .padding(24.dp)
+            ) {
+                Text(
+                    text = stringResource(R.string.share_note_title),
+                    style = EncoreTheme.typography.bodyMediumBold.copy(fontSize = 16.sp)
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+                BasicTextField(
+                    value = draft,
+                    onValueChange = { if (it.length <= SHARE_NOTE_LIMIT) draft = it },
+                    textStyle = TextStyle(
+                        color = Color.White,
+                        fontSize = 15.sp,
+                        lineHeight = 21.sp
+                    ),
+                    cursorBrush = SolidColor(EncoreColors.Green),
+                    decorationBox = { inner ->
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(Color(0xFF1A1A1A))
+                                .padding(horizontal = 12.dp, vertical = 12.dp)
+                        ) {
+                            if (draft.isEmpty()) {
+                                Text(
+                                    text = stringResource(R.string.share_note_hint),
+                                    style = EncoreTheme.typography.marginal.copy(
+                                        color = Color.White.copy(alpha = 0.4f)
+                                    )
+                                )
+                            }
+                            inner()
+                        }
+                    }
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = "${draft.length}/$SHARE_NOTE_LIMIT",
+                    style = EncoreTheme.typography.marginal.copy(color = Color.White.copy(alpha = 0.4f)),
+                    modifier = Modifier.align(Alignment.End)
+                )
+                Spacer(modifier = Modifier.height(16.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(Color(0xFF3A3A3A))
+                            .clickable(onClick = onDismiss)
+                            .padding(horizontal = 20.dp, vertical = 10.dp)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.cancel),
+                            style = EncoreTheme.typography.bodySmallBold.copy(
+                                color = Color.White,
+                                fontWeight = FontWeight.Bold
+                            )
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(EncoreColors.Green)
+                            .clickable(onClick = { onSave(draft.trim()) })
+                            .padding(horizontal = 20.dp, vertical = 10.dp)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.save),
+                            style = EncoreTheme.typography.bodySmallBold.copy(
+                                color = Color.Black,
+                                fontWeight = FontWeight.Bold
+                            )
+                        )
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -513,7 +845,7 @@ private fun ShareLineSelector(
                         Icon(
                             painter = painterResource(id = R.drawable.encore_icon_check_24),
                             contentDescription = null,
-                            tint = Color.White,
+                            tint = if (selectedColor.luminance() > 0.55f) Color(0xFF161616) else Color.White,
                             modifier = Modifier.size(12.dp)
                         )
                     }
@@ -545,9 +877,16 @@ private fun shareLyricCard(
     lines: List<String>,
     title: String,
     artist: String,
+    note: String = "",
 ) {
     val text = buildString {
         append(lines.joinToString("\n"))
+        if (note.isNotBlank()) {
+            append("\n\n")
+            append("\u201C")
+            append(note)
+            append("\u201D")
+        }
         append("\n\n")
         append(title)
         if (artist.isNotBlank()) append(" • ").append(artist)

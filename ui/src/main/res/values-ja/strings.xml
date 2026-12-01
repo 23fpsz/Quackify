@@ -54,6 +54,11 @@
     <string name="lyrics_offset_value">%1$.1f 秒</string>
     <string name="lyrics_provided_by">歌詞提供：%1$s</string>
     <string name="share_lyrics_desc">この曲の歌詞をシェアする</string>
+    <string name="share_card_profile">プロフィール</string>
+    <string name="share_card_datetime">日付と時刻</string>
+    <string name="share_card_note">メモ</string>
+    <string name="share_note_title">カードにメモを追加</string>
+    <string name="share_note_hint">あなた自身の言葉で少しだけ</string>
     <string name="make_playlist_private">プレイリストを非公開にする</string>
     <string name="make_playlist_public">プレイリストを公開する</string>
     <string name="more">その他</string>

@@ -54,6 +54,11 @@
     <string name="lyrics_offset_value">%1$.1f с</string>
     <string name="lyrics_provided_by">Текст предоставлен: %1$s</string>
     <string name="share_lyrics_desc">Поделиться текстом этого трека</string>
+    <string name="share_card_profile">Профиль</string>
+    <string name="share_card_datetime">Дата и время</string>
+    <string name="share_card_note">Заметка</string>
+    <string name="share_note_title">Добавить заметку к карточке</string>
+    <string name="share_note_hint">Пара слов от себя</string>
     <string name="make_playlist_private">Сделать плейлист приватным</string>
     <string name="make_playlist_public">Сделать плейлист публичным</string>
     <string name="more">Ещё</string>
