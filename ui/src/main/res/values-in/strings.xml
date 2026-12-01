@@ -300,6 +300,11 @@
 <string name="lyrics_offset_value">%1$.1f dtk</string>
 <string name="lyrics_provided_by">Lirik disediakan oleh %1$s</string>
 <string name="share_lyrics_desc">Bagikan lirik lagu ini</string>
+    <string name="share_card_profile">Profil</string>
+    <string name="share_card_datetime">Tanggal &amp; waktu</string>
+    <string name="share_card_note">Catatan</string>
+    <string name="share_note_title">Tambahkan catatan ke kartu</string>
+    <string name="share_note_hint">Beberapa kata dengan caramu sendiri</string>
 <string name="minutes_played">Menit diputar</string>
 <string name="more">Lainnya</string>
 <string name="more_like_this">Lebih banyak seperti ini</string>
