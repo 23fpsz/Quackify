@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -237,10 +238,11 @@ fun NotificationsScreen(
             }
         } else {
             val listState = rememberLazyListState()
-            val nearEnd by remember {
+            val itemCount = notifications.size
+            val nearEnd by remember(itemCount) {
                 derivedStateOf {
                     val last = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
-                    last >= notifications.size - 4 && notifications.isNotEmpty()
+                    last >= itemCount - 4 && itemCount > 0
                 }
             }
             LaunchedEffect(nearEnd, hasMore, loadingMore) {
@@ -258,7 +260,7 @@ fun NotificationsScreen(
                         WhatsNewSectionHeader(text = stringResource(R.string.whats_new_section_new))
                     }
                 }
-                items(newItems, key = { it.id.ifBlank { "new_${it.uri}" } }) { item ->
+                itemsIndexed(newItems, key = { index, item -> item.id.ifBlank { "new_${item.uri}_$index" } }) { _, item ->
                     WhatsNewRow(item = item, onPlayClick = onPlayClick)
                 }
                 if (earlierItems.isNotEmpty()) {
@@ -269,7 +271,7 @@ fun NotificationsScreen(
                         )
                     }
                 }
-                items(earlierItems, key = { it.id.ifBlank { "earlier_${it.uri}" } }) { item ->
+                itemsIndexed(earlierItems, key = { index, item -> item.id.ifBlank { "earlier_${item.uri}_$index" } }) { _, item ->
                     WhatsNewRow(item = item, onPlayClick = onPlayClick)
                 }
                 if (hasMore) {

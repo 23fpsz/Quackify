@@ -160,10 +160,11 @@ fun ActivityScreen(
             }
             else -> {
                 val listState = rememberLazyListState()
-                val nearEnd by remember {
+                val itemCount = notifications.size
+                val nearEnd by remember(itemCount) {
                     derivedStateOf {
                         val last = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
-                        last >= notifications.size - 4 && notifications.isNotEmpty()
+                        last >= itemCount - 4 && itemCount > 0
                     }
                 }
                 LaunchedEffect(nearEnd, hasMore, loadingMore) {

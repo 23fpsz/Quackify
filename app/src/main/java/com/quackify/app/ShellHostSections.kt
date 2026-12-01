@@ -1235,7 +1235,12 @@ internal fun MainActivity.onLoadMoreWhatsNewHandler(
         whatsNewLoadingMore = true
         val feed = runCatching { com.quackify.backend.api.WhatsNew.feed(context, offset = offset) }.getOrNull()
         if (feed != null) {
-            whatsNew = whatsNew + feed.items.map { mapWhatsNewItem(it) }
+            val known = HashSet<String>()
+            whatsNew.forEach { item -> known += item.id.ifBlank { item.uri } }
+            val fresh = feed.items
+                .map { mapWhatsNewItem(it) }
+                .filter { item -> known.add(item.id.ifBlank { item.uri }) }
+            whatsNew = whatsNew + fresh
             whatsNewNextOffset = feed.nextOffset
             whatsNewHasMore = feed.nextOffset != null
         }
