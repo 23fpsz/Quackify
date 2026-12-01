@@ -491,114 +491,37 @@ fun EncoreAppShell(
         )
     }
 
-    // The shell body lives in a composable lambda and the hosts wiring in a local
-    // function: inlining either would push EncoreAppShell past the ART JIT method limit.
-    val rootContent: @Composable BoxScope.() -> Unit = {
     var currentScreen by navController.nav::currentScreen
+
     var selectedNavIndex by navController.nav::selectedNavIndex
+
     var isPlayerExpanded by navController.nav::isPlayerExpanded
 
-    val banContext = LocalContext.current
-    LaunchedEffect(banContext) { com.quackify.compose.bans.ArtistBans.ensureLoaded(banContext) }
-    val banLifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
-    androidx.compose.runtime.DisposableEffect(banLifecycleOwner) {
-        val banObserver = androidx.lifecycle.LifecycleEventObserver { _, event ->
-            if (event == androidx.lifecycle.Lifecycle.Event.ON_START) {
-                com.quackify.compose.bans.ArtistBans.refresh(banContext)
-            }
-        }
-        banLifecycleOwner.lifecycle.addObserver(banObserver)
-        onDispose { banLifecycleOwner.lifecycle.removeObserver(banObserver) }
-    }
-
-    LaunchedEffect(currentScreen) {
-        if (currentScreen == ShellScreen.HOME) onHomeEntered()
-    }
-
-    LaunchedEffect(expandPlayerSignal) {
-        if (expandPlayerSignal > 0) isPlayerExpanded = true
-    }
-
     var trackTasteExcluded by local::trackTasteExcluded
-    var trackOptionsPlays by local::trackOptionsPlays
+
     val tasteExclusionCache = remember { mutableMapOf<String, Boolean>() }
+
     var currentSortOption by local::sortOption
+
     var currentSortDirection by local::sortDirection
+
     var playbackOrigin by local::playbackOrigin
-    var libraryItemOptions by local::libraryItemOptions
-    var activeFolderOptionsItem by local::activeFolderOptionsItem
-    var folderDraft by local::folderDraft
-    var playlistCreateName by local::playlistCreateName
-    var creditsTrack by local::creditsTrack
-    var addTrackTarget by local::addTrackTarget
-    val selectedTrackForOptions = local.trackForOptions
 
     val shellScope = rememberCoroutineScope()
+
     val navBackStack = navController.nav.backStack
+
     val context = LocalContext.current
+
     val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
 
-    LaunchedEffect(deeplink) {
-        val link = deeplink ?: return@LaunchedEffect
-        onDeeplinkConsumed()
-        when (link.kind) {
-            "artist" -> navController.openArtist(context, "", link.uri)
-            "album" -> navController.openAlbum(context, "", "", link.uri)
-            "playlist" -> navController.openPlaylist(context, "", link.uri)
-            "show" -> navController.openShow(link.uri)
-            "episode" -> navController.openEpisode(link.uri)
-            "home" -> {
-                selectedNavIndex = 0
-                currentScreen = ShellScreen.HOME
-            }
-            "library" -> {
-                selectedNavIndex = 2
-                currentScreen = ShellScreen.LIBRARY
-            }
-            "search" -> {
-                selectedNavIndex = 1
-                currentScreen = ShellScreen.SEARCH
-                onDeeplinkSearch?.invoke(link.query)
-            }
-            "notifications" -> {
-                navController.pushCurrentState()
-                navController.currentScreen = ShellScreen.NOTIFICATIONS
-            }
-            "activity" -> navController.openActivity()
-        }
-    }
-
-    /** Single funnel for every "add to queue" action so they all fire the
-     * Spotify-style confirmation toast from one place. */
     val toast = remember { QuackifyToastState() }
 
-    /** The same network watchdog that drives the offline banner: user actions
-     * that would need to dial out (play, search, queue, skip) are refused at
-     * the funnel and answered with the Spotify toast instead. */
     val offlineNow = rememberIsOffline()
+
     val noInternetLabel = stringResource(R.string.no_internet_connection)
+
     val offlineBlockedToast: () -> Unit = { toast.show(noInternetLabel) }
-
-    val removedFromQueueLabel = stringResource(R.string.removed_from_queue)
-    val queueReorderedLabel = stringResource(R.string.queue_reordered)
-    LaunchedEffect(queueEditResult.id) {
-        if (queueEditResult.id > 0) {
-            toast.show(
-                if (queueEditResult.kind == QueueEditKind.REORDER) queueReorderedLabel
-                else removedFromQueueLabel
-            )
-        }
-    }
-
-    val noMusicVideoLabel = stringResource(R.string.no_music_video_for_this_track)
-    LaunchedEffect(videoAutoExitSignal) {
-        if (videoAutoExitSignal > 0) toast.show(noMusicVideoLabel)
-    }
-
-    val licenseRateLimitedLabel = stringResource(R.string.license_rate_limited)
-    LaunchedEffect(licenceRateLimitedSignal) {
-        if (licenceRateLimitedSignal > 0) toast.show(licenseRateLimitedLabel)
-    }
 
     val actions = ShellActions(
         flags = flags,
@@ -616,36 +539,8 @@ fun EncoreAppShell(
     )
 
     val pushCurrentState: () -> Unit = { navController.pushCurrentState() }
-    val handleBack: () -> Unit = { navController.handleBack() }
 
-    LaunchedEffect(flags.isTrackOptionsOpen, selectedTrackForOptions?.uri) {
-        val uri = selectedTrackForOptions?.uri.orEmpty()
-        if (!flags.isTrackOptionsOpen || !uri.startsWith("spotify:track:")) {
-            trackTasteExcluded = null
-            trackOptionsPlays = null
-            return@LaunchedEffect
-        }
-        trackTasteExcluded = tasteExclusionCache[uri]
-        trackOptionsPlays = selectedTrackForOptions?.plays?.takeIf { it > 0L }
-        if (trackOptionsPlays == null) {
-            val variables = org.json.JSONObject()
-                .put("uri", uri)
-                .put("includeVideoAssociationItems", true)
-                .put("includeMusicVideoPreviews", false)
-                .toString()
-            val plays = Pathfinder.queryPost(context, EncoreAuth.token(context), "getTrack", variables)
-                ?.optJSONObject("data")?.optJSONObject("trackUnion")
-                ?.optString("playcount")?.toLongOrNull()
-            if (uri == selectedTrackForOptions?.uri) trackOptionsPlays = plays
-        }
-        if (trackTasteExcluded == null) {
-            val excluded = Collection2.excludedFromTasteProfile(context, uri)
-            if (uri == selectedTrackForOptions?.uri) {
-                tasteExclusionCache[uri] = excluded
-                trackTasteExcluded = excluded
-            }
-        }
-    }
+    val handleBack: () -> Unit = { navController.handleBack() }
 
     val handleOpenSettings: () -> Unit = {
         if (onOpenQuackifySettings != null) {
@@ -656,47 +551,40 @@ fun EncoreAppShell(
         }
     }
 
-    val lockedStreamFailedLabel = stringResource(R.string.locked_stream_failed)
-    val streamSourcesActionLabel = stringResource(R.string.stream_sources)
-    LaunchedEffect(lockedStreamFailedSignal) {
-        if (lockedStreamFailedSignal > 0) toast.show(
-            lockedStreamFailedLabel,
-            actionLabel = streamSourcesActionLabel,
-            onAction = {
-                // The toast's whole point is the way out: settings open on
-                // More with the stream sources sheet standing there, so the
-                // lock that failed is one tap away from being lifted.
-                isPlayerExpanded = false
-                flags.settingsDirectCategory = 2
-                flags.isStreamSourcesDirectOpen = true
-                handleOpenSettings()
-            }
-        )
-    }
-
     val handleOpenLogcat: () -> Unit = {
         flags.isLogcatOpen = true
     }
 
     var localIsPlaying by local::isPlaying
+
     var localTrackTitle by local::trackTitle
+
     var localArtist by local::artist
+
     var localIsLiked by local::isLiked
+
     var localShuffleMode by local::shuffleMode
+
     var localRepeatMode by local::repeatMode
+
     var localDevice by local::device
 
     val currentTrackTitle = playbackState?.title ?: localTrackTitle
+
     val currentArtist = playbackState?.artist ?: localArtist
+
     val isPlaying = playbackState?.isPlaying ?: localIsPlaying
+
     val isBuffering = playbackState?.isBuffering ?: false
-    val currentProgress = progressState?.progress ?: local.progress
-    val currentPositionMs = progressState?.positionMs ?: local.positionMs
-    val durationMs = progressState?.durationMs ?: 0L
+
     val isLiked = playbackState?.isLiked ?: localIsLiked
+
     val currentShuffleMode = playbackState?.shuffleMode ?: localShuffleMode
+
     val currentRepeatMode = playbackState?.repeatMode ?: localRepeatMode
+
     val connectedDevice = playbackState?.connectedDevice.orEmpty()
+
     val currentCoverUrl = playbackState?.coverUrl ?: ""
 
     val playerIdentity = playerIdentityOf(
@@ -711,10 +599,13 @@ fun EncoreAppShell(
             (playbackState?.queue.orEmpty() + playbackState?.queueFromContext.orEmpty())
                 .firstOrNull { it.uri == playbackState?.trackUri }
         }
+
     val resolvedAlbumUri = playbackState?.albumUri?.takeIf { it.isNotBlank() }
         ?: currentQueueRow?.albumUri.orEmpty()
+
     val resolvedArtistUri = playbackState?.artistUri?.takeIf { it.isNotBlank() }
         ?: currentQueueRow?.artistUri.orEmpty()
+
     val currentAlbumName = currentQueueRow?.albumName.orEmpty()
 
     val openAlbum: (String, String, String) -> Unit = { title, artist, uri ->
@@ -736,8 +627,11 @@ fun EncoreAppShell(
     val handleTrackOptions: (TrackItem) -> Unit = { track -> actions.openTrackOptions(track) }
 
     val addedToQueueLabel = stringResource(R.string.add_to_queue)
+
     val playingNextLabel = stringResource(R.string.play_next)
+
     val queueToastLabel = stringResource(R.string.queue)
+
     val openQueueFromToast: () -> Unit = {
         isPlayerExpanded = true
         shellScope.launch {
@@ -747,6 +641,13 @@ fun EncoreAppShell(
             if (isPlayerExpanded) flags.isQueueSheetOpen = true
         }
     }
+
+    /** Single funnel for every "add to queue" action so they all fire the
+     * Spotify-style confirmation toast from one place. */
+
+    /** The same network watchdog that drives the offline banner: user actions
+     * that would need to dial out (play, search, queue, skip) are refused at
+     * the funnel and answered with the Spotify toast instead. */
     val handleQueueAdd: (String) -> Unit = { uri ->
         if (offlineNow) {
             offlineBlockedToast()
@@ -755,6 +656,7 @@ fun EncoreAppShell(
             toast.show(addedToQueueLabel, queueToastLabel, openQueueFromToast)
         }
     }
+
     val handleQueueAddNext: (String) -> Unit = { uri ->
         if (offlineNow) {
             offlineBlockedToast()
@@ -763,6 +665,7 @@ fun EncoreAppShell(
             toast.show(playingNextLabel, queueToastLabel, openQueueFromToast)
         }
     }
+
     val handleTrackAddToQueue: (TrackItem) -> Unit = { track -> handleQueueAdd(track.uri) }
 
     val handlePodcastOpen: (String, String) -> Unit = { _, uri ->
@@ -791,8 +694,11 @@ fun EncoreAppShell(
     val handlePreviousSwipe: () -> Unit = { actions.previousSwipe() }
 
     val homeLabel = stringResource(R.string.home)
+
     val searchLabel = stringResource(R.string.search)
+
     val yourLibraryLabel = stringResource(R.string.your_library)
+
     val navItems = remember(homeLabel, searchLabel, yourLibraryLabel) {
         listOf(
             NavItem(homeLabel, R.drawable.encore_icon_home_24, R.drawable.encore_icon_home_active_24),
@@ -803,66 +709,12 @@ fun EncoreAppShell(
 
     val searchFieldFocusRequester = remember { FocusRequester() }
 
-    BackHandler(
-        enabled = isPlayerExpanded ||
-                flags.isProfileDrawerOpen ||
-                flags.isProfileFollowOpen ||
-                flags.isAccountsSheetOpen ||
-                flags.isTrackOptionsOpen ||
-                flags.isPlaylistOptionsOpen ||
-                flags.isAlbumOptionsOpen ||
-                flags.isArtistOptionsOpen ||
-                flags.isShowOptionsOpen ||
-                flags.isSortSheetOpen ||
-                flags.isCreateSheetOpen ||
-                flags.isCreatePlaylistOpen ||
-                playlistEditDraft != null ||
-                libraryItemOptions != null ||
-                folderDraft != null ||
-                navBackStack.isNotEmpty() ||
-                currentScreen != ShellScreen.HOME
-    ) {
-
-        if (isPlayerExpanded) {
-            isPlayerExpanded = false
-        } else if (flags.isProfileDrawerOpen) {
-            flags.isProfileDrawerOpen = false
-        } else if (flags.isProfileFollowOpen) {
-            flags.isProfileFollowOpen = false
-        } else if (flags.isAccountsSheetOpen) {
-            flags.isAccountsSheetOpen = false
-        } else if (flags.isTrackOptionsOpen) {
-            flags.isTrackOptionsOpen = false
-        } else if (flags.isPlaylistOptionsOpen) {
-            flags.isPlaylistOptionsOpen = false
-        } else if (flags.isAlbumOptionsOpen) {
-            flags.isAlbumOptionsOpen = false
-        } else if (flags.isArtistOptionsOpen) {
-            flags.isArtistOptionsOpen = false
-        } else if (flags.isShowOptionsOpen) {
-            flags.isShowOptionsOpen = false
-        } else if (flags.isSortSheetOpen) {
-            flags.isSortSheetOpen = false
-        } else if (flags.isCreateSheetOpen) {
-            flags.isCreateSheetOpen = false
-        } else if (flags.isCreatePlaylistOpen) {
-            flags.isCreatePlaylistOpen = false
-        } else if (playlistEditDraft != null) {
-            onDismissEditPlaylist()
-        } else if (libraryItemOptions != null) {
-            libraryItemOptions = null
-        } else if (folderDraft != null) {
-            folderDraft = null
-        } else {
-            handleBack()
-        }
-    }
-
     val copyEntityLink: (String) -> Unit = { uri -> actions.copyEntityLink(uri) }
 
     val shareEntity: (String) -> Unit = { uri -> actions.shareEntity(context, uri) }
 
     val titleCopiedLabel = stringResource(R.string.title_copied)
+
     val copyTrackTitle: (String) -> Unit = { title ->
         clipboard.setPrimaryClip(ClipData.newPlainText("Track title", title))
         toast.show(titleCopiedLabel)
@@ -1052,7 +904,205 @@ fun EncoreAppShell(
             onCreatePlaylist = onCreatePlaylist,
             playlistDescription = playlistDetail?.description.orEmpty(),
         )
-        val hosts = buildHosts()
+    val hosts = buildHosts()
+
+    val shellPrepContent: @Composable () -> Unit = {
+
+    val banContext = LocalContext.current
+    LaunchedEffect(banContext) { com.quackify.compose.bans.ArtistBans.ensureLoaded(banContext) }
+    val banLifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    androidx.compose.runtime.DisposableEffect(banLifecycleOwner) {
+        val banObserver = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_START) {
+                com.quackify.compose.bans.ArtistBans.refresh(banContext)
+            }
+        }
+        banLifecycleOwner.lifecycle.addObserver(banObserver)
+        onDispose { banLifecycleOwner.lifecycle.removeObserver(banObserver) }
+    }
+
+    LaunchedEffect(currentScreen) {
+        if (currentScreen == ShellScreen.HOME) onHomeEntered()
+    }
+
+    LaunchedEffect(expandPlayerSignal) {
+        if (expandPlayerSignal > 0) isPlayerExpanded = true
+    }
+
+    var trackOptionsPlays by local::trackOptionsPlays
+    var libraryItemOptions by local::libraryItemOptions
+    var activeFolderOptionsItem by local::activeFolderOptionsItem
+    var folderDraft by local::folderDraft
+    var playlistCreateName by local::playlistCreateName
+    var creditsTrack by local::creditsTrack
+    var addTrackTarget by local::addTrackTarget
+    val selectedTrackForOptions = local.trackForOptions
+
+    LaunchedEffect(deeplink) {
+        val link = deeplink ?: return@LaunchedEffect
+        onDeeplinkConsumed()
+        when (link.kind) {
+            "artist" -> navController.openArtist(context, "", link.uri)
+            "album" -> navController.openAlbum(context, "", "", link.uri)
+            "playlist" -> navController.openPlaylist(context, "", link.uri)
+            "show" -> navController.openShow(link.uri)
+            "episode" -> navController.openEpisode(link.uri)
+            "home" -> {
+                selectedNavIndex = 0
+                currentScreen = ShellScreen.HOME
+            }
+            "library" -> {
+                selectedNavIndex = 2
+                currentScreen = ShellScreen.LIBRARY
+            }
+            "search" -> {
+                selectedNavIndex = 1
+                currentScreen = ShellScreen.SEARCH
+                onDeeplinkSearch?.invoke(link.query)
+            }
+            "notifications" -> {
+                navController.pushCurrentState()
+                navController.currentScreen = ShellScreen.NOTIFICATIONS
+            }
+            "activity" -> navController.openActivity()
+        }
+    }
+
+    val removedFromQueueLabel = stringResource(R.string.removed_from_queue)
+    val queueReorderedLabel = stringResource(R.string.queue_reordered)
+    LaunchedEffect(queueEditResult.id) {
+        if (queueEditResult.id > 0) {
+            toast.show(
+                if (queueEditResult.kind == QueueEditKind.REORDER) queueReorderedLabel
+                else removedFromQueueLabel
+            )
+        }
+    }
+
+    val noMusicVideoLabel = stringResource(R.string.no_music_video_for_this_track)
+    LaunchedEffect(videoAutoExitSignal) {
+        if (videoAutoExitSignal > 0) toast.show(noMusicVideoLabel)
+    }
+
+    val licenseRateLimitedLabel = stringResource(R.string.license_rate_limited)
+    LaunchedEffect(licenceRateLimitedSignal) {
+        if (licenceRateLimitedSignal > 0) toast.show(licenseRateLimitedLabel)
+    }
+
+    LaunchedEffect(flags.isTrackOptionsOpen, selectedTrackForOptions?.uri) {
+        val uri = selectedTrackForOptions?.uri.orEmpty()
+        if (!flags.isTrackOptionsOpen || !uri.startsWith("spotify:track:")) {
+            trackTasteExcluded = null
+            trackOptionsPlays = null
+            return@LaunchedEffect
+        }
+        trackTasteExcluded = tasteExclusionCache[uri]
+        trackOptionsPlays = selectedTrackForOptions?.plays?.takeIf { it > 0L }
+        if (trackOptionsPlays == null) {
+            val variables = org.json.JSONObject()
+                .put("uri", uri)
+                .put("includeVideoAssociationItems", true)
+                .put("includeMusicVideoPreviews", false)
+                .toString()
+            val plays = Pathfinder.queryPost(context, EncoreAuth.token(context), "getTrack", variables)
+                ?.optJSONObject("data")?.optJSONObject("trackUnion")
+                ?.optString("playcount")?.toLongOrNull()
+            if (uri == selectedTrackForOptions?.uri) trackOptionsPlays = plays
+        }
+        if (trackTasteExcluded == null) {
+            val excluded = Collection2.excludedFromTasteProfile(context, uri)
+            if (uri == selectedTrackForOptions?.uri) {
+                tasteExclusionCache[uri] = excluded
+                trackTasteExcluded = excluded
+            }
+        }
+    }
+
+    val lockedStreamFailedLabel = stringResource(R.string.locked_stream_failed)
+    val streamSourcesActionLabel = stringResource(R.string.stream_sources)
+    LaunchedEffect(lockedStreamFailedSignal) {
+        if (lockedStreamFailedSignal > 0) toast.show(
+            lockedStreamFailedLabel,
+            actionLabel = streamSourcesActionLabel,
+            onAction = {
+                // The toast's whole point is the way out: settings open on
+                // More with the stream sources sheet standing there, so the
+                // lock that failed is one tap away from being lifted.
+                isPlayerExpanded = false
+                flags.settingsDirectCategory = 2
+                flags.isStreamSourcesDirectOpen = true
+                handleOpenSettings()
+            }
+        )
+    }
+
+    val currentProgress = progressState?.progress ?: local.progress
+    val currentPositionMs = progressState?.positionMs ?: local.positionMs
+    val durationMs = progressState?.durationMs ?: 0L
+
+    BackHandler(
+        enabled = isPlayerExpanded ||
+                flags.isProfileDrawerOpen ||
+                flags.isProfileFollowOpen ||
+                flags.isAccountsSheetOpen ||
+                flags.isTrackOptionsOpen ||
+                flags.isPlaylistOptionsOpen ||
+                flags.isAlbumOptionsOpen ||
+                flags.isArtistOptionsOpen ||
+                flags.isShowOptionsOpen ||
+                flags.isSortSheetOpen ||
+                flags.isCreateSheetOpen ||
+                flags.isCreatePlaylistOpen ||
+                playlistEditDraft != null ||
+                libraryItemOptions != null ||
+                folderDraft != null ||
+                navBackStack.isNotEmpty() ||
+                currentScreen != ShellScreen.HOME
+    ) {
+
+        if (isPlayerExpanded) {
+            isPlayerExpanded = false
+        } else if (flags.isProfileDrawerOpen) {
+            flags.isProfileDrawerOpen = false
+        } else if (flags.isProfileFollowOpen) {
+            flags.isProfileFollowOpen = false
+        } else if (flags.isAccountsSheetOpen) {
+            flags.isAccountsSheetOpen = false
+        } else if (flags.isTrackOptionsOpen) {
+            flags.isTrackOptionsOpen = false
+        } else if (flags.isPlaylistOptionsOpen) {
+            flags.isPlaylistOptionsOpen = false
+        } else if (flags.isAlbumOptionsOpen) {
+            flags.isAlbumOptionsOpen = false
+        } else if (flags.isArtistOptionsOpen) {
+            flags.isArtistOptionsOpen = false
+        } else if (flags.isShowOptionsOpen) {
+            flags.isShowOptionsOpen = false
+        } else if (flags.isSortSheetOpen) {
+            flags.isSortSheetOpen = false
+        } else if (flags.isCreateSheetOpen) {
+            flags.isCreateSheetOpen = false
+        } else if (flags.isCreatePlaylistOpen) {
+            flags.isCreatePlaylistOpen = false
+        } else if (playlistEditDraft != null) {
+            onDismissEditPlaylist()
+        } else if (libraryItemOptions != null) {
+            libraryItemOptions = null
+        } else if (folderDraft != null) {
+            folderDraft = null
+        } else {
+            handleBack()
+        }
+    }
+    }
+
+    // The shell body lives in a composable lambda, the effects wiring in a
+    // nested one, and the hosts wiring in a local function with its inputs:
+    // moving any of them back inline would push EncoreAppShell past the ART
+    // JIT method limit, and the hosts call itself past the 256-register
+    // ceiling a desugared lambda can pass in one DEX invoke.
+    val rootContent: @Composable BoxScope.() -> Unit = {
+    shellPrepContent()
         val splitPlayer = isSplitPlayerLayout() &&
             com.quackify.compose.player.PlayerViewOptions.landscapeDualView
         val splitFraction = splitPlayerWidthFraction()
