@@ -638,16 +638,24 @@ internal fun ShellActivityRoute(
     notifications: List<ActivityNotification>,
     loading: Boolean,
     loadFailed: Boolean,
+    hasMore: Boolean = false,
+    loadingMore: Boolean = false,
     onRetry: (() -> Unit)?,
     onLeave: (() -> Unit)?,
+    onLoadMore: (() -> Unit)? = null,
+    onMarkRead: ((String) -> Unit)? = null,
 ) {
     ShellActivityPane(
         onBackClick = env.handleBack,
         notifications = notifications,
         loading = loading,
         loadFailed = loadFailed,
+        hasMore = hasMore,
+        loadingMore = loadingMore,
         onRetry = { onRetry?.invoke() },
+        onLoadMore = { onLoadMore?.invoke() },
         onOpenNotification = { item ->
+            onMarkRead?.invoke(item.id)
             when {
                 item.actionUri.startsWith("spotify:playlist:") ->
                     env.openPlaylist(item.title, item.actionUri, item.entityImageUrl.takeIf { it.isNotBlank() })
