@@ -750,11 +750,20 @@ fun EncoreNowPlayingScreen(
             .pointerInput(Unit) {
                 // Every touch winds the quiet hand back, wherever it lands
                 // and whoever consumes it: the idle watch stands at the
-                // Initial pass, before the children have their say.
+                // Initial pass, before the children have their say. While
+                // the chrome has stepped aside, the wake must be the whole
+                // answer: the first gesture is swallowed here too, or the
+                // invisible button under the finger answers it as well.
                 awaitPointerEventScope {
+                    var swallowing = false
                     while (true) {
-                        awaitPointerEvent(PointerEventPass.Initial)
+                        val event = awaitPointerEvent(PointerEventPass.Initial)
                         idleTick++
+                        if (ambientIdle && event.changes.any { it.pressed }) swallowing = true
+                        if (swallowing) {
+                            event.changes.forEach { it.consume() }
+                            if (event.changes.none { it.pressed }) swallowing = false
+                        }
                     }
                 }
             }
