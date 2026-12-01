@@ -665,6 +665,7 @@
     <string name="play_button_long_press_hint">Segure para a discografia completa</string>
     <string name="whats_new_play_all">Tocar todos os lançamentos novos</string>
     <string name="whats_new_play_all_desc">Toca todos os lançamentos novos dos artistas que você segue, do mais recente ao mais antigo.</string>
+    <string name="whats_new_section_new">Novo</string>
     <string name="play_all_nothing_to_play">Ainda não há nada para tocar</string>
     <string name="switch_to_dual_view">Alternar para visão dupla</string>
     <string name="switch_to_full_view">Alternar para o player em tela cheia</string>

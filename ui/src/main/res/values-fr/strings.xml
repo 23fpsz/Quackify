@@ -666,6 +666,7 @@
     <string name="play_button_long_press_hint">Maintiens pour toute la discographie</string>
     <string name="whats_new_play_all">Lire toutes les nouveautés</string>
     <string name="whats_new_play_all_desc">Lit toutes les nouveautés des artistes que tu suis, de la plus récente à la plus ancienne.</string>
+    <string name="whats_new_section_new">Nouveau</string>
     <string name="play_all_nothing_to_play">Rien à lire pour le moment</string>
     <string name="switch_to_dual_view">Passer à la double vue</string>
     <string name="switch_to_full_view">Passer au lecteur plein écran</string>

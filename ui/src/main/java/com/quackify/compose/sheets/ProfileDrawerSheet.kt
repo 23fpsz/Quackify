@@ -53,6 +53,7 @@ fun ProfileDrawerSheet(
     onSettingsClick: () -> Unit,
     onNotificationsClick: (() -> Unit)? = null,
     notificationsUnread: Boolean = false,
+    whatsNewUnread: Boolean = false,
     onFriendActivityClick: (() -> Unit)? = null,
     accountsLocked: Boolean = false,
     /** A Debug sp_dc session has no diary to show: the row is greyed out. */
@@ -183,7 +184,8 @@ fun ProfileDrawerSheet(
                 onClick = {
                     onDismiss()
                     onWhatsNewClick()
-                }
+                },
+                showUnreadDot = whatsNewUnread
             )
 
             ProfileDrawerItem(

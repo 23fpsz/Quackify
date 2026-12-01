@@ -502,6 +502,7 @@
     <string name="play_button_long_press_hint">Hold for full discography</string>
     <string name="whats_new_play_all">Play all new releases</string>
     <string name="whats_new_play_all_desc">Plays every new release from the artists you follow, newest first.</string>
+    <string name="whats_new_section_new">New</string>
     <string name="play_all_nothing_to_play">Nothing to play yet</string>
     <string name="switch_to_dual_view">Switch to dual view</string>
     <string name="switch_to_full_view">Switch to full screen player</string>
