@@ -663,6 +663,7 @@
     <string name="play_button_long_press_hint">길게 눌러 전체 디스코그래피 보기</string>
     <string name="whats_new_play_all">새 릴리스 전체 재생</string>
     <string name="whats_new_play_all_desc">팔로우하는 아티스트의 새 릴리스를 최신순으로 재생합니다.</string>
+    <string name="whats_new_section_new">새로운 항목</string>
     <string name="play_all_nothing_to_play">아직 재생할 항목이 없습니다</string>
     <string name="switch_to_dual_view">듀얼 뷰로 전환</string>
     <string name="switch_to_full_view">전체 화면 플레이어로 전환</string>

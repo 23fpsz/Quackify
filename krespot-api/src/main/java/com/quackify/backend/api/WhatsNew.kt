@@ -43,14 +43,18 @@ object WhatsNew {
     private const val TYPE_ALBUM = "ALBUM"
     private const val TYPE_EPISODE = "EPISODE"
 
-    suspend fun feed(context: Context, types: List<String> = emptyList()): WhatsNewFeed? {
+    suspend fun feed(
+        context: Context,
+        types: List<String> = emptyList(),
+        offset: Int = 0,
+    ): WhatsNewFeed? {
         val token = EncoreAuth.token(context)
         if (token.isBlank()) {
             log.w("feed: no token")
             return null
         }
         val variables = JSONObject()
-            .put("offset", 0)
+            .put("offset", offset)
             .put("limit", PAGE)
             .put("onlyUnPlayedItems", false)
             .put("includedContentTypes", JSONArray(types))
@@ -71,7 +75,7 @@ object WhatsNew {
             nextOffset = paging?.optInt("nextOffset", -1)?.takeIf { it >= 0 },
             seen = items.filter { it.isNew }.map { it.id },
         )
-        log.i("feed ${items.size} item(s) of ${feed.total} new=${feed.newCount} " +
+        log.i("feed offset=$offset ${items.size} item(s) of ${feed.total} new=${feed.newCount} " +
                 "types=${types.ifEmpty { listOf("all") }}"
         )
         return feed

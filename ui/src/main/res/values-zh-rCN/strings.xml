@@ -663,6 +663,7 @@
     <string name="play_button_long_press_hint">长按查看完整专辑列表</string>
     <string name="whats_new_play_all">播放全部新发行</string>
     <string name="whats_new_play_all_desc">按从新到旧播放你关注的艺人的全部新发行。</string>
+    <string name="whats_new_section_new">新内容</string>
     <string name="play_all_nothing_to_play">还没有可播放的内容</string>
     <string name="switch_to_dual_view">切换到双栏视图</string>
     <string name="switch_to_full_view">切换到全屏播放器</string>
