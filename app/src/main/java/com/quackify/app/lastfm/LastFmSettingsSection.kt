@@ -6,6 +6,7 @@ import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -48,6 +49,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.quackify.compose.R
+import com.quackify.compose.sheets.FineTuneSliderSheet
 import com.quackify.compose.theme.EncoreColors
 import com.quackify.compose.theme.EncoreTheme
 import kotlinx.coroutines.launch
@@ -81,6 +83,7 @@ fun LastFmSettingsSection(
     }
     var lastFmAuthBusy by remember { mutableStateOf(false) }
     var lastFmAuthMessage by remember { mutableStateOf("") }
+    var thresholdFineTuneOpen by remember { mutableStateOf(false) }
 
     Column(modifier = modifier.fillMaxWidth()) {
         Text(
@@ -365,6 +368,10 @@ fun LastFmSettingsSection(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(vertical = 10.dp)
+                .combinedClickable(
+                    onClick = {},
+                    onLongClick = { thresholdFineTuneOpen = true }
+                )
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -401,6 +408,25 @@ fun LastFmSettingsSection(
                     activeTrackColor = EncoreColors.Green,
                     inactiveTrackColor = EncoreColors.Card
                 )
+            )
+        }
+
+        if (thresholdFineTuneOpen) {
+            FineTuneSliderSheet(
+                title = stringResource(R.string.lastfm_scrobble_threshold),
+                subtitle = stringResource(R.string.fine_tune_subtitle),
+                value = lastFmSettings.thresholdPercent,
+                minValue = 1,
+                maxValue = 100,
+                step = 1,
+                formatValue = { percent -> "$percent%" },
+                onValueChange = { percent ->
+                    updateLastFmSettings { it.copy(thresholdPercent = percent.coerceIn(1, 100)) }
+                },
+                onReset = {
+                    updateLastFmSettings { it.copy(thresholdPercent = 50) }
+                },
+                onDismiss = { thresholdFineTuneOpen = false },
             )
         }
     }

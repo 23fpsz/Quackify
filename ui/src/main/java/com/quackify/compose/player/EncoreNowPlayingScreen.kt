@@ -168,7 +168,9 @@ import com.quackify.compose.components.ShuffleMode
 import com.quackify.compose.components.rememberQuackifyToastState
 import com.quackify.compose.playlist.TrackItem
 import com.quackify.compose.sheets.DarkSystemBarsSheet
+import com.quackify.compose.sheets.BackNotDismissSheet
 import com.quackify.compose.sheets.EncoreModalBottomSheet
+import com.quackify.compose.sheets.FineTuneSliderPage
 import com.quackify.compose.sheets.LyricsProviderSheet
 import com.quackify.compose.sheets.LyricsShortcutSheet
 import com.quackify.compose.sheets.TranslationLanguageSheet
@@ -6090,11 +6092,56 @@ private fun TranscriptShortcutSheet(
     val offsetLabel = remember(offsetTenths) {
         String.format(java.util.Locale.US, "%+.1f s", offsetTenths / 10f)
     }
+    var fineTuneOpen by remember { mutableStateOf(false) }
     EncoreModalBottomSheet(
         onDismissRequest = onDismiss,
-        properties = DarkSystemBarsSheet,
+        properties = BackNotDismissSheet,
         containerColor = EncoreColors.Card,
     ) {
+        BackHandler {
+            if (fineTuneOpen) fineTuneOpen = false else onDismiss()
+        }
+        AnimatedContent(
+            targetState = fineTuneOpen,
+            transitionSpec = {
+                if (targetState) {
+                    (slideInVertically(
+                        tween(EncoreAnimation.ScreenEnterDuration, easing = EncoreAnimation.BoxInterpolator)
+                    ) { it } + fadeIn(tween(EncoreAnimation.ScreenEnterDuration))) togetherWith
+                        (slideOutVertically(
+                            tween(EncoreAnimation.ScreenExitDuration, easing = EncoreAnimation.BoxInterpolator)
+                        ) { -it / 5 } + fadeOut(tween(EncoreAnimation.ScreenExitDuration)))
+                } else {
+                    (slideInVertically(
+                        tween(EncoreAnimation.ScreenEnterDuration, easing = EncoreAnimation.BoxInterpolator)
+                    ) { -it / 5 } + fadeIn(tween(EncoreAnimation.ScreenEnterDuration))) togetherWith
+                        (slideOutVertically(
+                            tween(EncoreAnimation.ScreenExitDuration, easing = EncoreAnimation.BoxInterpolator)
+                        ) { it } + fadeOut(tween(EncoreAnimation.ScreenExitDuration)))
+                }
+            },
+            label = "transcriptFineTunePage"
+        ) { showFineTune ->
+            if (showFineTune) {
+                FineTuneSliderPage(
+                    title = stringResource(R.string.transcript_offset),
+                    subtitle = stringResource(R.string.fine_tune_subtitle),
+                    value = offsetTenths,
+                    minValue = LYRICS_OFFSET_TENTHS_MIN,
+                    maxValue = LYRICS_OFFSET_TENTHS_MAX,
+                    step = 1,
+                    formatValue = { tenths ->
+                        String.format(java.util.Locale.US, "%+.1f s", tenths / 10f)
+                    },
+                    onValueChange = { tenths ->
+                        LyricsOptions.setTranscriptOffsetTenths(context, tenths)
+                    },
+                    onReset = {
+                        LyricsOptions.setTranscriptOffsetTenths(context, 0)
+                    },
+                    onBack = { fineTuneOpen = false },
+                )
+            } else {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -6247,7 +6294,12 @@ private fun TranscriptShortcutSheet(
             }
             Spacer(modifier = Modifier.height(8.dp))
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .combinedClickable(
+                        onClick = {},
+                        onLongClick = { fineTuneOpen = true }
+                    ),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -6286,6 +6338,8 @@ private fun TranscriptShortcutSheet(
                 },
             )
             Spacer(modifier = Modifier.height(16.dp))
+        }
+            }
         }
     }
 }
