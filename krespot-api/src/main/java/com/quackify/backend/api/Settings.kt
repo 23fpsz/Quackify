@@ -72,7 +72,13 @@ object Settings {
         return result
     }
 
-    suspend fun setAttribute(context: Context, field: String, value: Boolean): Boolean {
+    suspend fun setAttribute(context: Context, field: String, value: Boolean): Boolean =
+        setAttributeRaw(context, field, value)
+
+    suspend fun setAttribute(context: Context, field: String, value: Int): Boolean =
+        setAttributeRaw(context, field, value)
+
+    private suspend fun setAttributeRaw(context: Context, field: String, value: Any): Boolean {
         val token = EncoreAuth.token(context)
         if (token.isBlank()) return false
         val variables = JSONObject()

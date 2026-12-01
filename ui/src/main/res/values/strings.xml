@@ -330,6 +330,11 @@
     <string name="make_playlist_private">Make playlist private</string>
     <string name="make_playlist_public">Make playlist public</string>
     <string name="minutes_played">Minutes played</string>
+    <string name="mixing_mode_local">Local</string>
+    <string name="mixing_mode_server">Server, fallback Local</string>
+    <string name="mixing_settings">Mixing settings</string>
+    <string name="mixing_settings_local">Automix and crossfade read this device\'s own settings.</string>
+    <string name="mixing_settings_server">Follow the account\'s automix and crossfade when it carries them; this device\'s settings answer when it does not.</string>
     <string name="more">More</string>
     <string name="more_like_this">More Like This</string>
     <string name="more_options">More options</string>
