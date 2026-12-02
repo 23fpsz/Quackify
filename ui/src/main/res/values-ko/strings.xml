@@ -42,6 +42,7 @@
     <string name="lyrics_menu">가사 옵션</string>
     <string name="lyrics_keep_screen_on">화면 켜짐 유지</string>
     <string name="lyrics_keep_screen_on_desc">전체 화면 가사가 열려 있는 동안 화면이 꺼지지 않게 유지합니다</string>
+    <string name="lyrics_keep_screen_on_locked">CoolLyrics는 읽는 동안 화면을 켜 둡니다</string>
     <string name="lyrics_deepfeel">DeepFeel 가사</string>
     <string name="lyrics_deepfeel_desc">현재 가사 줄만 앨범 커버 색으로 빛나는 영화 같은 어두운 캔버스</string>
     <string name="lyrics_cool">CoolLyrics</string>
