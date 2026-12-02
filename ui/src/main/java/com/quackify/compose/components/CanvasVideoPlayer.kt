@@ -18,6 +18,7 @@ import android.widget.FrameLayout
 import androidx.annotation.RequiresApi
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -45,7 +46,13 @@ fun CanvasVideoPlayer(
     filePath: String,
     modifier: Modifier = Modifier,
     fadeFraction: Float = 0f,
-    zoom: Float = 1f
+    zoom: Float = 1f,
+    /** Whether the loop stops pushing frames. A fullscreen reader that
+     *  covers the player whole leaves the canvas with no audience, and a
+     *  decoder (plus its compositing) running underneath the reader's own
+     *  animation is the reader's stutter — so the caller parks the loop
+     *  while it is covered and lets it run the moment it is not. */
+    paused: Boolean = false
 ) {
     val context = LocalContext.current
     val frame = remember {
@@ -66,6 +73,12 @@ fun CanvasVideoPlayer(
             volume = 0f
             playWhenReady = true
         }
+    }
+    // The park: playWhenReady flips with [paused], the decoder stops
+    // pushing frames, and the surface holds its last one for whoever
+    // covers it. Resuming picks the loop back up where it stood.
+    LaunchedEffect(player, paused) {
+        player.playWhenReady = !paused
     }
     DisposableEffect(player, frame) {
         player.setVideoTextureView(frame.texture)
