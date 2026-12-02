@@ -26,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.viewinterop.AndroidView
 import com.quackify.compose.R
+import com.quackify.compose.sheets.WebViewReloadSheet
 import com.quackify.compose.theme.EncoreColors
 
 /**
@@ -102,6 +103,10 @@ fun PresenceLoginScreen(
 ) {
     var webView by remember { mutableStateOf<WebView?>(null) }
     var canGoBack by remember { mutableStateOf(false) }
+    // The reload door: a native reload button over the page's own chrome,
+    // asking its question in a sheet before the cache goes and the page
+    // loads fresh — the same door the login webview wears.
+    var reloadSheetOpen by remember { mutableStateOf(false) }
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
@@ -121,6 +126,17 @@ fun PresenceLoginScreen(
                                 R.drawable.encore_icon_x_24
                             ),
                             contentDescription = stringResource(R.string.close),
+                            tint = EncoreColors.TextPrimary
+                        )
+                    }
+                },
+                actions = {
+                    IconButton(onClick = { reloadSheetOpen = true }) {
+                        Icon(
+                            painter = androidx.compose.ui.res.painterResource(
+                                R.drawable.encore_icon_reload_24
+                            ),
+                            contentDescription = stringResource(R.string.webview_reload),
                             tint = EncoreColors.TextPrimary
                         )
                     }
@@ -221,6 +237,19 @@ fun PresenceLoginScreen(
                 },
             )
         }
+    }
+
+    if (reloadSheetOpen) {
+        WebViewReloadSheet(
+            onConfirm = {
+                // The cache is app-wide, so the one call covers the page
+                // and everything this app hosts; the reload re-runs the
+                // probe, and a credential already captured stays so.
+                webView?.clearCache(true)
+                webView?.reload()
+            },
+            onDismiss = { reloadSheetOpen = false }
+        )
     }
 
     BackHandler(enabled = canGoBack) {

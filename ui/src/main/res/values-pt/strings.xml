@@ -79,6 +79,10 @@
     <string name="clear">Limpar</string>
     <string name="create">Criar</string>
     <string name="retry">TENTAR NOVAMENTE</string>
+    <string name="webview_reload">Recarregar página</string>
+    <string name="clear_webview_cache_title">Limpar o cache da web?</string>
+    <string name="clear_webview_cache_message">Os arquivos em cache da página são descartados e ela é recarregada do zero. Seu login e os cookies ficam.</string>
+    <string name="clear_webview_cache_confirm">Limpar e recarregar</string>
     <string name="try_again">Tentar novamente</string>
     <string name="refresh">Atualizar</string>
     <string name="undo">Desfazer</string>
