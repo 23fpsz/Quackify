@@ -42,6 +42,7 @@
     <string name="lyrics_menu">Songtext-Optionen</string>
     <string name="lyrics_keep_screen_on">Display anlassen</string>
     <string name="lyrics_keep_screen_on_desc">Hält den Bildschirm wach, während der Vollbild-Songtext geöffnet ist</string>
+    <string name="lyrics_keep_screen_on_locked">CoolLyrics hält den Bildschirm an, während es liest</string>
     <string name="lyrics_deepfeel">DeepFeel-Songtext</string>
     <string name="lyrics_deepfeel_desc">Eine filmische dunkle Leinwand, auf der nur die aktuelle Zeile in den Farben des Covers leuchtet</string>
     <string name="lyrics_cool">CoolLyrics</string>

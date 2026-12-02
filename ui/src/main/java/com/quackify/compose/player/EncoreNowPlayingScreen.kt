@@ -1840,6 +1840,8 @@ fun EncoreNowPlayingScreen(
             LyricsShortcutSheet(
                 streamSource = streamSource,
                 wordSynced = lyrics.any { it.isWordSynced },
+                coolReading = isLyricsFullscreen &&
+                    LyricsOptions.coolLyricsEnabled && lyrics.any { it.isWordSynced },
                 onDismiss = { isLyricsMenuOpen = false },
                 onShareClick = { isLyricsShareOpen = true },
                 onOpenTranslationLanguage = { isTranslationLanguageSheetOpen = true },
@@ -5098,10 +5100,15 @@ private fun FullscreenLyricsView(
     }
 
     // Keep the screen awake while the reader is open, if the user asked for
-    // it. Window flag, not a wake lock: nothing to acquire or release by
-    // hand, and Android clears it never — the flag simply rides on this
-    // window and is removed the moment it is cleared.
-    val keepScreenOn = LyricsOptions.keepScreenOn
+    // it — or while CoolLyrics reads: the stage hands one word-sung line at
+    // a time, and a screen that sleeps mid-line cuts the show, so the mode
+    // keeps the screen on by itself. The stored setting is only borrowed,
+    // never written: leaving CoolLyrics (or the reader) hands the window
+    // straight back the value it had, and the shortcut sheet greys its row
+    // out while the borrow runs. Window flag, not a wake lock: nothing to
+    // acquire or release by hand, and Android clears it never — the flag
+    // simply rides on this window and is removed the moment it is cleared.
+    val keepScreenOn = LyricsOptions.keepScreenOn || coolReaderActive
     DisposableEffect(keepScreenOn) {
         val window = (context as? Activity)?.window ?: return@DisposableEffect onDispose { }
         if (keepScreenOn) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)

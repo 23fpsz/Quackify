@@ -295,6 +295,7 @@
 <string name="lyrics_menu">Opsi lirik</string>
 <string name="lyrics_keep_screen_on">Jaga layar tetap menyala</string>
 <string name="lyrics_keep_screen_on_desc">Jaga layar tetap aktif selama lirik layar penuh terbuka</string>
+<string name="lyrics_keep_screen_on_locked">CoolLyrics menjaga layar tetap menyala selagi membaca</string>
 <string name="lyrics_offset">Pergeseran waktu lirik</string>
 <string name="lyrics_offset_desc">Sesuaikan waktu lirik jika terlalu cepat atau tertinggal dari vokal</string>
 <string name="lyrics_offset_value">%1$.1f dtk</string>

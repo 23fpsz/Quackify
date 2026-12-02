@@ -42,6 +42,7 @@
     <string name="lyrics_menu">Настройки текста песни</string>
     <string name="lyrics_keep_screen_on">Не гасить экран</string>
     <string name="lyrics_keep_screen_on_desc">Держит экран включённым, пока открыт текст песни на весь экран</string>
+    <string name="lyrics_keep_screen_on_locked">CoolLyrics держит экран включённым, пока читает</string>
     <string name="lyrics_deepfeel">DeepFeel-текст песни</string>
     <string name="lyrics_deepfeel_desc">Кинематографичный тёмный холст, где только текущая строка светится цветами обложки</string>
     <string name="lyrics_cool">CoolLyrics</string>
