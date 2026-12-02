@@ -2,6 +2,7 @@ package com.quackify.compose.util
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.platform.LocalContext
 import com.quackify.backend.core.net.ConnectivityMonitor
@@ -18,13 +19,18 @@ import com.quackify.backend.core.net.ConnectivityMonitor
  * The subscription is wired once per process and never unwired: the lambda
  * only touches this file-level state, so there is nothing to leak, and the
  * state can never go stale between screens.
+ *
+ * The state object itself is returned, not its value: a Boolean return would
+ * be read inside this function's own restart scope, and flipping the verdict
+ * would restart only this wrapper while every caller kept the stale capture
+ * until something else happened to recompose it.
  */
 private val offlineState = mutableStateOf(ConnectivityMonitor.isOffline())
 
 private var permanentListener: ((Boolean) -> Unit)? = null
 
 @Composable
-fun rememberIsOffline(): Boolean {
+fun rememberIsOffline(): State<Boolean> {
     val context = LocalContext.current
     DisposableEffect(Unit) {
         if (permanentListener == null) {
@@ -38,5 +44,5 @@ fun rememberIsOffline(): Boolean {
         offlineState.value = ConnectivityMonitor.isOffline()
         onDispose { }
     }
-    return offlineState.value
+    return offlineState
 }

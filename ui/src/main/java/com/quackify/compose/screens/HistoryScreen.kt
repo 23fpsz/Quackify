@@ -658,7 +658,7 @@ private fun RecentlyPlayedSection(
     val todayLabel = stringResource(R.string.today)
     val yesterdayLabel = stringResource(R.string.yesterday)
     val earlierLabel = stringResource(R.string.earlier)
-    val offline = rememberIsOffline()
+    val offline = rememberIsOffline().value
     val expandedContexts = remember { mutableStateMapOf<String, Boolean>() }
     val groups = remember(items, todayLabel, yesterdayLabel, earlierLabel) {
         groupRecentsByDay(items, todayLabel, yesterdayLabel, earlierLabel)

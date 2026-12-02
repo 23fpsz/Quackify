@@ -521,7 +521,7 @@ fun EncoreAppShell(
 
     val toast = remember { QuackifyToastState() }
 
-    val offlineNow = rememberIsOffline()
+    val offlineNow = rememberIsOffline().value
 
     val noInternetLabel = stringResource(R.string.no_internet_connection)
 

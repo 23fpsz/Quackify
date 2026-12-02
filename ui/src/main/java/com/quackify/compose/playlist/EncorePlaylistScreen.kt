@@ -299,7 +299,7 @@ fun EncorePlaylistScreen(
     // Offline, the page's own contents still open from the page cache, but
     // only the rows with a whole, unencrypted copy on disk can play — the
     // rest wear the disabled look until the network comes back.
-    val offline = rememberIsOffline()
+    val offline = rememberIsOffline().value
     val sortPreferences = remember(sortContext) {
         com.quackify.backend.core.store.AppPrefs.prefs(sortContext, SORT_PREFS)
     }

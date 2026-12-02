@@ -130,7 +130,10 @@ import com.quackify.compose.theme.EncoreColors
 import com.quackify.compose.theme.EncoreAppTheme
 import com.quackify.compose.theme.EncoreTheme
 import com.quackify.compose.util.rememberDominantColor
+import com.quackify.compose.util.rememberIsOffline
+import com.quackify.backend.player.OfflineSongs
 import kotlinx.coroutines.launch
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 
 internal data class PlayerIdentity(
@@ -878,9 +881,12 @@ internal fun ShellPlaylistPane(
     onChangeTitle: (() -> Unit)? = null,
     onAddTracksClick: (() -> Unit)? = null,
     onEditCoverClick: (() -> Unit)? = null,
-    onPlaybackOrigin: (PlaybackOrigin?) -> Unit = {}
+    onPlaybackOrigin: (PlaybackOrigin?) -> Unit = {},
+    onOfflineBlocked: () -> Unit = {}
 ) {
     androidx.compose.runtime.key(activePlaylistUri.ifEmpty { activePlaylistTitle }) {
+        val offlineState = rememberIsOffline()
+        val gateContext = LocalContext.current
         var sortedOrder by remember { mutableStateOf<List<TrackItem>>(emptyList()) }
         val renderedTracks = sortedOrder.ifEmpty { playlistTracks.orEmpty() }
         // the play queue follows the order the screen renders, sort included
@@ -949,7 +955,9 @@ internal fun ShellPlaylistPane(
                     if (activePlaylistUri.isNotEmpty() && !isPlaying) {
                         onPlaybackOrigin(PlaybackOrigin(ShellScreen.PLAYLIST, activePlaylistTitle))
                         val firstTrack = renderedTracks.firstOrNull { it.uri.startsWith("spotify:track:") }
-                        if (firstTrack != null &&
+                        if (offlineState.value && (firstTrack == null || !OfflineSongs.has(gateContext, firstTrack.uri))) {
+                            onOfflineBlocked()
+                        } else if (firstTrack != null &&
                             (activePlaylistUri.startsWith("spotify:playlist:") || isCollectionUri(activePlaylistUri))
                         ) {
                             playerListener.onPlayTrack(firstTrack.uri, activePlaylistUri, 0)
@@ -965,22 +973,26 @@ internal fun ShellPlaylistPane(
                 }
             },
             onTrackSelect = { track ->
-                onPlaybackOrigin(PlaybackOrigin(ShellScreen.PLAYLIST, activePlaylistTitle))
-                if (playerListener != null) {
-                    if (track.uri.isNotEmpty()) {
-                        val index = renderedTracks.indexOfFirst { it.uri == track.uri }
-                        if (index >= 0 &&
-                            (activePlaylistUri.startsWith("spotify:playlist:") || isCollectionUri(activePlaylistUri))
-                        ) {
-                            playerListener.onPlayTrack(track.uri, activePlaylistUri, index)
+                if (playerListener != null && offlineState.value && !OfflineSongs.has(gateContext, track.uri)) {
+                    onOfflineBlocked()
+                } else {
+                    onPlaybackOrigin(PlaybackOrigin(ShellScreen.PLAYLIST, activePlaylistTitle))
+                    if (playerListener != null) {
+                        if (track.uri.isNotEmpty()) {
+                            val index = renderedTracks.indexOfFirst { it.uri == track.uri }
+                            if (index >= 0 &&
+                                (activePlaylistUri.startsWith("spotify:playlist:") || isCollectionUri(activePlaylistUri))
+                            ) {
+                                playerListener.onPlayTrack(track.uri, activePlaylistUri, index)
+                            } else {
+                                playerListener.onPlayUri(track.uri)
+                            }
                         } else {
-                            playerListener.onPlayUri(track.uri)
+                            playerListener.onTrackSelect(track.title, track.artist)
                         }
                     } else {
-                        playerListener.onTrackSelect(track.title, track.artist)
+                        onLocalTrack(track)
                     }
-                } else {
-                    onLocalTrack(track)
                 }
             },
             onTrackOptionsClick = handleTrackOptions,
