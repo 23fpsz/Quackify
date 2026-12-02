@@ -8,7 +8,13 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
+import android.content.Context
+import android.media.AudioDeviceCallback
+import android.media.AudioDeviceInfo
+import android.media.AudioManager
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.activity.compose.BackHandler
@@ -33,6 +39,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -93,7 +100,27 @@ fun EncoreConnectDeviceSheet(
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false)
     val context = LocalContext.current
-    val bluetoothStatus = remember { BluetoothAudio.connectedStatus(context) }
+    // The bluetooth row must answer a device as it arrives or leaves, not the
+    // moment the sheet happened to open: a plain remember froze the status
+    // for the sheet's whole life, so the row only refreshed on reopen. An
+    // AudioDeviceCallback keeps the state current while the sheet is open and
+    // unregisters itself with it.
+    val bluetoothStatusState = remember {
+        mutableStateOf(BluetoothAudio.connectedStatus(context))
+    }
+    DisposableEffect(context) {
+        val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+        val watcher = object : AudioDeviceCallback() {
+            private fun refresh() {
+                bluetoothStatusState.value = BluetoothAudio.connectedStatus(context)
+            }
+            override fun onAudioDevicesAdded(addedDevices: Array<out AudioDeviceInfo>) = refresh()
+            override fun onAudioDevicesRemoved(removedDevices: Array<out AudioDeviceInfo>) = refresh()
+        }
+        audioManager?.registerAudioDeviceCallback(watcher, Handler(Looper.getMainLooper()))
+        onDispose { audioManager?.unregisterAudioDeviceCallback(watcher) }
+    }
+    val bluetoothStatus = bluetoothStatusState.value
     var showBluetoothStatus by remember { mutableStateOf(false) }
 
     EncoreModalBottomSheet(
