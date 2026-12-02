@@ -56,6 +56,12 @@ object SongCache {
     @Volatile
     private var limitBytes: Long = 0L
 
+    /** Cache instances currently serving an open read, and how many hold
+     *  them: a swapped-out cache must never be released under a live
+     *  CacheDataSource, because media3's checkState(!released) turns the
+     *  next read into a fatal source error. */
+    private val readers = HashMap<SimpleCache, Int>()
+
     fun limitMb(context: Context): Int =
         AppPrefs.getInt(context, STORE, LIMIT_MB_PREF, DEFAULT_LIMIT_MB)
             .coerceIn(0, MAX_LIMIT_MB)
@@ -72,6 +78,10 @@ object SongCache {
         val bytes = limitMb(context) * 1024L * 1024L
         val existing = cache
         if (existing != null && limitBytes == bytes) return existing
+        // A limit change lands only once no reader holds the old cache: the
+        // swap is deferred (the next readerless get() takes it) instead of
+        // releasing an instance an in-flight load still points at.
+        if (existing != null && (readers[existing] ?: 0) > 0) return existing
         if (existing != null) {
             runCatching { existing.release() }
             cache = null
@@ -82,6 +92,19 @@ object SongCache {
             LeastRecentlyUsedCacheEvictor(bytes),
             StandaloneDatabaseProvider(context),
         ).also { cache = it }
+    }
+
+    @Synchronized
+    internal fun acquire(context: Context): SimpleCache {
+        val instance = get(context)
+        readers[instance] = (readers[instance] ?: 0) + 1
+        return instance
+    }
+
+    @Synchronized
+    internal fun handBack(instance: SimpleCache) {
+        val held = readers[instance] ?: return
+        if (held <= 1) readers.remove(instance) else readers[instance] = held - 1
     }
 
     fun factory(context: Context): CacheDataSource.Factory = CacheDataSource.Factory()
