@@ -684,6 +684,22 @@ fun EncoreNowPlayingScreen(
         delay(AMBIENT_IDLE_MS)
         if (canvasImmersive) canvasControlsRevealed = false else ambientIdle = true
     }
+    // The quiet hand parks the essentials on the floor and dims the chrome —
+    // an ambient stage that answers nobody once the screen sleeps under it.
+    // While the idle holds the fullscreen player the window holds the screen,
+    // and the moment a touch wakes the room the flag comes off with the idle,
+    // handing the window straight back to what held it before. The readers
+    // (lyrics, transcript, the video canvas) govern their own windows
+    // whenever they are the ones open — the idle never arms under them, so
+    // the hands never fight over the same window.
+    val idleKeepsScreen = ambientIdle
+    val idleContext = LocalContext.current
+    DisposableEffect(idleKeepsScreen) {
+        val window = (idleContext as? Activity)?.window
+        if (idleKeepsScreen) window?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        else window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        onDispose { window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
+    }
     // Canvas Focus on arrival: with Idle mode on and the canvas in charge,
     // parking the player's column back at its very top is the reader
     // settling in front of the loop, so the chrome steps aside by itself
