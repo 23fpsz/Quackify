@@ -104,7 +104,7 @@ object SongCache {
 
     @Synchronized
     fun entries(context: Context): List<Entry> {
-        val instance = cache ?: return emptyList()
+        val instance = get(context)
         val meta = metaOf(context)
         return instance.keys.mapNotNull { key ->
             val node = meta.optJSONObject(key)
@@ -112,7 +112,8 @@ object SongCache {
                 trackUri = key,
                 title = node?.optString("title").orEmpty(),
                 artist = node?.optString("artist").orEmpty(),
-                sizeBytes = runCatching { instance.cacheSpace }.getOrDefault(0L),
+                sizeBytes = runCatching { instance.getCachedSpans(key).sumOf { it.length } }
+                    .getOrDefault(0L),
             )
         }
     }
@@ -140,9 +141,25 @@ object SongCache {
         return allRemoved
     }
 
+    /** Builds the cache and its index ahead of the first ask, so entries
+     *  answer with their keys as soon as a sheet wants them. Heavy I/O —
+     *  call it off the main thread. */
     @Synchronized
-    fun sizeBytes(context: Context): Long =
-        runCatching { get(context).cacheSpace }.getOrDefault(0L)
+    fun warm(context: Context) {
+        get(context)
+    }
+
+    /** The cache's disk footprint, read straight from the directory. The
+     *  index's own cacheSpace answers zero until its background load has
+     *  landed, so a fresh process that asked before the load read an empty
+     *  label over a directory full of spans — while the sheet a tap later
+     *  listed them all. The directory has no such settling to wait for. */
+    fun sizeBytes(context: Context): Long {
+        val spans = File(context.cacheDir, DIR).listFiles() ?: return 0L
+        return spans.asSequence()
+            .filter { it.isFile && !it.name.startsWith(".") }
+            .sumOf { it.length() }
+    }
 
     private fun metaOf(context: Context): JSONObject {
         val raw = AppPrefs.prefs(context, META_PREFS).getString("meta", null) ?: return JSONObject()
