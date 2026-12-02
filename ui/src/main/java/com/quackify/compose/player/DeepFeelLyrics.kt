@@ -819,15 +819,28 @@ internal fun Modifier.npvMeshShimmerBackdrop(
 internal fun Modifier.tabletWaveBackdrop(
     dominantColor: Color,
     palette: DeepFeelPalette,
-    phases: TabletWavePhases?
+    phases: TabletWavePhases?,
+    /** How far the base wash leans dark: Idle mode and the fullscreen
+     *  ambience darken the shore's own gradient the same way they darken
+     *  the plainer washes under the phone arrangements — the artwork hue
+     *  keeps its left edge, the dark side of every stop takes the room. */
+    darken: Float = 0f
 ): Modifier = drawWithCache {
     // The base wash changes only when the dominant colour does; the sheets
     // change every tick — cache the one, draw the other.
     val base = Brush.horizontalGradient(
-        0.0f to dominantColor,
-        0.42f to lerp(dominantColor, Color(0xFF101012), 0.30f),
-        0.75f to lerp(dominantColor, Color(0xFF0B0B0D), 0.62f),
-        1.0f to Color(0xFF08080A)
+        0.0f to lerp(dominantColor, lerp(dominantColor, Color(0xFF060608), 0.55f), darken),
+        0.42f to lerp(
+            lerp(dominantColor, Color(0xFF101012), 0.30f),
+            lerp(dominantColor, Color(0xFF060608), 0.72f),
+            darken
+        ),
+        0.75f to lerp(
+            lerp(dominantColor, Color(0xFF0B0B0D), 0.62f),
+            lerp(dominantColor, Color(0xFF060608), 0.84f),
+            darken
+        ),
+        1.0f to lerp(Color(0xFF08080A), Color(0xFF050507), darken)
     )
     onDrawBehind { drawRect(brush = base) }
 }.drawBehind {
