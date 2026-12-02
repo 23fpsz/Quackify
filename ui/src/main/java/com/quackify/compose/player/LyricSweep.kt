@@ -62,6 +62,12 @@ internal fun rememberLyricClock(
     isPlaying: Boolean,
     trackKey: Any? = Unit,
     offsetMs: () -> Long = { LyricsOptions.offsetMs },
+    /** Whether the frame loop runs at all. The player keeps a clock for the
+     *  strips a fullscreen reader covers whole; while the reader is open
+     *  its clock parks — no per-frame wakeups, no sweep repaints under the
+     *  overlay — and the reader sweeps on its own. Resuming re-seeds from
+     *  the live position, so the parked sweep lands true when it wakes. */
+    ticking: Boolean = true,
 ): State<Long> {
     val clock = remember(trackKey) { mutableLongStateOf(0L) }
     var lastReported by remember(trackKey) { mutableLongStateOf(0L) }
@@ -90,15 +96,15 @@ internal fun rememberLyricClock(
 
     // Paused: follow the readings exactly, so a seek while paused lands
     // immediately and nothing drifts.
-    LaunchedEffect(isPlaying, trackKey) {
-        if (isPlaying) return@LaunchedEffect
+    LaunchedEffect(isPlaying, trackKey, ticking) {
+        if (isPlaying || !ticking) return@LaunchedEffect
         snapshotFlow { currentReportPosition() }.collect { reading ->
             clock.longValue = reading
         }
     }
 
-    LaunchedEffect(isPlaying, trackKey) {
-        if (!isPlaying) return@LaunchedEffect
+    LaunchedEffect(isPlaying, trackKey, ticking) {
+        if (!isPlaying || !ticking) return@LaunchedEffect
         lastFrameNanos = 0L
         lastReported = currentReportPosition()
         clock.longValue = lastReported
