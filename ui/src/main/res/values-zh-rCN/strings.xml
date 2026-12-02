@@ -42,6 +42,7 @@
     <string name="lyrics_menu">歌词选项</string>
     <string name="lyrics_keep_screen_on">保持屏幕常亮</string>
     <string name="lyrics_keep_screen_on_desc">全屏歌词打开期间保持屏幕不休眠</string>
+    <string name="lyrics_keep_screen_on_locked">CoolLyrics 阅读期间会保持屏幕常亮</string>
     <string name="lyrics_deepfeel">DeepFeel 歌词</string>
     <string name="lyrics_deepfeel_desc">电影般的暗色画布，只有当前行在专辑封面的色彩中发光</string>
     <string name="lyrics_cool">CoolLyrics</string>

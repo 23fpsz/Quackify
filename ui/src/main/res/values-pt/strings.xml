@@ -42,6 +42,7 @@
     <string name="lyrics_menu">Opções de letras</string>
     <string name="lyrics_keep_screen_on">Manter a tela ligada</string>
     <string name="lyrics_keep_screen_on_desc">Mantém a tela acordada enquanto as letras em tela cheia estão abertas</string>
+    <string name="lyrics_keep_screen_on_locked">O CoolLyrics mantém a tela acesa enquanto lê</string>
     <string name="lyrics_deepfeel">Letras DeepFeel</string>
     <string name="lyrics_deepfeel_desc">Uma tela escura e cinematográfica onde só a linha atual brilha com as cores da capa</string>
     <string name="lyrics_cool">CoolLyrics</string>
