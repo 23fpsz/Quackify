@@ -823,7 +823,7 @@ class MainActivity : ComponentActivity() {
                             profileFollowLoading = false
                         }
 
-                        val offlineNow = rememberIsOffline()
+                        val offlineNow = rememberIsOffline().value
                         LaunchedEffect(offlineNow) {
                             if (offlineNow) {
                                 sawOffline = true

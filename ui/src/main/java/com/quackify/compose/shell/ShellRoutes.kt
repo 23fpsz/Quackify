@@ -348,7 +348,8 @@ internal fun ShellPlaylistRoute(
                 env.flags.isPlaylistOptionsOpen = true
             }
         },
-        onPlaybackOrigin = { env.local.playbackOrigin = it }
+        onPlaybackOrigin = { env.local.playbackOrigin = it },
+        onOfflineBlocked = { env.actions.blockedOffline() }
     )
 }
 

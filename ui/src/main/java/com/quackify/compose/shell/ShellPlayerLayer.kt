@@ -24,6 +24,7 @@ import com.quackify.compose.player.TimeSyncedLyric
 import com.quackify.compose.player.TranscriptLine
 import com.quackify.compose.playlist.TrackItem
 import com.quackify.compose.util.rememberDominantColor
+import com.quackify.compose.util.rememberIsOffline
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
@@ -91,6 +92,7 @@ internal class ShellPlayerEnv(
     val handleSkipPrevious: () -> Unit,
     val handleSkipToPreviousTrack: () -> Unit,
     val handlePreviousSwipe: () -> Unit,
+    val onOfflineBlocked: () -> Unit = {},
     val onCanvasToggle: ((Boolean) -> Unit)?,
     val onToggleVideoFullscreen: ((Boolean) -> Unit)?,
     val onArtistFollowToggle: ((String, Boolean) -> Unit)?,
@@ -114,6 +116,7 @@ internal fun BoxScope.ShellPlayerLayer(
     landscapeDual: Boolean = false,
 ) {
     val bottomBarModifier = Modifier.align(Alignment.BottomCenter)
+    val offlineState = rememberIsOffline()
     val playbackState = env.playbackState
     val progressState = env.progressState
     val currentProgress = progressState?.progress ?: env.local.progress
@@ -150,25 +153,29 @@ internal fun BoxScope.ShellPlayerLayer(
             navItems = env.navItems,
             currentNavIndex = env.selectedNavIndex,
             onNavSelect = { index ->
-                env.setSelectedNavIndex(index)
-                when (index) {
-                    0 -> if (env.currentScreen != ShellScreen.HOME) {
-                        env.navBackStack.clear()
-                        env.setCurrentScreen(ShellScreen.HOME)
-                    } else {
-                        env.shellScope.launch { env.navController.nav.homeListState.animateScrollToItem(0) }
-                    }
-                    1 -> if (env.currentScreen != ShellScreen.SEARCH) {
-                        env.navBackStack.clear()
-                        env.setCurrentScreen(ShellScreen.SEARCH)
-                    } else {
-                        runCatching { env.searchFieldFocusRequester.requestFocus() }
-                    }
-                    2 -> if (env.currentScreen != ShellScreen.LIBRARY) {
-                        env.navBackStack.clear()
-                        env.setCurrentScreen(ShellScreen.LIBRARY)
-                    } else {
-                        env.shellScope.launch { env.navController.nav.libraryListState.animateScrollToItem(0) }
+                if (index == 1 && offlineState.value) {
+                    env.onOfflineBlocked()
+                } else {
+                    env.setSelectedNavIndex(index)
+                    when (index) {
+                        0 -> if (env.currentScreen != ShellScreen.HOME) {
+                            env.navBackStack.clear()
+                            env.setCurrentScreen(ShellScreen.HOME)
+                        } else {
+                            env.shellScope.launch { env.navController.nav.homeListState.animateScrollToItem(0) }
+                        }
+                        1 -> if (env.currentScreen != ShellScreen.SEARCH) {
+                            env.navBackStack.clear()
+                            env.setCurrentScreen(ShellScreen.SEARCH)
+                        } else {
+                            runCatching { env.searchFieldFocusRequester.requestFocus() }
+                        }
+                        2 -> if (env.currentScreen != ShellScreen.LIBRARY) {
+                            env.navBackStack.clear()
+                            env.setCurrentScreen(ShellScreen.LIBRARY)
+                        } else {
+                            env.shellScope.launch { env.navController.nav.libraryListState.animateScrollToItem(0) }
+                        }
                     }
                 }
             },

@@ -86,7 +86,7 @@ internal fun ShellBottomBar(
     navEnabled: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
-    val isOffline = rememberIsOffline()
+    val isOffline = rememberIsOffline().value
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -170,6 +170,7 @@ internal fun ShellBottomBar(
                     item = item,
                     isSelected = currentNavIndex == index,
                     enabled = navEnabled,
+                    dimmed = index == 1 && isOffline,
                     onClick = { onNavSelect(index) },
                     onDoubleTap = if (item.title == "Search") onSearchDoubleTap else null,
                     modifier = Modifier.weight(1f)
@@ -184,6 +185,7 @@ private fun EncoreBottomNavItem(
     item: NavItem,
     isSelected: Boolean,
     enabled: Boolean = true,
+    dimmed: Boolean = false,
     onClick: () -> Unit,
     onDoubleTap: (() -> Unit)? = null,
     modifier: Modifier = Modifier
@@ -192,7 +194,7 @@ private fun EncoreBottomNavItem(
     var lastTapAtMillis by remember { mutableLongStateOf(0L) }
     Column(
         modifier = modifier
-            .alpha(if (enabled) 1f else 0.4f)
+            .alpha(if (enabled && !dimmed) 1f else 0.4f)
             .clickable(enabled = enabled) {
                 val now = SystemClock.elapsedRealtime()
                 val isDoubleTap = now - lastTapAtMillis <= doubleTapTimeoutMillis
