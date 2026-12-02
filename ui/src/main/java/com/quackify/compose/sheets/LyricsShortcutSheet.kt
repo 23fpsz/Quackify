@@ -76,6 +76,7 @@ import java.util.Locale
 @Composable
 fun LyricsShortcutSheet(
     streamSource: String = "",
+    wordSynced: Boolean,
     onDismiss: () -> Unit,
     onShareClick: () -> Unit,
     onOpenTranslationLanguage: () -> Unit,
@@ -207,15 +208,21 @@ fun LyricsShortcutSheet(
                 }
             )
 
-            ShortcutToggleRow(
-                title = stringResource(R.string.lyrics_cool),
-                subtitle = stringResource(R.string.lyrics_cool_desc),
-                isChecked = coolLyricsEnabled,
-                onCheckedChange = { on ->
-                    onDismiss()
-                    LyricsOptions.setCoolLyricsEnabled(context, on)
-                }
-            )
+            // CoolLyrics draws one word-sung line at a time on a landscape
+            // canvas: with line-synced lyrics it has no word timings to
+            // reveal and never takes over the reader, so the row only reads
+            // while the current lyrics actually carry them.
+            if (wordSynced) {
+                ShortcutToggleRow(
+                    title = stringResource(R.string.lyrics_cool),
+                    subtitle = stringResource(R.string.lyrics_cool_desc),
+                    isChecked = coolLyricsEnabled,
+                    onCheckedChange = { on ->
+                        onDismiss()
+                        LyricsOptions.setCoolLyricsEnabled(context, on)
+                    }
+                )
+            }
 
             ShortcutToggleRow(
                 title = stringResource(R.string.lyrics_next_up),
