@@ -224,11 +224,12 @@ private const val AMBIENT_IDLE_FADE_MS = 350
 /**
  * Canvas Focus on arrival: how long the column has to sit parked at its
  * very top — still, past the fling — before the canvas takes the stage on
- * its own. Long enough to clear the player's own entrance reveal and to
- * read as a deliberate stop rather than a scroll passing through, short
- * enough that settling in front of the canvas never feels like waiting.
+ * its own. With Idle mode behind it, the canvas now waits the same quiet
+ * ten seconds the ambient hand does: a settle that reads as deliberate
+ * without ever racing the reader for the chrome, and the tap that opened
+ * the player still owns its full window of controls.
  */
-private const val CANVAS_TOP_FOCUS_SETTLE_MS = 1_000L
+private const val CANVAS_TOP_FOCUS_SETTLE_MS = 10_000L
 
 /**
  * How long a fullscreen reader's entrance runs before the player it
@@ -655,8 +656,10 @@ fun EncoreNowPlayingScreen(
     LaunchedEffect(canvasImmersive) {
         if (!canvasImmersive) canvasControlsRevealed = true
     }
-    LaunchedEffect(isCanvasEnabled) {
-        if (isCanvasEnabled && !prevCanvasEnabled) canvasControlsRevealed = false
+    LaunchedEffect(isCanvasEnabled, PlayerViewOptions.idleMode) {
+        if (isCanvasEnabled && !prevCanvasEnabled && !PlayerViewOptions.idleMode) {
+            canvasControlsRevealed = false
+        }
         prevCanvasEnabled = isCanvasEnabled
     }
     // Ambient Focus: after AMBIENT_IDLE_MS without a touch, the fullscreen
