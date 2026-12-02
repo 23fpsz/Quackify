@@ -1395,7 +1395,12 @@ class PlaybackBridge(private val context: Context) {
         mirrors?.cancel()
         mirrors = null
         player.release()
-        connect.reset()
+        // A lifecycle stop keeps the Connect identity: the same member id
+        // re-registers on the next start, so a stop that landed inside an
+        // offline window — its DELETE refused, the server still holding this
+        // phone as the active member — comes home instead of leaving a
+        // phantom "Quackify" that the controls get posted to.
+        connect.reset(keepDeviceId = true)
         thresholdTrack = ""
         held = null
         clearPending()
