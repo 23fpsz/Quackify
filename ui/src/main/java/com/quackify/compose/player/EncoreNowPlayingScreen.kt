@@ -613,8 +613,15 @@ fun EncoreNowPlayingScreen(
     // stages a second state over it.
     var ambientIdle by remember { mutableStateOf(false) }
     var idleTick by remember { mutableStateOf(0) }
+    // The phone arrangements step aside only from the top of their scroll:
+    // the essentials move to the floor of the screen, which would answer
+    // nobody reading the lyrics or the about cards halfway down. The tablet
+    // keeps the plain timer — its content column scrolls, but the art and
+    // the control card hold their places wherever the reader left them.
+    val scrollAtTop by remember { derivedStateOf { scrollState.value == 0 } }
     val idleArmed = PlayerViewOptions.idleMode && !docked && !landscapeDual &&
-        !videoActive && !isLyricsFullscreen && !isTranscriptFullscreen
+        !videoActive && !isLyricsFullscreen && !isTranscriptFullscreen &&
+        (isTabletFullscreen || scrollAtTop)
     LaunchedEffect(idleTick, idleArmed, canvasImmersive) {
         if (!idleArmed) {
             ambientIdle = false
@@ -658,14 +665,24 @@ fun EncoreNowPlayingScreen(
     // does.
     val focusHidesContent = canvasImmersive && !canvasControlsShown
     val topSpacerWeight by animateFloatAsState(
-        targetValue = if (videoActive || focusHidesContent) 0f else 1f,
+        targetValue = if (videoActive || focusHidesContent || ambientIdle) 0f else 1f,
         animationSpec = tween(350, easing = EncoreAnimation.DecelerateInterpolator),
         label = "topSpacerWeight"
     )
     val bottomSpacerWeight by animateFloatAsState(
-        targetValue = if (videoActive || focusHidesContent) 0f else 1f,
+        targetValue = if (videoActive || focusHidesContent || ambientIdle) 0f else 1f,
         animationSpec = tween(350, easing = EncoreAnimation.DecelerateInterpolator),
         label = "bottomSpacerWeight"
+    )
+    // Ambient idle parks the essentials on the floor: the sky between the
+    // artwork and the lyric line swallows every leftover the chrome
+    // vacates, so the strip, the track info and the timeline settle
+    // together at the bottom of the screen while the artwork keeps its
+    // place above them. Folded flat while awake.
+    val idleSkyWeight by animateFloatAsState(
+        targetValue = if (ambientIdle) 1f else 0f,
+        animationSpec = tween(AMBIENT_IDLE_FADE_MS, easing = EncoreAnimation.DecelerateInterpolator),
+        label = "idleSkyWeight"
     )
 
     LaunchedEffect(Unit) {
@@ -1063,9 +1080,18 @@ fun EncoreNowPlayingScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .heightIn(min = paneHeight),
-                                verticalArrangement = Arrangement.SpaceBetween
+                                // Ambient idle parks the essentials on the floor of the
+                                // pane: with the header and the footer folded away,
+                                // SpaceBetween would leave them floating mid-air.
+                                verticalArrangement = if (ambientIdle) Arrangement.Bottom else Arrangement.SpaceBetween
                             ) {
-                                // Idle keeps the header's place and only dims it.
+                                // Ambient idle folds the header away; while awake it
+                                // keeps its place and only dims.
+                                AnimatedVisibility(
+                                    visible = !ambientIdle,
+                                    enter = fadeIn(tween(200)) + expandVertically(tween(300, easing = EncoreAnimation.DecelerateInterpolator)),
+                                    exit = fadeOut(tween(200)) + shrinkVertically(tween(300))
+                                ) {
                                 Box(modifier = Modifier.graphicsLayer { alpha = idleChromeAlpha }) {
                                     NowPlayingHeaderRow(
                                         resolvedContextTitle = resolvedContextTitle,
@@ -1076,6 +1102,7 @@ fun EncoreNowPlayingScreen(
                                         dominantColor = animatedDominantColor,
                                         onToggleViewLayout = onToggleViewLayout
                                     )
+                                }
                                 }
 
                                 Column(
@@ -1111,13 +1138,21 @@ fun EncoreNowPlayingScreen(
                                         onOpenTranscript = { isTranscriptFullscreen = true }
                                     )
 
-                                    Box(modifier = Modifier.graphicsLayer { alpha = idleChromeAlpha }) {
-                                        MusicVideoSwitchRow(
-                                            available = musicVideoAvailable,
-                                            active = videoActive,
-                                            switching = videoSwitching,
-                                            onSwitch = onSwitchVideo
-                                        )
+                                    // Idle folds the switch away with the rest
+                                    // of the chrome above the essentials.
+                                    AnimatedVisibility(
+                                        visible = !ambientIdle,
+                                        enter = fadeIn(tween(200)) + expandVertically(tween(300, easing = EncoreAnimation.DecelerateInterpolator)),
+                                        exit = fadeOut(tween(200)) + shrinkVertically(tween(300))
+                                    ) {
+                                        Box(modifier = Modifier.graphicsLayer { alpha = idleChromeAlpha }) {
+                                            MusicVideoSwitchRow(
+                                                available = musicVideoAvailable,
+                                                active = videoActive,
+                                                switching = videoSwitching,
+                                                onSwitch = onSwitchVideo
+                                            )
+                                        }
                                     }
 
                                     if (previewLineVisible) {
@@ -1154,56 +1189,79 @@ fun EncoreNowPlayingScreen(
                                     Spacer(modifier = Modifier.height(16.dp))
 
                                     if (!isEpisode) {
-                                        SongHighlightPill(
-                                            lyrics = lyrics,
-                                            durationMs = durationMs,
-                                            currentPositionMs = currentPositionMs,
-                                            onSeek = onSeek,
-                                            modifier = Modifier.align(Alignment.CenterHorizontally)
-                                                .graphicsLayer { alpha = idleChromeAlpha }
-                                        )
+                                        // Idle folds the pill away with the
+                                        // chrome below the essentials.
+                                        AnimatedVisibility(
+                                            visible = !ambientIdle,
+                                            enter = fadeIn(tween(200)) + expandVertically(tween(300, easing = EncoreAnimation.DecelerateInterpolator)),
+                                            exit = fadeOut(tween(200)) + shrinkVertically(tween(300))
+                                        ) {
+                                            SongHighlightPill(
+                                                lyrics = lyrics,
+                                                durationMs = durationMs,
+                                                currentPositionMs = currentPositionMs,
+                                                onSeek = onSeek,
+                                                modifier = Modifier.align(Alignment.CenterHorizontally)
+                                                    .graphicsLayer { alpha = idleChromeAlpha }
+                                            )
+                                        }
                                         Spacer(modifier = Modifier.height(12.dp))
                                     }
 
-                                    if (isEpisode) {
-                                        EpisodeControlsRow(
-                                            playbackSpeed = playbackSpeed,
-                                            isPlaying = isPlaying,
-                                            isLoading = effectiveIsLoading,
-                                            onPlaybackSpeed = onPlaybackSpeed,
-                                            onSkipSeek = onSkipSeek,
-                                            onSkipPreviousClick = onSkipPreviousClick,
-                                            onPlayPauseClick = onPlayPauseClick,
-                                            onSkipNextClick = onSkipNextClick,
-                                            modifier = Modifier.graphicsLayer { alpha = idleChromeAlpha }
-                                        )
-                                    } else {
-                                        NowPlayingControlsRow(
-                                            shuffleMode = shuffleMode,
-                                            repeatMode = repeatMode,
-                                            isPlaying = isPlaying,
-                                            isLoading = effectiveIsLoading,
-                                            canShuffle = canShuffle,
-                                            canSmartShuffle = canSmartShuffle,
-                                            canRepeat = canRepeat,
-                                            canSkipPrevious = canSkipPrevious,
-                                            onShuffleClick = onShuffleClick,
-                                            onSkipPreviousClick = onSkipPreviousClick,
-                                            onPlayPauseClick = onPlayPauseClick,
-                                            onSkipNextClick = onSkipNextClick,
-                                            onRepeatClick = onRepeatClick,
-                                            modifier = Modifier.graphicsLayer { alpha = idleChromeAlpha }
-                                        )
+                                    // Idle folds the transport row away; the
+                                    // essentials above it own the floor.
+                                    AnimatedVisibility(
+                                        visible = !ambientIdle,
+                                        enter = fadeIn(tween(200)) + expandVertically(tween(300, easing = EncoreAnimation.DecelerateInterpolator)),
+                                        exit = fadeOut(tween(200)) + shrinkVertically(tween(300))
+                                    ) {
+                                        if (isEpisode) {
+                                            EpisodeControlsRow(
+                                                playbackSpeed = playbackSpeed,
+                                                isPlaying = isPlaying,
+                                                isLoading = effectiveIsLoading,
+                                                onPlaybackSpeed = onPlaybackSpeed,
+                                                onSkipSeek = onSkipSeek,
+                                                onSkipPreviousClick = onSkipPreviousClick,
+                                                onPlayPauseClick = onPlayPauseClick,
+                                                onSkipNextClick = onSkipNextClick,
+                                                modifier = Modifier.graphicsLayer { alpha = idleChromeAlpha }
+                                            )
+                                        } else {
+                                            NowPlayingControlsRow(
+                                                shuffleMode = shuffleMode,
+                                                repeatMode = repeatMode,
+                                                isPlaying = isPlaying,
+                                                isLoading = effectiveIsLoading,
+                                                canShuffle = canShuffle,
+                                                canSmartShuffle = canSmartShuffle,
+                                                canRepeat = canRepeat,
+                                                canSkipPrevious = canSkipPrevious,
+                                                onShuffleClick = onShuffleClick,
+                                                onSkipPreviousClick = onSkipPreviousClick,
+                                                onPlayPauseClick = onPlayPauseClick,
+                                                onSkipNextClick = onSkipNextClick,
+                                                onRepeatClick = onRepeatClick,
+                                                modifier = Modifier.graphicsLayer { alpha = idleChromeAlpha }
+                                            )
+                                        }
                                     }
                                 }
 
-                                NowPlayingFooterRow(
-                                    connectedDeviceName = connectedDeviceName,
-                                    onDeviceClick = onDeviceClick,
-                                    onQueueClick = onQueueClick,
-                                    onShareClick = onShareClick,
-                                    modifier = Modifier.graphicsLayer { alpha = idleChromeAlpha }
-                                )
+                                // Idle folds the footer away with the chrome.
+                                AnimatedVisibility(
+                                    visible = !ambientIdle,
+                                    enter = fadeIn(tween(200)) + expandVertically(tween(300, easing = EncoreAnimation.DecelerateInterpolator)),
+                                    exit = fadeOut(tween(200)) + shrinkVertically(tween(300))
+                                ) {
+                                    NowPlayingFooterRow(
+                                        connectedDeviceName = connectedDeviceName,
+                                        onDeviceClick = onDeviceClick,
+                                        onQueueClick = onQueueClick,
+                                        onShareClick = onShareClick,
+                                        modifier = Modifier.graphicsLayer { alpha = idleChromeAlpha }
+                                    )
+                                }
                             }
 
                         Spacer(modifier = Modifier.height(12.dp))
@@ -1366,6 +1424,12 @@ fun EncoreNowPlayingScreen(
                                 }
                             }
 
+                        // The idle sky: while awake it folds flat; when the
+                        // quiet hand steps in, it swallows the slack the
+                        // chrome vacates and drops the essentials to the
+                        // floor of the screen.
+                        Spacer(modifier = Modifier.weight(idleSkyWeight))
+
                         if (!videoActive && previewLineVisible) {
                             val lyricGap = if (isCompactHeight) 8.dp else 8.dp
 
@@ -1411,7 +1475,7 @@ fun EncoreNowPlayingScreen(
                         ) {
 
                             AnimatedVisibility(
-                                visible = canvasControlsShown,
+                                visible = canvasControlsShown && !ambientIdle,
                                 modifier = Modifier.graphicsLayer { alpha = idleChromeAlpha },
                                 enter = fadeIn(tween(200)) + expandVertically(tween(300, easing = EncoreAnimation.DecelerateInterpolator)),
                                 exit = fadeOut(tween(200)) + shrinkVertically(tween(300))
@@ -1453,17 +1517,25 @@ fun EncoreNowPlayingScreen(
                             )
 
                             if (!isEpisode) {
-                                SongHighlightPill(
-                                    lyrics = lyrics,
-                                    durationMs = durationMs,
-                                    currentPositionMs = currentPositionMs,
-                                    onSeek = onSeek,
-                                    modifier = Modifier.graphicsLayer { alpha = idleChromeAlpha }
-                                )
+                                // Idle folds the pill away — the essentials
+                                // own the floor alone.
+                                AnimatedVisibility(
+                                    visible = !ambientIdle,
+                                    enter = fadeIn(tween(200)) + expandVertically(tween(300, easing = EncoreAnimation.DecelerateInterpolator)),
+                                    exit = fadeOut(tween(200)) + shrinkVertically(tween(300))
+                                ) {
+                                    SongHighlightPill(
+                                        lyrics = lyrics,
+                                        durationMs = durationMs,
+                                        currentPositionMs = currentPositionMs,
+                                        onSeek = onSeek,
+                                        modifier = Modifier.graphicsLayer { alpha = idleChromeAlpha }
+                                    )
+                                }
                             }
 
                             AnimatedVisibility(
-                                visible = canvasControlsShown,
+                                visible = canvasControlsShown && !ambientIdle,
                                 modifier = Modifier.graphicsLayer { alpha = idleChromeAlpha },
                                 enter = fadeIn(tween(200)) + expandVertically(tween(300, easing = EncoreAnimation.DecelerateInterpolator)),
                                 exit = fadeOut(tween(200)) + shrinkVertically(tween(300))
@@ -1550,7 +1622,7 @@ fun EncoreNowPlayingScreen(
 
                             if (!effectiveIsLoading && showAboutArtist) {
                                 AnimatedVisibility(
-                                    visible = canvasControlsShown,
+                                    visible = canvasControlsShown && !ambientIdle,
                                     enter = fadeIn(tween(200)) + expandVertically(tween(300, easing = EncoreAnimation.DecelerateInterpolator)),
                                     exit = fadeOut(tween(200)) + shrinkVertically(tween(300))
                                 ) {
@@ -3536,9 +3608,17 @@ private fun TabletFullscreenNowPlaying(
                 .fillMaxWidth()
                 .padding(horizontal = 24.dp)
         ) {
+            // Ambient idle frees the content pane and the art takes the whole
+            // row: the cover and the line under it settle dead-centre of the
+            // screen instead of leaning left of the cards.
+            val artPaneWeight by animateFloatAsState(
+                targetValue = if (idle) 1f else TABLET_ARTWORK_PANE_WEIGHT,
+                animationSpec = tween(AMBIENT_IDLE_FADE_MS, easing = EncoreAnimation.DecelerateInterpolator),
+                label = "tabletArtPaneWeight"
+            )
             Column(
                 modifier = Modifier
-                    .weight(TABLET_ARTWORK_PANE_WEIGHT)
+                    .weight(artPaneWeight)
                     .fillMaxHeight(),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
@@ -3626,9 +3706,17 @@ private fun TabletFullscreenNowPlaying(
                 }
             }
 
+            // Ambient idle folds the reading pane away — the lyrics and about
+            // cards fade with the rest of the chrome anyway, and their slot is
+            // what the freed artwork weight claims.
+            AnimatedVisibility(
+                visible = !idle,
+                modifier = Modifier.weight(TABLET_CONTENT_PANE_WEIGHT),
+                enter = fadeIn(tween(200)) + expandHorizontally(tween(300, easing = EncoreAnimation.DecelerateInterpolator)),
+                exit = fadeOut(tween(200)) + shrinkHorizontally(tween(300))
+            ) {
             Column(
                 modifier = Modifier
-                    .weight(TABLET_CONTENT_PANE_WEIGHT)
                     .fillMaxHeight()
                     .padding(start = 24.dp)
                     .verticalScroll(state = scrollState)
@@ -3730,6 +3818,7 @@ private fun TabletFullscreenNowPlaying(
                 }
 
             }
+            }
         }
 
         TabletControlCard(
@@ -3824,12 +3913,18 @@ private fun TabletControlCard(
 ) {
     BoxWithConstraints(modifier = modifier) {
         val wide = !isEpisode && maxWidth >= TABLET_CONTROL_WIDE_MIN_WIDTH_DP
-        // Ambient Focus keeps every slot's place and only dims the chrome:
-        // the card must not reflow while the interface steps aside.
+        // Ambient Focus thins the card and folds the transport slot: the
+        // quiet card is a single slimmer row — the title holds the left
+        // edge, the heart and the timeline ride the right one together.
         val idleChromeAlpha by animateFloatAsState(
             targetValue = if (idle) 0f else 1f,
             animationSpec = tween(AMBIENT_IDLE_FADE_MS, easing = EncoreAnimation.DecelerateInterpolator),
             label = "controlCardIdleChromeAlpha"
+        )
+        val idleVerticalPadding by animateDpAsState(
+            targetValue = if (idle) 8.dp else 16.dp,
+            animationSpec = tween(AMBIENT_IDLE_FADE_MS, easing = EncoreAnimation.DecelerateInterpolator),
+            label = "controlCardIdlePadding"
         )
         val shape = RoundedCornerShape(EncoreCornerRadii.Larger3)
         // The card rides on the same dimmed-black animated wash as the
@@ -3850,9 +3945,52 @@ private fun TabletControlCard(
                     flowReveal = 1f
                 )
                 .border(0.6.dp, Color.White.copy(alpha = 0.08f), shape)
-                .padding(horizontal = 20.dp, vertical = 16.dp)
+                .padding(horizontal = 20.dp, vertical = idleVerticalPadding)
         ) {
             if (wide) {
+                // The quiet card: the title holds the left edge; the heart
+                // and the timeline ride the right one together.
+                if (idle) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(24.dp)
+                    ) {
+                        TabletTrackInfo(
+                            title = title,
+                            artist = artist,
+                            isExplicit = isExplicit,
+                            isEnhancedTrack = isEnhancedTrack,
+                            isLiked = isLiked,
+                            showHeart = false,
+                            onTitleClick = onTitleClick,
+                            onTitleLongClick = onTitleLongClick,
+                            onArtistClick = onArtistClick,
+                            onArtistLongClick = onArtistLongClick,
+                            onLikeClick = onLikeClick,
+                            onBanClick = onBanClick,
+                            modifier = Modifier.weight(1f)
+                        )
+                        EncoreHeartButton(
+                            isLiked = isLiked,
+                            onLikeToggle = onLikeClick,
+                            size = 44.dp,
+                            iconSize = 26.dp
+                        )
+                        Column(modifier = Modifier.weight(1.15f)) {
+                            TabletSeekSection(
+                                progress = progress,
+                                durationMs = durationMs,
+                                currentPositionMs = currentPositionMs,
+                                onSeek = onSeek,
+                                isLoading = isLoading,
+                                canSeek = canSeek,
+                                markers = chapterFractions(chapters, durationMs),
+                                minimal = true
+                            )
+                        }
+                    }
+                } else {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
@@ -3913,7 +4051,53 @@ private fun TabletControlCard(
                         )
                     }
                 }
+                }
             } else {
+                // The narrow quiet card: the heart sits beside the timeline,
+                // the transport folds away, the row reads one thought thin.
+                if (idle) {
+                    TabletTrackInfo(
+                        title = title,
+                        artist = artist,
+                        isExplicit = isExplicit,
+                        isEnhancedTrack = isEnhancedTrack,
+                        isLiked = isLiked,
+                        showHeart = false,
+                        onTitleClick = onTitleClick,
+                        onTitleLongClick = onTitleLongClick,
+                        onArtistClick = onArtistClick,
+                        onArtistLongClick = onArtistLongClick,
+                        onLikeClick = onLikeClick,
+                        onBanClick = onBanClick,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        EncoreHeartButton(
+                            isLiked = isLiked,
+                            onLikeToggle = onLikeClick,
+                            size = 44.dp,
+                            iconSize = 26.dp
+                        )
+                        TabletSeekSection(
+                            progress = progress,
+                            durationMs = durationMs,
+                            currentPositionMs = currentPositionMs,
+                            onSeek = onSeek,
+                            isLoading = isLoading,
+                            canSeek = canSeek,
+                            markers = chapterFractions(chapters, durationMs),
+                            minimal = true,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                } else {
                 TabletTrackInfo(
                     title = title,
                     artist = artist,
@@ -3975,6 +4159,7 @@ private fun TabletControlCard(
                             .graphicsLayer { alpha = idleChromeAlpha }
                     )
                 }
+                }
             }
         }
     }
@@ -3993,6 +4178,9 @@ private fun TabletTrackInfo(
     onArtistLongClick: (() -> Unit)?,
     onLikeClick: () -> Unit,
     onBanClick: (() -> Unit)?,
+    /** Ambient Focus: the quiet card moves the heart beside the timeline,
+     *  so the trailing heart and ban fold out of the info row. */
+    showHeart: Boolean = true,
     modifier: Modifier = Modifier
 ) {
     Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
@@ -4064,23 +4252,27 @@ private fun TabletTrackInfo(
             }
         }
 
-        if (onBanClick != null) {
-            EncoreIconButton(
-                iconRes = R.drawable.encore_icon_ban_24,
-                contentDescription = stringResource(R.string.don_t_play_this),
-                onClick = onBanClick,
-                tint = Color.White.copy(alpha = 0.70f),
+        // The quiet card folds both trailing buttons out of the row — the
+        // heart rides beside the timeline instead.
+        if (showHeart) {
+            if (onBanClick != null) {
+                EncoreIconButton(
+                    iconRes = R.drawable.encore_icon_ban_24,
+                    contentDescription = stringResource(R.string.don_t_play_this),
+                    onClick = onBanClick,
+                    tint = Color.White.copy(alpha = 0.70f),
+                    size = 44.dp,
+                    iconSize = 22.dp
+                )
+            }
+
+            EncoreHeartButton(
+                isLiked = isLiked,
+                onLikeToggle = onLikeClick,
                 size = 44.dp,
-                iconSize = 22.dp
+                iconSize = 26.dp
             )
         }
-
-        EncoreHeartButton(
-            isLiked = isLiked,
-            onLikeToggle = onLikeClick,
-            size = 44.dp,
-            iconSize = 26.dp
-        )
     }
 }
 
