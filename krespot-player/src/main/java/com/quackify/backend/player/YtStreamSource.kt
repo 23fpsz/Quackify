@@ -28,6 +28,8 @@ import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.TransferListener
+import androidx.media3.datasource.cache.CacheDataSource
+import androidx.media3.datasource.cache.SimpleCache
 import com.quackify.backend.core.log.Logs
 import java.io.IOException
 import kotlinx.coroutines.runBlocking
@@ -191,22 +193,19 @@ internal class YtStreamSource(
  */
 internal class RoutedSources(private val context: Context) : DataSource.Factory {
 
-    private val catalogue: DataSource.Factory = SongCache.factory(context)
-        .setUpstreamDataSourceFactory(DefaultDataSource.Factory(context))
-
-    override fun createDataSource(): DataSource = Route(context, catalogue.createDataSource())
+    override fun createDataSource(): DataSource = Route(context)
 
     private class Route(
         private val context: Context,
-        private val catalogue: DataSource,
     ) : DataSource {
 
         private val listeners = ArrayList<TransferListener>()
 
         private var active: DataSource? = null
 
+        private var heldCache: SimpleCache? = null
+
         override fun addTransferListener(transferListener: TransferListener) {
-            catalogue.addTransferListener(transferListener)
             listeners.add(transferListener)
         }
 
@@ -227,10 +226,22 @@ internal class RoutedSources(private val context: Context) : DataSource.Factory 
                 listeners.forEach(routed::addTransferListener)
                 routed
             } else {
-                catalogue
+                openCatalogue()
             }
             active = picked
             return picked.open(dataSpec)
+        }
+
+        private fun openCatalogue(): DataSource {
+            val held = SongCache.acquire(context)
+            val source = CacheDataSource.Factory()
+                .setCache(held)
+                .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
+                .setUpstreamDataSourceFactory(DefaultDataSource.Factory(context))
+                .createDataSource()
+            listeners.forEach(source::addTransferListener)
+            heldCache = held
+            return source
         }
 
         override fun read(buffer: ByteArray, offset: Int, length: Int): Int =
@@ -244,6 +255,8 @@ internal class RoutedSources(private val context: Context) : DataSource.Factory 
         override fun close() {
             active?.let { runCatching { it.close() } }
             active = null
+            heldCache?.let(SongCache::handBack)
+            heldCache = null
         }
     }
 }
