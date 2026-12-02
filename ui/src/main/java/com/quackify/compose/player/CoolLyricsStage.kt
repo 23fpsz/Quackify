@@ -5,7 +5,9 @@ import android.content.Context
 import android.content.ContextWrapper
 import android.content.pm.ActivityInfo
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -22,8 +24,10 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.wrapContentWidth
@@ -93,115 +97,217 @@ internal fun CoolLyricsStage(
             lineHeight = 40.sp,
             fontWeight = FontWeight.Bold,
         )
-        AnimatedContent(
-            targetState = activeIndex,
-            transitionSpec = {
-                (
-                    fadeIn(
-                        tween(
-                            durationMillis = 340,
-                            delayMillis = 300,
-                            easing = EncoreAnimation.DecelerateInterpolator
-                        )
-                    ) + slideInVertically(
-                        tween(
-                            durationMillis = 340,
-                            delayMillis = 300,
-                            easing = EncoreAnimation.DecelerateInterpolator
-                        )
-                    ) { full -> full / 12 } + scaleIn(
-                        initialScale = 0.94f,
-                        animationSpec = tween(
-                            durationMillis = 340,
-                            delayMillis = 300,
-                            easing = EncoreAnimation.DecelerateInterpolator
-                        )
-                    )
-                    ) togetherWith (
-                    fadeOut(tween(durationMillis = 300, easing = EncoreAnimation.DecelerateInterpolator)) +
-                        slideOutVertically(tween(durationMillis = 300, easing = EncoreAnimation.DecelerateInterpolator)) { full -> -full / 14 } +
-                        scaleOut(
-                            targetScale = 0.94f,
-                            animationSpec = tween(durationMillis = 300, easing = EncoreAnimation.DecelerateInterpolator)
-                        )
-                    )
-            },
-            label = "coolLineCrossfade",
+        // The stage keeps its shoulders: the line just sung above and the
+        // line waiting below the lit one, both quiet, so the reader always
+        // sees where the song came from and where it goes. The whole stack
+        // climbs one step whenever the active line hands over — every slot's
+        // newcomer rises in from below while its predecessor rises out
+        // above, the same belt turning under every row.
+        Column(
             modifier = Modifier.fillMaxSize(),
-        ) { index ->
-            val line = lyrics.getOrNull(index)
-            if (line == null) {
-                Box(modifier = Modifier.fillMaxSize())
-            } else {
-                val revealWords = remember(line) {
-                    if (line.isWordSynced) {
-                        line.words.map { it.text to it.startMs }
-                    } else {
-                        listOf(line.text to line.startTimeMs)
-                    }
-                }
-                val visibleCount by remember(line) {
-                    derivedStateOf { revealWords.count { clockMs.value >= it.second } }
-                }
-                val naturalWidthPx = remember(line) {
-                    val widths = revealWords.map { word ->
-                        textMeasurer.measure(word.first, wordStyle).size.width
-                    }
-                    widths.sum() + wordGapPx * (widths.size - 1).coerceAtLeast(0)
-                }.toFloat()
-                Column(
-                    modifier = Modifier.fillMaxSize(),
-                    verticalArrangement = Arrangement.Center,
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .deepFeelLineGlow(
-                                palette = palette,
-                                phases = glowPhases,
-                                progress = 1f
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            CoolNeighbourLine(
+                index = activeIndex - 1,
+                lyrics = lyrics,
+                ink = ink,
+                inkAlpha = 0.34f,
+            )
+            Spacer(modifier = Modifier.height(16.dp))
+            AnimatedContent(
+                targetState = activeIndex,
+                transitionSpec = {
+                    (
+                        fadeIn(
+                            tween(
+                                durationMillis = 340,
+                                delayMillis = 300,
+                                easing = EncoreAnimation.DecelerateInterpolator
                             )
-                    ) {
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(13.dp),
-                            modifier = Modifier
-                                .wrapContentWidth(unbounded = true)
-                                .animateContentSize(
-                                    animationSpec = tween(
-                                        durationMillis = 320,
-                                        easing = EncoreAnimation.DecelerateInterpolator
-                                    )
-                                )
-                                .graphicsLayer {
-                                    val fit = availablePx / naturalWidthPx.coerceAtLeast(1f)
-                                    scaleX = fit
-                                    scaleY = fit
-                                },
-                        ) {
-                            revealWords.take(visibleCount).forEach { (word, startMs) ->
-                                CoolWordReveal(
-                                    text = word,
-                                    startMs = startMs,
-                                    clockMs = clockMs,
-                                    ink = ink,
-                                    style = wordStyle,
-                                )
-                            }
+                        ) + slideInVertically(
+                            tween(
+                                durationMillis = 340,
+                                delayMillis = 300,
+                                easing = EncoreAnimation.DecelerateInterpolator
+                            )
+                        ) { full -> full / 12 } + scaleIn(
+                            initialScale = 0.88f,
+                            animationSpec = tween(
+                                durationMillis = 340,
+                                delayMillis = 300,
+                                easing = EncoreAnimation.DecelerateInterpolator
+                            )
+                        )
+                        ) togetherWith (
+                        fadeOut(tween(durationMillis = 300, easing = EncoreAnimation.DecelerateInterpolator)) +
+                            slideOutVertically(tween(durationMillis = 300, easing = EncoreAnimation.DecelerateInterpolator)) { full -> -full / 14 } +
+                            scaleOut(
+                                targetScale = 0.88f,
+                                animationSpec = tween(durationMillis = 300, easing = EncoreAnimation.DecelerateInterpolator)
+                            )
+                        )
+                },
+                label = "coolLineCrossfade",
+                modifier = Modifier.fillMaxWidth(),
+            ) { index ->
+                val line = lyrics.getOrNull(index)
+                if (line == null) {
+                    Box(modifier = Modifier)
+                } else {
+                    val revealWords = remember(line) {
+                        if (line.isWordSynced) {
+                            line.words.map { it.text to it.startMs }
+                        } else {
+                            listOf(line.text to line.startTimeMs)
                         }
                     }
-                    if (reserveTranslation) {
-                        CoolTranslationSlot(
-                            translation = line.translation,
-                            completeAtMs = line.words.lastOrNull()?.endMs ?: line.startTimeMs,
-                            clockMs = clockMs,
-                            ink = ink,
-                        )
+                    val visibleCount by remember(line) {
+                        derivedStateOf { revealWords.count { clockMs.value >= it.second } }
+                    }
+                    val naturalWidthPx = remember(line) {
+                        val widths = revealWords.map { word ->
+                            textMeasurer.measure(word.first, wordStyle).size.width
+                        }
+                        widths.sum() + wordGapPx * (widths.size - 1).coerceAtLeast(0)
+                    }.toFloat()
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .deepFeelLineGlow(
+                                    palette = palette,
+                                    phases = glowPhases,
+                                    progress = 1f
+                                )
+                        ) {
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(13.dp),
+                                modifier = Modifier
+                                    .wrapContentWidth(unbounded = true)
+                                    .animateContentSize(
+                                        animationSpec = tween(
+                                            durationMillis = 320,
+                                            easing = EncoreAnimation.DecelerateInterpolator
+                                        )
+                                    )
+                                    .graphicsLayer {
+                                        val fit = availablePx / naturalWidthPx.coerceAtLeast(1f)
+                                        scaleX = fit
+                                        scaleY = fit
+                                    },
+                            ) {
+                                revealWords.take(visibleCount).forEach { (word, startMs) ->
+                                    CoolWordReveal(
+                                        text = word,
+                                        startMs = startMs,
+                                        clockMs = clockMs,
+                                        ink = ink,
+                                        style = wordStyle,
+                                    )
+                                }
+                            }
+                        }
+                        if (reserveTranslation) {
+                            CoolTranslationSlot(
+                                translation = line.translation,
+                                completeAtMs = line.words.lastOrNull()?.endMs ?: line.startTimeMs,
+                                clockMs = clockMs,
+                                ink = ink,
+                            )
+                        }
                     }
                 }
             }
+            Spacer(modifier = Modifier.height(16.dp))
+            CoolNeighbourLine(
+                index = activeIndex + 1,
+                lyrics = lyrics,
+                ink = ink,
+                inkAlpha = 0.22f,
+            )
         }
     }
+}
+
+/**
+ * A shoulder line of the stage — the one just sung or the one waiting —
+ * quiet, small and single-line, riding the same belt as the lit line: when
+ * the active hand moves on, the newcomer rises in from below and the old
+ * row rises out above it. [index] keys the belt; the line it names is
+ * looked up when the slot composes, so a handover animates between the two
+ * lines rather than skipping between slots.
+ */
+@Composable
+private fun CoolNeighbourLine(
+    index: Int,
+    lyrics: List<TimeSyncedLyric>,
+    ink: Color,
+    inkAlpha: Float,
+) {
+    AnimatedContent(
+        targetState = index,
+        transitionSpec = coolNeighbourShift(),
+        label = "coolNeighbourCrossfade",
+        modifier = Modifier.fillMaxWidth(),
+    ) { slot ->
+        val line = lyrics.getOrNull(slot)
+        if (line == null) {
+            Spacer(modifier = Modifier.height(26.dp))
+        } else {
+            Text(
+                text = line.text,
+                style = EncoreTheme.typography.bodyMedium.copy(
+                    fontSize = 20.sp,
+                    lineHeight = 26.sp,
+                    fontWeight = FontWeight.Medium,
+                ),
+                color = ink.copy(alpha = inkAlpha),
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 28.dp),
+            )
+        }
+    }
+}
+
+/** The belt's step for a shoulder slot: in from below once the handover
+ *  lands, out above it — the same climb the lit line makes, gentler. */
+private fun coolNeighbourShift(): AnimatedContentTransitionScope<Int>.() -> ContentTransform = {
+    (
+        fadeIn(
+            tween(
+                durationMillis = 300,
+                delayMillis = 260,
+                easing = EncoreAnimation.DecelerateInterpolator
+            )
+        ) + slideInVertically(
+            tween(
+                durationMillis = 300,
+                delayMillis = 260,
+                easing = EncoreAnimation.DecelerateInterpolator
+            )
+        ) { full -> full / 3 } + scaleIn(
+            initialScale = 0.92f,
+            animationSpec = tween(
+                durationMillis = 300,
+                delayMillis = 260,
+                easing = EncoreAnimation.DecelerateInterpolator
+            )
+        )
+        ) togetherWith (
+        fadeOut(tween(durationMillis = 240, easing = EncoreAnimation.DecelerateInterpolator)) +
+            slideOutVertically(tween(durationMillis = 240, easing = EncoreAnimation.DecelerateInterpolator)) { full -> -full / 4 } +
+            scaleOut(
+                targetScale = 0.92f,
+                animationSpec = tween(durationMillis = 240, easing = EncoreAnimation.DecelerateInterpolator)
+            )
+        )
 }
 
 @Composable
