@@ -96,6 +96,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
@@ -184,6 +185,7 @@ import com.quackify.compose.util.rememberDominantColor
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlin.math.absoluteValue
 import kotlin.time.Duration.Companion.milliseconds
@@ -218,6 +220,15 @@ private const val REVEAL_MS = 420
  */
 private const val AMBIENT_IDLE_MS = 10_000L
 private const val AMBIENT_IDLE_FADE_MS = 350
+
+/**
+ * Canvas Focus on arrival: how long the column has to sit parked at its
+ * very top — still, past the fling — before the canvas takes the stage on
+ * its own. Long enough to clear the player's own entrance reveal and to
+ * read as a deliberate stop rather than a scroll passing through, short
+ * enough that settling in front of the canvas never feels like waiting.
+ */
+private const val CANVAS_TOP_FOCUS_SETTLE_MS = 1_000L
 private const val REVEAL_ARTWORK_DELAY_MS = 0
 private const val REVEAL_INFO_DELAY_MS = 90
 private const val REVEAL_CONTROLS_DELAY_MS = 160
@@ -637,6 +648,38 @@ fun EncoreNowPlayingScreen(
         ambientIdle = false
         delay(AMBIENT_IDLE_MS)
         if (canvasImmersive) canvasControlsRevealed = false else ambientIdle = true
+    }
+    // Canvas Focus on arrival: with Idle mode on and the canvas in charge,
+    // parking the player's column back at its very top is the reader
+    // settling in front of the loop, so the chrome steps aside by itself
+    // once the column sits still — no tap on the canvas needed. It fires
+    // once per arrival: while parked at the top, a tap keeps the chrome up
+    // until the next arrival (or the quiet hand's own ten seconds), so the
+    // door never fights the reader for the controls. The scroll position is
+    // watched from a coroutine, not a composition key: keying the effect on
+    // it would recompose this whole screen for every frame of a fling.
+    var canvasTopFocusFired by remember { mutableStateOf(false) }
+    LaunchedEffect(idleArmed, canvasImmersive) {
+        if (!idleArmed || !canvasImmersive) {
+            canvasTopFocusFired = false
+            return@LaunchedEffect
+        }
+        snapshotFlow { scrollState.value to scrollState.isScrollInProgress }
+            .collectLatest { (value, scrolling) ->
+                if (value > 0) {
+                    // Left the top: the next arrival may take the stage again.
+                    canvasTopFocusFired = false
+                } else if (!scrolling && !canvasTopFocusFired) {
+                    // A fling through the top is not a stop: the latest
+                    // emission cancels the wait, and only a column that is
+                    // still parked when the settle runs out takes the stage.
+                    delay(CANVAS_TOP_FOCUS_SETTLE_MS)
+                    if (scrollState.value == 0 && !scrollState.isScrollInProgress) {
+                        canvasTopFocusFired = true
+                        canvasControlsRevealed = false
+                    }
+                }
+            }
     }
     val idleChromeAlpha by animateFloatAsState(
         targetValue = if (ambientIdle) 0f else 1f,
