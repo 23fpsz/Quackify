@@ -6,6 +6,7 @@ import android.content.ContextWrapper
 import android.content.pm.ActivityInfo
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -22,6 +23,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.wrapContentWidth
@@ -60,6 +62,8 @@ internal fun CoolLyricsStage(
     clockMs: State<Long>,
     activeIndex: Int,
     ink: Color,
+    palette: DeepFeelPalette,
+    glowPhases: DeepFeelGlowPhases?,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -79,7 +83,7 @@ internal fun CoolLyricsStage(
     }
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val density = LocalDensity.current
-        val edgePx = with(density) { 28.dp.toPx() }
+        val edgePx = with(density) { 8.dp.toPx() }
         val availablePx = (constraints.maxWidth - edgePx * 2).coerceAtLeast(1f)
         val reserveTranslation = remember(lyrics) { lyrics.any { it.translation.isNotBlank() } }
         val textMeasurer = rememberTextMeasurer()
@@ -136,6 +140,9 @@ internal fun CoolLyricsStage(
                         listOf(line.text to line.startTimeMs)
                     }
                 }
+                val visibleCount by remember(line) {
+                    derivedStateOf { revealWords.count { clockMs.value >= it.second } }
+                }
                 val naturalWidthPx = remember(line) {
                     val widths = revealWords.map { word ->
                         textMeasurer.measure(word.first, wordStyle).size.width
@@ -143,30 +150,44 @@ internal fun CoolLyricsStage(
                     widths.sum() + wordGapPx * (widths.size - 1).coerceAtLeast(0)
                 }.toFloat()
                 Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = 28.dp),
+                    modifier = Modifier.fillMaxSize(),
                     verticalArrangement = Arrangement.Center,
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(13.dp),
+                    Box(
                         modifier = Modifier
-                            .wrapContentWidth(unbounded = true)
-                            .graphicsLayer {
-                                val fit = if (naturalWidthPx > availablePx) availablePx / naturalWidthPx else 1f
-                                scaleX = fit
-                                scaleY = fit
-                            },
-                    ) {
-                        revealWords.forEach { (word, startMs) ->
-                            CoolWordReveal(
-                                text = word,
-                                startMs = startMs,
-                                clockMs = clockMs,
-                                ink = ink,
-                                style = wordStyle,
+                            .fillMaxWidth()
+                            .deepFeelLineGlow(
+                                palette = palette,
+                                phases = glowPhases,
+                                progress = 1f
                             )
+                    ) {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(13.dp),
+                            modifier = Modifier
+                                .wrapContentWidth(unbounded = true)
+                                .animateContentSize(
+                                    animationSpec = tween(
+                                        durationMillis = 320,
+                                        easing = EncoreAnimation.DecelerateInterpolator
+                                    )
+                                )
+                                .graphicsLayer {
+                                    val fit = availablePx / naturalWidthPx.coerceAtLeast(1f)
+                                    scaleX = fit
+                                    scaleY = fit
+                                },
+                        ) {
+                            revealWords.take(visibleCount).forEach { (word, startMs) ->
+                                CoolWordReveal(
+                                    text = word,
+                                    startMs = startMs,
+                                    clockMs = clockMs,
+                                    ink = ink,
+                                    style = wordStyle,
+                                )
+                            }
                         }
                     }
                     if (reserveTranslation) {
@@ -247,7 +268,7 @@ private fun ColumnScope.CoolTranslationSlot(
             textAlign = TextAlign.Center,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(top = 6.dp),
+            modifier = Modifier.padding(top = 6.dp, start = 16.dp, end = 16.dp),
         )
     }
 }

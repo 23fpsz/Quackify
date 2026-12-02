@@ -4750,34 +4750,35 @@ private fun FullscreenLyricsView(
         (if (handoffExit) heldPeekLyrics else nextTrackLyrics).isNotEmpty()
 
     val deepFeelPalette = rememberDeepFeelPalette(artworkColor)
-    val glowPhases = if (deepFeel) rememberDeepFeelGlowPhases() else null
-    val flowPhases = if (deepFeel) rememberDeepFeelFlowPhases() else null
     val coolReaderActive = LyricsOptions.coolLyricsEnabled && !handoffExit &&
         sheetLyrics.any { it.isWordSynced }
+    val deepVisuals = deepFeel || coolReaderActive
+    val glowPhases = if (deepVisuals) rememberDeepFeelGlowPhases() else null
+    val flowPhases = if (deepVisuals) rememberDeepFeelFlowPhases() else null
     var heldLyricIndex by remember { mutableStateOf<Int?>(null) }
     // While the reader holds a lyric down (and for a short grace window
     // after they let go), the auto-scroll that chases the active line is
     // suspended: they scrolled away on purpose to read ahead.
     var suppressAutoScroll by remember { mutableStateOf(false) }
     val flowReveal by animateFloatAsState(
-        targetValue = if (deepFeel) 1f else 0f,
+        targetValue = if (deepVisuals) 1f else 0f,
         animationSpec = tween(durationMillis = 900, easing = EncoreAnimation.DecelerateInterpolator),
         label = "deepFeelFlowReveal"
     )
     val serverBackground = lyricsBackgroundColor?.let { Color(it.toULong().toLong()) }
     val serverInk = lyricsTextColor?.let { Color(it.toULong().toLong()) }
     val ink by animateColorAsState(
-        targetValue = if (deepFeel) Color.White else serverInk ?: contrastInk(dominantColor),
+        targetValue = if (deepVisuals) Color.White else serverInk ?: contrastInk(dominantColor),
         animationSpec = tween(durationMillis = 600, easing = EncoreAnimation.DecelerateInterpolator),
         label = "deepFeelInk"
     )
     val backgroundTop by animateColorAsState(
-        targetValue = if (deepFeel) deepFeelPalette.deepTop else serverBackground ?: dominantColor,
+        targetValue = if (deepVisuals) deepFeelPalette.deepTop else serverBackground ?: dominantColor,
         animationSpec = tween(durationMillis = 600, easing = EncoreAnimation.DecelerateInterpolator),
         label = "deepFeelBackgroundTop"
     )
     val backgroundBottom by animateColorAsState(
-        targetValue = if (deepFeel) deepFeelPalette.deepBottom else serverBackground ?: dominantColor,
+        targetValue = if (deepVisuals) deepFeelPalette.deepBottom else serverBackground ?: dominantColor,
         animationSpec = tween(durationMillis = 600, easing = EncoreAnimation.DecelerateInterpolator),
         label = "deepFeelBackgroundBottom"
     )
@@ -4956,6 +4957,8 @@ private fun FullscreenLyricsView(
                     clockMs = clockMs,
                     activeIndex = activeIndex,
                     ink = ink,
+                    palette = deepFeelPalette,
+                    glowPhases = glowPhases,
                     modifier = Modifier.fillMaxSize()
                 )
             } else {
