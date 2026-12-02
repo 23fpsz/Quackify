@@ -79,6 +79,10 @@
     <string name="clear">Очистить</string>
     <string name="create">Создать</string>
     <string name="retry">ПОВТОРИТЬ</string>
+    <string name="webview_reload">Обновить страницу</string>
+    <string name="clear_webview_cache_title">Очистить веб-кэш?</string>
+    <string name="clear_webview_cache_message">Кэшированные файлы страницы удаляются, и страница загружается заново. Ваш вход и файлы cookie остаются.</string>
+    <string name="clear_webview_cache_confirm">Очистить и обновить</string>
     <string name="try_again">Попробовать снова</string>
     <string name="refresh">Обновить</string>
     <string name="undo">Отменить</string>
