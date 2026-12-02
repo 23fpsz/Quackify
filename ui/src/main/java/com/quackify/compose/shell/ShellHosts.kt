@@ -260,6 +260,7 @@ internal class ShellHosts(
         setSelectedNavIndex = setSelectedNavIndex,
         searchFieldFocusRequester = searchFieldFocusRequester,
         navItems = navItems,
+        onOfflineBlocked = { actions.blockedOffline() },
         playerIdentity = playerIdentity,
         currentTrackTitle = currentTrackTitle,
         currentArtist = currentArtist,

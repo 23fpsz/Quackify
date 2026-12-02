@@ -173,7 +173,7 @@ fun LoginScreen(
     // The network watchdog drives the error screen: while the failure looks
     // like a dead connection the retry waits for the internet to come back,
     // and the moment it does the page refreshes by itself.
-    val offline = rememberIsOffline()
+    val offline = rememberIsOffline().value
     var autoRetries by remember { mutableIntStateOf(0) }
     LaunchedEffect(offline, webError) {
         val error = webError ?: return@LaunchedEffect
