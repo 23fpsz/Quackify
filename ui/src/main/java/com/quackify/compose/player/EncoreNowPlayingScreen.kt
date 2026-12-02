@@ -2845,6 +2845,11 @@ private fun NowPlayingSyncedLyricLine(
                             textAlign = textAlign
                         ),
                         maxLines = 2,
+                        // The standalone lean drives the sweep and the word
+                        // flow; without it both fall back to their Left
+                        // default and the picked layout never reaches the
+                        // word-synced strip.
+                        textAlign = textAlign,
                         modifier = Modifier
                             .fillMaxWidth()
                             .clickable { onOpenLyrics() }
