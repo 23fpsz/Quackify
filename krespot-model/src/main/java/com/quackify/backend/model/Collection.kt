@@ -65,6 +65,9 @@ data class CollectionDetail(
     val isPrivate: Boolean = false,
     /** Whether this account may change the playlist's base permission at all. */
     val canAdministratePermissions: Boolean = false,
+    /** The account the playlist was mixed for, when the playlist carries a
+     *  "Made for" marker in its attributes; every other playlist has none. */
+    val madeFor: String? = null,
 ) {
     val hasMore: Boolean get() = fetched > 0 && offset + fetched < total
     val complete: Boolean get() = fetched > 0 && offset + fetched >= total
@@ -98,3 +101,12 @@ data class PlaylistChoice(
         const val LIKED_SONGS_URI = "spotify:collection:tracks"
     }
 }
+
+/** One card of the "You might also like" shelf under a public playlist's
+ *  track list: a sibling playlist, usually one of Spotify's own mixes. */
+data class SuggestedPlaylist(
+    val uri: String,
+    val name: String,
+    val ownerName: String = "",
+    val imageUrl: String = "",
+)

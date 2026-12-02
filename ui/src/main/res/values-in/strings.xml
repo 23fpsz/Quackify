@@ -383,6 +383,8 @@
 <string name="recently_added">Baru ditambahkan</string>
 <string name="recently_played">Baru diputar</string>
 <string name="recommended_songs">Lagu yang Direkomendasikan</string>
+    <string name="you_might_also_like">Kamu mungkin juga suka</string>
+    <string name="made_for">Dibuat untuk %1$s</string>
 <string name="redo">Ulangi</string>
 <string name="refresh">Muat ulang</string>
 <string name="remove">Hapus</string>
