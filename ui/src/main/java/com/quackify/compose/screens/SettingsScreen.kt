@@ -3155,6 +3155,7 @@ private fun CachedSongsSheet(
                         val cleared = SongCache.clear(context)
                         rows = emptyList()
                         toastState?.show(if (cleared) clearedLabel else clearFailedLabel)
+                        onDismiss()
                     },
                     modifier = Modifier.padding(horizontal = 16.dp)
                 ) {
