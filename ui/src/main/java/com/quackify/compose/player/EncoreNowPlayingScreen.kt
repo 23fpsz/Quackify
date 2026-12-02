@@ -299,6 +299,16 @@ private fun Modifier.revealAt(
         }
 }
 
+/**
+ * One stop of the backdrop wash, eased from its awake mix toward its
+ * dark-dominated one. The awake mix leans on the artwork colour the way
+ * the wash always has; the dark mix pushes the same stop well past the
+ * halfway mark toward the floor, so the gradient keeps its shape and its
+ * hue while the dark side of it owns the room.
+ */
+private fun washStop(artwork: Color, floor: Color, awake: Float, dark: Float, darken: Float): Color =
+    lerp(lerp(artwork, floor, awake), lerp(artwork, floor, dark), darken)
+
 @Composable
 private fun rememberRevealProgress(): Float {
     val progress = remember { Animatable(0f) }
@@ -881,6 +891,25 @@ fun EncoreNowPlayingScreen(
         // the same mesh gradient shimmer, its light pass running downward.
         // Video keeps the flat dark, as before; so does the docked dual pane.
         val backdropPalette = rememberDeepFeelPalette(dynamicArtworkColor)
+        // The dark-leaning wash: Idle mode and the fullscreen ambience lean
+        // the whole backdrop dark — the gradient stays a gradient, the
+        // artwork hue still rides its top edge, but the dark side of every
+        // stop takes the room and the floor goes near-black, so the ambience
+        // reads as a dim room rather than a lit one. The lean follows the
+        // layout's own ambience toggle (the phone mesh for the phone
+        // arrangements, the tablet shore for the tablet one), it never
+        // touches the docked dual pane, and it crossfades with the dominant
+        // colour's own 600ms transition so a flipped setting never pops.
+        val darkBackdrop = !docked && (
+            PlayerViewOptions.idleMode ||
+                (if (isTabletFullscreen) AmbientOptions.tabletNpvAmbience
+                else AmbientOptions.npvMeshShimmer)
+            )
+        val backdropDarken by animateFloatAsState(
+            targetValue = if (darkBackdrop) 1f else 0f,
+            animationSpec = tween(durationMillis = 600, easing = EncoreAnimation.DecelerateInterpolator),
+            label = "backdropDarken"
+        )
         // The wave sheets are baked once per palette + screen size, so the
         // view's pixel size has to be known before they can exist.
         var waveViewSize by remember { mutableStateOf(IntSize.Zero) }
@@ -932,16 +961,16 @@ fun EncoreNowPlayingScreen(
                 .background(
                     if (isTabletFullscreen) {
                         Brush.horizontalGradient(
-                            0.0f to animatedDominantColor,
-                            0.55f to lerp(animatedDominantColor, Color(0xFF121212), 0.45f),
-                            1.0f to Color(0xFF121212)
+                            0.0f to washStop(animatedDominantColor, Color(0xFF121212), 0f, 0.55f, backdropDarken),
+                            0.55f to washStop(animatedDominantColor, Color(0xFF121212), 0.45f, 0.74f, backdropDarken),
+                            1.0f to lerp(Color(0xFF121212), Color(0xFF08080A), backdropDarken)
                         )
                     } else {
                         Brush.verticalGradient(
-                            0.0f to animatedDominantColor,
-                            0.45f to lerp(animatedDominantColor, Color(0xFF121212), 0.35f),
-                            0.80f to lerp(animatedDominantColor, Color(0xFF121212), 0.75f),
-                            1.0f to Color(0xFF121212)
+                            0.0f to washStop(animatedDominantColor, Color(0xFF121212), 0f, 0.55f, backdropDarken),
+                            0.45f to washStop(animatedDominantColor, Color(0xFF121212), 0.35f, 0.74f, backdropDarken),
+                            0.80f to washStop(animatedDominantColor, Color(0xFF121212), 0.75f, 0.86f, backdropDarken),
+                            1.0f to lerp(Color(0xFF121212), Color(0xFF0B0B0D), backdropDarken)
                         )
                     }
                 )
@@ -951,7 +980,8 @@ fun EncoreNowPlayingScreen(
                         isTabletFullscreen && !videoActive && AmbientOptions.tabletNpvAmbience -> Modifier.tabletWaveBackdrop(
                             dominantColor = animatedDominantColor,
                             palette = backdropPalette,
-                            phases = tabletWavePhases
+                            phases = tabletWavePhases,
+                            darken = backdropDarken
                         )
                         phoneMeshClock != null -> Modifier.npvMeshShimmerBackdrop(
                             dominantColor = animatedDominantColor,
