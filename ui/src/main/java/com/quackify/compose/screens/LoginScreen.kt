@@ -66,6 +66,7 @@ import com.quackify.backend.core.webview.LoginWebViewHost
 import com.quackify.backend.core.webview.PLAYER_URL
 import com.quackify.compose.components.EncoreIconButton
 import com.quackify.compose.components.EncoreProfileAvatar
+import com.quackify.compose.sheets.WebViewReloadSheet
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -121,6 +122,10 @@ fun LoginScreen(
     val settingsShortcutAllowed = remember {
         onOpenSettings != null && EncoreAuth.savedAccounts(context).isEmpty()
     }
+    // The reload door: opened by the native button over the webview's
+    // top-right corner, asking its question in a sheet before the cache
+    // goes and the page reloads fresh.
+    var reloadSheetOpen by remember { mutableStateOf(false) }
     var webviewAttempts by remember { mutableStateOf(0) }
     val host = remember(webviewAttempts) {
         runCatching { LoginWebViewHost(context) }.getOrElse { t ->
@@ -284,6 +289,29 @@ fun LoginScreen(
                     .statusBarsPadding()
                     .padding(start = 12.dp, top = 8.dp)
                     .background(EncoreColors.CardElevated.copy(alpha = 0.92f), CircleShape),
+            )
+        }
+
+        // The reload door's button: native chrome over the page's own top
+        // right, the twin of the settings shortcut on the left. It never
+        // reloads on the tap itself — the sheet below asks first.
+        EncoreIconButton(
+            iconRes = R.drawable.encore_icon_reload_24,
+            contentDescription = stringResource(R.string.webview_reload),
+            onClick = { reloadSheetOpen = true },
+            tint = EncoreColors.TextPrimary,
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .statusBarsPadding()
+                .padding(end = 12.dp, top = 8.dp)
+                .background(EncoreColors.CardElevated.copy(alpha = 0.92f), CircleShape),
+        )
+        if (reloadSheetOpen) {
+            WebViewReloadSheet(
+                onConfirm = {
+                    host.clearCacheAndReload()
+                },
+                onDismiss = { reloadSheetOpen = false }
             )
         }
 

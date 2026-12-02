@@ -79,6 +79,10 @@
     <string name="clear">クリア</string>
     <string name="create">作成</string>
     <string name="retry">再試行</string>
+    <string name="webview_reload">ページを再読み込み</string>
+    <string name="clear_webview_cache_title">ウェブキャッシュを消去しますか？</string>
+    <string name="clear_webview_cache_message">ページのキャッシュファイルを破棄して、ページを新しく読み込み直します。ログインとCookieはそのまま残ります。</string>
+    <string name="clear_webview_cache_confirm">消去して再読み込み</string>
     <string name="try_again">再試行</string>
     <string name="refresh">更新</string>
     <string name="undo">元に戻す</string>

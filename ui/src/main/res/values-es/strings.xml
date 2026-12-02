@@ -404,6 +404,10 @@
     <string name="rename_folder">Renombrar carpeta</string>
     <string name="reorder">Reordenar</string>
     <string name="retry">REINTENTAR</string>
+    <string name="webview_reload">Recargar página</string>
+    <string name="clear_webview_cache_title">¿Borrar la caché web?</string>
+    <string name="clear_webview_cache_message">Se descartan los archivos en caché de la página y esta se recarga desde cero. Tu sesión y las cookies se conservan.</string>
+    <string name="clear_webview_cache_confirm">Borrar y recargar</string>
     <string name="save">Guardar</string>
     <string name="save_album">Guardar álbum</string>
     <string name="search">Buscar</string>

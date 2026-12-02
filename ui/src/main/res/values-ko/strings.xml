@@ -79,6 +79,10 @@
     <string name="clear">지우기</string>
     <string name="create">만들기</string>
     <string name="retry">다시 시도</string>
+    <string name="webview_reload">페이지 새로 고침</string>
+    <string name="clear_webview_cache_title">웹 캐시를 지울까요?</string>
+    <string name="clear_webview_cache_message">페이지의 캐시 파일을 버리고 페이지를 새로 다시 불러옵니다. 로그인과 쿠키는 그대로 남습니다.</string>
+    <string name="clear_webview_cache_confirm">지우고 새로 고침</string>
     <string name="try_again">다시 시도</string>
     <string name="refresh">새로고침</string>
     <string name="undo">실행 취소</string>

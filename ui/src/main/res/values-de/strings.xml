@@ -79,6 +79,10 @@
     <string name="clear">Leeren</string>
     <string name="create">Erstellen</string>
     <string name="retry">ERNEUT VERSUCHEN</string>
+    <string name="webview_reload">Seite neu laden</string>
+    <string name="clear_webview_cache_title">Web-Cache leeren?</string>
+    <string name="clear_webview_cache_message">Die zwischengespeicherten Dateien der Seite werden verworfen und die Seite lädt frisch neu. Dein Login und deine Cookies bleiben.</string>
+    <string name="clear_webview_cache_confirm">Leeren und neu laden</string>
     <string name="try_again">Erneut versuchen</string>
     <string name="refresh">Aktualisieren</string>
     <string name="undo">Rückgängig</string>

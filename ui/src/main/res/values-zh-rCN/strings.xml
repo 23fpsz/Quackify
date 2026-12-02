@@ -79,6 +79,10 @@
     <string name="clear">清除</string>
     <string name="create">创建</string>
     <string name="retry">重试</string>
+    <string name="webview_reload">重新加载页面</string>
+    <string name="clear_webview_cache_title">清除网页缓存？</string>
+    <string name="clear_webview_cache_message">页面的缓存文件将被丢弃，页面会重新加载。你的登录状态和 Cookie 会保留。</string>
+    <string name="clear_webview_cache_confirm">清除并重新加载</string>
     <string name="try_again">重试</string>
     <string name="refresh">刷新</string>
     <string name="undo">撤销</string>

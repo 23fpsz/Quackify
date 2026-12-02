@@ -394,6 +394,17 @@ class LoginWebViewHost(val context: Context, private val startUrl: String = LOGI
         webView.loadUrl(target)
     }
 
+    /** The login screen's reload door: drops the WebView cache — RAM and
+     *  disk files both, the one call is app-wide so the login popups are
+     *  covered too — and then reloads the page the main frame was on, so a
+     *  page that keeps misbehaving can be cured without leaving the flow.
+     *  Cookies and the login itself survive; only the cached files go. */
+    fun clearCacheAndReload() {
+        log.i("clearCacheAndReload ${lastMainFrameUrl.ifBlank { startUrl }}")
+        webView.clearCache(true)
+        retryLoad()
+    }
+
     private fun reportError(kind: LoginWebError.Kind, description: String, url: String) {
         val error = LoginWebError(
             id = ++errorSeq,
