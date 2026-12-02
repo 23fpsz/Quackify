@@ -1256,12 +1256,7 @@ internal fun MainActivity.onLeaveWhatsNewHandler(
     context: Context,
 ) {
     scope.launch {
-        // The dot follows the server's own NEW state, but the local isNew is
-        // only a one-hour recency guess: filtered through it, every feed
-        // item older than an hour stayed unseen forever and the dot never
-        // cleared no matter how often What's New was opened. Leaving the
-        // screen marks the whole feed it just showed, old and new alike.
-        val ids = whatsNew.filter { it.id.isNotBlank() }.map { it.id }
+        val ids = whatsNew.filter { it.isNew && it.id.isNotBlank() }.map { it.id }
         if (ids.isNotEmpty()) {
             val ok = runCatching { com.quackify.backend.api.WhatsNew.markSeen(context, ids) }
                 .getOrDefault(false)
