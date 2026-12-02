@@ -1189,7 +1189,6 @@ fun SettingsScreen(
                                 .padding(top = 12.dp),
                             textAlign = androidx.compose.ui.text.style.TextAlign.Center
                         )
-                        Spacer(modifier = Modifier.height(120.dp))
                     }
 
                     item {
@@ -1300,45 +1299,6 @@ fun SettingsScreen(
                                 clientPrefs.edit().putBoolean("autoplayOnStartup", on).apply()
                             }
                         )
-                        if (songCacheLimitMb > 0) {
-                            SettingsSliderRow(
-                                title = stringResource(R.string.song_cache_limit),
-                                subtitle = stringResource(R.string.song_cache_limit_desc),
-                                value = songCacheLimitMb,
-                                maxValue = 4096,
-                                valueLabel = "${songCacheLimitMb} MB",
-                                onValueChange = { mb ->
-                                    songCacheLimitMb = mb
-                                    SongCache.setLimitMb(context, mb)
-                                },
-                                onLongClick = { cacheFineTuneOpen = true }
-                            )
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable {
-                                        songCacheEntries = SongCache.entries(context)
-                                        songCacheSheetOpen = true
-                                    }
-                                    .padding(vertical = 10.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Column(modifier = Modifier.weight(1f).padding(end = 16.dp)) {
-                                    Text(
-                                        text = stringResource(R.string.cached_songs),
-                                        style = EncoreTheme.typography.bodyMedium.copy(
-                                            fontWeight = FontWeight.Medium,
-                                            color = EncoreColors.TextPrimary
-                                        )
-                                    )
-                                }
-                                Text(
-                                    text = songCacheSizeLabel,
-                                    style = EncoreTheme.typography.bodySmallBold.copy(color = EncoreColors.Green)
-                                )
-                            }
-                        }
                         SettingsSliderRow(
                             title = stringResource(R.string.crossfade),
                             subtitle = stringResource(R.string.crossfade_subtitle),
@@ -1374,6 +1334,15 @@ fun SettingsScreen(
                                 clientPrefs.edit().putBoolean("gaplessPlayback", on).apply()
                             }
                         )
+                        SettingsToggleRow(
+                            title = stringResource(R.string.best_part_jump),
+                            subtitle = stringResource(R.string.best_part_jump_desc),
+                            isChecked = bestPartJump,
+                            onCheckedChange = { on ->
+                                bestPartJump = on
+                                PlayerExtras.setHighlightJumpEnabled(context, on)
+                            }
+                        )
                         // The mechanism only matters while a mixing feature is
                         // on: automix off and crossfade at zero leaves nothing
                         // to answer for, so the row stays out of the way.
@@ -1391,15 +1360,6 @@ fun SettingsScreen(
                                 }
                             )
                         }
-                        SettingsToggleRow(
-                            title = stringResource(R.string.best_part_jump),
-                            subtitle = stringResource(R.string.best_part_jump_desc),
-                            isChecked = bestPartJump,
-                            onCheckedChange = { on ->
-                                bestPartJump = on
-                                PlayerExtras.setHighlightJumpEnabled(context, on)
-                            }
-                        )
                         SettingsToggleRow(
                             title = stringResource(R.string.pause_on_disconnect),
                             subtitle = stringResource(R.string.pause_when_the_bluetooth_usb_or_wired_audio),
@@ -1428,16 +1388,6 @@ fun SettingsScreen(
                             onCheckedChange = { on ->
                                 resumeOnHeadphone = on
                                 clientPrefs.edit().putBoolean("resumeOnHeadphone", on).apply()
-                            }
-                        )
-                        SettingsToggleRow(
-                            title = stringResource(R.string.song_caching),
-                            subtitle = stringResource(R.string.song_caching_desc),
-                            isChecked = songCacheLimitMb > 0,
-                            enabled = true,
-                            onCheckedChange = { on ->
-                                songCacheLimitMb = if (on) 512 else 0
-                                SongCache.setLimitMb(context, if (on) 512 else 0)
                             }
                         )
                         if (streamSourcesSheetOpen) {
@@ -1506,6 +1456,59 @@ fun SettingsScreen(
                             )
                         }
                     }
+                    }
+
+                    item {
+                        SettingsSectionHeader(title = stringResource(R.string.song_caching))
+                        if (songCacheLimitMb > 0) {
+                            SettingsSliderRow(
+                                title = stringResource(R.string.song_cache_limit),
+                                subtitle = stringResource(R.string.song_cache_limit_desc),
+                                value = songCacheLimitMb,
+                                maxValue = 4096,
+                                valueLabel = "${songCacheLimitMb} MB",
+                                onValueChange = { mb ->
+                                    songCacheLimitMb = mb
+                                    SongCache.setLimitMb(context, mb)
+                                },
+                                onLongClick = { cacheFineTuneOpen = true }
+                            )
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable {
+                                        songCacheEntries = SongCache.entries(context)
+                                        songCacheSheetOpen = true
+                                    }
+                                    .padding(vertical = 10.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(modifier = Modifier.weight(1f).padding(end = 16.dp)) {
+                                    Text(
+                                        text = stringResource(R.string.cached_songs),
+                                        style = EncoreTheme.typography.bodyMedium.copy(
+                                            fontWeight = FontWeight.Medium,
+                                            color = EncoreColors.TextPrimary
+                                        )
+                                    )
+                                }
+                                Text(
+                                    text = songCacheSizeLabel,
+                                    style = EncoreTheme.typography.bodySmallBold.copy(color = EncoreColors.Green)
+                                )
+                            }
+                        }
+                        SettingsToggleRow(
+                            title = stringResource(R.string.song_caching),
+                            subtitle = stringResource(R.string.song_caching_desc),
+                            isChecked = songCacheLimitMb > 0,
+                            enabled = true,
+                            onCheckedChange = { on ->
+                                songCacheLimitMb = if (on) 512 else 0
+                                SongCache.setLimitMb(context, if (on) 512 else 0)
+                            }
+                        )
                     }
 
                     // The fine-tune sheets used to live in an item here, in
