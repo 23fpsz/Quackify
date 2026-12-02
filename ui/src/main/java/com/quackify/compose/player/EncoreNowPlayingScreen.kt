@@ -1477,8 +1477,11 @@ fun EncoreNowPlayingScreen(
                         // The idle sky: while awake it folds flat; when the
                         // quiet hand steps in, it swallows the slack the
                         // chrome vacates and drops the essentials to the
-                        // floor of the screen.
-                        Spacer(modifier = Modifier.weight(idleSkyWeight))
+                        // floor of the screen. It settles on exactly zero
+                        // while awake — a weight must stay above it, the
+                        // same lease its sibling spacers hold — or the fold
+                        // trips the column the moment it lands.
+                        Spacer(modifier = Modifier.weight(idleSkyWeight.coerceAtLeast(0.01f)))
 
                         if (!videoActive && previewLineVisible) {
                             val lyricGap = if (isCompactHeight) 8.dp else 8.dp
