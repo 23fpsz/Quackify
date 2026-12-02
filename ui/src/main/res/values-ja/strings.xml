@@ -42,6 +42,7 @@
     <string name="lyrics_menu">歌詞のオプション</string>
     <string name="lyrics_keep_screen_on">画面をオンのままにする</string>
     <string name="lyrics_keep_screen_on_desc">全画面歌詞を開いている間、画面をスリープさせない</string>
+    <string name="lyrics_keep_screen_on_locked">CoolLyrics は読み中の間、画面を点灯したままにします</string>
     <string name="lyrics_deepfeel">DeepFeel 歌詞</string>
     <string name="lyrics_deepfeel_desc">現在の行だけがジャケットの色に光る、映画のような暗いキャンバス</string>
     <string name="lyrics_cool">CoolLyrics</string>

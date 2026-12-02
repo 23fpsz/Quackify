@@ -275,6 +275,7 @@
     <string name="lyrics_menu">Opzioni dei testi</string>
     <string name="lyrics_keep_screen_on">Mantieni lo schermo attivo</string>
     <string name="lyrics_keep_screen_on_desc">Mantiene lo schermo attivo mentre i testi a schermo intero sono aperti</string>
+    <string name="lyrics_keep_screen_on_locked">CoolLyrics mantiene lo schermo acceso mentre legge</string>
     <string name="lyrics_deepfeel">Testi DeepFeel</string>
     <string name="lyrics_deepfeel_desc">Una tela scura e cinematografica in cui solo la riga corrente brilla dei colori della copertina</string>
     <string name="lyrics_cool">CoolLyrics</string>

@@ -275,6 +275,7 @@
     <string name="lyrics_menu">Opciones de letras</string>
     <string name="lyrics_keep_screen_on">Mantener la pantalla encendida</string>
     <string name="lyrics_keep_screen_on_desc">Mantiene la pantalla despierta mientras las letras a pantalla completa están abiertas</string>
+    <string name="lyrics_keep_screen_on_locked">CoolLyrics mantiene la pantalla encendida mientras lee</string>
     <string name="lyrics_deepfeel">Letras DeepFeel</string>
     <string name="lyrics_deepfeel_desc">Un lienzo oscuro y cinematográfico donde solo la línea actual brilla con los colores de la portada</string>
     <string name="lyrics_cool">CoolLyrics</string>

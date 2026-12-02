@@ -71,12 +71,19 @@ import java.util.Locale
  * flip without leaving the screen. Each entry applies immediately through
  * [LyricsOptions]; changing a translation or source setting re-fetches the
  * current track's lyrics on its own.
+ *
+ * [coolReading] is the CoolLyrics borrow: while the reader under this sheet
+ * is reading in CoolLyrics, the mode keeps the screen on by itself and the
+ * "Keep screen on" row waits greyed out, because the stored switch is only
+ * borrowed — never written — and flipping it would lie about what the mode
+ * will hand back when it leaves.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LyricsShortcutSheet(
     streamSource: String = "",
     wordSynced: Boolean,
+    coolReading: Boolean = false,
     onDismiss: () -> Unit,
     onShareClick: () -> Unit,
     onOpenTranslationLanguage: () -> Unit,
@@ -272,10 +279,19 @@ fun LyricsShortcutSheet(
                 }
             )
 
+            // While CoolLyrics reads, the mode holds the screen on by
+            // itself and the stored switch is only borrowed: the row waits
+            // greyed out until the borrow ends, and the subtitle says who is
+            // holding it. The thumb reads on either way — that is what the
+            // reader is doing to the window right now.
             ShortcutToggleRow(
                 title = stringResource(R.string.lyrics_keep_screen_on),
-                subtitle = stringResource(R.string.lyrics_keep_screen_on_desc),
-                isChecked = keepScreenOn,
+                subtitle = stringResource(
+                    if (coolReading) R.string.lyrics_keep_screen_on_locked
+                    else R.string.lyrics_keep_screen_on_desc
+                ),
+                isChecked = keepScreenOn || coolReading,
+                enabled = !coolReading,
                 onCheckedChange = { on ->
                     onDismiss()
                     LyricsOptions.setKeepScreenOn(context, on)
@@ -350,7 +366,8 @@ private fun ShortcutToggleRow(
     title: String,
     subtitle: String,
     isChecked: Boolean,
-    onCheckedChange: (Boolean) -> Unit
+    onCheckedChange: (Boolean) -> Unit,
+    enabled: Boolean = true
 ) {
     Row(
         modifier = Modifier
@@ -364,7 +381,8 @@ private fun ShortcutToggleRow(
                 text = title,
                 style = EncoreTheme.typography.bodyMedium.copy(
                     fontWeight = FontWeight.Medium,
-                    color = EncoreColors.TextPrimary
+                    color = if (enabled) EncoreColors.TextPrimary
+                    else EncoreColors.TextSecondary
                 )
             )
             Text(
@@ -374,6 +392,7 @@ private fun ShortcutToggleRow(
         }
         Switch(
             checked = isChecked,
+            enabled = enabled,
             onCheckedChange = onCheckedChange,
             colors = SwitchDefaults.colors(
                 checkedThumbColor = Color.White,
