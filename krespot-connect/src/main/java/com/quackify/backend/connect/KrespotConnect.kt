@@ -996,7 +996,16 @@ class KrespotConnect(private val context: Context) {
         return true
     }
 
-    fun reset() {
+    /**
+     * Drops the command, the cluster and the registration state.
+     * [keepDeviceId] keeps the Connect identity: a lifecycle stop must reuse
+     * the same member id on its next start, so the still-active member this
+     * phone left behind on the server — a DELETE that could not go out during
+     * an offline window — resolves back to this phone when it returns, instead
+     * of lingering as a phantom "Quackify" the controls get posted to. Only
+     * an account change deserves a fresh identity.
+     */
+    fun reset(keepDeviceId: Boolean = false) {
         _command.value = null
         _cluster.value = null
         _registered.value = false
@@ -1008,8 +1017,8 @@ class KrespotConnect(private val context: Context) {
         holdsStream = false
         activeSince = 0L
         lastRefreshOkAt = 0L
-        Device.forget(context)
-        log.i("reset, command, cluster and registration dropped")
+        if (!keepDeviceId) Device.forget(context)
+        log.i("reset, command, cluster and registration dropped${if (keepDeviceId) ", device id kept" else ""}")
     }
 
     fun learn(command: PlaybackCommand) {
