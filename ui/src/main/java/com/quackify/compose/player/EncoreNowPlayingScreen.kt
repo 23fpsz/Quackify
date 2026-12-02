@@ -1323,6 +1323,7 @@ fun EncoreNowPlayingScreen(
                                         // chrome below the essentials.
                                         AnimatedVisibility(
                                             visible = !ambientIdle,
+                                            modifier = Modifier.align(Alignment.CenterHorizontally),
                                             enter = fadeIn(tween(200)) + expandVertically(tween(300, easing = EncoreAnimation.DecelerateInterpolator)),
                                             exit = fadeOut(tween(200)) + shrinkVertically(tween(300))
                                         ) {
@@ -1331,8 +1332,7 @@ fun EncoreNowPlayingScreen(
                                                 durationMs = durationMs,
                                                 currentPositionMs = currentPositionMs,
                                                 onSeek = onSeek,
-                                                modifier = Modifier.align(Alignment.CenterHorizontally)
-                                                    .graphicsLayer { alpha = idleChromeAlpha }
+                                                modifier = Modifier.graphicsLayer { alpha = idleChromeAlpha }
                                             )
                                         }
                                         Spacer(modifier = Modifier.height(12.dp))
