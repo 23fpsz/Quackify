@@ -404,6 +404,10 @@
     <string name="rename_folder">Rinomina cartella</string>
     <string name="reorder">Riordina</string>
     <string name="retry">RIPROVA</string>
+    <string name="webview_reload">Ricarica la pagina</string>
+    <string name="clear_webview_cache_title">Svuotare la cache web?</string>
+    <string name="clear_webview_cache_message">I file in cache della pagina vengono scartati e la pagina si ricarica da zero. Il tuo accesso e i cookie restano.</string>
+    <string name="clear_webview_cache_confirm">Svuota e ricarica</string>
     <string name="save">Salva</string>
     <string name="save_album">Salva album</string>
     <string name="search">Cerca</string>

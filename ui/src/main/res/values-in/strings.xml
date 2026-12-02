@@ -397,6 +397,10 @@
 <string name="rename_folder">Ganti nama folder</string>
 <string name="reorder">Ubah urutan</string>
 <string name="retry">COBA LAGI</string>
+    <string name="webview_reload">Muat ulang halaman</string>
+    <string name="clear_webview_cache_title">Hapus cache web?</string>
+    <string name="clear_webview_cache_message">File cache halaman dihapus dan halaman dimuat ulang dari awal. Login dan cookie kamu tetap ada.</string>
+    <string name="clear_webview_cache_confirm">Hapus dan muat ulang</string>
 <string name="save">Simpan</string>
 <string name="save_album">Simpan album</string>
 <string name="search">Cari</string>

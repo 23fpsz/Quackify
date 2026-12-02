@@ -79,6 +79,10 @@
     <string name="clear">Effacer</string>
     <string name="create">Créer</string>
     <string name="retry">RÉESSAYER</string>
+    <string name="webview_reload">Recharger la page</string>
+    <string name="clear_webview_cache_title">Vider le cache web ?</string>
+    <string name="clear_webview_cache_message">Les fichiers en cache de la page sont supprimés et la page se recharge à neuf. Votre session et vos cookies sont conservés.</string>
+    <string name="clear_webview_cache_confirm">Vider et recharger</string>
     <string name="try_again">Réessayer</string>
     <string name="refresh">Actualiser</string>
     <string name="undo">Annuler</string>
