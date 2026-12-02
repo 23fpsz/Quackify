@@ -95,8 +95,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.core.content.pm.PackageInfoCompat
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import android.widget.Toast
 import kotlin.math.roundToInt
 import com.quackify.compose.R
@@ -281,8 +283,21 @@ fun SettingsScreen(
     var lyricsOffsetFineTuneOpen by remember { mutableStateOf(false) }
     var homeShortcutsFineTuneOpen by remember { mutableStateOf(false) }
     var crossfadeFineTuneOpen by remember { mutableStateOf(false) }
-    val songCacheSizeLabel by remember(songCacheLimitMb) {
+    // The label once answered the index's own cacheSpace, which reads zero
+    // until the index's background load lands — a fresh process opening the
+    // settings read "0 B" over a directory full of spans, while the sheet a
+    // tap later listed them all. The size now reads the directory itself,
+    // and the tick rides the sheet's edits so removals and clears land on
+    // the label the moment the sheet closes, not at the next recomposition.
+    var songCacheSizeTick by remember { mutableStateOf(0) }
+    val songCacheSizeLabel by remember(songCacheLimitMb, songCacheSizeTick) {
         mutableStateOf(formatCacheSize(SongCache.sizeBytes(context)))
+    }
+    // The sheet's entries answer from the cache index, which only exists
+    // once the cache is built — warmed here, off the main thread, so the
+    // first sheet of a fresh process asks an index that has already landed.
+    LaunchedEffect(Unit) {
+        withContext(Dispatchers.IO) { SongCache.warm(context) }
     }
     var crossfadeSeconds by remember {
         mutableStateOf((clientPrefs.getInt("crossfadeMs", 0) / 1000).coerceIn(0, 12))
@@ -1489,7 +1504,13 @@ fun SettingsScreen(
                                 entries = songCacheEntries,
                                 context = context,
                                 toastState = toastState,
-                                onDismiss = { songCacheSheetOpen = false }
+                                // The sheet only ever shrinks the cache — the
+                                // tick lands the new footprint on the label
+                                // as the sheet closes.
+                                onDismiss = {
+                                    songCacheSheetOpen = false
+                                    songCacheSizeTick++
+                                }
                             )
                         }
                     }
