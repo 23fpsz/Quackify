@@ -300,16 +300,6 @@ private fun Modifier.revealAt(
         }
 }
 
-/**
- * One stop of the backdrop wash, eased from its awake mix toward its
- * dark-dominated one. The awake mix leans on the artwork colour the way
- * the wash always has; the dark mix pushes the same stop well past the
- * halfway mark toward the floor, so the gradient keeps its shape and its
- * hue while the dark side of it owns the room.
- */
-private fun washStop(artwork: Color, floor: Color, awake: Float, dark: Float, darken: Float): Color =
-    lerp(lerp(artwork, floor, awake), lerp(artwork, floor, dark), darken)
-
 @Composable
 private fun rememberRevealProgress(): Float {
     val progress = remember { Animatable(0f) }
@@ -782,9 +772,12 @@ fun EncoreNowPlayingScreen(
     // artwork and the lyric line swallows every leftover the chrome
     // vacates, so the strip, the track info and the timeline settle
     // together at the bottom of the screen while the artwork keeps its
-    // place above them. Folded flat while awake.
+    // place above them. The canvas focus parks the same way — its chrome
+    // hides too, and without the sky every leftover the focus vacates
+    // landed on the lyric strip's tiny leases alone, floating the strip
+    // far above the title it answers. Folded flat while awake.
     val idleSkyWeight by animateFloatAsState(
-        targetValue = if (ambientIdle) 1f else 0f,
+        targetValue = if (ambientIdle || focusHidesContent) 1f else 0f,
         animationSpec = tween(AMBIENT_IDLE_FADE_MS, easing = EncoreAnimation.DecelerateInterpolator),
         label = "idleSkyWeight"
     )
@@ -910,24 +903,19 @@ fun EncoreNowPlayingScreen(
         // the same mesh gradient shimmer, its light pass running downward.
         // Video keeps the flat dark, as before; so does the docked dual pane.
         val backdropPalette = rememberDeepFeelPalette(dynamicArtworkColor)
-        // The dark-leaning wash: Idle mode and the fullscreen ambience lean
-        // the whole backdrop dark — the gradient stays a gradient, the
-        // artwork hue still rides its top edge, but the dark side of every
-        // stop takes the room and the floor goes near-black, so the ambience
-        // reads as a dim room rather than a lit one. The lean follows the
-        // layout's own ambience toggle (the phone mesh for the phone
-        // arrangements, the tablet shore for the tablet one), it never
-        // touches the docked dual pane, and it crossfades with the dominant
-        // colour's own 600ms transition so a flipped setting never pops.
-        val darkBackdrop = !docked && (
-            PlayerViewOptions.idleMode ||
-                (if (isTabletFullscreen) AmbientOptions.tabletNpvAmbience
-                else AmbientOptions.npvMeshShimmer)
-            )
-        val backdropDarken by animateFloatAsState(
-            targetValue = if (darkBackdrop) 1f else 0f,
+        // The idle room: while the quiet hand holds the fullscreen player
+        // the backdrop dims dark — not every gradient stop pushed dark, but
+        // one dark veil drawn over the whole backdrop layer, whatever the
+        // arrangement shows behind the cards (the plain wash, the mesh
+        // shimmer, the tablet shore), so the shimmer that is playing keeps
+        // playing under the dim. The veil fades in and out on the idle's
+        // own clock — 600ms each way, the same breath as the dominant
+        // colour's transition — so the room never snaps dark, never snaps
+        // back, and never dims anywhere the idle itself does not hold.
+        val backdropDim by animateFloatAsState(
+            targetValue = if (ambientIdle) 1f else 0f,
             animationSpec = tween(durationMillis = 600, easing = EncoreAnimation.DecelerateInterpolator),
-            label = "backdropDarken"
+            label = "backdropDim"
         )
         // The wave sheets are baked once per palette + screen size, so the
         // view's pixel size has to be known before they can exist.
@@ -980,16 +968,16 @@ fun EncoreNowPlayingScreen(
                 .background(
                     if (isTabletFullscreen) {
                         Brush.horizontalGradient(
-                            0.0f to washStop(animatedDominantColor, Color(0xFF121212), 0f, 0.55f, backdropDarken),
-                            0.55f to washStop(animatedDominantColor, Color(0xFF121212), 0.45f, 0.74f, backdropDarken),
-                            1.0f to lerp(Color(0xFF121212), Color(0xFF08080A), backdropDarken)
+                            0.0f to animatedDominantColor,
+                            0.55f to lerp(animatedDominantColor, Color(0xFF121212), 0.45f),
+                            1.0f to Color(0xFF121212)
                         )
                     } else {
                         Brush.verticalGradient(
-                            0.0f to washStop(animatedDominantColor, Color(0xFF121212), 0f, 0.55f, backdropDarken),
-                            0.45f to washStop(animatedDominantColor, Color(0xFF121212), 0.35f, 0.74f, backdropDarken),
-                            0.80f to washStop(animatedDominantColor, Color(0xFF121212), 0.75f, 0.86f, backdropDarken),
-                            1.0f to lerp(Color(0xFF121212), Color(0xFF0B0B0D), backdropDarken)
+                            0.0f to animatedDominantColor,
+                            0.45f to lerp(animatedDominantColor, Color(0xFF121212), 0.35f),
+                            0.80f to lerp(animatedDominantColor, Color(0xFF121212), 0.75f),
+                            1.0f to Color(0xFF121212)
                         )
                     }
                 )
@@ -999,8 +987,7 @@ fun EncoreNowPlayingScreen(
                         isTabletFullscreen && !videoActive && AmbientOptions.tabletNpvAmbience -> Modifier.tabletWaveBackdrop(
                             dominantColor = animatedDominantColor,
                             palette = backdropPalette,
-                            phases = tabletWavePhases,
-                            darken = backdropDarken
+                            phases = tabletWavePhases
                         )
                         phoneMeshClock != null -> Modifier.npvMeshShimmerBackdrop(
                             dominantColor = animatedDominantColor,
@@ -1010,6 +997,17 @@ fun EncoreNowPlayingScreen(
                         else -> Modifier
                     }
                 )
+                // The idle's dark veil, drawn over whatever the backdrop
+                // layer just drew — the wash, the mesh shimmer, the tablet
+                // waves — so the whole background dims as one piece while
+                // the arrangement underneath keeps its own look, dark-
+                // dominated but still breathing through the veil.
+                .drawWithContent {
+                    drawContent()
+                    if (backdropDim > 0.005f) {
+                        drawRect(color = Color(0xFF050507), alpha = 0.78f * backdropDim)
+                    }
+                }
         )
 
         if (canvasActive && !videoActive && !isLandscape) {
