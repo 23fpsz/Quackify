@@ -96,8 +96,6 @@ import androidx.core.content.pm.PackageInfoCompat
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import android.widget.Toast
 import kotlin.math.roundToInt
@@ -106,9 +104,6 @@ import com.quackify.backend.core.auth.EncoreAuth
 import com.quackify.backend.core.locale.AppLocale
 import com.quackify.backend.core.log.DeviceInfo
 import com.quackify.backend.core.log.Logs
-import com.quackify.backend.api.MixSettings
-import com.quackify.backend.core.store.MixMechanism
-import com.quackify.backend.core.store.MixMechanisms
 import com.quackify.backend.core.store.StreamSource
 import com.quackify.backend.core.store.StreamSources
 import com.quackify.backend.player.SongCache
@@ -295,12 +290,6 @@ fun SettingsScreen(
     var automix by remember {
         mutableStateOf(clientPrefs.getBoolean("automix", false))
     }
-    // Where the mixing values answer from: this device alone, or the account
-    // with this device behind it.
-    var mixMechanism by remember { mutableStateOf(MixMechanisms.current(context)) }
-    // The crossfade offer to the account rides behind the slider's drag —
-    // its steps land by the dozen, and only the settling is offered.
-    var crossfadePushJob by remember { mutableStateOf<Job?>(null) }
     var pauseOnDisconnect by remember {
         mutableStateOf(clientPrefs.getBoolean("pauseOnDisconnect", true))
     }
@@ -1271,12 +1260,6 @@ fun SettingsScreen(
                             onCheckedChange = { on ->
                                 automix = on
                                 clientPrefs.edit().putBoolean("automix", on).apply()
-                                // The account-following mechanism offers every
-                                // change to the account as well; whether the
-                                // account takes the offer is its answer.
-                                if (mixMechanism == MixMechanism.SERVER_FALLBACK_LOCAL) {
-                                    scope.launch { MixSettings.push(context, automix = on) }
-                                }
                             }
                         )
                         SettingsToggleRow(
@@ -1312,13 +1295,6 @@ fun SettingsScreen(
                             onValueChange = { seconds ->
                                 crossfadeSeconds = seconds
                                 clientPrefs.edit().putInt("crossfadeMs", seconds * 1000).apply()
-                                if (mixMechanism == MixMechanism.SERVER_FALLBACK_LOCAL) {
-                                    crossfadePushJob?.cancel()
-                                    crossfadePushJob = scope.launch {
-                                        delay(600)
-                                        MixSettings.push(context, crossfadeMs = seconds * 1000)
-                                    }
-                                }
                             },
                             onLongClick = { crossfadeFineTuneOpen = true }
                         )
@@ -1343,23 +1319,6 @@ fun SettingsScreen(
                                 PlayerExtras.setHighlightJumpEnabled(context, on)
                             }
                         )
-                        // The mechanism only matters while a mixing feature is
-                        // on: automix off and crossfade at zero leaves nothing
-                        // to answer for, so the row stays out of the way.
-                        if (automix || crossfadeSeconds > 0) {
-                            SettingsMixMechanismRow(
-                                mechanism = mixMechanism,
-                                onCycle = {
-                                    val next = if (mixMechanism == MixMechanism.LOCAL) {
-                                        MixMechanism.SERVER_FALLBACK_LOCAL
-                                    } else {
-                                        MixMechanism.LOCAL
-                                    }
-                                    mixMechanism = next
-                                    MixMechanisms.save(context, next)
-                                }
-                            )
-                        }
                         SettingsToggleRow(
                             title = stringResource(R.string.pause_on_disconnect),
                             subtitle = stringResource(R.string.pause_when_the_bluetooth_usb_or_wired_audio),
@@ -2711,52 +2670,6 @@ private fun SettingsAmbientFpsRow(
         Text(
             text = value,
             style = EncoreTheme.typography.bodyMedium.copy(color = EncoreColors.TextSecondary)
-        )
-    }
-}
-
-@Composable
-private fun SettingsMixMechanismRow(
-    mechanism: MixMechanism,
-    onCycle: () -> Unit
-) {
-    val subtitle = when (mechanism) {
-        MixMechanism.LOCAL -> stringResource(R.string.mixing_settings_local)
-        MixMechanism.SERVER_FALLBACK_LOCAL -> stringResource(R.string.mixing_settings_server)
-    }
-    val value = when (mechanism) {
-        MixMechanism.LOCAL -> stringResource(R.string.mixing_mode_local)
-        MixMechanism.SERVER_FALLBACK_LOCAL -> stringResource(R.string.mixing_mode_server)
-    }
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onCycle)
-            .padding(vertical = 10.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .padding(end = 16.dp)
-        ) {
-            Text(
-                text = stringResource(R.string.mixing_settings),
-                style = EncoreTheme.typography.bodyMedium.copy(
-                    fontWeight = FontWeight.Medium,
-                    color = EncoreColors.TextPrimary
-                )
-            )
-            Spacer(modifier = Modifier.height(2.dp))
-            Text(
-                text = subtitle,
-                style = EncoreTheme.typography.bodySmall.copy(color = EncoreColors.TextSecondary)
-            )
-        }
-        Text(
-            text = value,
-            style = EncoreTheme.typography.bodySmallBold.copy(color = EncoreColors.Green)
         )
     }
 }
