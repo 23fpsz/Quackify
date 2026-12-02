@@ -1458,6 +1458,11 @@ fun SettingsScreen(
                     }
                     }
 
+                    // The cache only ever fills from streams a session opens,
+                    // and a signed-out install sits in the login webview
+                    // with nothing to cache: the whole section waits for a
+                    // login, same deal as Playback above.
+                    if (signedIn) {
                     item {
                         SettingsSectionHeader(title = stringResource(R.string.song_caching))
                         if (songCacheLimitMb > 0) {
@@ -1509,6 +1514,7 @@ fun SettingsScreen(
                                 SongCache.setLimitMb(context, if (on) 512 else 0)
                             }
                         )
+                    }
                     }
 
                     // The fine-tune sheets used to live in an item here, in
