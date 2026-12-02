@@ -30,7 +30,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -42,6 +41,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
@@ -49,10 +49,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.quackify.compose.theme.EncoreAnimation
 import com.quackify.compose.theme.EncoreTheme
+import kotlin.math.roundToInt
 
 private tailrec fun Context.findActivity(): Activity? = when (this) {
     is Activity -> this
@@ -119,33 +121,27 @@ internal fun CoolLyricsStage(
                 targetState = activeIndex,
                 transitionSpec = {
                     (
-                        fadeIn(
-                            tween(
-                                durationMillis = 340,
-                                delayMillis = 300,
-                                easing = EncoreAnimation.DecelerateInterpolator
-                            )
-                        ) + slideInVertically(
-                            tween(
-                                durationMillis = 340,
-                                delayMillis = 300,
-                                easing = EncoreAnimation.DecelerateInterpolator
-                            )
-                        ) { full -> full / 12 } + scaleIn(
-                            initialScale = 0.88f,
+                        scaleIn(
+                            initialScale = 0.86f,
                             animationSpec = tween(
-                                durationMillis = 340,
-                                delayMillis = 300,
+                                durationMillis = 480,
+                                delayMillis = 180,
+                                easing = EncoreAnimation.DecelerateInterpolator
+                            )
+                        ) + fadeIn(
+                            animationSpec = tween(
+                                durationMillis = 240,
+                                delayMillis = 180,
                                 easing = EncoreAnimation.DecelerateInterpolator
                             )
                         )
                         ) togetherWith (
-                        fadeOut(tween(durationMillis = 300, easing = EncoreAnimation.DecelerateInterpolator)) +
-                            slideOutVertically(tween(durationMillis = 300, easing = EncoreAnimation.DecelerateInterpolator)) { full -> -full / 14 } +
-                            scaleOut(
-                                targetScale = 0.88f,
-                                animationSpec = tween(durationMillis = 300, easing = EncoreAnimation.DecelerateInterpolator)
-                            )
+                        scaleOut(
+                            targetScale = 0.86f,
+                            animationSpec = tween(durationMillis = 320, easing = EncoreAnimation.DecelerateInterpolator)
+                        ) + fadeOut(
+                            animationSpec = tween(durationMillis = 260, easing = EncoreAnimation.DecelerateInterpolator)
+                        )
                         )
                 },
                 label = "coolLineCrossfade",
@@ -181,23 +177,23 @@ internal fun CoolLyricsStage(
                                     palette = palette,
                                     phases = glowPhases,
                                     progress = 1f
-                                )
+                                ),
+                            contentAlignment = Alignment.Center,
                         ) {
                             Row(
                                 horizontalArrangement = Arrangement.spacedBy(13.dp),
                                 modifier = Modifier
-                                    .wrapContentWidth(unbounded = true)
                                     .animateContentSize(
                                         animationSpec = tween(
                                             durationMillis = 320,
                                             easing = EncoreAnimation.DecelerateInterpolator
-                                        )
+                                        ),
+                                        alignment = Alignment.Center
                                     )
-                                    .graphicsLayer {
-                                        val fit = availablePx / naturalWidthPx.coerceAtLeast(1f)
-                                        scaleX = fit
-                                        scaleY = fit
-                                    },
+                                    .lineFit(
+                                        naturalWidthPx = naturalWidthPx,
+                                        availablePx = availablePx
+                                    ),
                             ) {
                                 revealWords.take(visibleCount).forEach { (word, startMs) ->
                                     CoolWordReveal(
@@ -308,6 +304,35 @@ private fun coolNeighbourShift(): AnimatedContentTransitionScope<Int>.() -> Cont
                 animationSpec = tween(durationMillis = 240, easing = EncoreAnimation.DecelerateInterpolator)
             )
         )
+}
+
+/**
+ * Scales the word row so the full line lands exactly on the stage's usable
+ * width, and reports the scaled size as the layout's own: the glow band,
+ * the neighbours and the translation slot all reserve the height the drawn
+ * type actually needs, and the row never outgrows the slot it was given.
+ * A lone short word is capped by the stage's height so filling the width
+ * cannot turn two syllables into a poster.
+ */
+private fun Modifier.lineFit(
+    naturalWidthPx: Float,
+    availablePx: Float,
+): Modifier = Modifier.layout { measurable, incoming ->
+    val placeable = measurable.measure(Constraints())
+    val heightCap = if (incoming.maxHeight == Constraints.Infinity) {
+        Float.MAX_VALUE
+    } else {
+        (incoming.maxHeight * 0.34f) / placeable.height.coerceAtLeast(1).toFloat()
+    }
+    val fit = (availablePx / naturalWidthPx.coerceAtLeast(1f)).coerceAtMost(heightCap)
+    val width = (placeable.width * fit).roundToInt()
+    val height = (placeable.height * fit).roundToInt()
+    layout(width, height) {
+        placeable.placeRelativeWithLayer(0, 0) {
+            scaleX = fit
+            scaleY = fit
+        }
+    }
 }
 
 @Composable
