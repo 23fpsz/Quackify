@@ -598,6 +598,7 @@ internal fun MainActivity.ShellAppHostSection(
             onRetryPlaylist = { onRetryPlaylistHandler() },
             playlistSaved = playlistSaved,
             playlistRecommendations = playlistRecommendations,
+            playlistSuggestions = playlistSuggestions,
             recommendationsLoading = recommendationsLoading,
             onRefreshRecommendations = { recommendationsNonce++ },
             onAddRecommended = onAddRecommendedBound,
@@ -924,6 +925,7 @@ if (uri != playlistUri) {
     playlistHasMore = false
     playlistLoading = true
     playlistRecommendations = emptyList()
+    playlistSuggestions = emptyList()
     playlistSaved = null
 }
 }

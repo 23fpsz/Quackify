@@ -28,6 +28,7 @@ import com.quackify.backend.core.net.Pathfinder
 import com.quackify.backend.core.net.plainText
 import com.quackify.backend.model.CollectionDetail
 import com.quackify.backend.model.PlaylistMember
+import com.quackify.backend.model.SuggestedPlaylist
 import com.quackify.backend.model.TrackPage
 import com.quackify.backend.model.TrackRow
 import org.json.JSONObject
@@ -44,6 +45,8 @@ object CollectionSource {
 
     private const val OP_LIKED = "fetchLibraryTracks"
     private const val OP_PLAYLIST = "fetchPlaylist"
+    private const val OP_PLAYLIST_SECTION = "playlistSection"
+    private const val SECTION_MIGHT_ALSO_LIKE = "spotify:section:0JQ5DAob0LgAOAm50K90Od"
     private val ADDED_AT_KEYS = listOf("addedAt", "added_at", "addedTimestamp", "timestamp")
     private val ISO_PATTERNS = listOf(
         "yyyy-MM-dd'T'HH:mm:ss'Z'",
@@ -304,6 +307,7 @@ object CollectionSource {
                 members = members(playlist),
                 isPrivate = isPrivate,
                 canAdministratePermissions = administrate,
+                madeFor = madeForOf(playlist),
             )
             log.i("playlist $uri '${detail.title}' -> ${rows.size}/$total owner='${detail.creator}' " +
                     "followers=$followers editable=$editable administrate=$administrate " +
@@ -313,4 +317,66 @@ object CollectionSource {
             )
             detail
         }
+
+    /** The header's "Made for" line: the made-for mixes carry the account
+     *  they were mixed for in their attributes — Spotify stamps the username
+     *  and a display flag; every other playlist carries nothing and keeps
+     *  the plain metadata row. */
+    private fun madeForOf(playlist: JSONObject?): String? {
+        val attrs = playlist?.optJSONArray("attributes") ?: return null
+        var username = ""
+        var displayed = false
+        for (i in 0 until attrs.length()) {
+            val attr = attrs.optJSONObject(i) ?: continue
+            when (attr.optString("key")) {
+                "madeFor.username" -> username = attr.optString("value")
+                "madeFor.displayed" -> displayed = attr.optString("value") == "1"
+            }
+        }
+        return if (displayed && username.isNotBlank()) username else null
+    }
+
+    /** The "You might also like" shelf under a public playlist's track
+     *  list: the playlistSection query answers with sibling playlists —
+     *  mostly Spotify's own mixes — riding the playlist's uri. */
+    suspend fun suggestedPlaylists(context: Context, uri: String): List<SuggestedPlaylist> {
+        if (!uri.startsWith("spotify:playlist:")) return emptyList()
+        val token = EncoreAuth.token(context)
+        if (token.isBlank()) return emptyList()
+        val variables = JSONObject()
+            .put("sectionUri", SECTION_MIGHT_ALSO_LIKE)
+            .put("playlistUri", uri)
+            .toString()
+        val answer = Pathfinder.queryPost(context, token, OP_PLAYLIST_SECTION, variables)
+            ?: return emptyList()
+        return withContext(Dispatchers.Default) {
+            val sections = answer.optJSONObject("data")
+                ?.optJSONObject("homeSections")
+                ?.optJSONArray("sections") ?: return@withContext emptyList()
+            val out = ArrayList<SuggestedPlaylist>()
+            for (s in 0 until sections.length()) {
+                val items = sections.optJSONObject(s)
+                    ?.optJSONObject("sectionItems")
+                    ?.optJSONArray("items") ?: continue
+                for (i in 0 until items.length()) {
+                    val data = items.optJSONObject(i)
+                        ?.optJSONObject("content")
+                        ?.optJSONObject("data") ?: continue
+                    val suggestedUri = data.optString("uri")
+                    if (!suggestedUri.startsWith("spotify:playlist:") || suggestedUri == uri) continue
+                    val owner = data.optJSONObject("ownerV2")?.optJSONObject("data")
+                    out += SuggestedPlaylist(
+                        uri = suggestedUri,
+                        name = data.optString("name").plainText(),
+                        ownerName = owner?.optString("name").orEmpty(),
+                        imageUrl = data.optJSONArray("images")?.optJSONObject(0)
+                            ?.optJSONArray("sources")?.optJSONObject(0)
+                            ?.optString("url").orEmpty(),
+                    )
+                }
+            }
+            log.i("suggested for $uri: ${out.size} playlist(s)")
+            out
+        }
+    }
 }

@@ -34,6 +34,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.zIndex
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
@@ -82,6 +83,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.quackify.compose.screens.LocalIsSplitPane
 import com.quackify.backend.model.PlaylistMember
+import com.quackify.backend.model.SuggestedPlaylist
 import com.quackify.compose.R
 import com.quackify.backend.player.OfflineSongs
 import com.quackify.compose.components.EncoreChip
@@ -259,6 +261,14 @@ fun EncorePlaylistScreen(
     recommendationsLoading: Boolean = false,
     onRecommendRefresh: () -> Unit = {},
     onAddRecommended: (TrackItem) -> Unit = {},
+    /** The "You might also like" shelf: sibling playlists under a public
+     *  playlist's track list. Own playlists keep it off — they carry the
+     *  "Recommended songs" shelf instead. */
+    suggestedPlaylists: List<SuggestedPlaylist> = emptyList(),
+    onOpenSuggested: ((title: String, uri: String, coverUrl: String?) -> Unit)? = null,
+    /** The account the playlist was mixed for, when it carries a
+     *  "Made for" marker; rides the header's metadata line. */
+    madeFor: String? = null,
     onChangeTitle: (() -> Unit)? = null,
     onAddTracksClick: (() -> Unit)? = null,
     onEditCoverClick: (() -> Unit)? = null,
@@ -1025,7 +1035,16 @@ fun EncorePlaylistScreen(
                             Spacer(modifier = Modifier.height(6.dp))
 
                             val metadataText = buildString {
-                                if (saveCount.isNotBlank()) append(saveCount)
+                                // The made-for mixes carry the account they
+                                // were mixed for — the header names it before
+                                // the counts, the way Spotify's own mix pages
+                                // do; every other playlist keeps its plain
+                                // metadata line.
+                                madeFor?.let { append(stringResource(R.string.made_for, it)) }
+                                if (saveCount.isNotBlank()) {
+                                    if (isNotEmpty()) append(" • ")
+                                    append(saveCount)
+                                }
                                 val duration = formatCollectionDuration(totalDurationMs, totalIsEstimate)
                                 if (duration.isNotBlank()) {
                                     if (isNotEmpty()) append(" • ")
@@ -1455,6 +1474,48 @@ fun EncorePlaylistScreen(
                         }
                     }
                 }
+
+                // The "You might also like" shelf: the very bottom of a
+                // public playlist's track list carries the sibling playlists
+                // the section query answered with — own playlists keep it
+                // off, they carry the "Recommended songs" shelf above.
+                if (!loading && !loadFailed && !isEditable && suggestedPlaylists.isNotEmpty()) {
+                    item(key = "suggested_playlists") {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 24.dp)
+                        ) {
+                            Text(
+                                text = stringResource(R.string.you_might_also_like),
+                                style = EncoreTheme.typography.titleLarge.copy(
+                                    fontSize = 20.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color.White
+                                ),
+                                modifier = Modifier.padding(horizontal = 16.dp)
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            LazyRow(
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp)
+                            ) {
+                                itemsIndexed(suggestedPlaylists, key = { _, it -> it.uri }) { _, suggested ->
+                                    SuggestedPlaylistCard(
+                                        suggested = suggested,
+                                        onClick = {
+                                            onOpenSuggested?.invoke(
+                                                suggested.name,
+                                                suggested.uri,
+                                                suggested.imageUrl.takeIf { it.isNotBlank() }
+                                            )
+                                        }
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
             }
 
             }
@@ -1636,6 +1697,62 @@ private fun PlaylistChipsRow(
         }
 
         Spacer(modifier = Modifier.width(72.dp))
+    }
+}
+
+/**
+ * One "You might also like" card: a square cover over the playlist's name
+ * and owner, sized for the horizontal shelf it rides in. The whole card is
+ * the tap that opens the playlist it carries.
+ */
+@Composable
+private fun SuggestedPlaylistCard(
+    suggested: SuggestedPlaylist,
+    onClick: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .width(148.dp)
+            .clip(RoundedCornerShape(6.dp))
+            .clickable(onClick = onClick)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(148.dp)
+                .clip(RoundedCornerShape(4.dp))
+                .background(Color(0xFF242424))
+        ) {
+            EncoreArtworkImage(
+                imageUrl = suggested.imageUrl,
+                contentDescription = suggested.name,
+                modifier = Modifier.fillMaxSize(),
+                cornerRadius = 4.dp
+            )
+        }
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+            text = suggested.name,
+            style = EncoreTheme.typography.bodyMedium.copy(
+                fontWeight = FontWeight.SemiBold,
+                color = Color.White,
+                fontSize = 13.sp
+            ),
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(horizontal = 2.dp)
+        )
+        if (suggested.ownerName.isNotBlank()) {
+            Text(
+                text = suggested.ownerName,
+                style = EncoreTheme.typography.bodySmall.copy(
+                    color = EncoreColors.TextSecondary,
+                    fontSize = 12.sp
+                ),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(horizontal = 2.dp)
+            )
+        }
     }
 }
 
