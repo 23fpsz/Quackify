@@ -219,7 +219,7 @@ fun EncoreSearchScreen(
     val focusManager = LocalFocusManager.current
     val bottomPadding = rememberBottomPadding()
 
-    val isOffline = rememberIsOffline()
+    val isOffline = rememberIsOffline().value
 
     val appContext = LocalContext.current
     val voicePrompt = stringResource(R.string.what_do_you_want_to_listen_to)
