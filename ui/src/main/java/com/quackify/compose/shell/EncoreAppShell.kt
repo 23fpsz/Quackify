@@ -60,6 +60,7 @@ import com.quackify.backend.model.PlaylistChoice
 import com.quackify.backend.model.PlaylistPermissions
 import com.quackify.backend.model.ProfileTopContent
 import com.quackify.backend.model.ProfileUser
+import com.quackify.backend.model.SuggestedPlaylist
 import com.quackify.backend.model.SearchHit
 import com.quackify.backend.model.SearchKind
 import com.quackify.backend.model.SearchResults
@@ -201,6 +202,7 @@ class ShellRouteData(
     val onRetryPlaylist: (() -> Unit)?,
     val playlistSaved: Boolean?,
     val playlistRecommendations: List<TrackItem>,
+    val playlistSuggestions: List<SuggestedPlaylist>,
     val recommendationsLoading: Boolean,
     val onRefreshRecommendations: (() -> Unit)?,
     val onAddRecommended: ((TrackItem) -> Unit)?,
@@ -1185,6 +1187,7 @@ fun EncoreAppShell(
                         onRetryPlaylist = routeData.onRetryPlaylist,
                         playlistSaved = routeData.playlistSaved,
                         playlistRecommendations = routeData.playlistRecommendations,
+                        playlistSuggestions = routeData.playlistSuggestions,
                         recommendationsLoading = routeData.recommendationsLoading,
                         onRefreshRecommendations = routeData.onRefreshRecommendations,
                         onAddRecommended = routeData.onAddRecommended,

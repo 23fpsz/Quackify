@@ -68,6 +68,7 @@ import com.quackify.backend.model.ChapterSpan
 import com.quackify.backend.model.CollectionDetail
 import com.quackify.backend.model.EpisodeDetail
 import com.quackify.backend.model.EpisodeRow
+import com.quackify.backend.model.SuggestedPlaylist
 import com.quackify.backend.model.HomeChip
 import com.quackify.backend.model.PlaylistMember
 import com.quackify.backend.model.ProfileTopContent
@@ -862,6 +863,8 @@ internal fun ShellPlaylistPane(
     playlistMembers: List<PlaylistMember> = emptyList(),
     onOpenContributors: (() -> Unit)? = null,
     playlistRecommendations: List<TrackItem>,
+    playlistSuggestions: List<SuggestedPlaylist> = emptyList(),
+    onOpenSuggested: ((title: String, uri: String, coverUrl: String?) -> Unit)? = null,
     recommendationsLoading: Boolean,
     onRefreshRecommendations: (() -> Unit)?,
     onAddRecommended: ((TrackItem) -> Unit)?,
@@ -1012,6 +1015,9 @@ internal fun ShellPlaylistPane(
             recommendationsLoading = recommendationsLoading,
             onRecommendRefresh = { onRefreshRecommendations?.invoke() },
             onAddRecommended = { track -> onAddRecommended?.invoke(track) },
+            suggestedPlaylists = playlistSuggestions,
+            onOpenSuggested = onOpenSuggested,
+            madeFor = playlistDetail?.madeFor,
             onChangeTitle = onChangeTitle,
             onAddTracksClick = onAddTracksClick,
             onEditCoverClick = onEditCoverClick,

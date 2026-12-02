@@ -13,6 +13,7 @@ import com.quackify.backend.model.ArtistDetail
 import com.quackify.backend.model.BrowseCard
 import com.quackify.backend.model.BrowsePage
 import com.quackify.backend.model.CollectionDetail
+import com.quackify.backend.model.SuggestedPlaylist
 import com.quackify.backend.model.EpisodeDetail
 import com.quackify.backend.model.FriendActivityEntry
 import com.quackify.backend.model.HomeChip
@@ -272,6 +273,7 @@ internal fun ShellPlaylistRoute(
     onRetryPlaylist: (() -> Unit)?,
     playlistSaved: Boolean?,
     playlistRecommendations: List<TrackItem>,
+    playlistSuggestions: List<SuggestedPlaylist>,
     recommendationsLoading: Boolean,
     onRefreshRecommendations: (() -> Unit)?,
     onAddRecommended: ((TrackItem) -> Unit)?,
@@ -309,6 +311,10 @@ internal fun ShellPlaylistRoute(
         playerListener = env.playerListener,
         playlistSaved = playlistSaved,
         playlistRecommendations = playlistRecommendations,
+        playlistSuggestions = playlistSuggestions,
+        onOpenSuggested = { title, uri, coverUrl ->
+            env.openPlaylist(title, uri, coverUrl)
+        },
         recommendationsLoading = recommendationsLoading,
         onRefreshRecommendations = onRefreshRecommendations,
         onAddRecommended = onAddRecommended,

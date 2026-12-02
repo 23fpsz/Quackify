@@ -90,7 +90,9 @@ object Pathfinder {
         "fetchLibraryTracks" to
             "087278b20b743578a6262c2b0b4bcd20d879c503cc359a2285baf083ef944240",
         "fetchPlaylist" to
-            "21ea11a6ac75a5f3e01fd365d29c18e0a4a8b7dc09f89bbb5d73910190c6acaf",
+            "9d10e82a075b6d371a5a8161fc8b1b802ca55971d52bb79d127a0251a432c57e",
+        "playlistSection" to
+            "2615df403a9043c1d7d3094fbeb4c9653b07b11a33d8081fbd31f0f7959ff4a1",
         "playlistPermissions" to
             "e43d1d35f231cf289c23c9d9c489f4a4f502e4eda09839c530608f107b6556b8",
         "browseAll" to

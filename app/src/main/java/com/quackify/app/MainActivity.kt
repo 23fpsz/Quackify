@@ -70,6 +70,7 @@ import com.quackify.backend.model.CollectionDetail
 import com.quackify.backend.model.Credits
 import com.quackify.backend.model.EpisodeDetail
 import com.quackify.backend.model.EpisodeComments
+import com.quackify.backend.model.SuggestedPlaylist
 import com.quackify.backend.model.RecentItem
 import com.quackify.backend.model.EpisodeTranscript
 import com.quackify.backend.model.HomeChip
@@ -303,6 +304,7 @@ class MainActivity : ComponentActivity() {
     internal var playlistDetail by mutableStateOf<CollectionDetail?>(null)
     internal var playlistTracks by mutableStateOf<List<TrackItem>?>(null)
     internal var playlistRecommendations by mutableStateOf<List<TrackItem>>(emptyList())
+    internal var playlistSuggestions by mutableStateOf<List<SuggestedPlaylist>>(emptyList())
     internal var playlistSaved by mutableStateOf<Boolean?>(null)
     internal var playlistEditDraft by mutableStateOf<PlaylistEditDraft?>(null)
     internal var editableUris by mutableStateOf<Set<String>>(emptySet())
@@ -913,6 +915,22 @@ class MainActivity : ComponentActivity() {
                                     }
                                 }
                             }
+                        }
+
+                        // The "You might also like" shelf under a public
+                        // playlist's track list: sibling playlists from the
+                        // playlistSection query, fetched beside the page it
+                        // answers to. The own playlists keep their
+                        // "Recommended songs" shelf instead — the screen
+                        // gates the two on the playlist's editable flag.
+                        LaunchedEffect(playlistUri, playlistFetch) {
+                            if (!playlistUri.startsWith("spotify:playlist:")) {
+                                playlistSuggestions = emptyList()
+                                return@LaunchedEffect
+                            }
+                            playlistSuggestions = runCatching {
+                                Krespot.collections.suggestedPlaylists(context, playlistUri)
+                            }.getOrDefault(emptyList())
                         }
 
                         LaunchedEffect(playlistUri, playlistTracks, recommendationsNonce) {

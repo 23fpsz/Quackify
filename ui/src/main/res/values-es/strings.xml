@@ -391,6 +391,8 @@
     <string name="recently_added">Añadidos recientemente</string>
     <string name="recently_played">Reproducidos recientemente</string>
     <string name="recommended_songs">Canciones recomendadas</string>
+    <string name="you_might_also_like">También te puede gustar</string>
+    <string name="made_for">Creado para %1$s</string>
     <string name="redo">Rehacer</string>
     <string name="refresh">Actualizar</string>
     <string name="remove">Quitar</string>
