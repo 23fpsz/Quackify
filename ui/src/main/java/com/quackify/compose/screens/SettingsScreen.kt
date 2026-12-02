@@ -606,15 +606,16 @@ fun SettingsScreen(
                         }
                     }
 
+                    // The Lyrics section shapes the playback the shell puts
+                    // under it, and a signed-out install sits in the login
+                    // webview with nothing playing yet: the whole section
+                    // waits for a session instead of greying every row.
+                    if (signedIn) {
                     item {
                         SettingsSectionHeader(title = stringResource(R.string.lyrics))
-                        // The Lyrics section stays put on a signed-out
-                        // install — every row greys out instead, since there
-                        // is nothing playing for the settings to shape. The
-                        // master switch and each dependent row keep their own
-                        // enabled logic (the switch gates its children), and
-                        // a missing login gates them all.
-                        val lyricsAvailable = lyricsEnabled && signedIn
+                        // The master switch and each dependent row keep their
+                        // own enabled logic (the switch gates its children).
+                        val lyricsAvailable = lyricsEnabled
                         SettingsToggleRow(
                             title = stringResource(R.string.lyrics_keep_screen_on),
                             subtitle = stringResource(R.string.lyrics_keep_screen_on_desc),
@@ -637,7 +638,7 @@ fun SettingsScreen(
                             title = stringResource(R.string.lyrics_show),
                             subtitle = stringResource(R.string.lyrics_show_desc),
                             isChecked = lyricsEnabled,
-                            enabled = signedIn,
+                            enabled = true,
                             onCheckedChange = { on ->
                                 LyricsOptions.setEnabled(context, on)
                             }
@@ -806,6 +807,7 @@ fun SettingsScreen(
                             onPick = { choice -> LyricsOptions.setWordSyncEffect(context, choice) },
                         )
                     }
+                    }
 
                     if (signedIn) {
                         item {
@@ -922,6 +924,13 @@ fun SettingsScreen(
                         )
                     }
 
+                    // The home and player rows shape a shell that does not
+                    // exist yet on a signed-out install: the login webview
+                    // has no home to arrange and no player to button, so
+                    // both sections wait for a session. The App icon and
+                    // Display sections above still answer — they dress the
+                    // launcher and the bars, not the shell.
+                    if (signedIn) {
                     item {
                         SettingsSectionHeader(title = stringResource(R.string.personalization))
                         SettingsAmbientFpsRow(
@@ -1039,6 +1048,8 @@ fun SettingsScreen(
                             }
                         )
                     }
+                    }
+                    if (signedIn) {
                     item {
                         SettingsSectionHeader(title = stringResource(R.string.player_controls))
                         SettingsToggleRow(
@@ -1099,6 +1110,7 @@ fun SettingsScreen(
                                 onDismiss = { playerButtonsSheetOpen = false }
                             )
                         }
+                    }
                     }
 
                 }
@@ -1227,12 +1239,13 @@ fun SettingsScreen(
                         }
                     }
 
+                    // Profile activity posts the now-playing to a linked
+                    // chat account; with no session there is nothing to
+                    // post and nowhere to link, so the whole section waits
+                    // for a login instead of showing one inert row.
+                    if (signedIn) {
                     item {
                         SettingsSectionHeader(title = stringResource(R.string.listening_activity))
-                        // Profile activity posts the now-playing to a linked
-                        // chat account; with no session there is nothing to
-                        // post and nowhere to link, so the row stays visible
-                        // but grey and inert until a login exists.
                         SettingsCategoryRow(
                             title = stringResource(R.string.discord_presence),
                             description = stringResource(R.string.share_what_you_re_listening_to_on_your),
@@ -1240,7 +1253,13 @@ fun SettingsScreen(
                             enabled = signedIn
                         )
                     }
+                    }
 
+                    // Playback's rows only bite once the player exists: a
+                    // signed-out install sits in the login webview, where
+                    // nothing can play, cache, crossfade or resume, so the
+                    // section stays with the session that will use it.
+                    if (signedIn) {
                     item {
                         SettingsSectionHeader(title = stringResource(R.string.playback))
                         SettingsToggleRow(
@@ -1487,6 +1506,7 @@ fun SettingsScreen(
                             )
                         }
                     }
+                    }
 
                     // The fine-tune sheets used to live in an item here, in
                     // the More category: a long-press in General or
@@ -1600,20 +1620,28 @@ fun SettingsScreen(
                                 style = EncoreTheme.typography.bodyMediumBold.copy(color = EncoreColors.Green)
                             )
                         }
+                        // The notice preview rehearses a popup whose rows are
+                        // the account's own feed: with no session there is no
+                        // feed to sample, so the row stays visible but grey
+                        // and inert until a login exists — same deal as the
+                        // signed-out Log out row in General.
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(vertical = 6.dp)
                                 .clip(RoundedCornerShape(10.dp))
                                 .background(EncoreColors.Card)
-                                .clickable { setNoticePreview(true) }
+                                .clickable(enabled = signedIn) { setNoticePreview(true) }
                                 .padding(horizontal = 14.dp, vertical = 12.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     text = stringResource(R.string.debug_notice_preview),
-                                    style = EncoreTheme.typography.bodyMediumBold
+                                    style = EncoreTheme.typography.bodyMediumBold.copy(
+                                        color = if (signedIn) EncoreColors.TextPrimary
+                                        else EncoreColors.TextSecondary
+                                    )
                                 )
                                 Text(
                                     text = stringResource(R.string.debug_notice_preview_subtitle),
