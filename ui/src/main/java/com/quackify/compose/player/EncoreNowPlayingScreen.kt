@@ -1680,6 +1680,7 @@ fun EncoreNowPlayingScreen(
         if (isLyricsMenuOpen) {
             LyricsShortcutSheet(
                 streamSource = streamSource,
+                wordSynced = lyrics.any { it.isWordSynced },
                 onDismiss = { isLyricsMenuOpen = false },
                 onShareClick = { isLyricsShareOpen = true },
                 onOpenTranslationLanguage = { isTranslationLanguageSheetOpen = true },
