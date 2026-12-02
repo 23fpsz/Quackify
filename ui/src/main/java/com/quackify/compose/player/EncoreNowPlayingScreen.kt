@@ -229,6 +229,15 @@ private const val AMBIENT_IDLE_FADE_MS = 350
  * enough that settling in front of the canvas never feels like waiting.
  */
 private const val CANVAS_TOP_FOCUS_SETTLE_MS = 1_000L
+
+/**
+ * How long a fullscreen reader's entrance runs before the player it
+ * covers stops drawing. The slide-in still needs the player visible
+ * beneath it, so the settle only flips once the reader has fully
+ * claimed the screen — and any dismissal flips it back the same frame
+ * the exit begins.
+ */
+private const val READER_SETTLE_MS = 340L
 private const val REVEAL_ARTWORK_DELAY_MS = 0
 private const val REVEAL_INFO_DELAY_MS = 90
 private const val REVEAL_CONTROLS_DELAY_MS = 160
@@ -501,6 +510,22 @@ fun EncoreNowPlayingScreen(
     // and the waves already starve the same way, and the covered strips
     // stop repainting underneath the overlay for an audience they lack.
     val readersCoverPlayer = isLyricsFullscreen || isTranscriptFullscreen
+    // A settled reader owns every pixel on the screen, and the player it
+    // covers stops drawing underneath it — the gradient, the cards and the
+    // canvas all sit out every frame the reader animates instead of
+    // compositing behind its back. The settle waits the entrance out before
+    // flipping, and hands the screen back the moment a reader starts
+    // leaving; only the raster work stops, so layout, state and input carry
+    // on untouched and the player returns exactly as it left.
+    var readersSettled by remember { mutableStateOf(false) }
+    LaunchedEffect(readersCoverPlayer) {
+        if (!readersCoverPlayer) {
+            readersSettled = false
+        } else {
+            delay(READER_SETTLE_MS)
+            if (readersCoverPlayer) readersSettled = true
+        }
+    }
     val lyricClock = rememberLyricClock(
         reportedPositionMs = { currentPositionMs },
         isPlaying = isPlaying,
@@ -894,6 +919,12 @@ fun EncoreNowPlayingScreen(
                 .graphicsLayer {
                     translationY = playerOffsetY.value.coerceAtLeast(0f)
                 }
+                // The settled reader's floor: while one is fully arrived the
+                // content below declines to draw at all, which takes the
+                // covered player — its wash, its cards, everything the
+                // reader's DeepFeel clocks would otherwise composite over —
+                // out of every frame's render pass.
+                .drawWithContent { if (!readersSettled) drawContent() }
         ) {
         Box(
             modifier = Modifier
@@ -936,6 +967,7 @@ fun EncoreNowPlayingScreen(
             CanvasVideoPlayer(
                 filePath = canvasFilePath,
                 zoom = CANVAS_ZOOM,
+                paused = readersCoverPlayer,
                 modifier = Modifier.fillMaxSize()
             )
             Box(
@@ -984,6 +1016,7 @@ fun EncoreNowPlayingScreen(
                     coverUrl = coverUrl,
                     canvasFilePath = canvasFilePath,
                     canvasActive = canvasActive,
+                    canvasPaused = readersCoverPlayer,
                     videoActive = videoActive,
                     musicVideoAvailable = musicVideoAvailable,
                     videoSwitching = videoSwitching,
@@ -1082,6 +1115,7 @@ fun EncoreNowPlayingScreen(
                                     backgroundColor = animatedDominantColor,
                                     canvasFilePath = canvasFilePath,
                                     isCanvasEnabled = canvasActive,
+                                    canvasPaused = readersCoverPlayer,
                                     videoActive = videoActive,
                                     gestureModifier = if (canvasActive && !videoActive) artworkSwipeModifier else Modifier,
                                     videoQualities = videoQualities,
@@ -2109,6 +2143,9 @@ private fun NowPlayingArtworkCard(
     backgroundColor: Color,
     canvasFilePath: String?,
     isCanvasEnabled: Boolean,
+    /** Whether the canvas loop stops pushing frames: a fullscreen reader
+     *  covering the player whole would have it decode for no one. */
+    canvasPaused: Boolean = false,
     gestureModifier: Modifier = Modifier,
     videoActive: Boolean = false,
     videoFullBleed: Boolean = false,
@@ -2307,6 +2344,7 @@ private fun NowPlayingArtworkCard(
             canvasActive -> {
                 CanvasVideoPlayer(
                     filePath = canvasFilePath,
+                    paused = canvasPaused,
                     modifier = Modifier.fillMaxSize()
                 )
             }
@@ -3554,6 +3592,9 @@ private fun TabletFullscreenNowPlaying(
     coverUrl: String?,
     canvasFilePath: String?,
     canvasActive: Boolean,
+    /** Whether the canvas loop stops pushing frames: a fullscreen reader
+     *  covering the player whole would have it decode for no one. */
+    canvasPaused: Boolean = false,
     videoActive: Boolean,
     musicVideoAvailable: Boolean,
     videoSwitching: Boolean,
@@ -3690,6 +3731,7 @@ private fun TabletFullscreenNowPlaying(
                             backgroundColor = dominantColor,
                             canvasFilePath = canvasFilePath,
                             isCanvasEnabled = canvasActive,
+                            canvasPaused = canvasPaused,
                             videoActive = videoActive,
                             gestureModifier = if (canvasActive && !videoActive) artworkSwipeModifier else Modifier,
                             videoQualities = videoQualities,
