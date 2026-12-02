@@ -480,7 +480,7 @@
     <string name="retry">RETRY</string>
     <string name="webview_reload">Reload page</string>
     <string name="clear_webview_cache_title">Clear the web cache?</string>
-    <string name="clear_webview_cache_message">The page's cached files are dropped and the page reloads fresh. Your login and cookies stay.</string>
+    <string name="clear_webview_cache_message">The page\'s cached files are dropped and the page reloads fresh. Your login and cookies stay.</string>
     <string name="clear_webview_cache_confirm">Clear and reload</string>
     <string name="save">Save</string>
     <string name="save_album">Save album</string>
