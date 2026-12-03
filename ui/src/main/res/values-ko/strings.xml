@@ -521,6 +521,15 @@
     <string name="download">다운로드</string>
     <string name="download_episode">에피소드 다운로드</string>
     <string name="downloaded">다운로드됨</string>
+    <string name="local_files">로컬 파일</string>
+    <string name="check_local_files">로컬 파일 확인</string>
+    <string name="local_files_empty">아직 로컬 파일이 없습니다</string>
+    <string name="local_files_missing_count">로컬 파일 %1$d개가 없습니다</string>
+    <string name="local_files_all_present">모든 로컬 파일이 있습니다</string>
+    <string name="downloads_channel_name">다운로드</string>
+    <string name="download_complete">다운로드 완료</string>
+    <string name="download_failed">다운로드 실패</string>
+    <string name="downloading">다운로드 중…</string>
     <string name="drag_to_reorder">드래그하여 순서 변경</string>
     <string name="explicit_badge">E</string>
     <string name="earlier">이전</string>

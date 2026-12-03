@@ -3,6 +3,7 @@ package com.quackify.compose.shell
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.platform.LocalContext
+import com.quackify.compose.downloads.TrackDownloads
 import com.quackify.backend.model.ConnectDevice
 import com.quackify.compose.playlist.TrackItem
 import com.quackify.backend.core.auth.EncoreAuth
@@ -473,6 +474,7 @@ private fun ShellEntityOptionsSheets(
     canAdministratePlaylist: Boolean = false,
     onPlaylistPrivacyToggle: (Boolean) -> Unit = {},
 ) {
+    val downloadsContext = LocalContext.current
     TrackOptionsSheet(
         track = selectedTrack,
         isOpen = flags.trackOptions,
@@ -496,6 +498,12 @@ private fun ShellEntityOptionsSheets(
         onToggleTasteExclusion = onToggleTasteExclusion,
         onRemoveFromPlaylist = onRemoveTrackFromPlaylist,
         onAddToPlaylist = onAddToPlaylistFromTrack,
+        onDownload = {
+            // The download always rides the YTM catalogue alone, whatever
+            // the Source Stream order says; the queue itself skips tracks
+            // that already landed.
+            selectedTrack?.let { TrackDownloads.enqueue(downloadsContext, it) }
+        },
         onSongRadio = onSongRadio,
         onSleepTimerClick = onSleepTimerClick,
         sleepTimer = sleepTimer,

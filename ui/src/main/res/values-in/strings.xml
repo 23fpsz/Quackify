@@ -201,6 +201,15 @@
 <string name="download">Unduh</string>
 <string name="download_episode">Unduh episode</string>
 <string name="downloaded">Diunduh</string>
+    <string name="local_files">File Lokal</string>
+    <string name="check_local_files">Periksa file lokal</string>
+    <string name="local_files_empty">Belum ada file lokal</string>
+    <string name="local_files_missing_count">%1$d file lokal hilang</string>
+    <string name="local_files_all_present">Semua file lokal aman</string>
+    <string name="downloads_channel_name">Unduhan</string>
+    <string name="download_complete">Unduhan selesai</string>
+    <string name="download_failed">Unduhan gagal</string>
+    <string name="downloading">Mengunduh…</string>
 <string name="drag_to_reorder">Seret untuk mengubah urutan</string>
 <string name="explicit_badge">E</string>
 <string name="earlier">Lebih awal</string>

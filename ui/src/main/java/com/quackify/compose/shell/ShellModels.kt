@@ -50,7 +50,8 @@ enum class ShellScreen {
     EPISODE,
     BROWSE,
     ADD_TRACKS,
-    PROFILE
+    PROFILE,
+    LOCAL_FILES
 }
 
 data class PlaylistEditDraft(

@@ -139,6 +139,15 @@
     <string name="download">Scarica</string>
     <string name="download_episode">Scarica episodio</string>
     <string name="downloaded">Scaricato</string>
+    <string name="local_files">File locali</string>
+    <string name="check_local_files">Controlla i file locali</string>
+    <string name="local_files_empty">Ancora nessun file locale</string>
+    <string name="local_files_missing_count">%1$d file locali mancanti</string>
+    <string name="local_files_all_present">Tutti i file locali ci sono</string>
+    <string name="downloads_channel_name">Download</string>
+    <string name="download_complete">Download completato</string>
+    <string name="download_failed">Download non riuscito</string>
+    <string name="downloading">Download in corso…</string>
     <string name="drag_to_reorder">Trascina per riordinare</string>
     <string name="earlier">Prima</string>
     <string name="edit">Modifica</string>

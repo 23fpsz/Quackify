@@ -533,6 +533,15 @@
     <string name="download">Скачать</string>
     <string name="download_episode">Скачать эпизод</string>
     <string name="downloaded">Скачано</string>
+    <string name="local_files">Локальные файлы</string>
+    <string name="check_local_files">Проверить локальные файлы</string>
+    <string name="local_files_empty">Локальных файлов пока нет</string>
+    <string name="local_files_missing_count">Отсутствует локальных файлов: %1$d</string>
+    <string name="local_files_all_present">Все локальные файлы на месте</string>
+    <string name="downloads_channel_name">Загрузки</string>
+    <string name="download_complete">Загрузка завершена</string>
+    <string name="download_failed">Не удалось загрузить</string>
+    <string name="downloading">Загрузка…</string>
     <string name="drag_to_reorder">Перетащите, чтобы изменить порядок</string>
     <string name="explicit_badge">E</string>
     <string name="earlier">Раньше</string>
