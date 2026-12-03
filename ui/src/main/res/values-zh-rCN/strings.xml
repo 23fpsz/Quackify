@@ -7,6 +7,7 @@
     <string name="back">返回</string>
     <string name="play">播放</string>
     <string name="previous">上一首</string>
+    <string name="previous_7_days">前 7 天</string>
     <string name="next">下一首</string>
     <string name="shuffle">随机播放</string>
     <string name="queue">播放队列</string>
@@ -240,6 +241,7 @@
     <string name="made_for">为 %1$s 制作</string>
     <string name="top_result">最佳结果</string>
     <string name="top_tracks_this_month">本月热门歌曲</string>
+    <string name="top_artists">热门艺术家</string>
     <string name="top_artists_this_month">本月热门艺人</string>
     <string name="recent_searches">最近搜索</string>
     <string name="clear_recent_searches">清除最近搜索</string>
@@ -582,6 +584,7 @@
     <string name="lyrics_alignment_right">居右</string>
     <string name="listening_history_lowercase">收听历史</string>
     <string name="listening_streak">连续收听</string>
+    <string name="last_7_days">最近 7 天</string>
     <string name="local_history">本地历史</string>
     <string name="login_streak">连续登录</string>
     <string name="minutes_played">收听分钟数</string>
@@ -702,6 +705,7 @@
     <string name="exit_fullscreen_video">退出全屏视频</string>
     <string name="top_artist">热门艺人</string>
     <string name="top_playlist">热门歌单</string>
+    <string name="top_playlists">热门播放列表</string>
     <string name="topbarcenter">TopBarCenter</string>
     <string name="tracks_you_play_will_show_up_here">你播放的曲目会显示在这里。</string>
     <string name="transparent">透明</string>

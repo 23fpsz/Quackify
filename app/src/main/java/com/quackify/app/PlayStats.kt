@@ -15,12 +15,24 @@ data class PlayStatsSnapshot(
     val topPlaylistName: String = "",
     val topPlaylistUri: String = "",
     val topPlaylistPlays: Int = 0,
+    val daysMs: Map<String, Long> = emptyMap(),
+    val loginDays: Set<String> = emptySet(),
+    val topArtists: List<PlayTally> = emptyList(),
+    val topPlaylists: List<PlayTally> = emptyList(),
+)
+
+data class PlayTally(
+    val uri: String = "",
+    val name: String = "",
+    val plays: Int = 0,
 )
 
 object PlayStats {
 
     private const val PREFS = "quackify.client"
     private const val KEY = "playStats"
+    private const val TOP_LIST_LIMIT = 5
+    private const val DAY_KEEP = 35
 
     fun snapshot(context: Context): PlayStatsSnapshot {
         return snapshotOf(read(context))
@@ -37,6 +49,7 @@ object PlayStats {
         if (root.optString("lastLoginDay") != today) {
             root.put("loginStreak", nextStreak(root.optInt("loginStreak"), root.optString("lastLoginDay")))
             root.put("lastLoginDay", today)
+            markDay(root, "loginDays", today)
             write(context, root)
         }
         return snapshotOf(root)
@@ -56,6 +69,10 @@ object PlayStats {
         if (ms <= 0L) return
         val root = read(context)
         root.put("totalMs", root.optLong("totalMs") + ms)
+        val days = root.optJSONObject("days") ?: JSONObject().also { root.put("days", it) }
+        val today = dayKey()
+        days.put(today, days.optLong(today) + ms)
+        pruneDays(days)
         write(context, root)
     }
 
@@ -81,37 +98,73 @@ object PlayStats {
     }
 
     private fun snapshotOf(root: JSONObject): PlayStatsSnapshot {
-        fun top(section: String): Triple<String, String, Int> {
-            val nodes = root.optJSONObject(section) ?: return Triple("", "", 0)
-            var bestUri = ""
-            var bestName = ""
-            var bestPlays = 0
+        fun topList(section: String): List<PlayTally> {
+            val nodes = root.optJSONObject(section) ?: return emptyList()
+            val out = mutableListOf<PlayTally>()
             val keys = nodes.keys()
             while (keys.hasNext()) {
                 val key = keys.next()
                 val node = nodes.optJSONObject(key) ?: continue
                 val plays = node.optInt("plays")
-                if (plays > bestPlays) {
-                    bestPlays = plays
-                    bestName = node.optString("name")
-                    bestUri = if (key.startsWith("spotify:")) key else ""
-                }
+                if (plays <= 0) continue
+                out += PlayTally(if (key.startsWith("spotify:")) key else "", node.optString("name"), plays)
             }
-            return Triple(bestUri, bestName, bestPlays)
+            return out.sortedByDescending { it.plays }.take(TOP_LIST_LIMIT)
         }
-        val topArtist = top("artists")
-        val topPlaylist = top("playlists")
+        val topArtists = topList("artists")
+        val topPlaylists = topList("playlists")
+        val daysMs = mutableMapOf<String, Long>()
+        root.optJSONObject("days")?.let { days ->
+            val keys = days.keys()
+            while (keys.hasNext()) {
+                val key = keys.next()
+                daysMs[key] = days.optLong(key)
+            }
+        }
+        val loginDays = mutableSetOf<String>()
+        root.optJSONObject("loginDays")?.let { marks ->
+            val keys = marks.keys()
+            while (keys.hasNext()) loginDays += keys.next()
+        }
+        val topArtist = topArtists.firstOrNull()
+        val topPlaylist = topPlaylists.firstOrNull()
         return PlayStatsSnapshot(
             totalMs = root.optLong("totalMs"),
             loginStreak = root.optInt("loginStreak"),
             listenStreak = root.optInt("listenStreak"),
-            topArtistName = topArtist.second,
-            topArtistUri = topArtist.first,
-            topArtistPlays = topArtist.third,
-            topPlaylistName = topPlaylist.second,
-            topPlaylistUri = topPlaylist.first,
-            topPlaylistPlays = topPlaylist.third,
+            topArtistName = topArtist?.name.orEmpty(),
+            topArtistUri = topArtist?.uri.orEmpty(),
+            topArtistPlays = topArtist?.plays ?: 0,
+            topPlaylistName = topPlaylist?.name.orEmpty(),
+            topPlaylistUri = topPlaylist?.uri.orEmpty(),
+            topPlaylistPlays = topPlaylist?.plays ?: 0,
+            daysMs = daysMs,
+            loginDays = loginDays,
+            topArtists = topArtists,
+            topPlaylists = topPlaylists,
         )
+    }
+
+    private fun markDay(root: JSONObject, section: String, day: String) {
+        val marks = root.optJSONObject(section) ?: JSONObject().also { root.put(section, it) }
+        marks.put(day, 1)
+        pruneDays(marks)
+    }
+
+    private fun pruneDays(section: JSONObject) {
+        val keys = mutableListOf<String>()
+        val iterator = section.keys()
+        while (iterator.hasNext()) keys += iterator.next()
+        if (keys.size <= DAY_KEEP) return
+        val ordered = keys.sortedBy(::dayOrdinal)
+        for (key in ordered.subList(0, ordered.size - DAY_KEEP)) section.remove(key)
+    }
+
+    private fun dayOrdinal(key: String): Long {
+        val parts = key.split("-")
+        val year = parts.getOrNull(0)?.toLongOrNull() ?: 0L
+        val day = parts.getOrNull(1)?.toLongOrNull() ?: 0L
+        return year * 1000L + day
     }
 
     private fun nextStreak(current: Int, lastDay: String): Int =

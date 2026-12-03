@@ -7,6 +7,7 @@
     <string name="back">뒤로</string>
     <string name="play">재생</string>
     <string name="previous">이전 곡</string>
+    <string name="previous_7_days">이전 7일</string>
     <string name="next">다음 곡</string>
     <string name="shuffle">셔플</string>
     <string name="queue">대기열</string>
@@ -240,6 +241,7 @@
     <string name="made_for">%1$s님을 위해 제작됨</string>
     <string name="top_result">상위 결과</string>
     <string name="top_tracks_this_month">이번 달 인기 곡</string>
+    <string name="top_artists">인기 아티스트</string>
     <string name="top_artists_this_month">이번 달 인기 아티스트</string>
     <string name="recent_searches">최근 검색어</string>
     <string name="clear_recent_searches">최근 검색어 지우기</string>
@@ -582,6 +584,7 @@
     <string name="lyrics_alignment_right">오른쪽</string>
     <string name="listening_history_lowercase">청취 기록</string>
     <string name="listening_streak">연속 청취</string>
+    <string name="last_7_days">지난 7일</string>
     <string name="local_history">로컬 기록</string>
     <string name="login_streak">연속 로그인</string>
     <string name="minutes_played">재생 시간(분)</string>
@@ -702,6 +705,7 @@
     <string name="exit_fullscreen_video">전체 화면 동영상 종료</string>
     <string name="top_artist">인기 아티스트</string>
     <string name="top_playlist">인기 플레이리스트</string>
+    <string name="top_playlists">인기 플레이리스트</string>
     <string name="topbarcenter">TopBarCenter</string>
     <string name="tracks_you_play_will_show_up_here">재생한 곡이 여기에 표시됩니다.</string>
     <string name="transparent">투명</string>

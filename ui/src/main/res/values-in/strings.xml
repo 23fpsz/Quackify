@@ -263,6 +263,7 @@
 <string name="log_out">Keluar</string>
 <string name="language">Bahasa</string>
 <string name="language_system_default">Default sistem</string>
+    <string name="last_7_days">7 hari terakhir</string>
     <string name="local_history">Riwayat lokal</string>
 <string name="login_streak">Rangkaian login</string>
 <string name="lyrics">Lirik</string>
@@ -370,6 +371,7 @@
 <string name="prepares_the_next_track_while_the_current_one_pl">Menyiapkan trek berikutnya saat trek saat ini diputar, sehingga album dan playlist dapat berjalan tanpa jeda di antara lagu.</string>
 <string name="preview">Pratinjau</string>
 <string name="previous">Sebelumnya</string>
+    <string name="previous_7_days">7 hari sebelumnya</string>
 <string name="profiles">Profil</string>
 <string name="public_playlist">Playlist publik</string>
 <string name="private_playlist">Playlist privat</string>
@@ -474,8 +476,10 @@
 <string name="toggle_fullscreen_video">Alihkan mode video layar penuh</string>
 <string name="exit_fullscreen_video">Keluar dari video layar penuh</string>
 <string name="top_artist">Artis teratas</string>
+    <string name="top_artists">Artis teratas</string>
 <string name="top_artists_this_month">Artis teratas bulan ini</string>
 <string name="top_playlist">Playlist teratas</string>
+    <string name="top_playlists">Playlist teratas</string>
 <string name="top_result">Hasil teratas</string>
 <string name="top_tracks_this_month">Trek teratas bulan ini</string>
 <string name="topbarcenter">TopBarCenter</string>

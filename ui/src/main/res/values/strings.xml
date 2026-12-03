@@ -275,6 +275,7 @@
     <string name="log_out">Log out</string>
     <string name="language">Language</string>
     <string name="language_system_default">System default</string>
+    <string name="last_7_days">Last 7 days</string>
     <string name="local_history">Local History</string>
     <string name="login_streak">Login streak</string>
     <string name="lyrics">Lyrics</string>
@@ -411,6 +412,7 @@
     <string name="prepares_the_next_track_while_the_current_one_pl">Prepares the next track while the current one plays, so albums and playlists flow without silence between songs.</string>
     <string name="preview">Preview</string>
     <string name="previous">Previous</string>
+    <string name="previous_7_days">Previous 7 days</string>
     <string name="profiles">Profiles</string>
     <string name="public_playlist">Public playlist</string>
     <string name="private_playlist">Private playlist</string>
@@ -576,8 +578,10 @@
     <string name="toggle_fullscreen_video">Toggle fullscreen video</string>
     <string name="exit_fullscreen_video">Exit fullscreen video</string>
     <string name="top_artist">Top artist</string>
+    <string name="top_artists">Top artists</string>
     <string name="top_artists_this_month">Top artists this month</string>
     <string name="top_playlist">Top playlist</string>
+    <string name="top_playlists">Top playlists</string>
     <string name="top_result">Top result</string>
     <string name="top_tracks_this_month">Top tracks this month</string>
     <string name="topbarcenter">TopBarCenter</string>
