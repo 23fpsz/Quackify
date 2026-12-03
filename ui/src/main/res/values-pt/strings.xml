@@ -7,6 +7,7 @@
     <string name="back">Voltar</string>
     <string name="play">Tocar</string>
     <string name="previous">Anterior</string>
+    <string name="previous_7_days">7 dias anteriores</string>
     <string name="next">Próxima</string>
     <string name="shuffle">Aleatório</string>
     <string name="queue">Fila</string>
@@ -240,6 +241,7 @@
     <string name="made_for">Feito para %1$s</string>
     <string name="top_result">Principal resultado</string>
     <string name="top_tracks_this_month">Principais músicas deste mês</string>
+    <string name="top_artists">Principais artistas</string>
     <string name="top_artists_this_month">Principais artistas deste mês</string>
     <string name="recent_searches">Buscas recentes</string>
     <string name="clear_recent_searches">Limpar buscas recentes</string>
@@ -584,6 +586,7 @@
     <string name="lyrics_alignment_right">Direita</string>
     <string name="listening_history_lowercase">Histórico de reprodução</string>
     <string name="listening_streak">Sequência de audição</string>
+    <string name="last_7_days">Últimos 7 dias</string>
     <string name="local_history">Histórico local</string>
     <string name="login_streak">Sequência de login</string>
     <string name="minutes_played">Minutos ouvidos</string>
@@ -704,6 +707,7 @@
     <string name="exit_fullscreen_video">Sair do vídeo em tela cheia</string>
     <string name="top_artist">Artista em destaque</string>
     <string name="top_playlist">Playlist em destaque</string>
+    <string name="top_playlists">Principais playlists</string>
     <string name="topbarcenter">TopBarCenter</string>
     <string name="tracks_you_play_will_show_up_here">As músicas que você ouvir aparecerão aqui.</string>
     <string name="transparent">Transparente</string>

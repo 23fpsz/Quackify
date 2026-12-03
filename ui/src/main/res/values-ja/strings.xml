@@ -7,6 +7,7 @@
     <string name="back">戻る</string>
     <string name="play">再生</string>
     <string name="previous">前の曲</string>
+    <string name="previous_7_days">前の7日間</string>
     <string name="next">次の曲</string>
     <string name="shuffle">シャッフル</string>
     <string name="queue">キュー</string>
@@ -240,6 +241,7 @@
     <string name="made_for">%1$s さんのために作成</string>
     <string name="top_result">上位の結果</string>
     <string name="top_tracks_this_month">今月の人気の曲</string>
+    <string name="top_artists">トップアーティスト</string>
     <string name="top_artists_this_month">今月の人気のアーティスト</string>
     <string name="recent_searches">最近の検索</string>
     <string name="clear_recent_searches">最近の検索を削除</string>
@@ -582,6 +584,7 @@
     <string name="lyrics_alignment_right">右</string>
     <string name="listening_history_lowercase">再生履歴</string>
     <string name="listening_streak">連続再生記録</string>
+    <string name="last_7_days">過去7日間</string>
     <string name="local_history">ローカル履歴</string>
     <string name="login_streak">連続ログイン記録</string>
     <string name="minutes_played">再生時間（分）</string>
@@ -702,6 +705,7 @@
     <string name="exit_fullscreen_video">全画面動画を終了</string>
     <string name="top_artist">トップアーティスト</string>
     <string name="top_playlist">トッププレイリスト</string>
+    <string name="top_playlists">トッププレイリスト</string>
     <string name="topbarcenter">TopBarCenter</string>
     <string name="tracks_you_play_will_show_up_here">再生した曲がここに表示されます。</string>
     <string name="transparent">透明</string>
