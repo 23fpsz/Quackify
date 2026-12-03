@@ -74,6 +74,7 @@ import com.quackify.compose.R
 import com.quackify.compose.format.parseHexColor
 import com.quackify.compose.theme.EncoreAnimation
 import com.quackify.compose.theme.EncoreColors
+import com.quackify.compose.downloads.ThinDownloadBar
 import com.quackify.compose.theme.EncoreTheme
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.onClick
@@ -580,7 +581,9 @@ fun EncoreTrackRow(
     artistUri: String = "",
     onLikeToggle: (() -> Unit)? = null,
     onAddToQueue: (() -> Unit)? = null,
-    playable: Boolean = true
+    playable: Boolean = true,
+    /** The track's uri, so the row can wear its download's thin progress bar. */
+    downloadUri: String? = null
 ) {
     val isBanned = com.quackify.compose.bans.ArtistBans.isBanned(artistUri)
     val isDimmed = isBanned || !playable
@@ -588,6 +591,7 @@ fun EncoreTrackRow(
         onAddToQueue = onAddToQueue?.takeIf { !isBanned },
         modifier = modifier
     ) {
+        Box(modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -710,6 +714,14 @@ fun EncoreTrackRow(
                 size = 36.dp,
                 iconSize = 20.dp
             )
+        }
+        // The flight's thin telltale: two dips of green along the row's
+        // bottom edge, filling as the bytes land. An idle track shows
+        // nothing at all.
+        ThinDownloadBar(
+            uri = downloadUri,
+            modifier = Modifier.align(Alignment.BottomCenter)
+        )
         }
     }
 }

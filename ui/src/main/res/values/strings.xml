@@ -172,6 +172,15 @@
     <string name="download">Download</string>
     <string name="download_episode">Download episode</string>
     <string name="downloaded">Downloaded</string>
+    <string name="local_files">Local Files</string>
+    <string name="check_local_files">Check local files</string>
+    <string name="local_files_empty">No local files yet</string>
+    <string name="local_files_missing_count">%1$d local files are missing</string>
+    <string name="local_files_all_present">All local files are present</string>
+    <string name="downloads_channel_name">Downloads</string>
+    <string name="download_complete">Download complete</string>
+    <string name="download_failed">Download failed</string>
+    <string name="downloading">Downloading…</string>
     <string name="drag_to_reorder">Drag to reorder</string>
     <string name="explicit_badge">E</string>
     <string name="earlier">Earlier</string>

@@ -38,6 +38,7 @@ import com.quackify.compose.screens.CategoryShelf
 import com.quackify.compose.screens.EncoreCategoryScreen
 import com.quackify.compose.screens.EncoreNotification
 import com.quackify.compose.screens.HistoryStats
+import com.quackify.compose.screens.LocalFilesScreen
 import com.quackify.compose.screens.PopularTrack
 import com.quackify.compose.screens.ProfileContextCard
 import com.quackify.compose.screens.SettingsLocks
@@ -256,9 +257,15 @@ internal fun ShellLibraryRoute(
         onProfileClick = env.openProfileDrawer,
         onPlusClick = { env.flags.isCreateSheetOpen = true },
         onSortClick = { env.flags.isSortSheetOpen = true },
+        onLocalFilesClick = { env.navController.openLocalFiles() },
         currentSort = env.currentSortOption,
         sortDirection = env.currentSortDirection
     )
+}
+
+@Composable
+internal fun ShellLocalFilesRoute(env: ShellRouteEnv) {
+    LocalFilesScreen(onBackClick = env.handleBack)
 }
 
 @Composable

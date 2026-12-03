@@ -91,6 +91,9 @@ data class LibraryItem(
  * - Sort button ("Recents" etc.) & Grid vs List view toggle
  * - Dynamic List / 2-Column Grid views
  */
+/** The Local Files shelf's own uri — no catalogue ever mints this one. */
+private const val LOCAL_FILES_URI = "quackify:local-files"
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun EncoreLibraryScreen(
@@ -104,6 +107,7 @@ fun EncoreLibraryScreen(
     onSortClick: () -> Unit = {},
     onItemLongPress: (LibraryItem) -> Unit = {},
     onFolderClick: (LibraryItem) -> Unit = {},
+    onLocalFilesClick: () -> Unit = {},
     currentSort: LibrarySortOption = LibrarySortOption.RECENTS,
     sortDirection: SortDirection = SortDirection.DESCENDING,
     loading: Boolean = false,
@@ -136,6 +140,15 @@ fun EncoreLibraryScreen(
     )
 
     val allLibraryItems = items.orEmpty()
+    // The landed downloads' home shelf, synthesised rather than loaded: it
+    // answers only to the Downloaded chip and opens the Local Files page.
+    val localFilesItem = LibraryItem(
+        title = stringResource(R.string.local_files),
+        subtitle = stringResource(R.string.downloaded),
+        type = LibraryItemType.PLAYLIST,
+        isDownloaded = true,
+        uri = LOCAL_FILES_URI
+    )
     val filteredItems = remember(allLibraryItems, selectedFilter, searchFilterText, currentSort, sortDirection) {
         var result = allLibraryItems.filter { item ->
             val matchesFilter = when (selectedFilter) {
@@ -183,6 +196,17 @@ fun EncoreLibraryScreen(
             }
         }
         result = result.sortedBy { !it.isPinned }
+        // The Local Files shelf rides under the Downloaded chip alone: it is
+        // not a library item the catalogue ever loads, so nothing else ever
+        // sees it, and the search column still gets its say.
+        if (selectedFilter == "Downloaded" && (
+                    searchFilterText.isBlank() ||
+                            localFilesItem.title.contains(searchFilterText, ignoreCase = true) ||
+                            localFilesItem.subtitle.contains(searchFilterText, ignoreCase = true)
+                    )
+        ) {
+            result = listOf(localFilesItem) + result
+        }
         result
     }
 
@@ -529,6 +553,7 @@ fun EncoreLibraryScreen(
                                         // The URI is the last word on what a row opens;
                                         // a mistyped kind must never send a show to
                                         // the playlist screen again.
+                                        item.uri == LOCAL_FILES_URI -> onLocalFilesClick()
                                         item.uri.startsWith("spotify:show:") ->
                                             onPodcastClick(item.title, item.uri)
                                         item.uri.startsWith("spotify:album:") ->
@@ -565,6 +590,13 @@ fun EncoreLibraryScreen(
                             } else if (item.title == "Liked Songs") {
                                 Icon(
                                     painter = painterResource(id = R.drawable.encore_icon_heart_active_24),
+                                    contentDescription = null,
+                                    tint = Color.White,
+                                    modifier = Modifier.size(28.dp)
+                                )
+                            } else if (item.uri == LOCAL_FILES_URI) {
+                                Icon(
+                                    painter = painterResource(id = R.drawable.encore_icon_downloaded_24),
                                     contentDescription = null,
                                     tint = Color.White,
                                     modifier = Modifier.size(28.dp)
@@ -645,6 +677,7 @@ fun EncoreLibraryScreen(
                                         // The URI is the last word on what a row opens;
                                         // a mistyped kind must never send a show to
                                         // the playlist screen again.
+                                        item.uri == LOCAL_FILES_URI -> onLocalFilesClick()
                                         item.uri.startsWith("spotify:show:") ->
                                             onPodcastClick(item.title, item.uri)
                                         item.uri.startsWith("spotify:album:") ->
@@ -682,6 +715,13 @@ fun EncoreLibraryScreen(
                             } else if (item.title == "Liked Songs") {
                                 Icon(
                                     painter = painterResource(id = R.drawable.encore_icon_heart_active_24),
+                                    contentDescription = null,
+                                    tint = Color.White,
+                                    modifier = Modifier.size(24.dp)
+                                )
+                            } else if (item.uri == LOCAL_FILES_URI) {
+                                Icon(
+                                    painter = painterResource(id = R.drawable.encore_icon_downloaded_24),
                                     contentDescription = null,
                                     tint = Color.White,
                                     modifier = Modifier.size(24.dp)
