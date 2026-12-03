@@ -293,6 +293,12 @@ internal class ShellNavController(
         onOpenHistory?.invoke()
     }
 
+    /** The Local Files page, the landed downloads' own shelf in the shell. */
+    fun openLocalFiles() {
+        pushCurrentState()
+        nav.openScreen(ShellScreen.LOCAL_FILES, "local_files")
+    }
+
     fun openProfileDrawer() {
         flags.isProfileDrawerOpen = true
     }

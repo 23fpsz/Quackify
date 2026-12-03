@@ -225,6 +225,7 @@ fun EncoreProfileScreen(
                             isExplicit = track.explicit,
                             imageUrl = track.imageUrl.takeIf { it.isNotBlank() },
                             artistUri = track.artistUri,
+                            downloadUri = track.uri,
                             onAddToQueue = onTrackAddToQueue?.let { handler -> { handler(track) } }
                         )
                     }

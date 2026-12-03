@@ -95,6 +95,8 @@ fun TrackOptionsSheet(
     sleepTimer: SleepTimerOption? = null,
     /** Opens the "Save in" picker; null hides the row (non-track entities). */
     onAddToPlaylist: (() -> Unit)? = null,
+    /** Queues the track for a YTM-only download; null hides the row. */
+    onDownload: (() -> Unit)? = null,
     /** Shows the audio pipeline row; the caller gates it to the now-playing three-dot on tracks. */
     showAudioPipeline: Boolean = false,
     onAudioPipeline: () -> Unit = {},
@@ -252,6 +254,17 @@ fun TrackOptionsSheet(
                 thickness = 1.dp,
                 modifier = Modifier.padding(vertical = 16.dp)
             )
+
+            if (onDownload != null && !isEpisode && track.uri.startsWith("spotify:track:")) {
+                ContextMenuRowItem(
+                    title = stringResource(R.string.download),
+                    iconRes = R.drawable.encore_icon_download_24,
+                    onClick = {
+                        onDismiss()
+                        onDownload()
+                    }
+                )
+            }
 
             if (onRemoveFromPlaylist != null) {
                 ContextMenuRowItem(

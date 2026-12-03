@@ -86,6 +86,7 @@ import com.quackify.backend.model.PlaylistMember
 import com.quackify.backend.model.SuggestedPlaylist
 import com.quackify.compose.R
 import com.quackify.backend.player.OfflineSongs
+import com.quackify.compose.downloads.TrackDownloads
 import com.quackify.compose.components.EncoreChip
 import com.quackify.compose.components.EncorePlayButton
 import com.quackify.compose.components.matchesCurrent
@@ -301,11 +302,19 @@ fun EncorePlaylistScreen(
     var isSearching by remember { mutableStateOf(false) }
     var searchQuery by remember { mutableStateOf("") }
     var searchFilters by remember { mutableStateOf(setOf(PlaylistSearchFilter.TRACK)) }
-    var isDownloaded by remember { mutableStateOf(false) }
     var isShuffle by remember { mutableStateOf(false) }
     val realShuffle = onShuffleToggleClick != null
     val shuffleActive = if (realShuffle) shuffleMode != ShuffleMode.OFF else isShuffle
     val sortContext = LocalContext.current
+    // The header's download mark lights once the playlist's leading three
+    // tracks have all landed in Local Files; the tap queues whichever of
+    // them has not flown yet, and the queue itself skips the landed ones.
+    val downloadRegistry = TrackDownloads.rememberRegistry(sortContext)
+    val leadingDownloads = remember(tracks) {
+        tracks.filter { it.uri.startsWith("spotify:track:") }.take(3)
+    }
+    val isDownloaded = leadingDownloads.isNotEmpty() &&
+            leadingDownloads.all { leading -> downloadRegistry.any { it.uri == leading.uri } }
     // Offline, the page's own contents still open from the page cache, but
     // only the rows with a whole, unencrypted copy on disk can play — the
     // rest wear the disabled look until the network comes back.
@@ -664,6 +673,7 @@ fun EncorePlaylistScreen(
                             hasVideo = track.hasVideo,
                             imageUrl = track.imageUrl,
                             artistUri = track.artistUri,
+                            downloadUri = track.uri,
                             playable = !offline || OfflineSongs.has(sortContext, track.uri),
                             onClick = { onTrackSelect(track) },
                             onMoreClick = { onTrackOptionsClick(track) },
@@ -1141,7 +1151,11 @@ fun EncorePlaylistScreen(
                                         modifier = Modifier
                                             .size(32.dp)
                                             .clip(CircleShape)
-                                            .clickable { isDownloaded = !isDownloaded },
+                                            .clickable {
+                                                leadingDownloads.forEach { leading ->
+                                                    TrackDownloads.enqueue(sortContext, leading)
+                                                }
+                                            },
                                         contentAlignment = Alignment.Center
                                     ) {
                                         Icon(
@@ -1327,6 +1341,7 @@ fun EncorePlaylistScreen(
                         hasVideo = track.hasVideo,
                         imageUrl = track.imageUrl,
                         artistUri = track.artistUri,
+                        downloadUri = track.uri,
                         playable = !offline || OfflineSongs.has(sortContext, track.uri),
                         onClick = { onTrackSelect(track) },
                         onMoreClick = { onTrackOptionsClick(track) },

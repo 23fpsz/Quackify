@@ -1175,6 +1175,10 @@ fun EncoreAppShell(
                         libraryItems = routeData.libraryItems,
                         libraryLoading = routeData.libraryLoading,
                     )
+
+                    ShellScreen.LOCAL_FILES -> ShellLocalFilesRoute(
+                        env = hosts.route(),
+                    )
     
                     ShellScreen.PLAYLIST -> ShellPlaylistRoute(
                         env = hosts.route(),

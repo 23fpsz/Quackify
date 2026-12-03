@@ -1,0 +1,487 @@
+package com.quackify.compose.downloads
+
+import android.Manifest
+import android.app.Activity
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.content.ContentValues
+import android.content.Context
+import android.content.ContextWrapper
+import android.content.pm.PackageManager
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.Modifier
+import android.net.Uri
+import android.os.Build
+import android.os.Environment
+import android.provider.MediaStore
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.core.app.ActivityCompat
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
+import com.quackify.backend.connect.command.AudioFile
+import com.quackify.backend.connect.command.CommandTrack
+import com.quackify.backend.connect.command.ContentType
+import com.quackify.backend.connect.command.DirectFile
+import com.quackify.backend.player.YtMusicStreams
+import com.quackify.compose.playlist.TrackItem
+import com.quackify.compose.R
+import com.quackify.compose.theme.EncoreColors
+import java.io.File
+import java.io.OutputStream
+import java.net.HttpURLConnection
+import java.net.URL
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import org.json.JSONArray
+import org.json.JSONObject
+
+/**
+ * The track download engine. A download always rides the YouTube Music
+ * catalogue alone — the resolve never asks Settings > More's Source Stream
+ * order or lock for permission — because the download wants one known-good
+ * rendition, not whichever catalogue the playback stack happens to trust
+ * today.
+ *
+ * Landed copies live where the user can see and keep them, under
+ * `Download/Quackify/Local Files`, while the live progress rides a StateFlow
+ * the row items read (their thin bottom bars) and an ordinary Android
+ * notification the user can watch from anywhere. One download runs at a
+ * time: the same notification tracks one flight, never a race of many.
+ */
+object TrackDownloads {
+
+    /** One landed local file, as the Local Files page and the check see it. */
+    data class LocalFileEntry(
+        val uri: String,
+        val title: String,
+        val artist: String,
+        val imageUrl: String?,
+        val fileName: String,
+        val filePath: String,
+        val bytes: Long,
+        val downloadedAt: Long,
+    )
+
+    /** The live progress of one download, keyed by the track uri. */
+    data class LiveProgress(
+        val received: Long,
+        val total: Long,
+        val failed: Boolean = false,
+    ) {
+        val fraction: Float
+            get() = if (total > 0) (received.toFloat() / total).coerceIn(0f, 1f) else 0f
+    }
+
+    private const val STORE = "local_files.json"
+    private const val CHANNEL_ID = "quackify.downloads"
+    private const val NOTIFICATION_ID = 2001
+    private const val RELATIVE_DIR = "Download/Quackify/Local Files"
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val flight = MutableStateFlow<Map<String, LiveProgress>>(emptyMap())
+    private val landed = MutableStateFlow<List<LocalFileEntry>>(emptyList())
+    private val gate = Mutex()
+
+    @Volatile
+    private var loaded = false
+    private val loadLock = Any()
+
+    /** The landed downloads, for anyone who wants to observe the list. */
+    val registry: StateFlow<List<LocalFileEntry>> = landed.asStateFlow()
+
+    /** Brings the persisted registry in once per process; safe to call often. */
+    fun load(context: Context) {
+        synchronized(loadLock) {
+            if (loaded) return
+            loaded = true
+            val file = File(context.filesDir, STORE)
+            if (!file.exists()) return
+            val entries = runCatching {
+                val array = JSONArray(file.readText())
+                buildList {
+                    for (index in 0 until array.length()) {
+                        val json = array.optJSONObject(index) ?: continue
+                        add(
+                            LocalFileEntry(
+                                uri = json.optString("uri"),
+                                title = json.optString("title"),
+                                artist = json.optString("artist"),
+                                imageUrl = json.optString("imageUrl").ifBlank { null },
+                                fileName = json.optString("fileName"),
+                                filePath = json.optString("filePath"),
+                                bytes = json.optLong("bytes"),
+                                downloadedAt = json.optLong("downloadedAt"),
+                            )
+                        )
+                    }
+                }
+            }.getOrDefault(emptyList())
+            landed.value = entries
+        }
+    }
+
+    private fun persist(context: Context) {
+        val array = JSONArray()
+        landed.value.forEach { entry ->
+            array.put(
+                JSONObject()
+                    .put("uri", entry.uri)
+                    .put("title", entry.title)
+                    .put("artist", entry.artist)
+                    .put("imageUrl", entry.imageUrl.orEmpty())
+                    .put("fileName", entry.fileName)
+                    .put("filePath", entry.filePath)
+                    .put("bytes", entry.bytes)
+                    .put("downloadedAt", entry.downloadedAt)
+            )
+        }
+        runCatching { File(context.filesDir, STORE).writeText(array.toString()) }
+    }
+
+    /** Whether the track already has a landed local copy. */
+    fun isDownloaded(uri: String): Boolean =
+        uri.isNotBlank() && landed.value.any { it.uri == uri }
+
+    /**
+     * Asks the system to show the progress notification, politely: on
+     * Android 13+ the POST_NOTIFICATIONS grant decides, and a first download
+     * is the natural moment to ask for it. A refusal costs the notification
+     * alone — the rows' thin bars keep telling the story either way.
+     */
+    fun ensureNotificationPermission(context: Context) {
+        if (Build.VERSION.SDK_INT < 33) return
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS)
+            == PackageManager.PERMISSION_GRANTED
+        ) return
+        val activity = context.findActivity() ?: return
+        runCatching {
+            ActivityCompat.requestPermissions(
+                activity,
+                arrayOf(Manifest.permission.POST_NOTIFICATIONS),
+                5001,
+            )
+        }
+    }
+
+    /**
+     * Queues the track for a YTM-only download. Already-landed and in-flight
+     * tracks are quietly skipped, so the three-place triggers can fire
+     * freely: the queue never double-books a track.
+     */
+    fun enqueue(context: Context, track: TrackItem) {
+        if (!track.uri.startsWith("spotify:track:")) return
+        load(context)
+        if (isDownloaded(track.uri)) return
+        if (flight.value.containsKey(track.uri)) return
+        ensureNotificationPermission(context)
+        val app = context.applicationContext
+        scope.launch {
+            gate.withLock { run(app, track) }
+        }
+    }
+
+    /** The row items' read: the track's live fraction, or null when idle. */
+    @Composable
+    fun progressOf(uri: String?): Float? {
+        if (uri.isNullOrBlank()) return null
+        val live by flight.collectAsState()
+        val progress = live[uri] ?: return null
+        if (progress.failed) return null
+        // The resolve leg has no total yet; the bar still owes the row a
+        // sign of life, so it shows a sliver until the first bytes land.
+        return if (progress.total > 0) progress.fraction else 0.04f
+    }
+
+    /** The registry as a composable would have it: loaded and observable. */
+    @Composable
+    fun rememberRegistry(context: Context): List<LocalFileEntry> {
+        LaunchedEffect(Unit) { load(context) }
+        val entries by registry.collectAsState()
+        return entries
+    }
+
+    /**
+     * How many landed files have gone missing from the Downloads folder.
+     */
+    fun missingCount(context: Context): Int {
+        load(context)
+        return landed.value.count { !entryExists(context, it) }
+    }
+
+    private fun entryExists(context: Context, entry: LocalFileEntry): Boolean {
+        if (entry.filePath.isNotBlank() && File(entry.filePath).exists()) return true
+        return false
+    }
+
+    private suspend fun run(context: Context, track: TrackItem) {
+        ensureChannel(context)
+        flight.value = flight.value + (track.uri to LiveProgress(received = 0, total = 0))
+        notifyProgress(context, track.title, 0f, indeterminate = true)
+        try {
+            val command = CommandTrack(
+                uri = track.uri,
+                name = track.title,
+                artists = track.artist,
+                album = track.albumName,
+                albumUri = track.albumUri,
+                durationMs = track.durationMs,
+                imageUrl = track.imageUrl.orEmpty(),
+                explicit = track.isExplicit,
+                contentType = ContentType.TRACK,
+                files = emptyList(),
+                dualFiles = emptyList(),
+                directFiles = emptyList(),
+            )
+            // YTM only: the download never consults the Source Stream stack.
+            val stream = runCatching { YtMusicStreams.resolve(context, command) }.getOrNull()
+            if (stream == null) {
+                throw IllegalStateException("the YTM resolve came back empty")
+            }
+            val extension = when {
+                stream.mime.contains("webm") -> "webm"
+                else -> "m4a"
+            }
+            val displayName = fileName(track, extension)
+            val target = openTarget(context, track.uri, displayName, stream.mime)
+            val connection = openWire(stream)
+            try {
+                val total = stream.total.takeIf { it > 0 } ?: connection.contentLengthLong
+                val input = connection.inputStream
+                var received = 0L
+                var lastNotify = 0L
+                val buffer = ByteArray(64 * 1024)
+                target.first.use { out ->
+                    while (true) {
+                        val read = input.read(buffer)
+                        if (read < 0) break
+                        out.write(buffer, 0, read)
+                        received += read
+                        flight.value = flight.value +
+                            (track.uri to LiveProgress(received = received, total = total))
+                        val now = System.currentTimeMillis()
+                        if (now - lastNotify > 400) {
+                            lastNotify = now
+                            val fraction = if (total > 0) received.toFloat() / total else 0f
+                            notifyProgress(context, track.title, fraction, indeterminate = total <= 0)
+                        }
+                    }
+                }
+                settleTarget(context, track.uri)
+                landed.value = landed.value + LocalFileEntry(
+                    uri = track.uri,
+                    title = track.title,
+                    artist = track.artist,
+                    imageUrl = track.imageUrl,
+                    fileName = displayName,
+                    filePath = target.second,
+                    bytes = received,
+                    downloadedAt = System.currentTimeMillis(),
+                )
+                persist(context)
+                notifySettled(context, track.title, true)
+            } finally {
+                connection.disconnect()
+            }
+        } catch (error: Exception) {
+            discardTarget(context, track.uri)
+            notifySettled(context, track.title, false)
+        } finally {
+            flight.value = flight.value - track.uri
+        }
+    }
+
+    /** `Artist - Title.ext`, with the characters a filename cannot carry gone. */
+    private fun fileName(track: TrackItem, extension: String): String {
+        val base = "${track.artist.ifBlank { "Unknown" }} - ${track.title}"
+            .replace(Regex("[\\\\/:*?\"<>|\\u0000]"), " ")
+            .replace(Regex("\\s+"), " ")
+            .trim()
+            .take(120)
+            .ifBlank { track.uri.takeLast(22) }
+        return "$base.$extension"
+    }
+
+    /**
+     * The landing spot. On scoped storage the file is born inside MediaStore
+     * under `Download/Quackify/Local Files` — no permission asked — while the
+     * pre-scoped years fall back on the public Downloads folder directly,
+     * where the WRITE_EXTERNAL_STORAGE grant decides what may land.
+     */
+    private fun openTarget(
+        context: Context,
+        trackUri: String,
+        displayName: String,
+        mime: String,
+    ): Pair<OutputStream, String> {
+        if (Build.VERSION.SDK_INT >= 29) {
+            val values = ContentValues().apply {
+                put(MediaStore.Downloads.DISPLAY_NAME, displayName)
+                put(MediaStore.Downloads.MIME_TYPE, mime)
+                put(MediaStore.Downloads.RELATIVE_PATH, RELATIVE_DIR)
+                put(MediaStore.Downloads.IS_PENDING, 1)
+            }
+            val resolver = context.contentResolver
+            val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+                ?: throw IllegalStateException("MediaStore refused the insert")
+            val path = runCatching {
+                resolver.query(uri, arrayOf(MediaStore.MediaColumns.DATA), null, null, null)
+                    ?.use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
+            }.getOrNull().orEmpty()
+            pendingByUri[trackUri] = uri
+            return resolver.openOutputStream(uri)!! to path
+        }
+        val dir = File(
+            Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
+            "Quackify/Local Files",
+        )
+        if (!dir.exists() && !dir.mkdirs()) {
+            throw IllegalStateException("the Local Files folder could not be made")
+        }
+        var file = File(dir, displayName)
+        var counter = 1
+        while (file.exists()) {
+            val base = displayName.substringBeforeLast('.')
+            val dot = displayName.substringAfterLast('.', "m4a")
+            file = File(dir, "$base ($counter).$dot")
+            counter++
+        }
+        return file.outputStream() to file.absolutePath
+    }
+
+    /** The pending MediaStore rows this flight opened, for teardown on failure. */
+    private val pendingByUri = HashMap<String, Uri>()
+
+    /**
+     * Publishes a landed MediaStore copy: the pending veil lifts and the
+     * file becomes the user's own, visible in `Download/Quackify/Local
+     * Files` for any file browser to see.
+     */
+    private fun settleTarget(context: Context, trackUri: String) {
+        val uri = pendingByUri.remove(trackUri) ?: return
+        runCatching {
+            context.contentResolver.update(
+                uri,
+                ContentValues().apply { put(MediaStore.Downloads.IS_PENDING, 0) },
+                null,
+                null,
+            )
+        }
+    }
+
+    /**
+     * Cleans the half-landed copy away: a failed download leaves nothing
+     * behind but its notification.
+     */
+    private fun discardTarget(context: Context, uri: String) {
+        val pending = pendingByUri.remove(uri)
+        if (pending != null) {
+            runCatching { context.contentResolver.delete(pending, null, null) }
+        }
+    }
+
+    private fun openWire(stream: com.quackify.backend.player.YtStream): HttpURLConnection {
+        val connection = URL(stream.url).openConnection() as HttpURLConnection
+        stream.headers.forEach { (name, value) ->
+            connection.setRequestProperty(name, value)
+        }
+        connection.connectTimeout = 15_000
+        connection.readTimeout = 20_000
+        connection.connect()
+        if (connection.responseCode !in 200..299) {
+            connection.disconnect()
+            throw IllegalStateException("the wire answered ${connection.responseCode}")
+        }
+        return connection
+    }
+
+    private fun notifyProgress(
+        context: Context,
+        title: String,
+        fraction: Float,
+        indeterminate: Boolean,
+    ) {
+        val manager = NotificationManagerCompat.from(context)
+        if (!manager.areNotificationsEnabled()) return
+        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
+            .setSmallIcon(R.drawable.encore_icon_download_24)
+            .setContentTitle(title)
+            .setContentText(context.getString(R.string.downloading))
+            .setProgress(100, (fraction * 100).toInt(), indeterminate)
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .build()
+        runCatching { manager.notify(NOTIFICATION_ID, notification) }
+    }
+
+    private fun notifySettled(context: Context, title: String, ok: Boolean) {
+        val manager = NotificationManagerCompat.from(context)
+        if (!manager.areNotificationsEnabled()) return
+        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
+            .setSmallIcon(R.drawable.encore_icon_download_24)
+            .setContentTitle(context.getString(if (ok) R.string.download_complete else R.string.download_failed))
+            .setContentText(title)
+            .setProgress(0, 0, false)
+            .setOngoing(false)
+            .setAutoCancel(true)
+            .build()
+        runCatching { manager.notify(NOTIFICATION_ID, notification) }
+    }
+
+    /** The channel the download notifications ride, made once, on demand. */
+    fun ensureChannel(context: Context) {
+        val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        if (manager.getNotificationChannel(CHANNEL_ID) != null) return
+        manager.createNotificationChannel(
+            NotificationChannel(
+                CHANNEL_ID,
+                context.getString(R.string.downloads_channel_name),
+                NotificationManager.IMPORTANCE_LOW,
+            )
+        )
+    }
+
+    private tailrec fun Context.findActivity(): Activity? = when (this) {
+        is Activity -> this
+        is ContextWrapper -> baseContext.findActivity()
+        else -> null
+    }
+}
+
+/**
+ * The thin bar a track row wears while its download runs: two dips tall,
+ * glued to the row's bottom edge, filling with the flight's fraction. A row
+ * whose track is not in flight renders nothing at all.
+ */
+@Composable
+fun ThinDownloadBar(uri: String?, modifier: Modifier = Modifier) {
+    val fraction = TrackDownloads.progressOf(uri) ?: return
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(2.dp)
+            .background(EncoreColors.TextSecondary.copy(alpha = 0.25f))
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth(fraction)
+                .fillMaxHeight()
+                .background(EncoreColors.Green)
+        )
+    }
+}
