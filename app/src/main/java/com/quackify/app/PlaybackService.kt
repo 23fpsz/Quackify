@@ -27,6 +27,7 @@ import com.quackify.backend.core.log.Logs
 import com.quackify.backend.core.net.ConnectivityMonitor
 import com.quackify.backend.connect.presence.RichPresenceLink
 import com.quackify.app.widget.WidgetSync
+import com.quackify.backend.library.Krespot
 import com.quackify.compose.components.RepeatMode
 import com.quackify.compose.components.ShuffleMode
 import com.quackify.compose.components.resolveRemoteImageUrl
@@ -37,6 +38,7 @@ import com.quackify.compose.settings.PlayerButtonsStore
 import com.quackify.compose.shell.ComposePlaybackState
 import java.net.HttpURLConnection
 import java.net.URL
+import java.util.Collections
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -76,6 +78,15 @@ class PlaybackService : MediaBrowserServiceCompat() {
     private var currentArt: Bitmap? = null
     private var artRefused = ""
     private var artJob: Job? = null
+
+    /** Album title and album artist per album uri, for the session's album slots. */
+    private val albumMeta = Collections.synchronizedMap(
+        object : LinkedHashMap<String, Pair<String, String>>(32, 0.75f, true) {
+            override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Pair<String, String>>?): Boolean =
+                size > 32
+        },
+    )
+    private val albumMetaInFlight = mutableSetOf<String>()
 
     /** Identity of the last posted notification; position ticks must not repost. */
     private var lastIdentity = ""
@@ -479,13 +490,15 @@ class PlaybackService : MediaBrowserServiceCompat() {
         val identity = "${state.trackUri}|${state.title}|${state.artist}|" +
             "$resolvedCover|${state.isPlaying}|" +
             "${state.contextLabel}|$hasArt|" +
-            "${state.isLiked}|${state.shuffleMode}|${state.repeatMode}|$isEpisode"
+            "${state.isLiked}|${state.shuffleMode}|${state.repeatMode}|$isEpisode|" +
+            "${state.albumName}|${state.albumUri}"
         if (identity == lastIdentity) return
         lastIdentity = identity
         log.i("setMetadata: title='${state.title}' artist='${state.artist}' playing=${state.isPlaying}")
         setMetadata(session, state, progress)
         if (hasTrack) {
             maybeLoadArt(state.trackUri, resolvedCover)
+            maybeResolveAlbumMeta(state)
         }
         if (state.isPlaying) {
             promoteForeground(state)
@@ -657,7 +670,8 @@ class PlaybackService : MediaBrowserServiceCompat() {
     ) {
         val title = state.title.ifBlank { "Quackify" }
         val artist = state.artist.ifBlank { "Ready to play" }
-        val album = state.contextLabel.ifBlank { state.artist }
+        val album = albumTitleFor(state)
+        val albumArtist = albumArtistFor(state)
         val duration = if (progress.durationMs > 0L) progress.durationMs else -1L
 
         val effectiveCover = state.coverUrl.ifBlank { PlaybackHost.bridge?.coverUrlFor(state.trackUri).orEmpty() }
@@ -673,6 +687,7 @@ class PlaybackService : MediaBrowserServiceCompat() {
             .putString(MediaMetadataCompat.METADATA_KEY_TITLE, title)
             .putString(MediaMetadataCompat.METADATA_KEY_ARTIST, artist)
             .putString(MediaMetadataCompat.METADATA_KEY_ALBUM, album)
+            .putString(MediaMetadataCompat.METADATA_KEY_ALBUM_ARTIST, albumArtist)
             .putString(MediaMetadataCompat.METADATA_KEY_DISPLAY_TITLE, title)
             .putString(MediaMetadataCompat.METADATA_KEY_DISPLAY_SUBTITLE, artist)
             .putString(MediaMetadataCompat.METADATA_KEY_DISPLAY_DESCRIPTION, album)
@@ -688,6 +703,45 @@ class PlaybackService : MediaBrowserServiceCompat() {
             metadata.putBitmap(MediaMetadataCompat.METADATA_KEY_DISPLAY_ICON, matchingArt)
         }
         session.setMetadata(metadata.build())
+    }
+
+    private fun albumTitleFor(state: ComposePlaybackState): String {
+        state.albumName.takeIf { it.isNotBlank() }?.let { return it }
+        val albumUri = state.albumUri
+        if (albumUri.isNotBlank() && state.queueContext == albumUri && state.contextLabel.isNotBlank()) {
+            return state.contextLabel
+        }
+        return albumMeta[albumUri]?.first.orEmpty()
+    }
+
+    private fun albumArtistFor(state: ComposePlaybackState): String =
+        albumMeta[state.albumUri]?.second.orEmpty()
+
+    private fun maybeResolveAlbumMeta(state: ComposePlaybackState) {
+        val albumUri = state.albumUri.takeIf { it.startsWith("spotify:album:") } ?: return
+        synchronized(albumMetaInFlight) {
+            if (albumMeta.containsKey(albumUri)) return
+            if (!albumMetaInFlight.add(albumUri)) return
+        }
+        scope.launch {
+            val detail = withContext(Dispatchers.IO) {
+                runCatching { Krespot.albums.album(applicationContext, albumUri) }.getOrNull()
+            }
+            synchronized(albumMetaInFlight) { albumMetaInFlight.remove(albumUri) }
+            if (finished) return@launch
+            if (detail == null) {
+                albumMeta[albumUri] = "" to ""
+                return@launch
+            }
+            albumMeta[albumUri] = detail.title to detail.artists
+            val currentBridge = PlaybackHost.bridge ?: return@launch
+            val currentState = currentBridge.state
+            if (currentState.trackUri != state.trackUri) return@launch
+            val session = session ?: return@launch
+            setMetadata(session, currentState, currentBridge.progressSnapshot)
+            lastIdentity = ""
+            notify(buildNotification(currentState))
+        }
     }
 
     private fun maybeLoadArt(trackUri: String, rawUrl: String) {
