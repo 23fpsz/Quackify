@@ -522,6 +522,15 @@
     <string name="download">Télécharger</string>
     <string name="download_episode">Télécharger l\'épisode</string>
     <string name="downloaded">Téléchargé</string>
+    <string name="local_files">Fichiers locaux</string>
+    <string name="check_local_files">Vérifier les fichiers locaux</string>
+    <string name="local_files_empty">Aucun fichier local pour le moment</string>
+    <string name="local_files_missing_count">%1$d fichiers locaux manquants</string>
+    <string name="local_files_all_present">Tous les fichiers locaux sont là</string>
+    <string name="downloads_channel_name">Téléchargements</string>
+    <string name="download_complete">Téléchargement terminé</string>
+    <string name="download_failed">Échec du téléchargement</string>
+    <string name="downloading">Téléchargement…</string>
     <string name="drag_to_reorder">Glisse pour réordonner</string>
     <string name="explicit_badge">E</string>
     <string name="earlier">Plus tôt</string>

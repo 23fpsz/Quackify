@@ -296,7 +296,12 @@ private class VideoMatch(val videoId: String, val visitor: String)
 /** The search reply: its candidates plus the visitor the server handed out. */
 private class SearchMatch(val candidates: List<YtCandidate>, val visitorData: String)
 
-internal object YtMusicStreams {
+/**
+ * The YouTube Music catalogue, in the open: the player resolves its
+ * alternate streams through it, and the download engine resolves its
+ * YTM-only flights through it too, whatever the Source Stream stack says.
+ */
+object YtMusicStreams {
 
     private val streamFor = LinkedHashMap<String, YtStream>()
 
