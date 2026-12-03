@@ -5172,7 +5172,7 @@ private fun FullscreenLyricsView(
         selectionMode = false
     }
 
-    Column(
+    Box(
         modifier = Modifier
             .fillMaxSize()
             .deepFeelBackdrop(
@@ -5188,6 +5188,25 @@ private fun FullscreenLyricsView(
         // screen edge to screen edge, so the list itself is full-bleed and
         // each line pads its own text inward.
     ) {
+        // The cool reader centers on the whole screen: the stage spans the
+        // sheet's full height behind the header, so the lit line lands at
+        // the middle of the screen instead of the middle of whatever the
+        // header left below it. The classic reader keeps its header in flow
+        // above its list, exactly as before.
+        if (coolReaderActive) {
+            CoolLyricsStage(
+                lyrics = sheetLyrics,
+                clockMs = clockMs,
+                activeIndex = activeIndex,
+                ink = ink,
+                palette = deepFeelPalette,
+                glowPhases = glowPhases,
+                modifier = Modifier.fillMaxSize()
+            )
+        }
+        Column(
+            modifier = Modifier.fillMaxSize()
+        ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -5297,18 +5316,8 @@ private fun FullscreenLyricsView(
 
         Spacer(modifier = Modifier.height(EncoreSpacers.Looser2))
 
-        Box(modifier = Modifier.fillMaxSize()) {
-            if (coolReaderActive) {
-                CoolLyricsStage(
-                    lyrics = sheetLyrics,
-                    clockMs = clockMs,
-                    activeIndex = activeIndex,
-                    ink = ink,
-                    palette = deepFeelPalette,
-                    glowPhases = glowPhases,
-                    modifier = Modifier.fillMaxSize()
-                )
-            } else {
+        if (!coolReaderActive) {
+            Box(modifier = Modifier.fillMaxSize()) {
         LazyColumn(
             state = listState,
             // The hand-off rides the list: while the old song's sheet exits
@@ -5679,6 +5688,8 @@ private fun FullscreenLyricsView(
             }
         }
             }
+        }
+        }
 
         if (lyricsToast.entries.isNotEmpty()) {
             QuackifyToastHost(
@@ -5688,7 +5699,6 @@ private fun FullscreenLyricsView(
                     .fillMaxWidth()
                     .padding(bottom = 24.dp)
             )
-        }
         }
     }
 }
