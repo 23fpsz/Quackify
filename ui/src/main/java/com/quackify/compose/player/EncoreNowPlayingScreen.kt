@@ -1652,9 +1652,10 @@ fun EncoreNowPlayingScreen(
 
                             if (!isEpisode) {
                                 // Idle folds the pill away — the essentials
-                                // own the floor alone.
+                                // own the floor alone. The canvas focus folds
+                                // it too: the loop owns the stage alone.
                                 AnimatedVisibility(
-                                    visible = !ambientIdle,
+                                    visible = canvasControlsShown && !ambientIdle,
                                     enter = fadeIn(tween(200)) + expandVertically(tween(300, easing = EncoreAnimation.DecelerateInterpolator)),
                                     exit = fadeOut(tween(200)) + shrinkVertically(tween(300))
                                 ) {
