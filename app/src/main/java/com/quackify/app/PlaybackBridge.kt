@@ -2285,11 +2285,23 @@ class PlaybackBridge(private val context: Context) {
             }
         }
         log.i("repeat toggle on '${target.take(8)}' -> context=$nextContext track=$nextTrack")
-        if (!connect.setRepeatOn(target, nextContext, nextTrack)) {
-            log.w("repeat: '${target.take(8)}' refused the option, applying it locally anyway")
+        // Same rule as the shuffle toggle: a connect-state command aimed back
+        // at this device is a no-op while the local engine owns the stream,
+        // so the mode travels as a member PUT instead - its answer is the
+        // cluster, and the follow-up read sees the mode at once.
+        val remotePlayer = remoteTarget().isNotBlank()
+        if (remotePlayer) {
+            if (!connect.setRepeatOn(target, nextContext, nextTrack)) {
+                log.w("repeat: '${target.take(8)}' refused the option, applying it locally anyway")
+            }
+        } else {
+            log.i("repeat: the local engine owns the stream, publishing the mode as member state")
         }
         rememberModes(shuffle = null, smart = null, repeatContext = nextContext, repeatTrack = nextTrack)
         publishModes()
+        if (!remotePlayer && player.hasSource) {
+            publishLocalFromEngine()
+        }
         delay(MODE_SETTLE_MS.milliseconds)
         runCatching { connect.refreshCluster() }
         publishModes()
