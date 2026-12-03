@@ -340,6 +340,12 @@ fun EncorePlaylistScreen(
             trackSearchEngine.filter(sortedTracks, query, trackSearchFields(searchFilters))
         }
     }
+    // A truly empty playlist — the one the empty-curation header answers
+    // with its "Add to this playlist" call — has nothing to play, so the
+    // main Play button stays off its action row and off the pinned toolbar
+    // until the first track lands. The raw list, not the searched one: an
+    // empty search over a filled playlist is not an empty playlist.
+    val hasNoTracks = !loading && !loadFailed && tracks.isEmpty()
     LaunchedEffect(sortedTracks) {
         onSortedOrderChange(sortedTracks)
     }
@@ -1222,7 +1228,7 @@ fun EncorePlaylistScreen(
                                             },
                                         contentAlignment = Alignment.Center
                                     ) {
-                                        if (playButtonRestAnchorYInLocal <= 0f) {
+                                        if (playButtonRestAnchorYInLocal <= 0f && !hasNoTracks) {
                                             EncorePlayButton(
                                                 isPlaying = isPlaying,
                                                 onClick = onPlayPauseClick,
@@ -1602,7 +1608,7 @@ fun EncorePlaylistScreen(
                 }
             }
 
-            if (playButtonRestAnchorYInLocal > 0f) {
+            if (playButtonRestAnchorYInLocal > 0f && !hasNoTracks) {
                 Box(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
