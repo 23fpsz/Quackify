@@ -113,6 +113,8 @@ import com.quackify.compose.screens.CategoryRecommendationItem
 import com.quackify.compose.screens.CategoryShelf
 import com.quackify.compose.screens.EncoreNotification
 import com.quackify.compose.screens.HistoryStats
+import com.quackify.compose.screens.HistoryStatTally
+import com.quackify.compose.screens.HistoryReplay
 import com.quackify.compose.screens.HomeSplashHost
 import com.quackify.compose.screens.resetHomeSplash
 import com.quackify.compose.screens.LoginScreen
@@ -1777,11 +1779,14 @@ class MainActivity : ComponentActivity() {
         history: List<PlayedTrack>,
         playlistImages: Map<String, String> = emptyMap(),
     ): HistoryStats {
-        val replayed = history
+        val replays = history
             .groupBy { it.item.title.trim().lowercase() to it.item.artist.trim().lowercase() }
             .filterValues { rows -> rows.sumOf { it.plays } > 1 }
             .mapValues { (_, rows) -> rows.sumOf { it.plays } to rows.first().item }
-            .maxByOrNull { it.value.first }
+            .entries
+            .sortedByDescending { it.value.first }
+            .map { it.value }
+        val topReplay = replays.firstOrNull()
         return HistoryStats(
             totalPlayedMs = stats.totalMs,
             listenStreakDays = stats.listenStreak,
@@ -1794,10 +1799,17 @@ class MainActivity : ComponentActivity() {
             topPlaylistUri = stats.topPlaylistUri,
             topPlaylistPlays = stats.topPlaylistPlays,
             topPlaylistImageUrl = playlistImages[stats.topPlaylistUri]?.takeIf { it.isNotBlank() },
-            topReplayTitle = replayed?.value?.second?.title.orEmpty(),
-            topReplayArtist = replayed?.value?.second?.artist.orEmpty(),
-            topReplayPlays = replayed?.value?.first ?: 0,
-            topReplayImageUrl = replayed?.value?.second?.imageUrl,
+            topReplayTitle = topReplay?.second?.title.orEmpty(),
+            topReplayArtist = topReplay?.second?.artist.orEmpty(),
+            topReplayPlays = topReplay?.first ?: 0,
+            topReplayImageUrl = topReplay?.second?.imageUrl,
+            daysMs = stats.daysMs,
+            loginDays = stats.loginDays,
+            topArtists = stats.topArtists.map { HistoryStatTally(it.uri, it.name, it.plays) },
+            topPlaylists = stats.topPlaylists.map { HistoryStatTally(it.uri, it.name, it.plays) },
+            topReplays = replays.take(5).map { (plays, item) ->
+                HistoryReplay(item.title, item.artist, plays, item.imageUrl)
+            },
         )
     }
 

@@ -3,6 +3,9 @@ package com.quackify.compose.screens
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,6 +28,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -61,10 +66,14 @@ import com.quackify.compose.theme.EncoreAppTheme
 import com.quackify.compose.theme.EncoreTheme
 import com.quackify.compose.theme.EncoreCornerRadii
 import com.quackify.compose.theme.rememberBottomPadding
+import com.quackify.compose.sheets.DarkSystemBarsSheet
+import com.quackify.compose.sheets.EncoreModalBottomSheet
 import com.quackify.compose.util.rememberIsOffline
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.pluralStringResource
 import java.text.DateFormat
+import java.text.SimpleDateFormat
+import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
@@ -87,10 +96,37 @@ data class HistoryStats(
     val topReplayArtist: String = "",
     val topReplayPlays: Int = 0,
     val topReplayImageUrl: String? = null,
+    val daysMs: Map<String, Long> = emptyMap(),
+    val loginDays: Set<String> = emptySet(),
+    val topArtists: List<HistoryStatTally> = emptyList(),
+    val topPlaylists: List<HistoryStatTally> = emptyList(),
+    val topReplays: List<HistoryReplay> = emptyList(),
 ) {
     val hasAny: Boolean
         get() = totalPlayedMs > 0L || listenStreakDays > 0 || loginStreakDays > 0 ||
             topArtistName.isNotBlank() || topPlaylistName.isNotBlank() || topReplayTitle.isNotBlank()
+}
+
+data class HistoryStatTally(
+    val uri: String = "",
+    val name: String = "",
+    val plays: Int = 0,
+)
+
+data class HistoryReplay(
+    val title: String = "",
+    val artist: String = "",
+    val plays: Int = 0,
+    val imageUrl: String? = null,
+)
+
+enum class HistoryStatKind {
+    MINUTES_PLAYED,
+    LISTENING_STREAK,
+    LOGIN_STREAK,
+    TOP_ARTIST,
+    TOP_PLAYLIST,
+    MOST_REPLAYED,
 }
 
 @Composable
@@ -117,6 +153,7 @@ fun HistoryScreen(
 ) {
     val bottomPadding = rememberBottomPadding()
     var showClearDialog by remember { mutableStateOf(false) }
+    var openStat by remember { mutableStateOf<HistoryStatKind?>(null) }
     var selectedTab by remember { mutableIntStateOf(0) }
     val hasContent = todayTracks.isNotEmpty() ||
         yesterdayTracks.isNotEmpty() ||
@@ -232,7 +269,10 @@ fun HistoryScreen(
             ) {
                 if (stats != null && stats.hasAny) {
                     item(key = "stats") {
-                        HistoryStatsSection(stats = stats)
+                        HistoryStatsSection(
+                            stats = stats,
+                            onStatClick = { openStat = it }
+                        )
                     }
                 }
                 historySection(
@@ -295,6 +335,15 @@ fun HistoryScreen(
             confirmLabel = stringResource(R.string.clear_listening_history_confirm),
             onConfirm = { onClearHistory?.invoke() },
             onDismiss = { showClearDialog = false }
+        )
+    }
+
+    val statSheetKind = openStat
+    if (statSheetKind != null && stats != null) {
+        StatsDetailSheet(
+            kind = statSheetKind,
+            stats = stats,
+            onDismiss = { openStat = null }
         )
     }
 }
@@ -509,6 +558,7 @@ private fun HistoryArtistGroup(
 @Composable
 private fun HistoryStatsSection(
     stats: HistoryStats,
+    onStatClick: (HistoryStatKind) -> Unit,
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -533,11 +583,13 @@ private fun HistoryStatsSection(
             HistoryStatCard(
                 label = stringResource(R.string.minutes_played),
                 value = formatMinutes(stats.totalPlayedMs),
+                onClick = { onStatClick(HistoryStatKind.MINUTES_PLAYED) },
                 modifier = Modifier.weight(1f)
             )
             HistoryStatCard(
                 label = stringResource(R.string.listening_streak),
                 value = daysLabel(stats.listenStreakDays),
+                onClick = { onStatClick(HistoryStatKind.LISTENING_STREAK) },
                 modifier = Modifier.weight(1f)
             )
         }
@@ -551,6 +603,7 @@ private fun HistoryStatsSection(
             HistoryStatCard(
                 label = stringResource(R.string.login_streak),
                 value = daysLabel(stats.loginStreakDays),
+                onClick = { onStatClick(HistoryStatKind.LOGIN_STREAK) },
                 modifier = Modifier.weight(1f)
             )
             HistoryStatCard(
@@ -559,6 +612,7 @@ private fun HistoryStatsSection(
                 sub = playsLabel(stats.topArtistPlays),
                 imageUrl = stats.topArtistImageUrl?.takeIf { it.isNotBlank() },
                 imageShape = CircleShape,
+                onClick = { onStatClick(HistoryStatKind.TOP_ARTIST) },
                 modifier = Modifier.weight(1f)
             )
         }
@@ -575,6 +629,7 @@ private fun HistoryStatsSection(
                 sub = playsLabel(stats.topPlaylistPlays),
                 imageUrl = stats.topPlaylistImageUrl?.takeIf { it.isNotBlank() },
                 imageShape = RoundedCornerShape(4.dp),
+                onClick = { onStatClick(HistoryStatKind.TOP_PLAYLIST) },
                 modifier = Modifier.weight(1f)
             )
             HistoryStatCard(
@@ -586,6 +641,7 @@ private fun HistoryStatsSection(
                 ).joinToString(" · ").ifBlank { null },
                 imageUrl = stats.topReplayImageUrl?.takeIf { it.isNotBlank() },
                 imageShape = RoundedCornerShape(4.dp),
+                onClick = { onStatClick(HistoryStatKind.MOST_REPLAYED) },
                 modifier = Modifier.weight(1f)
             )
         }
@@ -599,12 +655,14 @@ private fun HistoryStatCard(
     sub: String? = null,
     imageUrl: String? = null,
     imageShape: Shape? = null,
+    onClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     Row(
         modifier = modifier
             .fillMaxHeight()
             .background(EncoreColors.Card, RoundedCornerShape(EncoreCornerRadii.Larger2))
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .padding(horizontal = 12.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -644,6 +702,383 @@ private fun HistoryStatCard(
             }
         }
     }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun StatsDetailSheet(
+    kind: HistoryStatKind,
+    stats: HistoryStats,
+    onDismiss: () -> Unit,
+) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    EncoreModalBottomSheet(
+        onDismissRequest = onDismiss,
+        properties = DarkSystemBarsSheet,
+        sheetState = sheetState,
+        containerColor = EncoreColors.Card,
+        dragHandle = {
+            Box(
+                modifier = Modifier
+                    .padding(vertical = 10.dp)
+                    .width(36.dp)
+                    .height(4.dp)
+                    .clip(RoundedCornerShape(2.dp))
+                    .background(Color.White.copy(alpha = 0.3f))
+            )
+        }
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .navigationBarsPadding()
+                .padding(horizontal = 16.dp, vertical = 8.dp)
+        ) {
+            val todayLabel = stringResource(R.string.today)
+            val yesterdayLabel = stringResource(R.string.yesterday)
+            val last7Label = stringResource(R.string.last_7_days)
+            val previous7Label = stringResource(R.string.previous_7_days)
+            when (kind) {
+                HistoryStatKind.MINUTES_PLAYED -> MinutesPlayedDetail(
+                    stats = stats,
+                    todayLabel = todayLabel,
+                    yesterdayLabel = yesterdayLabel,
+                    last7Label = last7Label,
+                    previous7Label = previous7Label,
+                )
+                HistoryStatKind.LISTENING_STREAK -> StreakDetail(
+                    title = stringResource(R.string.listening_streak),
+                    headline = daysLabel(stats.listenStreakDays),
+                    activeDay = { dayKey -> (stats.daysMs[dayKey] ?: 0L) > 0L },
+                    last7Label = last7Label,
+                )
+                HistoryStatKind.LOGIN_STREAK -> StreakDetail(
+                    title = stringResource(R.string.login_streak),
+                    headline = daysLabel(stats.loginStreakDays),
+                    activeDay = { dayKey -> dayKey in stats.loginDays },
+                    last7Label = last7Label,
+                )
+                HistoryStatKind.TOP_ARTIST -> TallyDetail(
+                    title = stringResource(R.string.top_artist),
+                    listTitle = stringResource(R.string.top_artists),
+                    headline = stats.topArtistName,
+                    sub = playsLabel(stats.topArtistPlays).takeIf { stats.topArtistPlays > 0 },
+                    rows = stats.topArtists,
+                )
+                HistoryStatKind.TOP_PLAYLIST -> TallyDetail(
+                    title = stringResource(R.string.top_playlist),
+                    listTitle = stringResource(R.string.top_playlists),
+                    headline = stats.topPlaylistName,
+                    sub = playsLabel(stats.topPlaylistPlays).takeIf { stats.topPlaylistPlays > 0 },
+                    rows = stats.topPlaylists,
+                )
+                HistoryStatKind.MOST_REPLAYED -> ReplaysDetail(
+                    headline = stats.topReplayTitle,
+                    sub = listOfNotNull(
+                        stats.topReplayArtist.takeIf { it.isNotBlank() },
+                        playsLabel(stats.topReplayPlays).takeIf { stats.topReplayPlays > 1 },
+                    ).joinToString(" · ").ifBlank { null },
+                    rows = stats.topReplays,
+                )
+            }
+            Spacer(modifier = Modifier.height(16.dp))
+        }
+    }
+}
+
+@Composable
+private fun MinutesPlayedDetail(
+    stats: HistoryStats,
+    todayLabel: String,
+    yesterdayLabel: String,
+    last7Label: String,
+    previous7Label: String,
+) {
+    StatsSheetTitle(stringResource(R.string.minutes_played))
+    StatsSheetHeadline(formatMinutes(stats.totalPlayedMs))
+    val weekdayFormat = remember { SimpleDateFormat("EEE", Locale.getDefault()) }
+    val days = (0..6).map { offset -> historyDay(offset, weekdayFormat) }
+    val previousDays = (7..13).map { offset -> historyDay(offset, weekdayFormat) }
+    StatsSheetRow(
+        label = todayLabel,
+        value = formatMinutes(stats.daysMs[days.first().key] ?: 0L),
+        emphasized = true
+    )
+    Spacer(modifier = Modifier.height(16.dp))
+    StatsSheetSectionLabel(last7Label)
+    val maxMs = days.maxOf { stats.daysMs[it.key] ?: 0L }.coerceAtLeast(1L)
+    days.asReversed().forEach { day ->
+        StatsSheetDayRow(
+            label = when (day.offset) {
+                0 -> todayLabel
+                1 -> yesterdayLabel
+                else -> day.weekday
+            },
+            value = formatMinutes(stats.daysMs[day.key] ?: 0L),
+            fraction = (stats.daysMs[day.key] ?: 0L).toFloat() / maxMs,
+        )
+    }
+    Spacer(modifier = Modifier.height(16.dp))
+    val weekMs = days.sumOf { stats.daysMs[it.key] ?: 0L }
+    val previousWeekMs = previousDays.sumOf { stats.daysMs[it.key] ?: 0L }
+    val delta = weekMs - previousWeekMs
+    StatsSheetRow(label = last7Label, value = formatMinutes(weekMs))
+    StatsSheetRow(label = previous7Label, value = formatMinutes(previousWeekMs))
+    if (delta != 0L) {
+        Text(
+            text = formatMinutesDelta(delta),
+            style = EncoreTheme.typography.bodySmall.copy(
+                fontWeight = FontWeight.SemiBold,
+                color = if (delta > 0L) EncoreColors.Green else EncoreColors.TextSecondary
+            ),
+            modifier = Modifier.padding(top = 6.dp)
+        )
+    }
+}
+
+@Composable
+private fun StreakDetail(
+    title: String,
+    headline: String,
+    activeDay: (String) -> Boolean,
+    last7Label: String,
+) {
+    StatsSheetTitle(title)
+    StatsSheetHeadline(headline)
+    Spacer(modifier = Modifier.height(16.dp))
+    StatsSheetSectionLabel(last7Label)
+    val weekdayFormat = remember { SimpleDateFormat("EEE", Locale.getDefault()) }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally)
+    ) {
+        (6 downTo 0).forEach { offset ->
+            val day = historyDay(offset, weekdayFormat)
+            val active = activeDay(day.key)
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(
+                    modifier = Modifier
+                        .size(12.dp)
+                        .clip(CircleShape)
+                        .background(
+                            if (active) EncoreColors.Green
+                            else EncoreColors.TextSecondary.copy(alpha = 0.25f)
+                        )
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = day.weekday,
+                    style = EncoreTheme.typography.marginal.copy(color = EncoreColors.TextSecondary),
+                    maxLines = 1
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun TallyDetail(
+    title: String,
+    listTitle: String,
+    headline: String,
+    sub: String?,
+    rows: List<HistoryStatTally>,
+) {
+    StatsSheetTitle(title)
+    StatsSheetHeadline(headline.ifBlank { "—" })
+    if (sub != null) StatsSheetSub(sub)
+    if (rows.isEmpty()) return
+    Spacer(modifier = Modifier.height(16.dp))
+    StatsSheetSectionLabel(listTitle)
+    rows.forEachIndexed { index, tally ->
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "${index + 1}",
+                style = EncoreTheme.typography.bodySmall.copy(color = EncoreColors.TextSecondary),
+                modifier = Modifier.width(24.dp)
+            )
+            Text(
+                text = tally.name,
+                style = EncoreTheme.typography.bodyMedium.copy(color = EncoreColors.TextPrimary),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+            )
+            Text(
+                text = playsLabel(tally.plays),
+                style = EncoreTheme.typography.bodySmall.copy(color = EncoreColors.TextSecondary)
+            )
+        }
+    }
+}
+
+@Composable
+private fun ReplaysDetail(
+    headline: String,
+    sub: String?,
+    rows: List<HistoryReplay>,
+) {
+    StatsSheetTitle(stringResource(R.string.most_replayed))
+    StatsSheetHeadline(headline.ifBlank { "—" })
+    if (sub != null) StatsSheetSub(sub)
+    if (rows.isEmpty()) return
+    Spacer(modifier = Modifier.height(16.dp))
+    rows.forEachIndexed { index, replay ->
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "${index + 1}",
+                style = EncoreTheme.typography.bodySmall.copy(color = EncoreColors.TextSecondary),
+                modifier = Modifier.width(24.dp)
+            )
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = replay.title,
+                    style = EncoreTheme.typography.bodyMedium.copy(color = EncoreColors.TextPrimary),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                if (replay.artist.isNotBlank()) {
+                    Text(
+                        text = replay.artist,
+                        style = EncoreTheme.typography.bodySmall.copy(color = EncoreColors.TextSecondary),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+            Text(
+                text = playsLabel(replay.plays),
+                style = EncoreTheme.typography.bodySmall.copy(color = EncoreColors.TextSecondary)
+            )
+        }
+    }
+}
+
+@Composable
+private fun StatsSheetTitle(text: String) {
+    Text(
+        text = text,
+        style = EncoreTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold, fontSize = 20.sp),
+        modifier = Modifier.padding(bottom = 12.dp)
+    )
+}
+
+@Composable
+private fun StatsSheetHeadline(text: String) {
+    Text(
+        text = text,
+        style = EncoreTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, color = Color.White),
+        modifier = Modifier.padding(bottom = 4.dp)
+    )
+}
+
+@Composable
+private fun StatsSheetSub(text: String) {
+    Text(
+        text = text,
+        style = EncoreTheme.typography.bodySmall.copy(color = EncoreColors.TextSecondary)
+    )
+}
+
+@Composable
+private fun StatsSheetSectionLabel(text: String) {
+    Text(
+        text = text,
+        style = EncoreTheme.typography.bodySmall.copy(
+            fontWeight = FontWeight.SemiBold,
+            color = EncoreColors.TextSecondary
+        ),
+        modifier = Modifier.padding(bottom = 4.dp)
+    )
+}
+
+@Composable
+private fun StatsSheetRow(label: String, value: String, emphasized: Boolean = false) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 6.dp),
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Text(
+            text = label,
+            style = EncoreTheme.typography.bodyMedium.copy(
+                fontWeight = if (emphasized) FontWeight.SemiBold else FontWeight.Normal,
+                color = if (emphasized) EncoreColors.TextPrimary else EncoreColors.TextSecondary
+            )
+        )
+        Text(
+            text = value,
+            style = EncoreTheme.typography.bodyMedium.copy(
+                fontWeight = FontWeight.SemiBold,
+                color = EncoreColors.TextPrimary
+            )
+        )
+    }
+}
+
+@Composable
+private fun StatsSheetDayRow(label: String, value: String, fraction: Float) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text(
+                text = label,
+                style = EncoreTheme.typography.bodySmall.copy(color = EncoreColors.TextPrimary)
+            )
+            Text(
+                text = value,
+                style = EncoreTheme.typography.bodySmall.copy(color = EncoreColors.TextSecondary)
+            )
+        }
+        Spacer(modifier = Modifier.height(4.dp))
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(3.dp)
+                .clip(RoundedCornerShape(2.dp))
+                .background(EncoreColors.TextSecondary.copy(alpha = 0.15f))
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(fraction.coerceIn(0f, 1f))
+                    .height(3.dp)
+                    .background(EncoreColors.Green.copy(alpha = 0.85f))
+            )
+        }
+    }
+}
+
+private data class HistoryDay(
+    val offset: Int,
+    val key: String,
+    val weekday: String,
+)
+
+private fun historyDay(offset: Int, weekdayFormat: SimpleDateFormat): HistoryDay {
+    val cal = Calendar.getInstance()
+    cal.add(Calendar.DAY_OF_YEAR, -offset)
+    val key = "${cal.get(Calendar.YEAR)}-${cal.get(Calendar.DAY_OF_YEAR)}"
+    return HistoryDay(offset, key, weekdayFormat.format(cal.time))
 }
 
 @Composable
@@ -1014,6 +1449,15 @@ private fun formatMinutes(totalMs: Long): String {
         minutes >= 60L -> "${minutes / 60L}h ${minutes % 60L}m"
         else -> "$minutes min"
     }
+}
+
+private fun formatMinutesDelta(deltaMs: Long): String {
+    val minutes = kotlin.math.abs(deltaMs) / 60_000L
+    val body = when {
+        minutes >= 60L -> "${minutes / 60L}h ${minutes % 60L}m"
+        else -> "${minutes} min"
+    }
+    return if (deltaMs >= 0L) "+$body" else "-$body"
 }
 
 @Composable

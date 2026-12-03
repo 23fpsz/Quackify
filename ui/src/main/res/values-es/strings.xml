@@ -242,6 +242,7 @@
     <string name="log_out">Cerrar sesión</string>
     <string name="language">Idioma</string>
     <string name="language_system_default">Predeterminado del sistema</string>
+    <string name="last_7_days">Últimos 7 días</string>
     <string name="local_history">Historial local</string>
     <string name="login_streak">Racha de inicio de sesión</string>
     <string name="lyrics">Letras</string>
@@ -378,6 +379,7 @@
     <string name="prepares_the_next_track_while_the_current_one_pl">Prepara la siguiente canción mientras suena la actual, para que álbumes y playlists fluyan sin silencios.</string>
     <string name="preview">Vista previa</string>
     <string name="previous">Anterior</string>
+    <string name="previous_7_days">7 días anteriores</string>
     <string name="profiles">Perfiles</string>
     <string name="public_playlist">Playlist pública</string>
     <string name="private_playlist">Playlist privada</string>
@@ -482,8 +484,10 @@
     <string name="toggle_fullscreen_video">Alternar video a pantalla completa</string>
     <string name="exit_fullscreen_video">Salir del vídeo a pantalla completa</string>
     <string name="top_artist">Artista principal</string>
+    <string name="top_artists">Principales artistas</string>
     <string name="top_artists_this_month">Artistas principales este mes</string>
     <string name="top_playlist">Playlist principal</string>
+    <string name="top_playlists">Principales playlists</string>
     <string name="top_result">Resultado principal</string>
     <string name="top_tracks_this_month">Canciones principales este mes</string>
     <string name="topbarcenter">TopBarCenter</string>

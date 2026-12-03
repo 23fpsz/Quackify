@@ -7,6 +7,7 @@
     <string name="back">Назад</string>
     <string name="play">Слушать</string>
     <string name="previous">Предыдущий</string>
+    <string name="previous_7_days">Предыдущие 7 дней</string>
     <string name="next">Далее</string>
     <string name="shuffle">Перемешать</string>
     <string name="queue">Очередь</string>
@@ -240,6 +241,7 @@
     <string name="made_for">Создано для %1$s</string>
     <string name="top_result">Лучший результат</string>
     <string name="top_tracks_this_month">Популярные треки в этом месяце</string>
+    <string name="top_artists">Топ исполнители</string>
     <string name="top_artists_this_month">Популярные исполнители в этом месяце</string>
     <string name="recent_searches">Недавние запросы</string>
     <string name="clear_recent_searches">Очистить недавние запросы</string>
@@ -594,6 +596,7 @@
     <string name="lyrics_alignment_right">Справа</string>
     <string name="listening_history_lowercase">История прослушиваний</string>
     <string name="listening_streak">Серия прослушиваний</string>
+    <string name="last_7_days">Последние 7 дней</string>
     <string name="local_history">Локальная история</string>
     <string name="login_streak">Серия входов</string>
     <string name="minutes_played">Минут прослушано</string>
@@ -714,6 +717,7 @@
     <string name="exit_fullscreen_video">Выйти из видео на весь экран</string>
     <string name="top_artist">Топ-артист</string>
     <string name="top_playlist">Топ-плейлист</string>
+    <string name="top_playlists">Топ плейлисты</string>
     <string name="topbarcenter">TopBarCenter</string>
     <string name="tracks_you_play_will_show_up_here">Треки, которые Вы слушаете, появятся здесь.</string>
     <string name="transparent">Прозрачный</string>
