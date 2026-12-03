@@ -1197,49 +1197,31 @@ fun SettingsScreen(
 
                     item {
                         SettingsSectionHeader(title = stringResource(R.string.app_links))
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 6.dp)
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(EncoreColors.Card)
-                                .clickable {
-                                    val appLinks = Intent(
-                                        Settings.ACTION_APP_OPEN_BY_DEFAULT_SETTINGS,
-                                        Uri.parse("package:${context.packageName}")
-                                    )
-                                    val opened = runCatching { context.startActivity(appLinks) }.isSuccess
-                                    if (!opened) {
-                                        runCatching {
-                                            context.startActivity(
-                                                Intent(
-                                                    Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                                                    Uri.parse("package:${context.packageName}")
-                                                )
+                        // The door to the system's app-link verdicts wears the
+                        // category look now — a card row here read as another
+                        // kind of control than the Profile activity door it
+                        // answers to on the neighbouring page.
+                        SettingsCategoryRow(
+                            title = stringResource(R.string.open_app_links),
+                            description = stringResource(R.string.open_app_links_subtitle),
+                            onClick = {
+                                val appLinks = Intent(
+                                    Settings.ACTION_APP_OPEN_BY_DEFAULT_SETTINGS,
+                                    Uri.parse("package:${context.packageName}")
+                                )
+                                val opened = runCatching { context.startActivity(appLinks) }.isSuccess
+                                if (!opened) {
+                                    runCatching {
+                                        context.startActivity(
+                                            Intent(
+                                                Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                                Uri.parse("package:${context.packageName}")
                                             )
-                                        }
+                                        )
                                     }
                                 }
-                                .padding(horizontal = 14.dp, vertical = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = stringResource(R.string.open_app_links),
-                                    style = EncoreTheme.typography.bodyMediumBold
-                                )
-                                Text(
-                                    text = stringResource(R.string.open_app_links_subtitle),
-                                    style = EncoreTheme.typography.bodySmall.copy(color = EncoreColors.TextSecondary)
-                                )
                             }
-                            Icon(
-                                painter = painterResource(R.drawable.encore_icon_chevron_right_24),
-                                contentDescription = null,
-                                tint = EncoreColors.TextSecondary,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
+                        )
                     }
 
                     // Profile activity posts the now-playing to a linked
@@ -1548,52 +1530,39 @@ fun SettingsScreen(
                     }
                     item {
                         SettingsSectionHeader(title = stringResource(R.string.tools))
+                        SettingsCategoryRow(
+                            title = stringResource(R.string.open_logcat),
+                            description = stringResource(R.string.open_logcat_subtitle),
+                            onClick = { onOpenLogcat() }
+                        )
+                        // The layout picker wears the category look too, but
+                        // answers with the current value where its neighbours
+                        // carry a chevron.
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(vertical = 6.dp)
                                 .clip(RoundedCornerShape(10.dp))
-                                .background(EncoreColors.Card)
-                                .clickable { onOpenLogcat() }
-                                .padding(horizontal = 14.dp, vertical = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = stringResource(R.string.open_logcat),
-                                    style = EncoreTheme.typography.bodyMediumBold
-                                )
-                                Text(
-                                    text = stringResource(R.string.open_logcat_subtitle),
-                                    style = EncoreTheme.typography.bodySmall.copy(color = EncoreColors.TextSecondary)
-                                )
-                            }
-                            Icon(
-                                painter = painterResource(R.drawable.encore_icon_chevron_right_24),
-                                contentDescription = null,
-                                tint = EncoreColors.TextSecondary,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 6.dp)
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(EncoreColors.Card)
                                 .clickable {
                                     val next = PlayerViewOptions.FullscreenLayout.entries
                                         .let { it[(it.indexOf(fullscreenLayout) + 1) % it.size] }
                                     fullscreenLayout = next
                                     PlayerViewOptions.setFullscreenLayout(context, next)
                                 }
-                                .padding(horizontal = 14.dp, vertical = 12.dp),
+                                .padding(vertical = 12.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Column(modifier = Modifier.weight(1f)) {
+                            Column(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .padding(end = 16.dp)
+                            ) {
                                 Text(
                                     text = stringResource(R.string.fullscreen_player_layout),
-                                    style = EncoreTheme.typography.bodyMediumBold
+                                    style = EncoreTheme.typography.bodyMedium.copy(
+                                        fontWeight = FontWeight.Medium,
+                                        color = EncoreColors.TextPrimary
+                                    )
                                 )
                                 Text(
                                     text = stringResource(R.string.fullscreen_player_layout_subtitle),
@@ -1614,184 +1583,73 @@ fun SettingsScreen(
                         // feed to sample, so the row stays visible but grey
                         // and inert until a login exists — same deal as the
                         // signed-out Log out row in General.
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 6.dp)
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(EncoreColors.Card)
-                                .clickable(enabled = signedIn) { setNoticePreview(true) }
-                                .padding(horizontal = 14.dp, vertical = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = stringResource(R.string.debug_notice_preview),
-                                    style = EncoreTheme.typography.bodyMediumBold.copy(
-                                        color = if (signedIn) EncoreColors.TextPrimary
-                                        else EncoreColors.TextSecondary
-                                    )
-                                )
-                                Text(
-                                    text = stringResource(R.string.debug_notice_preview_subtitle),
-                                    style = EncoreTheme.typography.bodySmall.copy(color = EncoreColors.TextSecondary)
-                                )
-                            }
-                            Icon(
-                                painter = painterResource(R.drawable.encore_icon_chevron_right_24),
-                                contentDescription = null,
-                                tint = EncoreColors.TextSecondary,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
+                        SettingsCategoryRow(
+                            title = stringResource(R.string.debug_notice_preview),
+                            description = stringResource(R.string.debug_notice_preview_subtitle),
+                            onClick = { setNoticePreview(true) },
+                            enabled = signedIn
+                        )
                         // The update announcement is a whole activity now,
                         // so the only way to see every state of its design
                         // is to open it with sample data: the page answers
                         // this action with a fake release and a simulated
                         // download and install.
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 6.dp)
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(EncoreColors.Card)
-                                .clickable {
-                                    runCatching {
-                                        context.startActivity(
-                                            Intent(TestUpdateAction)
-                                                .setPackage(context.packageName)
-                                        )
-                                    }
-                                }
-                                .padding(horizontal = 14.dp, vertical = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = stringResource(R.string.debug_update_preview),
-                                    style = EncoreTheme.typography.bodyMediumBold
-                                )
-                                Text(
-                                    text = stringResource(R.string.debug_update_preview_subtitle),
-                                    style = EncoreTheme.typography.bodySmall.copy(color = EncoreColors.TextSecondary)
-                                )
-                            }
-                            Icon(
-                                painter = painterResource(R.drawable.encore_icon_chevron_right_24),
-                                contentDescription = null,
-                                tint = EncoreColors.TextSecondary,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 6.dp)
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(EncoreColors.Card)
-                                .clickable {
-                                    runCatching {
-                                        context.startActivity(
-                                            Intent(TestSpDcInvalidAction)
-                                                .setPackage(context.packageName)
-                                        )
-                                    }
-                                }
-                                .padding(horizontal = 14.dp, vertical = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = stringResource(R.string.debug_spdc_preview),
-                                    style = EncoreTheme.typography.bodyMediumBold
-                                )
-                                Text(
-                                    text = stringResource(R.string.debug_spdc_preview_subtitle),
-                                    style = EncoreTheme.typography.bodySmall.copy(color = EncoreColors.TextSecondary)
-                                )
-                            }
-                            Icon(
-                                painter = painterResource(R.drawable.encore_icon_chevron_right_24),
-                                contentDescription = null,
-                                tint = EncoreColors.TextSecondary,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 6.dp)
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(EncoreColors.Card)
-                                .clickable { spDcDialogOpen = true }
-                                .padding(horizontal = 14.dp, vertical = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                // When a custom sp_dc is installed the subtitle
-                                // says so — with the cookie's length in bytes,
-                                // never its value — so the debug door keeps
-                                // reminding the tinkerer what session they are
-                                // actually running on.
-                                val customSpDcLength = remember(spDcRevision) {
-                                    EncoreAuth.customSpDcLength(context)
-                                }
-                                Text(
-                                    text = stringResource(R.string.sign_in_with_sp_dc),
-                                    style = EncoreTheme.typography.bodyMediumBold
-                                )
-                                Text(
-                                    text = if (customSpDcLength > 0) {
-                                        stringResource(R.string.sp_dc_installed_subtitle, customSpDcLength)
-                                    } else {
-                                        stringResource(R.string.sign_in_with_sp_dc_subtitle)
-                                    },
-                                    style = EncoreTheme.typography.bodySmall.copy(
-                                        color = if (customSpDcLength > 0) {
-                                            EncoreColors.Green
-                                        } else {
-                                            EncoreColors.TextSecondary
-                                        }
+                        SettingsCategoryRow(
+                            title = stringResource(R.string.debug_update_preview),
+                            description = stringResource(R.string.debug_update_preview_subtitle),
+                            onClick = {
+                                runCatching {
+                                    context.startActivity(
+                                        Intent(TestUpdateAction)
+                                            .setPackage(context.packageName)
                                     )
-                                )
+                                }
                             }
-                            Icon(
-                                painter = painterResource(R.drawable.encore_icon_chevron_right_24),
-                                contentDescription = null,
-                                tint = EncoreColors.TextSecondary,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 6.dp)
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(EncoreColors.Card)
-                                .clickable(enabled = spDcExportable) { spDcExportWarnOpen = true }
-                                .padding(horizontal = 14.dp, vertical = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = stringResource(R.string.export_my_sp_dc),
-                                    style = EncoreTheme.typography.bodyMediumBold.copy(
-                                        color = if (spDcExportable) EncoreColors.Error
-                                        else EncoreColors.TextSecondary
+                        )
+                        SettingsCategoryRow(
+                            title = stringResource(R.string.debug_spdc_preview),
+                            description = stringResource(R.string.debug_spdc_preview_subtitle),
+                            onClick = {
+                                runCatching {
+                                    context.startActivity(
+                                        Intent(TestSpDcInvalidAction)
+                                            .setPackage(context.packageName)
                                     )
-                                )
-                                Text(
-                                    text = stringResource(R.string.export_my_sp_dc_subtitle),
-                                    style = EncoreTheme.typography.bodySmall.copy(color = EncoreColors.TextSecondary)
-                                )
+                                }
                             }
-                            Icon(
-                                painter = painterResource(R.drawable.encore_icon_chevron_right_24),
-                                contentDescription = null,
-                                tint = EncoreColors.TextSecondary,
-                                modifier = Modifier.size(20.dp)
-                            )
+                        )
+                        // When a custom sp_dc is installed the subtitle says
+                        // so — with the cookie's length in bytes, never its
+                        // value — so the debug door keeps reminding the
+                        // tinkerer what session they are actually running on.
+                        val customSpDcLength = remember(spDcRevision) {
+                            EncoreAuth.customSpDcLength(context)
                         }
+                        SettingsCategoryRow(
+                            title = stringResource(R.string.sign_in_with_sp_dc),
+                            description = if (customSpDcLength > 0) {
+                                stringResource(R.string.sp_dc_installed_subtitle, customSpDcLength)
+                            } else {
+                                stringResource(R.string.sign_in_with_sp_dc_subtitle)
+                            },
+                            descriptionColor = if (customSpDcLength > 0) {
+                                EncoreColors.Green
+                            } else {
+                                null
+                            },
+                            onClick = { spDcDialogOpen = true }
+                        )
+                        // The door reads as destructive only while it can
+                        // actually hand something over: the title stays red
+                        // on an exportable session and the whole row greys
+                        // out and goes inert otherwise.
+                        SettingsCategoryRow(
+                            title = stringResource(R.string.export_my_sp_dc),
+                            description = stringResource(R.string.export_my_sp_dc_subtitle),
+                            onClick = { spDcExportWarnOpen = true },
+                            enabled = spDcExportable,
+                            titleColor = if (spDcExportable) EncoreColors.Error else null
+                        )
                     }
                 }
 
@@ -2906,7 +2764,12 @@ private fun SettingsCategoryRow(
     description: String,
     onClick: () -> Unit,
     onLongClick: (() -> Unit)? = null,
-    enabled: Boolean = true
+    enabled: Boolean = true,
+    /** Overrides the title colour the enabled state would pick, for the
+     *  rows whose colour carries a meaning (the red export door). */
+    titleColor: Color? = null,
+    /** Same, for the description (the green installed-sp_dc subtitle). */
+    descriptionColor: Color? = null,
 ) {
     Row(
         modifier = Modifier
@@ -2927,14 +2790,14 @@ private fun SettingsCategoryRow(
                     // back to LocalContentColor, which nothing sets on this
                     // page — the titles rendered black-on-black and vanished,
                     // leaving only the descriptions.
-                    color = if (enabled) EncoreColors.TextPrimary
+                    color = titleColor ?: if (enabled) EncoreColors.TextPrimary
                     else EncoreColors.TextPrimary.copy(alpha = 0.5f)
                 )
             )
             Text(
                 text = description,
                 style = EncoreTheme.typography.bodySmall.copy(
-                    color = if (enabled) EncoreColors.TextSecondary
+                    color = descriptionColor ?: if (enabled) EncoreColors.TextSecondary
                     else EncoreColors.TextSecondary.copy(alpha = 0.5f)
                 )
             )
