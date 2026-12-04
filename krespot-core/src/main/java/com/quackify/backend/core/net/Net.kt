@@ -117,8 +117,8 @@ object Net {
         .followRedirects(true)
         .dispatcher(
             Dispatcher().apply {
-                maxRequests = Int.MAX_VALUE
-                maxRequestsPerHost = Int.MAX_VALUE
+                maxRequests = 64
+                maxRequestsPerHost = 16
             }
         )
         .connectionPool(ConnectionPool(8, 5, TimeUnit.MINUTES))
