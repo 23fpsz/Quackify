@@ -97,13 +97,20 @@ class HomeWidget : AppWidgetProvider() {
                 val context = appContext
                 val bridge = PlaybackHost.bridge
                 if (context != null && bridge != null && bridge.state.isPlaying) {
-                    updateAllWidgets(context)
+                    // Nobody sees a home-screen widget with the display off; the
+                    // 2 s pushes (a 256 px cover bitmap per instance) kept running
+                    // through whole screen-off listening sessions.
+                    if (screenOn(context)) updateAllWidgets(context)
                     handler.postDelayed(this, 2000L)
                 } else {
                     isUpdateRunning = false
                 }
             }
         }
+
+        private fun screenOn(context: Context): Boolean = runCatching {
+            (context.getSystemService(Context.POWER_SERVICE) as android.os.PowerManager).isInteractive
+        }.getOrDefault(true)
 
         private class Art(val cover: Bitmap, val backdrop: Bitmap?)
 
