@@ -181,7 +181,14 @@ object ConnectivityMonitor {
      * capability and the system has actually validated it — that is what
      * keeps the banner honest on captive portals and half-dead wifi.
      */
+    // VALIDATED alone was too strict for a gate that refuses *all* traffic:
+    // networks whose connectivity probe is blocked (some VPNs / DNS filters,
+    // regions where the probe host is unreachable) or that are still being
+    // evaluated work fine but never validate, which left the app hard offline.
+    // Only an explicit captive portal keeps an unvalidated network offline;
+    // a false "online" merely lets a request fail the usual way.
     private fun NetworkCapabilities.hasUsableInternet(): Boolean =
         hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
-            hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+            (hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) ||
+                !hasCapability(NetworkCapabilities.NET_CAPABILITY_CAPTIVE_PORTAL))
 }
