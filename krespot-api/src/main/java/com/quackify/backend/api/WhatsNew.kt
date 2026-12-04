@@ -26,6 +26,7 @@ import com.quackify.backend.core.log.Logs
 import com.quackify.backend.core.net.GraphQl
 import com.quackify.backend.core.net.Pathfinder
 import com.quackify.backend.core.net.plainText
+import com.quackify.backend.core.time.IsoTime
 import com.quackify.backend.model.WhatsNewFeed
 import com.quackify.backend.model.WhatsNewItem
 import org.json.JSONArray
@@ -158,8 +159,10 @@ object WhatsNew {
 
     private fun isNew(timestamp: String, state: String): Boolean {
         if (timestamp.isBlank()) return state == "NEW"
-        val at = runCatching { java.time.Instant.parse(timestamp).toEpochMilli() }.getOrNull()
-            ?: return false
+        // IsoTime, not java.time.Instant: the app runs from API 24 and
+        // java.time only exists from API 26, so on Android 7 every stamp
+        // failed to parse and read here as "nothing new".
+        val at = IsoTime.toEpochMillis(timestamp) ?: return false
         return System.currentTimeMillis() - at <= NEW_WINDOW_MS
     }
 }

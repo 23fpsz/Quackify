@@ -4,6 +4,7 @@ import android.content.Context
 import android.media.AudioDeviceInfo
 import android.media.AudioFormat
 import android.media.AudioManager
+import android.os.Build
 
 data class BluetoothAudioStatus(
     val name: String,
@@ -22,9 +23,13 @@ object BluetoothAudio {
             .filter { isBluetoothAudio(it.type) }
             .maxByOrNull { if (it.type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP) 1 else 0 }
             ?: return null
+        // AudioDeviceInfo.getProductName() and getAddress() only exist from
+        // API 28; a call bound to either crashes with NoSuchMethodError on
+        // Android 8 and older, so the row stays nameless there instead.
+        val hasIdentity = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
         return BluetoothAudioStatus(
-            name = device.productName?.toString().orEmpty(),
-            address = device.address.orEmpty(),
+            name = if (hasIdentity) device.productName?.toString().orEmpty() else "",
+            address = if (hasIdentity) device.address.orEmpty() else "",
             transport = transportLabel(device.type),
             sampleRates = device.sampleRates.toList(),
             channelCounts = device.channelCounts.toList(),
