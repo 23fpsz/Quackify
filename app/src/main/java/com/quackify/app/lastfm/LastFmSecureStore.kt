@@ -26,6 +26,19 @@ object LastFmSecureStore {
     private const val TRANSFORMATION = "AES/GCM/NoPadding"
     private const val TAG_LENGTH_BITS = 128
 
+    /** After a transient Keystore failure, how long reads answer null before trying again. */
+    private const val TRANSIENT_RETRY_MS = 30_000L
+
+    /**
+     * The decrypted session key once known (null = none stored), valid while
+     * [cacheValid]. Decrypting goes through the Keystore daemon — a binder
+     * round trip of several milliseconds — and the playback service asks for
+     * the key on every position tick, on the main thread.
+     */
+    @Volatile private var cached: String? = null
+    @Volatile private var cacheValid = false
+    @Volatile private var transientFailureAt = 0L
+
     @Synchronized
     fun saveSessionKey(context: Context, sessionKey: String) {
         require(sessionKey.isNotBlank()) { "Session key must not be blank" }
@@ -40,13 +53,24 @@ object LastFmSecureStore {
             .putString(PREF_CIPHERTEXT, Base64.encodeToString(encrypted, Base64.NO_WRAP))
             .putString(PREF_IV, Base64.encodeToString(iv, Base64.NO_WRAP))
             .apply()
+        cached = sessionKey
+        cacheValid = true
     }
 
     @Synchronized
     fun getSessionKey(context: Context): String? {
+        if (cacheValid) return cached
+        if (transientFailureAt != 0L &&
+            android.os.SystemClock.elapsedRealtime() - transientFailureAt < TRANSIENT_RETRY_MS
+        ) return null
         val prefs = preferences(context)
-        val encryptedText = prefs.getString(PREF_CIPHERTEXT, null) ?: return null
-        val ivText = prefs.getString(PREF_IV, null) ?: return null
+        val encryptedText = prefs.getString(PREF_CIPHERTEXT, null)
+        val ivText = prefs.getString(PREF_IV, null)
+        if (encryptedText == null || ivText == null) {
+            cached = null
+            cacheValid = true
+            return null
+        }
 
         return try {
             val encrypted = Base64.decode(encryptedText, Base64.NO_WRAP)
@@ -59,15 +83,36 @@ object LastFmSecureStore {
                 GCMParameterSpec(TAG_LENGTH_BITS, iv)
             )
 
-            String(cipher.doFinal(encrypted), Charsets.UTF_8)
-        } catch (_: Exception) {
-            prefs.edit()
-                .remove(PREF_CIPHERTEXT)
-                .remove(PREF_IV)
-                .apply()
+            String(cipher.doFinal(encrypted), Charsets.UTF_8).also {
+                cached = it
+                cacheValid = true
+                transientFailureAt = 0L
+            }
+        } catch (e: Exception) {
+            if (isUnrecoverable(e)) {
+                // The ciphertext can never be read again (wrong or lost key,
+                // corrupted blob): drop it so the settings show signed out.
+                prefs.edit()
+                    .remove(PREF_CIPHERTEXT)
+                    .remove(PREF_IV)
+                    .apply()
+                cached = null
+                cacheValid = true
+            } else {
+                // A busy or restarting Keystore is not a reason to sign the
+                // user out of Last.fm: keep the stored session and retry later.
+                transientFailureAt = android.os.SystemClock.elapsedRealtime()
+            }
             null
         }
     }
+
+    /** Failures that mean the stored session can never be decrypted again. */
+    private fun isUnrecoverable(e: Exception): Boolean =
+        e is javax.crypto.AEADBadTagException ||
+            e is android.security.keystore.KeyPermanentlyInvalidatedException ||
+            e is java.security.UnrecoverableKeyException ||
+            e is IllegalArgumentException
 
     @Synchronized
     fun clearSessionKey(context: Context) {
@@ -75,6 +120,9 @@ object LastFmSecureStore {
             .remove(PREF_CIPHERTEXT)
             .remove(PREF_IV)
             .apply()
+        cached = null
+        cacheValid = true
+        transientFailureAt = 0L
 
         runCatching {
             val keyStore = KeyStore.getInstance("AndroidKeyStore")
