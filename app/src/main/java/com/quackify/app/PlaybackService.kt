@@ -91,6 +91,9 @@ class PlaybackService : MediaBrowserServiceCompat() {
     /** Identity of the last posted notification; position ticks must not repost. */
     private var lastIdentity = ""
 
+    /** Identity of the last queue pushed to the session; position ticks must not re-push it. */
+    private var lastQueueFingerprint = ""
+
     /** The track whose playback state last carried the seek action. */
     private var seekShownForTrack = ""
 
@@ -482,19 +485,23 @@ class PlaybackService : MediaBrowserServiceCompat() {
         log.d("apply: track='${state.title}' playing=${state.isPlaying} buffering=${state.isBuffering} pos=${progress.positionMs}/${progress.durationMs}")
         updatePlaybackState(session, state, progress, hasTrack)
 
-        val queueItems = state.queue.take(50).mapIndexed { index, track ->
-            val desc = MediaDescriptionCompat.Builder()
-                .setMediaId(track.uri)
-                .setTitle(track.title)
-                .setSubtitle(track.artist)
-                .apply {
-                    val img = resolveRemoteImageUrl(track.imageUrl?.takeIf { it.isNotBlank() })
-                    if (img != null) setIconUri(android.net.Uri.parse(img))
-                }
-                .build()
-            MediaSessionCompat.QueueItem(desc, index.toLong())
+        val queueFingerprint = state.queue.take(50).joinToString("|") { it.uri }
+        if (queueFingerprint != lastQueueFingerprint) {
+            lastQueueFingerprint = queueFingerprint
+            val queueItems = state.queue.take(50).mapIndexed { index, track ->
+                val desc = MediaDescriptionCompat.Builder()
+                    .setMediaId(track.uri)
+                    .setTitle(track.title)
+                    .setSubtitle(track.artist)
+                    .apply {
+                        val img = resolveRemoteImageUrl(track.imageUrl?.takeIf { it.isNotBlank() })
+                        if (img != null) setIconUri(android.net.Uri.parse(img))
+                    }
+                    .build()
+                MediaSessionCompat.QueueItem(desc, index.toLong())
+            }
+            session.setQueue(queueItems)
         }
-        session.setQueue(queueItems)
 
         val isEpisode = state.trackUri.startsWith("spotify:episode:") || state.contextUri.startsWith("spotify:show:")
         val effectiveCover = state.coverUrl.ifBlank { PlaybackHost.bridge?.coverUrlFor(state.trackUri).orEmpty() }
