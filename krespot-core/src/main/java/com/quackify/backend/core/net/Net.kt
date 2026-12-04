@@ -116,9 +116,15 @@ object Net {
         .readTimeout(15, TimeUnit.SECONDS)
         .followRedirects(true)
         .dispatcher(
+            // Bounded: every running async call holds a dispatcher thread,
+            // and with no limit a burst (fast scrolling warms rows, covers
+            // and metadata) spawned a thread per request. A call only holds
+            // its slot until the response headers arrive (bodies are read
+            // by the caller), so these limits queue a burst instead of
+            // slowing ordinary traffic.
             Dispatcher().apply {
-                maxRequests = Int.MAX_VALUE
-                maxRequestsPerHost = Int.MAX_VALUE
+                maxRequests = 64
+                maxRequestsPerHost = 16
             }
         )
         .connectionPool(ConnectionPool(8, 5, TimeUnit.MINUTES))
