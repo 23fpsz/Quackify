@@ -834,6 +834,11 @@ class PlaybackBridge(private val context: Context) {
             }
             val next = !state.isLiked
             state = state.copy(isLiked = next)
+            // The loved-track sync below runs after a network round trip; by
+            // then the player may be on another song, so it names the track
+            // that was liked, not whatever plays when the reply lands.
+            val likedTitle = state.title
+            val likedArtist = state.artist
             scope.launch {
                 val ok = Library.setSaved(context, listOf(uri), next)
                 log.i("like '${uri.takeLast(12)}' -> $next ok=$ok")
@@ -859,8 +864,8 @@ class PlaybackBridge(private val context: Context) {
                                 lastFmSettings.sharedSecret
                             )
                             com.quackify.app.lastfm.LastFmLikeSync(api).setLoved(
-                                title = state.title,
-                                artist = state.artist,
+                                title = likedTitle,
+                                artist = likedArtist,
                                 loved = next,
                                 sessionKey = sessionKey
                             )
