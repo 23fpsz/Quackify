@@ -23,6 +23,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -59,10 +60,16 @@ fun FriendActivityScreen(
 ) {
     val bottomPadding = rememberBottomPadding()
 
-    LaunchedEffect(Unit) {
-        while (true) {
-            delay(SILENT_REFRESH_MS)
-            onSilentRefresh()
+    // Compose keeps a destination's coroutines running when the app goes to
+    // the background, so the 60 s buddylist poll used to continue for as long
+    // as the process lived with this screen open. Poll only while started.
+    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(lifecycle) {
+        lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
+            while (true) {
+                delay(SILENT_REFRESH_MS)
+                onSilentRefresh()
+            }
         }
     }
 
