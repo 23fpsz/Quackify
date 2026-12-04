@@ -128,10 +128,14 @@ object ProfileEditing {
         // message carries the new value.
         val profileMessage = protobufField(2, newName)
         val body = ByteArrayOutputStream()
-        body.writeBytes(varintField(1, 1)) // mask: enum NAME = 1
-        body.writeBytes(varintField(2, 1)) // user_profile: tag = field 2, wire type 2
-        body.writeBytes(varintLengthPrefix(profileMessage.size))
-        body.writeBytes(profileMessage)
+        body.write(varintField(1, 1)) // mask: enum NAME = 1
+        // user_profile: tag = field 2, wire type 2 (length-delimited). This
+        // was written as varintField(2, 1) — a *varint* field 2 holding 1 —
+        // so the length and message that follow parsed as garbage and the
+        // request could never be read as an UpdateUserRequest.
+        body.write(varintTag(tagOf(2, 2)))
+        body.write(varintLengthPrefix(profileMessage.size))
+        body.write(profileMessage)
         val response = Net.requestBytes(
             "POST",
             "$IDENTITY/user/username/$username",
@@ -195,14 +199,14 @@ object ProfileEditing {
         // show_published_playlists(6). Enum values: show_follows=1,
         // show_published_playlists=2, allow_follows=3.
         val body = ByteArrayOutputStream()
-        body.writeBytes(protobufField(1, username))
-        if (allowFollows != null) body.writeBytes(varintField(3, 3))
-        if (showFollows != null) body.writeBytes(varintField(3, 1))
-        if (showPublishedPlaylists != null) body.writeBytes(varintField(3, 2))
-        if (allowFollows != null) body.writeBytes(varintField(4, if (allowFollows) 1L else 0L))
-        if (showFollows != null) body.writeBytes(varintField(5, if (showFollows) 1L else 0L))
+        body.write(protobufField(1, username))
+        if (allowFollows != null) body.write(varintField(3, 3))
+        if (showFollows != null) body.write(varintField(3, 1))
+        if (showPublishedPlaylists != null) body.write(varintField(3, 2))
+        if (allowFollows != null) body.write(varintField(4, if (allowFollows) 1L else 0L))
+        if (showFollows != null) body.write(varintField(5, if (showFollows) 1L else 0L))
         if (showPublishedPlaylists != null) {
-            body.writeBytes(varintField(6, if (showPublishedPlaylists) 1L else 0L))
+            body.write(varintField(6, if (showPublishedPlaylists) 1L else 0L))
         }
         val response = Net.requestBytes(
             "POST",
@@ -233,6 +237,9 @@ object ProfileEditing {
     }
 
     // ---- Hand-rolled protobuf -------------------------------------------
+    // Byte arrays go through OutputStream.write(ByteArray):
+    // ByteArrayOutputStream.writeBytes only exists from Android 13 (API 33),
+    // and called below that it threw NoSuchMethodError (minSdk is 24).
     // Only what the two privacy messages and the rename mask need: length-
     // delimited strings, nested messages, and varint bools. Wire format:
     // tag = field_number << 3 | wire_type; type 2 = length-delimited,
@@ -244,16 +251,16 @@ object ProfileEditing {
     private fun protobufField(field: Int, value: String): ByteArray {
         val payload = value.toByteArray(Charsets.UTF_8)
         val out = ByteArrayOutputStream()
-        out.writeBytes(varintTag(tagOf(field, 2)))
-        out.writeBytes(varintLengthPrefix(payload.size))
-        out.writeBytes(payload)
+        out.write(varintTag(tagOf(field, 2)))
+        out.write(varintLengthPrefix(payload.size))
+        out.write(payload)
         return out.toByteArray()
     }
 
     /** A varint field: tag then value, both bare varints. */
     private fun varintField(field: Int, value: Long): ByteArray {
         val out = ByteArrayOutputStream()
-        out.writeBytes(varintTag(tagOf(field, 0)))
+        out.write(varintTag(tagOf(field, 0)))
         var v = value
         while (true) {
             val byte = (v and 0x7F).toInt()
