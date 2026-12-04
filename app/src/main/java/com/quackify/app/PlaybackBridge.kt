@@ -229,6 +229,16 @@ class PlaybackBridge(private val context: Context) {
             val pick = upcoming.map { it.uri }.firstOrNull { it != ended && !bannedCachedUri(it) }
             if (!pick.isNullOrBlank() && pick != ended) return commandFor(pick, context)
         }
+        // The flat arrangement a queue edit left standing outranks the
+        // tail, the play order snapshot and the context chain: the moved
+        // row — context just as much as queued — plays where it was
+        // dragged. The tail only ever holds the queued section of it,
+        // which is exactly how a dragged context row used to slip back to
+        // its original position.
+        if (rearrangedUris.isNotEmpty()) {
+            val dragged = rearrangedUris.firstOrNull { it != ended && !bannedCachedUri(it) }
+            if (dragged != null) return commandFor(dragged, context)
+        }
         queuedTail.firstOrNull { it.uri != ended && !bannedCachedUri(it.uri) }?.let { queued ->
             return CommandTrack(
                 uri = queued.uri,
@@ -460,6 +470,16 @@ class PlaybackBridge(private val context: Context) {
 
     @Volatile
     private var sessionQueueContext: String = ""
+
+    /**
+     * The flat upcoming order the user's last queue edit left standing,
+     * queue rows and context rows interleaved exactly as the sheet was
+     * dragged. The seamless advance honours it before the queued tail and
+     * the play order snapshot — a dragged row is what plays next, a
+     * context row just as much as a queued one. Main-thread only.
+     */
+    @Volatile
+    private var rearrangedUris: List<String> = emptyList()
 
     private val shuffleOrderLock = Any()
 
@@ -760,6 +780,7 @@ class PlaybackBridge(private val context: Context) {
             captureChain(contextUri)
             sessionQueue = emptyList()
             sessionQueueContext = ""
+            rearrangedUris = emptyList()
             scope.launch {
                 playTrack(uri, contextUri, index)
                 if (shuffleOn(connect.cluster.value) && !smartOn(connect.cluster.value)) {
@@ -921,6 +942,7 @@ class PlaybackBridge(private val context: Context) {
             val previousQueue = state.queue
             val previousContext = state.queueFromContext
             val previousTail = queuedTail
+            val previousRearranged = rearrangedUris
             val sameRows = uris.sorted() ==
                 (previousQueue.map { it.uri } + previousContext.map { it.uri })
                     .filter { it.isNotBlank() }.sorted()
@@ -953,6 +975,10 @@ class PlaybackBridge(private val context: Context) {
             pendingContextRows = pendingContext
             pendingQueueRevision = cluster.queueRevision
             pendingQueueAt = SystemClock.elapsedRealtime()
+            // The arrangement is the whole flat order — queue rows and
+            // context rows together — because that is what the listener
+            // dragged and what the set_queue write lands on the server.
+            rearrangedUris = uris
             // The tail is the user queue only: parking the context rows here
             // made publishQueue append them after the queue section (a clone
             // on screen) and made the advance replay them as queued copies.
@@ -985,6 +1011,7 @@ class PlaybackBridge(private val context: Context) {
                     pendingQueueRows = emptyList()
                     pendingContextRows = emptyList()
                     queuedTail = previousTail
+                    rearrangedUris = previousRearranged
                     state = state.copy(queue = previousQueue, queueFromContext = previousContext)
                     log.w("queue set rolled back, the server refused the new order")
                     publishQueue(connect.cluster.value)
@@ -1087,6 +1114,10 @@ class PlaybackBridge(private val context: Context) {
         val target = (reordered.map { it.uri } + cluster.fromContext.map { it.uri })
             .filter { it.isNotBlank() }
             .distinct()
+        // A standing arrangement absorbs the re-seat: the tail write is
+        // the new truth about the order, so the arrangement follows it.
+        val standingRearranged = rearrangedUris
+        if (standingRearranged.isNotEmpty()) rearrangedUris = target
         pendingQueueOrder = target
         pendingQueueRows = reordered.map { it.asTrackItem() }
         pendingContextRows = cluster.fromContext.map { it.asTrackItem() }
@@ -1102,6 +1133,7 @@ class PlaybackBridge(private val context: Context) {
             pendingQueueOrder = emptyList()
             pendingQueueRows = emptyList()
             pendingContextRows = emptyList()
+            rearrangedUris = standingRearranged
         }
         return ok
     }
@@ -1412,6 +1444,7 @@ class PlaybackBridge(private val context: Context) {
         restoreJob = null
         restoreTried.clear()
         queuedTail = emptyList()
+        rearrangedUris = emptyList()
         decorated.clear()
         undecoratable.clear()
         resumeRow = -1
@@ -1468,6 +1501,7 @@ class PlaybackBridge(private val context: Context) {
         chainRows = emptyList()
         chainContext = ""
         queuedTail = emptyList()
+        rearrangedUris = emptyList()
         decorated.clear()
         undecoratable.clear()
         resumeRow = -1
@@ -2479,6 +2513,15 @@ class PlaybackBridge(private val context: Context) {
                 if (queuedTail.none { it.uri == uri }) {
                     queuedTail = queuedTail + TrackItem(title = "", artist = "", uri = uri)
                 }
+                // A standing arrangement absorbs the row where the tail
+                // write seats it: after the queued section, before the
+                // context rows.
+                if (rearrangedUris.isNotEmpty() && uri !in rearrangedUris) {
+                    val seatedAfter = state.queue.map { it.uri }.toHashSet()
+                    val at = rearrangedUris.indexOfLast { it in seatedAfter } + 1
+                    rearrangedUris = rearrangedUris.subList(0, at) + uri +
+                        rearrangedUris.subList(at, rearrangedUris.size)
+                }
                 publishQueue(connect.cluster.value)
                 val target = queueCommandTarget()
                 var added = connect.addToQueue(uri, target)
@@ -2493,6 +2536,7 @@ class PlaybackBridge(private val context: Context) {
                 if (!added && cluster != null) log.i("queue += '$uri' through set_queue ok=$written")
                 if (!written) {
                     queuedTail = queuedTail.filterNot { it.uri == uri }
+                    rearrangedUris = rearrangedUris.filterNot { it == uri }
                     publishQueue(cluster)
                     return@launch
                 }
@@ -2539,6 +2583,11 @@ class PlaybackBridge(private val context: Context) {
                 }
                 queuedTail = listOf(TrackItem(title = "", artist = "", uri = uri)) +
                     queuedTail.filterNot { it.uri == uri }
+                // A standing arrangement seats the row at its very front,
+                // where play-as-next lands it on the server.
+                if (rearrangedUris.isNotEmpty() && uri !in rearrangedUris) {
+                    rearrangedUris = listOf(uri) + rearrangedUris
+                }
                 publishQueue(connect.cluster.value)
                 val target = queueCommandTarget()
                 var added = connect.playAsNext(uri, target)
@@ -2553,6 +2602,7 @@ class PlaybackBridge(private val context: Context) {
                 if (!added && cluster != null) log.i("queue next '$uri' through set_queue ok=$written")
                 if (!written) {
                     queuedTail = queuedTail.filterNot { it.uri == uri }
+                    rearrangedUris = rearrangedUris.filterNot { it == uri }
                     publishQueue(cluster)
                     return@launch
                 }
@@ -2584,6 +2634,7 @@ class PlaybackBridge(private val context: Context) {
         log.i("queue cleared ok=$ok, ${nextRows.size} context row(s) kept")
         if (ok) {
             queuedTail = emptyList()
+            rearrangedUris = emptyList()
             sessionQueue = nextRows.filter { it.isVisible }.map { it.uri }
             sessionQueueContext = cluster.contextUri
         }
