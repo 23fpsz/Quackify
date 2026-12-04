@@ -3718,6 +3718,9 @@ class PlaybackBridge(private val context: Context) {
     }
 
     private fun bannedCachedUri(uri: String): Boolean {
+        // Nothing banned, the usual case: skip the artist lookup, which scans
+        // the cluster window and the whole published queue for every song.
+        if (ArtistBanStore.snapshot().isEmpty()) return false
         val artist = artistUriOf(uri)
         return artist.isNotBlank() && ArtistBanStore.bannedCached(artist)
     }
