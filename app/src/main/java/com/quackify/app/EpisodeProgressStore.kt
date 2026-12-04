@@ -51,6 +51,10 @@ object EpisodeProgressStore {
         if (!episodeUri.startsWith("spotify:episode:")) return
         if (durationMs <= 0L) return
         write(context) { root ->
+            // Re-inserted, not overwritten in place: the trim below drops the
+            // first keys, and an in-place put keeps an old key at the front,
+            // so the episode being listened to could be the one evicted.
+            root.remove(episodeUri)
             root.put(episodeUri, JSONObject()
                 .put("at", positionMs.coerceIn(0L, durationMs))
                 .put("dur", durationMs)
@@ -69,6 +73,7 @@ object EpisodeProgressStore {
                 // The server's number wins ties: it is the one every other
                 // client also shows.
                 if (known == null || known.optLong("at", 0L) <= at) {
+                    root.remove(uri)
                     root.put(uri, JSONObject()
                         .put("at", at.coerceIn(0L, dur))
                         .put("dur", dur)
@@ -81,7 +86,24 @@ object EpisodeProgressStore {
     /** The heard share of an episode, or null when there is nothing to draw. */
     fun fractionOf(context: Context, episodeUri: String): Float? {
         if (!episodeUri.startsWith("spotify:episode:")) return null
-        val node = read(context).optJSONObject(episodeUri) ?: return null
+        return fractionIn(read(context), episodeUri)
+    }
+
+    /**
+     * The drawable heard shares of several episodes, reading and parsing the
+     * store once instead of once per episode.
+     */
+    fun fractionsOf(context: Context, episodeUris: Collection<String>): Map<String, Float> {
+        val wanted = episodeUris.filter { it.startsWith("spotify:episode:") }
+        if (wanted.isEmpty()) return emptyMap()
+        val root = read(context)
+        val out = HashMap<String, Float>(wanted.size)
+        wanted.forEach { uri -> fractionIn(root, uri)?.let { out[uri] = it } }
+        return out
+    }
+
+    private fun fractionIn(root: JSONObject, episodeUri: String): Float? {
+        val node = root.optJSONObject(episodeUri) ?: return null
         val dur = node.optLong("dur", 0L)
         if (dur <= 0L) return null
         val fraction = (node.optLong("at", 0L).toFloat() / dur).coerceIn(0f, 1f)

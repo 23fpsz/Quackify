@@ -105,13 +105,8 @@ internal fun MainActivity.rememberHomeFeedData(): ShellHomeData {
     // and a lambda over the live prefs would re-read per card.
     val context = applicationContext
     val episodeProgress = remember(playHistory, episodeProgressSignal) {
-        val fractions = HashMap<String, Float>()
-        playHistory.map { it.item.uri }
-            .filter { it.startsWith("spotify:episode:") }
-            .forEach { uri ->
-                EpisodeProgressStore.fractionOf(context, uri)?.let { fractions[uri] = it }
-            }
-        fractions
+        // One read and parse of the store for the whole history.
+        EpisodeProgressStore.fractionsOf(context, playHistory.map { it.item.uri })
     }
     val quick = remember(feed, playHistory, loading) {
         val fromFeed = feed.toQuickAccess()
