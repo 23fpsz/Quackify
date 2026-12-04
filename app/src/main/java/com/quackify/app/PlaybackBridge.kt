@@ -448,6 +448,37 @@ class PlaybackBridge(private val context: Context) {
     @Volatile
     private var shuffledContext: String = ""
 
+    // The whole list being shuffled, loaded once per context and kept for
+    // SHUFFLE_SOURCE_MS so a tap or a toggle does not download it again.
+    private var shuffleSourceContext = ""
+    private var shuffleSourceRows: List<String> = emptyList()
+    private var shuffleSourceAt = 0L
+
+    /**
+     * Whether [shuffleOrder] covers the whole list (the order this phone
+     * plays from). Otherwise it is the fallback permutation of the part of
+     * the list on hand, and Spotify's server picks what follows a song.
+     */
+    private var shuffleOrderFull = false
+
+    /**
+     * A list that could not be loaded in full, and when. It is not fetched
+     * again for [SHUFFLE_RETRY_MS], so a failure does not restart the whole
+     * download (up to 200 pages) on every track change.
+     */
+    private var shuffleLoadFailedContext = ""
+    private var shuffleLoadFailedAt = 0L
+
+    /** The list the "couldn't load" notice was last shown for: once per list. */
+    private var shuffleNoticeContext = ""
+
+    /**
+     * Bumped by every shuffle order request. Loading a big list takes a few
+     * seconds, and a request that finishes after a newer one (two quick taps)
+     * must not put back an order built around the earlier song.
+     */
+    private var shuffleRequestSerial = 0L
+
     @Volatile
     private var sessionQueue: List<String> = emptyList()
 
@@ -726,6 +757,19 @@ class PlaybackBridge(private val context: Context) {
                 scope.launch { playTrack(uri, chainContext, at) }
                 return
             }
+            // A song tapped in the queue sheet: jump to it in the play order.
+            // The songs before it are skipped, as on Spotify, instead of
+            // playing next after it.
+            val inOrder = sessionQueue.indexOf(uri)
+            if (inOrder >= 0 && sessionQueueContext.isNotBlank() &&
+                sessionQueueContext == chainContext.ifBlank { connect.cluster.value?.contextUri.orEmpty() }
+            ) {
+                val orderContext = sessionQueueContext
+                sessionQueue = sessionQueue.drop(inOrder + 1)
+                log.i("play '${uri.takeLast(12)}' from the play order, ${sessionQueue.size} left after it")
+                scope.launch { playTrack(uri, orderContext, chainRows.indexOf(uri)) }
+                return
+            }
             if (chainRows.any { it == uri }) {
                 val index = chainRows.indexOf(uri)
                 scope.launch { playTrack(uri, chainContext, index) }
@@ -746,6 +790,10 @@ class PlaybackBridge(private val context: Context) {
             captureChain(contextUri)
             sessionQueue = emptyList()
             sessionQueueContext = ""
+            // A song picked by hand starts a new shuffle order from that song.
+            // Reusing the stored order started it wherever the song happened
+            // to sit in it, so only the songs after that spot followed.
+            resetShuffleOrder()
             scope.launch {
                 playTrack(uri, contextUri, index)
                 if (shuffleOn(connect.cluster.value) && !smartOn(connect.cluster.value)) {
@@ -907,6 +955,7 @@ class PlaybackBridge(private val context: Context) {
             val previousQueue = state.queue
             val previousContext = state.queueFromContext
             val previousTail = queuedTail
+            val previousOrder = sessionQueue
             val sameRows = uris.sorted() ==
                 (previousQueue.map { it.uri } + previousContext.map { it.uri })
                     .filter { it.isNotBlank() }.sorted()
@@ -943,6 +992,16 @@ class PlaybackBridge(private val context: Context) {
             // made publishQueue append them after the queue section (a clone
             // on screen) and made the advance replay them as queued copies.
             queuedTail = pendingRows
+            // With shuffle on, this phone's order decides what plays: the
+            // songs moved or removed in the sheet have to change there too,
+            // or a removed song still came up. The sheet shows only the head
+            // of the order; everything past it keeps its place.
+            if (shuffleOwnsOrder(cluster)) {
+                val shown = previousContext.mapTo(HashSet()) { it.uri }
+                // Right after a skip the playing song still heads the order.
+                val rest = sessionQueue.let { if (it.firstOrNull() == state.trackUri) it.drop(1) else it }
+                sessionQueue = pendingContext.map { it.uri } + rest.filterNot { it in shown }
+            }
             publishQueue(cluster)
             scope.launch {
                 val allowed = uris.filter { uri ->
@@ -971,6 +1030,7 @@ class PlaybackBridge(private val context: Context) {
                     pendingQueueRows = emptyList()
                     pendingContextRows = emptyList()
                     queuedTail = previousTail
+                    sessionQueue = previousOrder
                     state = state.copy(queue = previousQueue, queueFromContext = previousContext)
                     log.w("queue set rolled back, the server refused the new order")
                     publishQueue(connect.cluster.value)
@@ -1935,6 +1995,13 @@ class PlaybackBridge(private val context: Context) {
                     log.i("shuffle: dropped the enhance lens from '${contextUri.takeLast(16)}' ok=$dropped")
                 }
             }
+            if (!now && next) {
+                // A fresh shuffle-on rolls a new order (and retries a list
+                // that failed to load) instead of resuming the last one.
+                resetShuffleOrder()
+                shuffleLoadFailedContext = ""
+                shuffleNoticeContext = ""
+            }
             applyShuffleOrder(next)
         }
         publishModes()
@@ -1960,7 +2027,30 @@ class PlaybackBridge(private val context: Context) {
         if (context.contains(":station") || context.contains(":radio")) return
         if (remoteTarget().isNotBlank()) return
         val window = cluster?.window()?.filter { it.isVisible }?.map { it.uri }.orEmpty()
-        val rows = if (chainContext == context && chainRows.size >= 2) {
+        val request = ++shuffleRequestSerial
+        // Shuffle orders the whole list, and this phone then plays that order
+        // (see shuffleOwnsOrder). The part of the list on screen or in the
+        // chain is only a fallback, for a list that cannot be loaded in full.
+        val fullRows = if (turnOn) shuffleRows(context) else null
+        if (request != shuffleRequestSerial) {
+            log.i("shuffle order: a newer request for '${context.takeLast(16)}' took over")
+            return
+        }
+        if (turnOn && fullRows == null) {
+            // Returning here instead left the shuffle button lit over an
+            // unshuffled queue, and never marked the context as shuffled, so
+            // every track change came back and tried the full download again.
+            log.w("shuffle: '${context.takeLast(16)}' could not be loaded in full, Spotify's order follows each song")
+            if (shuffleNoticeContext != context) {
+                shuffleNoticeContext = context
+                android.widget.Toast.makeText(
+                    this.context,
+                    "Couldn't load the whole list to shuffle, so Spotify's shuffle order is used",
+                    android.widget.Toast.LENGTH_LONG
+                ).show()
+            }
+        }
+        val rows = fullRows ?: if (chainContext == context && chainRows.size >= 2) {
             chainRows
         } else {
             chainFor().ifEmpty { window }
@@ -1969,14 +2059,45 @@ class PlaybackBridge(private val context: Context) {
             log.i("shuffle order: '${context.takeLast(16)}' has ${rows.size} row(s), nothing to reorder")
             return
         }
+        // Read after the load: the song may have changed while it ran.
+        val live = connect.cluster.value
         val anchor = anchorUri.ifBlank {
-            pendingTrack.takeIf { pendingActive() } ?: (cluster?.let { playingUri(it) } ?: "")
+            pendingTrack.takeIf { pendingActive() } ?: (live?.let { playingUri(it) } ?: "")
         }
         if (anchor.isBlank() || anchor !in rows) {
             log.i("shuffle order: the playing row is outside the context list, skipping")
             return
         }
-        sessionQueue = if (turnOn) {
+        sessionQueue = if (fullRows != null) {
+            // The order is kept while the list is unchanged, so a cluster
+            // update or a mode change walks the same order instead of rolling
+            // a new one. A fallback permutation kept for this list is
+            // replaced once the whole list loads.
+            if (context != shuffleOrderContext || rows != shuffleOrderRows || shuffleOrder.isEmpty() ||
+                !shuffleOrderFull
+            ) {
+                // The playing song leads; every other occurrence stays, even duplicates.
+                val remaining = rows.toMutableList()
+                remaining.remove(anchor)
+                // Up to 10,000 songs: ordered off the main thread.
+                val order = kotlinx.coroutines.withContext(Dispatchers.Default) {
+                    remaining.shuffled()
+                }
+                if (request != shuffleRequestSerial) {
+                    log.i("shuffle order: a newer request for '${context.takeLast(16)}' took over")
+                    return
+                }
+                synchronized(shuffleOrderLock) {
+                    shuffleOrderContext = context
+                    shuffleOrderRows = rows
+                    shuffleOrder = listOf(anchor) + order
+                    shuffleOrderFull = true
+                }
+                log.i("shuffle: True Random order of ${rows.size} song(s) for '${context.takeLast(16)}', " +
+                    "starting at '${anchor.takeLast(12)}'")
+            }
+            shuffleTail(context, rows, anchor)
+        } else if (turnOn) {
             shuffleTail(context, rows, anchor)
         } else {
             rows.drop(rows.indexOf(anchor) + 1)
@@ -1984,8 +2105,126 @@ class PlaybackBridge(private val context: Context) {
         sessionQueueContext = context
         shuffledContext = context
         log.i("shuffle order '${context.takeLast(16)}' on=$turnOn -> ${sessionQueue.size} row(s) ahead of '${anchor.takeLast(12)}'")
-        publishQueue(cluster)
+        publishQueue(connect.cluster.value)
+        // With gapless, crossfade or automix on, the engine may already hold
+        // the next song from the old order (or none, if it asked before this
+        // order existed): hand it the new order's next, or that one song
+        // still plays from the old order.
+        val head = sessionQueue.firstOrNull()
+        if (head != null && gaplessQueuedUri != head && anchor == player.state.value.trackUri) {
+            queueGaplessNext(anchor)
+        }
     }
+
+    /**
+     * Every song in the shuffle order has had its turn. Handing over to the
+     * server here would replay songs from Spotify's own shuffle, so repeat
+     * all rolls a new True Random pass, and otherwise the list ends as any
+     * list does (autoplay, when it is on).
+     */
+    private suspend fun finishShuffleOrder(ended: String, orderContext: String, cluster: ClusterState?) {
+        if (repeatContextOn(cluster)) {
+            var pass = shuffleOrderRows.shuffled()
+            // A new pass does not open with the song that just played.
+            if (pass.size > 1 && pass.first() == ended) {
+                pass = listOf(pass[1], pass[0]) + pass.drop(2)
+            }
+            val start = pass.indexOfFirst { !bannedCachedUri(it) }
+            if (start >= 0) {
+                val first = pass[start]
+                val order = listOf(first) + pass.filterIndexed { i, _ -> i != start }
+                synchronized(shuffleOrderLock) { shuffleOrder = order }
+                sessionQueue = order.drop(1)
+                log.i("shuffle -> '${first.takeLast(12)}', a new True Random pass of " +
+                    "${order.size} song(s) (repeat all)")
+                playTrack(first, orderContext, -1)
+                return
+            }
+        }
+        log.i("shuffle: the order played the whole list, end of the context")
+        autoplayFrom(ended)
+    }
+
+    /** Forgets the stored shuffle order, so the next one is rolled fresh. */
+    private fun resetShuffleOrder() {
+        synchronized(shuffleOrderLock) {
+            shuffleOrderContext = ""
+            shuffleOrderRows = emptyList()
+            shuffleOrder = emptyList()
+            shuffleOrderFull = false
+        }
+    }
+
+    /**
+     * The whole list to shuffle, or null when it cannot be had in full: a
+     * shuffle of part of a playlist would never play the rest. Pages carry
+     * their own `fetched` offset, which can differ from the playable row count.
+     */
+    private suspend fun shuffleRows(contextUri: String): List<String>? {
+        if (!contextUri.startsWith("spotify:playlist:") &&
+            !contextUri.startsWith("spotify:collection:") &&
+            !(contextUri.startsWith("spotify:user:") && contextUri.endsWith(":collection"))) {
+            return loadOrNull { rowsOf(contextUri) }
+        }
+        if (shuffleSourceContext == contextUri &&
+            System.currentTimeMillis() - shuffleSourceAt < SHUFFLE_SOURCE_MS &&
+            shuffleSourceRows.isNotEmpty()) return shuffleSourceRows
+        if (shuffleLoadFailedContext == contextUri &&
+            System.currentTimeMillis() - shuffleLoadFailedAt < SHUFFLE_RETRY_MS) return null
+        if (shuffleSourceContext != contextUri) {
+            shuffleSourceContext = ""
+            shuffleSourceRows = emptyList()
+        }
+
+        val first = loadOrNull { Krespot.collections.collection(context, contextUri) }
+            ?: return shuffleLoadFailed(contextUri)
+        if (first.total > SHUFFLE_ROWS_MAX) return shuffleLoadFailed(contextUri)
+        val result = ArrayList<String>(maxOf(first.total, first.tracks.size))
+        // Only rows that can play: a local file or a removed row in the order
+        // would be a dead stop when its turn came.
+        fun keep(uri: String) {
+            if (uri.startsWith("spotify:track:") || uri.startsWith("spotify:episode:")) result += uri
+        }
+        first.tracks.forEach { keep(it.uri) }
+        var offset = if (first.fetched > 0) first.fetched else first.tracks.size
+        while (offset < first.total) {
+            val page = loadOrNull {
+                Krespot.collections.collectionMore(context, contextUri, offset)
+            } ?: return shuffleLoadFailed(contextUri)
+            if (page.fetched <= 0) return shuffleLoadFailed(contextUri)
+            page.rows.forEach { keep(it.uri) }
+            offset += page.fetched
+        }
+        if (result.isEmpty()) return shuffleLoadFailed(contextUri)
+        shuffleSourceContext = contextUri
+        shuffleSourceRows = result
+        shuffleSourceAt = System.currentTimeMillis()
+        return result
+    }
+
+    /** Whether this phone's True Random order decides what follows the current song. */
+    private fun shuffleOwnsOrder(cluster: ClusterState?): Boolean {
+        if (!shuffleOn(cluster) || smartOn(cluster)) return false
+        if (!shuffleOrderFull) return false
+        val context = chainContext.ifBlank { cluster?.contextUri.orEmpty() }
+        return context.isNotBlank() && sessionQueueContext == context && shuffleOrderContext == context
+    }
+
+    private fun shuffleLoadFailed(contextUri: String): List<String>? {
+        shuffleLoadFailedContext = contextUri
+        shuffleLoadFailedAt = System.currentTimeMillis()
+        return null
+    }
+
+    /** A failed load reads as null; this coroutine's own cancellation still propagates. */
+    private inline fun <T> loadOrNull(block: () -> T?): T? =
+        try {
+            block()
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            null
+        }
 
     /**
      * The context's shuffle permutation, built once per row list: every later
@@ -2009,6 +2248,7 @@ class PlaybackBridge(private val context: Context) {
             shuffleOrderContext = context
             shuffleOrderRows = rows
             shuffleOrder = grown
+            shuffleOrderFull = false
             return grown
         }
     }
@@ -2016,6 +2256,12 @@ class PlaybackBridge(private val context: Context) {
     /** The rows after [anchor] in the context's shuffle permutation. */
     private fun shuffleTail(context: String, rows: List<String>, anchor: String): List<String> {
         if (rows.size < 2) return emptyList()
+        // A whole-list order is walked as is; the fallback permutation of a
+        // partly loaded list still grows as more of the list loads.
+        if (shuffleOrderFull && context == shuffleOrderContext && shuffleOrder.isNotEmpty()) {
+            val pos = shuffleOrder.indexOf(anchor)
+            return if (pos >= 0) shuffleOrder.drop(pos + 1) else emptyList()
+        }
         val order = shufflePermutation(context, rows)
         val at = if (anchor.isBlank()) -1 else order.indexOf(anchor)
         return if (at >= 0) order.drop(at + 1) else order.filterNot { it == anchor }
@@ -2526,8 +2772,13 @@ class PlaybackBridge(private val context: Context) {
         log.i("queue cleared ok=$ok, ${nextRows.size} context row(s) kept")
         if (ok) {
             queuedTail = emptyList()
-            sessionQueue = nextRows.filter { it.isVisible }.map { it.uri }
-            sessionQueueContext = cluster.contextUri
+            // Clearing the queue drops the songs the user queued; the shuffle
+            // order of the list itself stays. Replacing it with the server's
+            // next rows put Spotify's order (a few dozen songs) in its place.
+            if (!shuffleOwnsOrder(cluster)) {
+                sessionQueue = nextRows.filter { it.isVisible }.map { it.uri }
+                sessionQueueContext = cluster.contextUri
+            }
         }
         return ok
     }
@@ -3484,6 +3735,10 @@ class PlaybackBridge(private val context: Context) {
                 playTrack(pick, chainContext.ifBlank { cluster.contextUri }, -1)
                 return
             }
+        }
+        if (forward && sessionQueue.isEmpty() && shuffleOwnsOrder(cluster) && !here.startsWith(AD_PREFIX)) {
+            finishShuffleOrder(here, chainContext.ifBlank { cluster.contextUri }, cluster)
+            return
         }
         val chain = chainFor()
         val chainAt = rowOf(chain, here)
@@ -5805,6 +6060,31 @@ class PlaybackBridge(private val context: Context) {
         }
         val fromQueue = moved != null &&
                 (moved.uri == queued?.uri || serverQueued.any { it.uri == moved.uri })
+        // With shuffle on, a song that ends on its own moves on in this
+        // phone's shuffle order: the order the queue sheet shows and skip
+        // next walks. Following the server's next here (its state machine
+        // keeps Spotify's own shuffle) meant skips and natural ends walked
+        // two different orders. Songs the user queued, and any ad the server
+        // puts next, still come first; after an ad the order picks up where
+        // it left off.
+        val orderContext = chainContext.ifBlank { server?.contextUri.orEmpty() }
+        val serverOwnsNext = fromQueue || queued != null || serverQueued.isNotEmpty() ||
+            moved?.uri?.startsWith(AD_PREFIX) == true || enhancedQueue(orderContext).isNotEmpty()
+        if (!serverOwnsNext && shuffleOwnsOrder(server)) {
+            if (sessionQueue.firstOrNull() == endedIn) sessionQueue = sessionQueue.drop(1)
+            val orderAt = sessionQueue.indexOfFirst { it != endedIn && !bannedCachedUri(it) }
+            if (orderAt >= 0) {
+                val pick = sessionQueue[orderAt]
+                sessionQueue = sessionQueue.drop(orderAt + 1)
+                log.i("advance -> '${pick.takeLast(12)}' from the shuffle order, ${sessionQueue.size} left")
+                playTrack(pick, orderContext, -1)
+                return
+            }
+            if (!endedIn.startsWith(AD_PREFIX)) {
+                finishShuffleOrder(endedIn, orderContext, server)
+                return
+            }
+        }
         if (next != null && moved != null) {
             log.i("advance -> '${moved.name}' from the server, the context stays put " +
                     "sm=${next.stateMachineId.take(10)} queued=$fromQueue"
@@ -6051,5 +6331,11 @@ class PlaybackBridge(private val context: Context) {
         const val SHUFFLE_HISTORY_MAX = 64
         const val PREV_HISTORY_MAX = 24
         const val CONTEXT_ROWS_MAX = 500
+        /** The largest list shuffle loads in full; a bigger one falls back to Spotify's order. */
+        const val SHUFFLE_ROWS_MAX = 10_000
+        /** How long a fully loaded list is reused before it is fetched again. */
+        const val SHUFFLE_SOURCE_MS = 5 * 60_000L
+        /** How long a list that failed to load in full is left alone. */
+        const val SHUFFLE_RETRY_MS = 5 * 60_000L
     }
 }
