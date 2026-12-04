@@ -457,6 +457,7 @@ class PlaybackService : MediaBrowserServiceCompat() {
         val session = session ?: return
         log.d("apply: track='${state.title}' playing=${state.isPlaying} buffering=${state.isBuffering} pos=${progress.positionMs}/${progress.durationMs}")
         updatePlaybackState(session, state, progress, hasTrack)
+        stampEpisodeProgress(state, progress)
 
         val queueItems = state.queue.take(50).mapIndexed { index, track ->
             val desc = MediaDescriptionCompat.Builder()
@@ -511,29 +512,52 @@ class PlaybackService : MediaBrowserServiceCompat() {
                     val title = state.contextLabel.ifBlank { "Playlist" }
                     PlayStats.tallyPlaylist(applicationContext, ctxUri, title)
                 }
-                // A half-heard episode keeps its place on the home page too.
-                if (state.trackUri.startsWith("spotify:episode:")) {
-                    runCatching {
-                        EpisodeProgressStore.stamp(
-                            applicationContext,
-                            state.trackUri,
-                            progress.positionMs,
-                            progress.durationMs,
-                        )
-                    }
-                    stampClock++
-                    if (stampClock >= STAMP_BUMP_EVERY) {
-                        stampClock = 0
-                        // The home shelf reads the store once per history
-                        // change; the service stamps it on its own clock, so
-                        // the shelf needs telling every few stamps or a cold
-                        // start never learns where the episode stands.
-                        com.quackify.app.HomeProgressRelay.bump()
-                    }
-                }
             }
         }
         notify(buildNotification(state))
+    }
+
+    /** Episode position stamping: which episode, when, and whether it was playing. */
+    private var stampedEpisodeUri = ""
+    private var stampedAtElapsedMs = 0L
+    private var stampedWhilePlaying = false
+
+    /**
+     * Keeps the home page's heard-share line for the episode on deck current:
+     * a stamp every [EPISODE_STAMP_EVERY_MS] while it plays, and one more the
+     * moment it pauses, so the line lands where listening stopped.
+     *
+     * This used to sit inside the once-per-track history block, so each
+     * episode was stamped exactly once, at the position it started from, and
+     * the line never moved while it played.
+     */
+    private fun stampEpisodeProgress(state: ComposePlaybackState, progress: PlaybackProgressSnapshot) {
+        val uri = state.trackUri
+        if (!uri.startsWith("spotify:episode:") || progress.durationMs <= 0L) return
+        val now = SystemClock.elapsedRealtime()
+        val live = state.isPlaying && !state.isBuffering
+        val due = when {
+            live -> uri != stampedEpisodeUri || !stampedWhilePlaying ||
+                now - stampedAtElapsedMs >= EPISODE_STAMP_EVERY_MS
+            // Paused (or stalled) after playing: land the exact spot once.
+            else -> uri == stampedEpisodeUri && stampedWhilePlaying
+        }
+        if (!due) return
+        stampedEpisodeUri = uri
+        stampedAtElapsedMs = now
+        stampedWhilePlaying = live
+        runCatching {
+            EpisodeProgressStore.stamp(applicationContext, uri, progress.positionMs, progress.durationMs)
+        }
+        stampClock++
+        if (stampClock >= STAMP_BUMP_EVERY || !live) {
+            stampClock = 0
+            // The home shelf reads the store once per history change; the
+            // service stamps it on its own clock, so the shelf needs telling
+            // every few stamps or a cold start never learns where the
+            // episode stands.
+            com.quackify.app.HomeProgressRelay.bump()
+        }
     }
 
     /**
@@ -963,6 +987,9 @@ class PlaybackService : MediaBrowserServiceCompat() {
 
     companion object {
         private const val STAMP_BUMP_EVERY = 2
+
+        /** How often the episode on deck has its position stamped while it plays. */
+        private const val EPISODE_STAMP_EVERY_MS = 10_000L
 
         const val ROOT_ID = AutoMediaTree.ROOT_ID
         const val TAB_HOME = AutoMediaTree.TAB_HOME
