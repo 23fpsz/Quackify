@@ -443,6 +443,7 @@ internal fun ShellAlbumPane(
     currentTrackTitle: String,
     currentTrackUri: String,
     isPlaying: Boolean,
+    shuffleMode: ShuffleMode = ShuffleMode.OFF,
     currentContextUri: String = "",
     playerListener: ComposePlayerListener?,
     handleBack: () -> Unit,
@@ -501,7 +502,11 @@ internal fun ShellAlbumPane(
                 val first = albumTracks.orEmpty().firstOrNull { it.uri.isNotEmpty() }
                 if (!isPlaying && first != null && activeAlbumUri.startsWith("spotify:album:") && playerListener != null) {
                     onPlaybackOrigin(PlaybackOrigin(ShellScreen.ALBUM, activeAlbumTitle))
-                    playerListener.onPlayTrack(first.uri, activeAlbumUri, 0)
+                    if (shuffleMode == ShuffleMode.SHUFFLE) {
+                        playerListener.onShufflePlay(activeAlbumUri, first.uri)
+                    } else {
+                        playerListener.onPlayTrack(first.uri, activeAlbumUri, 0)
+                    }
                 } else {
                     handlePlayPause()
                 }
@@ -924,7 +929,11 @@ internal fun ShellPlaylistPane(
                         if (firstTrack != null &&
                             (activePlaylistUri.startsWith("spotify:playlist:") || isCollectionUri(activePlaylistUri))
                         ) {
-                            playerListener.onPlayTrack(firstTrack.uri, activePlaylistUri, 0)
+                            if (shuffleMode == ShuffleMode.SHUFFLE) {
+                                playerListener.onShufflePlay(activePlaylistUri, firstTrack.uri)
+                            } else {
+                                playerListener.onPlayTrack(firstTrack.uri, activePlaylistUri, 0)
+                            }
                         } else {
                             playerListener.onPlayUri(activePlaylistUri)
                         }
