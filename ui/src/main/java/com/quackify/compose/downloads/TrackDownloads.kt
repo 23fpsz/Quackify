@@ -2,6 +2,7 @@ package com.quackify.compose.downloads
 
 import android.Manifest
 import android.app.Activity
+import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.ContentValues
@@ -60,9 +61,10 @@ import org.json.JSONObject
  *
  * Landed copies live where the user can see and keep them, under
  * `Download/Quackify/Local Files`, while the live progress rides a StateFlow
- * the row items read (their thin bottom bars) and an ordinary Android
- * notification the user can watch from anywhere. One download runs at a
- * time: the same notification tracks one flight, never a race of many.
+ * the row items read (their thin bottom bars) and a foreground service the
+ * system keeps the process alive for — a download no longer dies with the
+ * app's last visible window. One download runs at a time: the foreground
+ * notification tracks one flight, never a race of many.
  */
 object TrackDownloads {
 
@@ -80,8 +82,9 @@ object TrackDownloads {
 
     /** The live progress of one download, keyed by the track uri. */
     data class LiveProgress(
-        val received: Long,
-        val total: Long,
+        val received: Long = 0,
+        val total: Long = 0,
+        val title: String = "",
         val failed: Boolean = false,
     ) {
         val fraction: Float
@@ -90,7 +93,12 @@ object TrackDownloads {
 
     private const val STORE = "local_files.json"
     private const val CHANNEL_ID = "quackify.downloads"
-    private const val NOTIFICATION_ID = 2001
+
+    /** The foreground service's own face: the active flight's live progress. */
+    internal const val FOREGROUND_NOTIFICATION_ID = 2001
+
+    /** The settled notices ride apart, so the service's stop never wipes them. */
+    private const val SETTLED_NOTIFICATION_ID = 2002
     private const val RELATIVE_DIR = "Download/Quackify/Local Files"
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -104,6 +112,9 @@ object TrackDownloads {
 
     /** The landed downloads, for anyone who wants to observe the list. */
     val registry: StateFlow<List<LocalFileEntry>> = landed.asStateFlow()
+
+    /** The flights in the air, for the foreground service to show. */
+    val flights: StateFlow<Map<String, LiveProgress>> = flight.asStateFlow()
 
     /** Brings the persisted registry in once per process; safe to call often. */
     fun load(context: Context) {
@@ -190,7 +201,12 @@ object TrackDownloads {
         if (isDownloaded(track.uri)) return
         if (flight.value.containsKey(track.uri)) return
         ensureNotificationPermission(context)
+        // The seat is claimed on the spot: the service always finds a
+        // flight to hold in the foreground, and a queued row shows its
+        // waiting sliver before its own bytes ever move.
+        flight.value = flight.value + (track.uri to LiveProgress(title = track.title))
         val app = context.applicationContext
+        TrackDownloadService.start(app)
         scope.launch {
             gate.withLock { run(app, track) }
         }
@@ -231,8 +247,6 @@ object TrackDownloads {
 
     private suspend fun run(context: Context, track: TrackItem) {
         ensureChannel(context)
-        flight.value = flight.value + (track.uri to LiveProgress(received = 0, total = 0))
-        notifyProgress(context, track.title, 0f, indeterminate = true)
         try {
             val command = CommandTrack(
                 uri = track.uri,
@@ -264,7 +278,7 @@ object TrackDownloads {
                 val total = stream.total.takeIf { it > 0 } ?: connection.contentLengthLong
                 val input = connection.inputStream
                 var received = 0L
-                var lastNotify = 0L
+                var lastPush = 0L
                 val buffer = ByteArray(64 * 1024)
                 target.first.use { out ->
                     while (true) {
@@ -272,15 +286,24 @@ object TrackDownloads {
                         if (read < 0) break
                         out.write(buffer, 0, read)
                         received += read
-                        flight.value = flight.value +
-                            (track.uri to LiveProgress(received = received, total = total))
+                        // The flight state moves no faster than the eye
+                        // reads it: the row bars and the notification see
+                        // a steady tick, not one push per chunk.
                         val now = System.currentTimeMillis()
-                        if (now - lastNotify > 400) {
-                            lastNotify = now
-                            val fraction = if (total > 0) received.toFloat() / total else 0f
-                            notifyProgress(context, track.title, fraction, indeterminate = total <= 0)
+                        if (now - lastPush > 250) {
+                            lastPush = now
+                            flight.value = flight.value + (track.uri to LiveProgress(
+                                received = received,
+                                total = total,
+                                title = track.title,
+                            ))
                         }
                     }
+                    flight.value = flight.value + (track.uri to LiveProgress(
+                        received = received,
+                        total = total,
+                        title = track.title,
+                    ))
                 }
                 settleTarget(context, track.uri)
                 landed.value = landed.value + LocalFileEntry(
@@ -410,23 +433,26 @@ object TrackDownloads {
         return connection
     }
 
-    private fun notifyProgress(
+    /**
+     * The flight's notification face, shared with the foreground service:
+     * the track's title over Downloading… with the real byte progress. A
+     * flight still resolving has no total, so the bar rides indeterminate.
+     */
+    internal fun progressNotification(
         context: Context,
         title: String,
-        fraction: Float,
-        indeterminate: Boolean,
-    ) {
-        val manager = NotificationManagerCompat.from(context)
-        if (!manager.areNotificationsEnabled()) return
-        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
+        received: Long,
+        total: Long,
+    ): Notification {
+        val fraction = if (total > 0) (received.toFloat() / total).coerceIn(0f, 1f) else 0f
+        return NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.encore_icon_download_24)
             .setContentTitle(title)
             .setContentText(context.getString(R.string.downloading))
-            .setProgress(100, (fraction * 100).toInt(), indeterminate)
+            .setProgress(100, (fraction * 100).toInt(), total <= 0)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .build()
-        runCatching { manager.notify(NOTIFICATION_ID, notification) }
     }
 
     private fun notifySettled(context: Context, title: String, ok: Boolean) {
@@ -440,7 +466,7 @@ object TrackDownloads {
             .setOngoing(false)
             .setAutoCancel(true)
             .build()
-        runCatching { manager.notify(NOTIFICATION_ID, notification) }
+        runCatching { manager.notify(SETTLED_NOTIFICATION_ID, notification) }
     }
 
     /** The channel the download notifications ride, made once, on demand. */
