@@ -333,11 +333,19 @@ internal object YtMusicStreams {
         }
         val ranked = officialRank(track, found.candidates).ifEmpty {
             log.i("no strict official candidate for '${track.name}', falling back to candidates")
+            val wanted = TitleParts.of(track.name)
+            // The relaxed pass still has to name the song. Falling through to
+            // every search hit streamed whatever came first (only the 30 s
+            // length check stood between the queue and a different song), and
+            // a blank core matched every title through contains("").
             found.candidates.filter { candidate ->
                 val have = TitleParts.of(candidate.title)
-                val wanted = TitleParts.of(track.name)
-                titlesMatch(wanted, have) || candidate.title.contains(wanted.core, ignoreCase = true)
-            }.ifEmpty { found.candidates }
+                wanted.core.isNotBlank() &&
+                    (titlesMatch(wanted, have) || candidate.title.contains(wanted.core, ignoreCase = true))
+            }.ifEmpty {
+                log.w("no candidate names '${track.name.ifBlank { track.uri.takeLast(12) }}'")
+                return null
+            }
         }
         for (candidate in ranked.take(CANDIDATES)) {
             val stream = streamOf(context, track, candidate, found.visitorData) ?: continue
