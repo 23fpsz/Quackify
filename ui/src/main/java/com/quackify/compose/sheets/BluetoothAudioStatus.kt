@@ -24,7 +24,13 @@ object BluetoothAudio {
             ?: return null
         return BluetoothAudioStatus(
             name = device.productName?.toString().orEmpty(),
-            address = device.address.orEmpty(),
+            // AudioDeviceInfo.getAddress is API 28; below it the call threw
+            // NoSuchMethodError whenever a Bluetooth output was connected.
+            address = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
+                device.address.orEmpty()
+            } else {
+                ""
+            },
             transport = transportLabel(device.type),
             sampleRates = device.sampleRates.toList(),
             channelCounts = device.channelCounts.toList(),
