@@ -85,24 +85,32 @@ object BundleHashes {
         return at
     }
 
+    // The Mutex only serialises refreshes; hash()/refreshedAt() read the table
+    // under this object's monitor, so every table access below takes it too
+    // (a LinkedHashMap mutated while another thread reads it is undefined).
     suspend fun refresh(context: Context, reason: String): Map<String, String>? = lock.withLock {
-        load(context)
         val now = System.currentTimeMillis()
-        if (table.isNotEmpty() && now - at < COOLDOWN_MS) {
+        val fresh = synchronized(this) {
+            load(context)
+            if (table.isNotEmpty() && now - at < COOLDOWN_MS) table.toMap() else null
+        }
+        if (fresh != null) {
             log.i("not scraping for $reason, the table is ${(now - at) / 1000}s old")
-            return@withLock table.toMap()
+            return@withLock fresh
         }
         val found = scrape()
         if (found.isEmpty()) {
             log.w("scrape for $reason found nothing")
             return@withLock null
         }
-        table.clear()
-        table.putAll(found)
-        at = System.currentTimeMillis()
-        persist(context)
-        log.i("scrape for $reason -> ${found.size} hashes in ${at - now}ms")
-        table.toMap()
+        synchronized(this) {
+            table.clear()
+            table.putAll(found)
+            at = System.currentTimeMillis()
+            persist(context)
+            log.i("scrape for $reason -> ${found.size} hashes in ${at - now}ms")
+            table.toMap()
+        }
     }
 
     private suspend fun scrape(): Map<String, String> {
