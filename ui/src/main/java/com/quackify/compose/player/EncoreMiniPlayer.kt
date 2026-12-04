@@ -30,6 +30,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -391,6 +392,13 @@ private fun MiniSeekLine(
 ) {
     var seeking by remember { mutableStateOf(false) }
     var fraction by remember { mutableFloatStateOf(0f) }
+    // The gesture below is installed once and outlives recompositions, so it
+    // must read the live values: captured directly, the drag started from the
+    // progress of the moment the bar first appeared, and the seek went through
+    // that moment's callback, whose duration was the first track's (or 0,
+    // which made the line never seek at all).
+    val currentProgress by rememberUpdatedState(progress)
+    val currentOnSeek by rememberUpdatedState(onSeekFraction)
     val thickness by animateDpAsState(
         targetValue = if (seeking) 5.dp else 2.dp,
         animationSpec = tween(120),
@@ -405,7 +413,7 @@ private fun MiniSeekLine(
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
                     down.consume()
-                    val start = progress.coerceIn(0f, 1f)
+                    val start = currentProgress.coerceIn(0f, 1f)
                     val slop = viewConfiguration.touchSlop
                     var moved = false
                     fraction = start
@@ -422,7 +430,7 @@ private fun MiniSeekLine(
                         }
                         // Seek before the line goes back to following
                         // playback, so it does not flick back.
-                        if (finished && moved) onSeekFraction(fraction)
+                        if (finished && moved) currentOnSeek?.invoke(fraction)
                     } finally {
                         seeking = false
                     }
