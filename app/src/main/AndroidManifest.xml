@@ -6,11 +6,13 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
-    <!-- Track downloads post their progress as ordinary notifications on
-         Android 13+, and write into the public Downloads folder directly on
-         the pre-scoped-storage years. -->
+    <!-- Track downloads ride a data-sync foreground service so a flight
+         survives the app leaving the screen; their progress posts as
+         ordinary notifications on Android 13+, and the pre-scoped-storage
+         years write into the public Downloads folder directly. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission
         android:name="android.permission.WRITE_EXTERNAL_STORAGE"
@@ -198,6 +200,14 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/file_paths" />
         </provider>
+
+        <!-- The track download engine's foreground home: it holds the
+             process while a flight lands its bytes. -->
+        <service
+            android:name="com.quackify.compose.downloads.TrackDownloadService"
+            android:enabled="true"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
     </application>
 
 </manifest>
