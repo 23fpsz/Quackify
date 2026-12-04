@@ -38,11 +38,12 @@ object AmbientOptions {
     const val FPS_DISPLAY = 0
 
     /**
-     * The frame caps offered, in cycling order. 24 leans on the battery
-     * the least, 40 is the tuned default, 60 reads silky on high-refresh
-     * panels, and [FPS_DISPLAY] uncaps to whatever the display runs at.
+     * The frame caps offered, in cycling order. 12 leans on the battery the
+     * hardest for the slowest backdrops, 24 leans less, 40 is the tuned
+     * default, 60 reads silky on high-refresh panels, and [FPS_DISPLAY]
+     * uncaps to whatever the display runs at.
      */
-    val FPS_CHOICES = listOf(24, 30, 40, 60, FPS_DISPLAY)
+    val FPS_CHOICES = listOf(12, 24, 30, 40, 60, FPS_DISPLAY)
 
     var fpsCap by mutableIntStateOf(DEFAULT_FPS_CAP)
         private set
