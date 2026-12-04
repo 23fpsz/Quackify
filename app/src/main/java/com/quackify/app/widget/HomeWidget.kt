@@ -18,6 +18,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.PowerManager
 import android.os.SystemClock
 import android.text.format.DateUtils
 import android.util.DisplayMetrics
@@ -96,14 +97,17 @@ class HomeWidget : AppWidgetProvider() {
             override fun run() {
                 val context = appContext
                 val bridge = PlaybackHost.bridge
-                if (context != null && bridge != null && bridge.state.isPlaying) {
-                    updateAllWidgets(context)
-                    handler.postDelayed(this, 2000L)
-                } else {
+                if (context == null || bridge == null || !bridge.state.isPlaying) {
                     isUpdateRunning = false
+                    return
                 }
+                if (isScreenOn(context)) updateAllWidgets(context)
+                handler.postDelayed(this, 2000L)
             }
         }
+
+        private fun isScreenOn(context: Context): Boolean =
+            context.getSystemService(PowerManager::class.java)?.isInteractive ?: true
 
         private class Art(val cover: Bitmap, val backdrop: Bitmap?)
 
