@@ -3220,8 +3220,10 @@ class PlaybackBridge(private val context: Context) {
             // swipe) is authoritative while this device is the player: the
             // server window only echoes what the last member PUT said, and a
             // stale one would resurrect rows the user just removed.
+            // Only the head of it: every state report carried the whole
+            // order (up to CONTEXT_ROWS_MAX tracks) to the server.
             sessionQueueContext == contextUri && sessionQueue.isNotEmpty() ->
-                sessionQueue.map { uri -> clusterTrackFor(uri) }
+                sessionQueue.asSequence().take(QUEUE_VIEW_MAX).map { uri -> clusterTrackFor(uri) }.toList()
             follows && serverRows.isNotEmpty() ->
                 serverRows.filterNot { row -> queued.any { it.uri == row.uri } }
             chainTail.isNotEmpty() ->
@@ -4712,10 +4714,19 @@ class PlaybackBridge(private val context: Context) {
                 .filterNot { bannedCachedUri(it.uri) }
         } else emptyList()
         val serverRows = serverTracks.map { it.asTrackItem() }
+        // The queue sheet shows the next QUEUE_VIEW_MAX songs of the play
+        // order, not all of it. The order holds the whole context (up to
+        // CONTEXT_ROWS_MAX rows), and mapping, ban-checking and decorating
+        // every one of them on each queue update ran on the main thread and
+        // sent a metadata request for every 50 undecorated rows. Playback
+        // still walks the full order; only the list on screen is shorter.
         val localRows = sessionQueue
             .takeIf { sessionQueueContext == context && it.isNotEmpty() }
+            ?.asSequence()
+            ?.filterNot { bannedCachedUri(it) }
+            ?.take(QUEUE_VIEW_MAX)
             ?.map { uri -> decorated[uri] ?: TrackItem(title = "", artist = "", uri = uri) }
-            ?.filterNot { bannedCachedUri(it.uri) }
+            ?.toList()
             .orEmpty()
         val contextRows = if (pendingQueueOrder.isNotEmpty()) {
             pendingContextRows
@@ -6048,6 +6059,8 @@ class PlaybackBridge(private val context: Context) {
 
         /** How many context rows ride along on a member PUT as "next from". */
         const val PUBLISH_TAIL_MAX = 20
+        /** How much of the play order the queue sheet and the state reports carry. */
+        const val QUEUE_VIEW_MAX = 100
         const val SHUFFLE_HISTORY_MAX = 64
         const val PREV_HISTORY_MAX = 24
         const val CONTEXT_ROWS_MAX = 500
