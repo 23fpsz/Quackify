@@ -476,9 +476,12 @@ fun EncoreNowPlayingScreen(
     // the one-line preview strip under the artwork, the peek card and the
     // fullscreen view. Each renderer reads the same State from its draw
     // phase, so they all sweep in lock-step without recomposing per frame.
+    // Each clock ticks every frame while it runs, so it only runs when there
+    // is something for it to sweep: a track without lyrics (or a song, for
+    // the transcript one) leaves it following the position reports instead.
     val lyricClock = rememberLyricClock(
         reportedPositionMs = { currentPositionMs },
-        isPlaying = isPlaying,
+        isPlaying = isPlaying && lyrics.isNotEmpty(),
         trackKey = lyrics.firstOrNull()?.startTimeMs,
     )
     // The transcript preview strip and the peek card sweep against the same
@@ -487,7 +490,7 @@ fun EncoreNowPlayingScreen(
     // three surfaces instead of jumping a word per position report.
     val transcriptClock = rememberLyricClock(
         reportedPositionMs = { currentPositionMs },
-        isPlaying = isPlaying,
+        isPlaying = isPlaying && transcript.isNotEmpty(),
         trackKey = transcript.firstOrNull()?.startMs,
         offsetMs = { LyricsOptions.transcriptOffsetMs },
     )
