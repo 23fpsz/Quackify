@@ -418,6 +418,7 @@
     <string name="popular">Popular</string>
     <string name="popular_in">Popular in</string>
     <string name="popular_releases">Popular releases</string>
+    <string name="artist_pick">Artist pick</string>
     <string name="prepares_the_next_track_while_the_current_one_pl">Prepares the next track while the current one plays, so albums and playlists flow without silence between songs.</string>
     <string name="preview">Preview</string>
     <string name="previous">Previous</string>

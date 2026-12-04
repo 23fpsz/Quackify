@@ -714,6 +714,8 @@ internal fun ShellArtistPane(
             appearsOn = artistDetail?.appearsOn.orEmpty(),
             featuring = artistDetail?.featuring.orEmpty(),
             discoveredOn = artistDetail?.discoveredOn.orEmpty(),
+            artistPick = artistDetail?.pinned,
+            artistPickComment = artistDetail?.pinnedComment.orEmpty(),
             currentTrackTitle = currentTrackTitle,
             currentTrackUri = currentTrackUri,
             isPlaying = isPlaying,
