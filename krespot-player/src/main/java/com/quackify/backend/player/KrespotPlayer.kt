@@ -763,7 +763,13 @@ class KrespotPlayer(private val context: Context) {
         hintFile: String = "",
         hintFormat: Int = 0,
     ): AudioSource? =
-        runCatching { warmDeferred(trackUri, spclient, hintFile, hintFormat).await() }.getOrNull()
+        try {
+            warmDeferred(trackUri, spclient, hintFile, hintFormat).await()
+        } catch (cancellation: CancellationException) {
+            throw cancellation
+        } catch (failure: Throwable) {
+            null
+        }
 
     private fun warmDeferred(
         trackUri: String,
