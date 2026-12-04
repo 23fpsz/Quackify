@@ -3305,18 +3305,22 @@ class PlaybackBridge(private val context: Context) {
     }
 
     /**
-     * The rows this shuffle session already played, newest first: what the
+     * The rows this shuffle session already played, in play order: what the
      * cluster's prev_tracks should carry so other clients show the real
-     * history instead of the linear context.
+     * history instead of the linear context. The wire order is the one the
+     * cluster parser (and librespot, and every other publish path here)
+     * expects — oldest first, with the most recently played row last — so
+     * the history round-trips back into the same chronological window
+     * instead of a reversed one.
      */
     private fun queuePrevRows(): List<ClusterTrack> {
         if (state.shuffleMode == ShuffleMode.OFF) return emptyList()
         val history = synchronized(shuffleOrderLock) { playedInShuffle.toList() }
         val current = state.trackUri
-        return history.asReversed()
+        return history
             .filter { it.isNotBlank() && it != current }
             .distinct()
-            .take(PREV_HISTORY_MAX)
+            .takeLast(PREV_HISTORY_MAX)
             .map { clusterTrackFor(it) }
     }
 
@@ -4688,8 +4692,11 @@ class PlaybackBridge(private val context: Context) {
      * old device's machine, so every control stays gated by its restrictions
      * and queue edits aimed here die as a 202 no-op. A pending remote play, a
      * held machine row or a playing ad is a mid-transition window and left
-     * for the next cluster read, while the freshness window keeps a stale
-     * snapshot from hijacking a live session.
+     * for the next cluster read. The state's own age is not a signal here:
+     * a transfer from a desktop that had been paused for minutes carries a
+     * timestamp just as old, and refusing it is what made "change music from
+     * my pc to my android" do nothing — the flip itself, seen once, is the
+     * freshness marker.
      */
     private fun watchForIncomingTransfer(cluster: ClusterState) {
         if (cluster.activeDeviceId != deviceId) return
@@ -4698,8 +4705,6 @@ class PlaybackBridge(private val context: Context) {
         if (player.state.value.trackUri.startsWith(AD_PREFIX)) return
         val track = cluster.track
         if (track.uri.isBlank() || track.isAd) return
-        val age = System.currentTimeMillis() - cluster.stateAtMs
-        if (cluster.stateAtMs <= 0L || age > TRANSFER_FRESH_MS) return
         val stamp = "${cluster.contextUri}|${track.uid.ifBlank { track.uri }}"
         if (stamp == takeOverTried) return
         takeOverTried = stamp

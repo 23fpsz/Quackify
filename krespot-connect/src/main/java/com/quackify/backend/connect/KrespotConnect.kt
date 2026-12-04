@@ -498,7 +498,9 @@ class KrespotConnect(private val context: Context) {
             .orEmpty()
         val anchor = window.indexOfFirst { it.uri == track.uri }
         val prev = if (prevRows.isNotEmpty()) {
-            prevRows.filter { it.uri.isNotBlank() && it.uri != track.uri }.take(PREV_TRACKS_MAX)
+            // Chronological rows in, nearest-to-current kept: prev_tracks is
+            // a window around the playing row, not the session's full log.
+            prevRows.filter { it.uri.isNotBlank() && it.uri != track.uri }.takeLast(PREV_TRACKS_MAX)
         } else if (anchor > 0) {
             window.take(anchor).takeLast(PREV_TRACKS_MAX)
         } else emptyList()
@@ -534,7 +536,12 @@ class KrespotConnect(private val context: Context) {
             .put("position_as_of_timestamp", positionMs)
             .put("timestamp", now)
             .put("duration", if (durationMs > 0L) durationMs else track.durationMs)
-            .put("is_playing", playing)
+            // A paused member still "is playing" in the cluster's dialect:
+            // desktop and mobile require all three state flags set to true
+            // when paused, otherwise the desktop's play button grays out and
+            // its player falls back to the empty "find something to play"
+            // card instead of the paused track (librespot sends the same).
+            .put("is_playing", true)
             .put("is_paused", !playing)
             .put("is_buffering", !playing)
             .put("context_uri", contextUri)
