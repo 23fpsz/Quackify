@@ -34,7 +34,8 @@ private const val CANDIDATES = 4
 
 private const val VIDEO_CACHE = 32
 
-private const val VIDEO_STORE = "quackify.ytm"
+/** The second store: the first one's remembered videos were picked by the looser reading this one replaced. */
+private const val VIDEO_STORE = "quackify.ytm.v2"
 
 private const val VIDEO_INDEX = "video.keys"
 
@@ -45,6 +46,21 @@ private const val URL_TTL_MS = 15 * 60_000L
 private const val CREDIT_EXACT = 40
 
 private const val CREDIT_SHARED = 15
+
+/**
+ * Carried by a match whose credit the runtime vouched for rather than
+ * shared. A penalty, not a pass: any row genuinely carrying the asked-for
+ * artist beats it, so it only decides what plays when nothing properly
+ * credited exists.
+ */
+private const val CREDIT_VOUCHED = -30
+
+/**
+ * How exactly two runtimes must agree before one is allowed to stand in
+ * for a shared credit: this is the only evidence there is in that case, so
+ * it has to be the strong kind.
+ */
+private const val CREDIT_VOUCH_SECONDS = 2L
 
 private const val LENGTH_TIGHT = 30
 
@@ -63,7 +79,18 @@ private const val VERSION_TAKE_MISS = -32
 /** Past this many seconds of drift the candidate is a different take. */
 private const val LENGTH_LIMIT_SECONDS = 30L
 
-private const val LENGTH_VETO = -1_000
+/**
+ * How far a take both sides mark the same way may still run: each side
+ * trims its own crowd and its own fade, and no two trims agree.
+ */
+private const val TAKE_DRIFT_SECONDS = 90L
+
+/**
+ * Containment only counts while one core is nearly all of the other. Past
+ * this share of the longer core, a shorter one is a different title hiding
+ * inside it ("hello" inside "hello again"), not a different spelling.
+ */
+private const val CONTAINMENT_FLOOR = 0.75
 
 private val ARTIST_SEPARATORS = Regex(
     """\s*(?:,|&|;|/|\s+and\s+|\s+x\s+|\s+with\s+|\s+feat\.?\s+|\s+ft\.?\s+)\s*""",
@@ -81,6 +108,9 @@ private val FEATURING = Regex("""\b(feat|ft|featuring)\b.*""")
 /** A catalogue title hyphenated onto its version line: "Song - Live in Mexico City". */
 private val DASH_SEGMENT = Regex("""\s+[-–—]\s+""")
 
+/** A remaster note and the year it wears, wherever the upload prints it without brackets. */
+private val REMASTERED = Regex("""\bremaster(?:ed)?(?:\s*[（(\[]?\s*\d{4}\s*[）)\]]?)?""")
+
 private val NON_ALNUM = Regex("""[^\p{L}\p{N}]""")
 
 private val WHITESPACE = Regex("""\s+""")
@@ -92,6 +122,22 @@ private val VERSION_WORDS = setOf(
     "demo", "reprise", "remake", "rework", "extended", "edit", "version",
     "mix", "dub", "vip", "session", "sessions", "sped", "slowed", "reverb",
     "nightcore", "lofi", "orchestral", "symphonic", "part", "pt", "chapter",
+    // The same takes in the scripts that upload them: a row wearing one of
+    // these is as much another take as an English one, and without the word
+    // in the set it scored as the original recording.
+    "カバー", "カラオケ", "リミックス", "ライブ", "アコースティック", "インスト",
+    "バージョン", "歌ってみた", "踊ってみた", "弾いてみた", "翻唱", "现场", "混音",
+    "커버", "라이브", "리믹스",
+)
+
+/** The Latin take a marker in another script spells, so both spellings agree. */
+private val VERSION_FOLD = mapOf(
+    "カバー" to "cover", "歌ってみた" to "cover", "踊ってみた" to "cover",
+    "弾いてみた" to "cover", "翻唱" to "cover", "커버" to "cover",
+    "カラオケ" to "karaoke", "リミックス" to "remix", "混音" to "remix",
+    "리믹스" to "remix", "ライブ" to "live", "现场" to "live", "라이브" to "live",
+    "アコースティック" to "acoustic", "インスト" to "instrumental",
+    "バージョン" to "version",
 )
 
 private val NEUTRAL_SEGMENTS = setOf(
@@ -105,16 +151,72 @@ private val TRAILING_TAKES = setOf(
     "instrumental", "karaoke", "acapella", "acappella", "remix", "rmx", "nightcore",
 )
 
-private val TRAILING_NOISE = setOf(
-    "song", "songs", "video", "audio", "lyrics", "lyric", "official", "full",
-    "hd", "hq", "4k", "mp3", "ost", "soundtrack",
+/** Takes whose whole point is the missing vocal: never a stand-in for the vocal master. */
+private val NOVOCAL_TAKES = setOf(
+    "instrumental", "karaoke", "acapella", "acappella", "backing", "stems", "stem",
+    "vocals", "vocal",
 )
 
-private fun artistNames(credit: String): List<String> =
-    credit.split(ARTIST_SEPARATORS)
-        .map { it.trim().lowercase().replace(NON_ALNUM, "") }
-        .filter { it.length > 1 }
-        .distinct()
+private val TRAILING_NOISE = setOf(
+    "song", "songs", "video", "audio", "lyrics", "lyric", "official", "full",
+    "hd", "hq", "4k", "mp3", "ost", "soundtrack", "mv", "visualizer",
+)
+
+/** Credits that carry no artist worth asking for. */
+private val QUERY_JUNK_NAMES = setOf(
+    "variousartists", "various", "unknownartist", "unknown",
+)
+
+/**
+ * Folded for comparing only: full-width forms come down to ASCII, Latin loses
+ * its accents, and everything lowercases. An upload without a Turkish
+ * keyboard files "Şımarık" under "Simarik", and both spellings are one
+ * title. Queries keep their accents; this never leaves the matcher.
+ */
+private fun fold(text: String): String {
+    val norm = java.text.Normalizer.normalize(text, java.text.Normalizer.Form.NFKC).lowercase()
+    return buildString(norm.length) {
+        for (c in norm) when {
+            c == 'ı' -> append('i')
+            c.code < 0x80 || Character.UnicodeScript.of(c.code) != Character.UnicodeScript.LATIN -> append(c)
+            else -> java.text.Normalizer.normalize(c.toString(), java.text.Normalizer.Form.NFD).forEach {
+                if (Character.getType(it) != Character.NON_SPACING_MARK.toInt()) append(it)
+            }
+        }
+    }
+}
+
+/**
+ * The credited artists, each as its own run of words, so that agreement is
+ * measured on whole names: "Queen" is inside "Queensrÿche" as text and is
+ * not one of its artists, while "Atif Aslam" is genuinely one of the two
+ * names in "Atif Aslam, Tulsi Kumar".
+ */
+private fun artistNames(credit: String): Set<List<String>> =
+    fold(credit).split(ARTIST_SEPARATORS)
+        .map { name ->
+            name.split(WHITESPACE)
+                .map { it.replace(NON_ALNUM, "") }
+                .filter { it.length > 1 }
+        }
+        .filter { it.isNotEmpty() && !(it.size == 1 && it[0] in TYPE_LABELS) }
+        .toSet()
+
+private fun sameArtist(a: List<String>, b: List<String>): Boolean = runOf(a, b) || runOf(b, a)
+
+/** Whether [outer] carries [inner] as a run of whole words. */
+private fun runOf(outer: List<String>, inner: List<String>): Boolean {
+    if (inner.isEmpty() || inner.size > outer.size) return false
+    return (0..outer.size - inner.size).any { at -> outer.subList(at, at + inner.size) == inner }
+}
+
+/** The first credited artist, the name a catalogue is most likely to file the track under. */
+private fun primaryArtist(artists: String): String? {
+    val first = artists.split(ARTIST_SEPARATORS).firstOrNull()?.trim().orEmpty()
+    if (first.isBlank()) return null
+    if (fold(first).replace(NON_ALNUM, "") in QUERY_JUNK_NAMES) return null
+    return first
+}
 
 data class YtStream(
     val videoId: String,
@@ -275,19 +377,17 @@ private class YtCandidate(
     val subtitle: String = "",
     val squareArt: Boolean = true,
 ) {
-    val artists: List<String> by lazy { subtitleArtists() }
+    val artists: Set<List<String>> by lazy { subtitleArtists() }
 
     val durationSeconds: Long by lazy {
-        subtitle.split('•').lastOrNull()?.trim()?.let(DURATION::matchEntire)?.groupValues
-            ?.getOrNull(1)?.toLongOrNull() ?: 0L
+        val groups = subtitle.split('•').lastOrNull()?.trim()?.let(DURATION::matchEntire)?.groupValues
+        val minutes = groups?.getOrNull(1)?.toLongOrNull() ?: 0L
+        val seconds = groups?.getOrNull(2)?.toLongOrNull() ?: 0L
+        minutes * 60 + seconds
     }
 
-    private fun subtitleArtists(): List<String> =
-        subtitle.split('•').firstOrNull()?.trim().orEmpty()
-            .split(ARTIST_SEPARATORS)
-            .map { it.trim().lowercase().replace(NON_ALNUM, "") }
-            .filter { it.length > 1 && it !in TYPE_LABELS }
-            .distinct()
+    private fun subtitleArtists(): Set<List<String>> =
+        artistNames(subtitle.split('•').firstOrNull()?.trim().orEmpty())
 }
 
 /** A match that served before: the video it landed on and the visitor the search that found it rode. */
@@ -332,25 +432,30 @@ object YtMusicStreams {
             forgetVideo(context, track.uri)
         }
         val found = search(track)
-        if (found.candidates.isEmpty()) {
+        var ranked = officialRank(track, found.candidates)
+        var visitor = found.visitorData
+        if (ranked.isEmpty()) {
+            // A credit can poison the question it rode in on: catalogues
+            // that file a film song under its composer are asking for rows no
+            // listener ever searched by, and the whole first round comes
+            // back empty. The title alone is asked once, and only now that
+            // the credited question has already failed.
+            log.i("no official candidate for '${track.name}', asking the title alone")
+            val retitled = search(track, withoutCredit = true)
+            ranked = officialRank(track, retitled.candidates)
+            if (retitled.candidates.isNotEmpty()) visitor = retitled.visitorData
+        }
+        if (ranked.isEmpty()) {
             log.w("no youtube music match for '${track.name.ifBlank { track.uri.takeLast(12) }}'")
             return null
         }
-        val ranked = officialRank(track, found.candidates).ifEmpty {
-            log.i("no strict official candidate for '${track.name}', falling back to candidates")
-            found.candidates.filter { candidate ->
-                val have = TitleParts.of(candidate.title)
-                val wanted = TitleParts.of(track.name)
-                titlesMatch(wanted, have) || candidate.title.contains(wanted.core, ignoreCase = true)
-            }.ifEmpty { found.candidates }
-        }
         for (candidate in ranked.take(CANDIDATES)) {
-            val stream = streamOf(context, track, candidate, found.visitorData) ?: continue
+            val stream = streamOf(context, track, candidate, visitor) ?: continue
             remember(track.uri, stream)
-            rememberVideo(context, track.uri, stream.videoId, found.visitorData)
+            rememberVideo(context, track.uri, stream.videoId, visitor)
             return stream
         }
-        log.w("no stream for '${track.name.ifBlank { track.uri.takeLast(12) }}' after ${found.candidates.size} candidates")
+        log.w("no stream for '${track.name.ifBlank { track.uri.takeLast(12) }}' after ${ranked.size} ranked candidates")
         return null
     }
 
@@ -359,7 +464,9 @@ object YtMusicStreams {
      * same credit. Version markers score instead of veto, weighted so a live
      * query keeps ranking live takes above the studio master while a video
      * row, a cover by another artist or a grossly wrong length is still
-     * dropped rather than streamed.
+     * dropped rather than streamed. Nothing ever falls back onto a row the
+     * scores refused: the search engine's ordering is not an endorsement,
+     * and a refused row is how the wrong song ends up playing.
      */
     private fun officialRank(track: CommandTrack, candidates: List<YtCandidate>): List<YtCandidate> {
         val wanted = TitleParts.of(track.name)
@@ -369,10 +476,27 @@ object YtMusicStreams {
             val have = TitleParts.of(candidate.title)
             if (have.core.isBlank() || wanted.core.isBlank()) return@mapNotNull null
             if (!titlesMatch(wanted, have)) return@mapNotNull null
-            val credit = creditScore(wantedArtists, candidate.artists) ?: return@mapNotNull null
-            val length = lengthScore(track.durationMs / 1000, candidate.durationSeconds)
+            val drift = driftSeconds(track, candidate)
+            val credited = creditScore(wantedArtists, candidate.artists)
+            // A credit that shares nobody with the row is a cover — unless
+            // the title is exact and the runtime vouches for the master
+            // underneath. Film catalogues file a song under its composer
+            // while every store files it under its singer, and neither
+            // credit mentions the other; only the length tells them apart,
+            // so only the length may.
+            val credit = credited
+                ?: CREDIT_VOUCHED.takeIf {
+                    wanted.core == have.core && drift != null && drift <= CREDIT_VOUCH_SECONDS
+                }
+                ?: return@mapNotNull null
             val version = versionScore(wanted.versions, have.versions)
-            if (version < 0 && credit + version <= 0) return@mapNotNull null
+            // A no-vocal take is not the song with the vocal left out of its
+            // title: whatever the scores say, it is never what was asked for.
+            if (have.versions.any { it in NOVOCAL_TAKES && it !in wanted.versions }) {
+                return@mapNotNull null
+            }
+            val length = lengthScore(drift, credited, wanted.versions, have.versions)
+                ?: return@mapNotNull null
             candidate to (credit + length + version)
         }.sortedByDescending { it.second }.map { it.first }
     }
@@ -387,30 +511,61 @@ object YtMusicStreams {
     private fun titlesMatch(wanted: TitleParts, have: TitleParts): Boolean {
         if (wanted.core == have.core) return true
         if (wanted.core.length <= 3 || have.core.length <= 3) return false
+        val longer = maxOf(wanted.core.length, have.core.length)
+        val shorter = minOf(wanted.core.length, have.core.length)
+        if (shorter < longer * CONTAINMENT_FLOOR) return false
         return wanted.core.contains(have.core) || have.core.contains(wanted.core)
     }
 
-    private fun creditScore(wanted: List<String>, have: List<String>): Int? {
+    private fun creditScore(wanted: Set<List<String>>, have: Set<List<String>>): Int? {
         if (wanted.isEmpty() || have.isEmpty()) return 0
-        val shared = wanted.any { w -> have.any { h -> w == h || w.contains(h) || h.contains(w) } }
+        val shared = wanted.any { w -> have.any { h -> sameArtist(w, h) } }
         if (!shared) return null
         return if (wanted == have) CREDIT_EXACT else CREDIT_SHARED
     }
 
-    private fun lengthScore(wantedSec: Long, haveSec: Long): Int = when {
-        wantedSec <= 0L || haveSec <= 0L -> 0
-        else -> when (val drift = kotlin.math.abs(wantedSec - haveSec)) {
-            in 0..3 -> LENGTH_TIGHT
-            in 4..10 -> LENGTH_CLOSE
-            else -> if (drift > LENGTH_LIMIT_SECONDS) LENGTH_VETO else 0
-        }
+    /**
+     * Points for the runtimes agreeing, or null when they are too far apart
+     * to be the same recording. The strongest signal a wrong song cannot
+     * fake: the ten-minute loop, the snippet, the album side. A take both
+     * sides mark the same way is measured more kindly — each side trims its
+     * own crowd and its own fade, and the same live master is routinely half
+     * a minute apart between catalogues.
+     */
+    private fun lengthScore(
+        drift: Long?,
+        credited: Int?,
+        wanted: Set<String>,
+        have: Set<String>,
+    ): Int? = when {
+        drift == null -> 0
+        drift <= 3 -> LENGTH_TIGHT
+        drift <= 10 -> LENGTH_CLOSE
+        drift <= LENGTH_LIMIT_SECONDS -> 0
+        credited != null && credited > 0 && wanted.isNotEmpty() && wanted == have &&
+            drift <= TAKE_DRIFT_SECONDS -> 0
+        else -> null
     }
 
-    private class TitleParts private constructor(val core: String, val versions: Set<String>) {
+    /** How far the row's stated runtime sits from the track's, or null when either side stays quiet. */
+    private fun driftSeconds(track: CommandTrack, candidate: YtCandidate): Long? {
+        val wantedSec = track.durationMs / 1000
+        if (wantedSec <= 0 || candidate.durationSeconds <= 0) return null
+        return kotlin.math.abs(wantedSec - candidate.durationSeconds)
+    }
+
+    private class TitleParts private constructor(
+        val words: List<String>,
+        val core: String,
+        val versions: Set<String>,
+    ) {
+
+        /** The title as it should be asked for: its words, then its take markers. */
+        fun spaced(): String = (words + versions).joinToString(" ")
 
         companion object {
             fun of(raw: String): TitleParts {
-                var text = raw.lowercase().replace(Regex("[\"“”‘’]"), " ")
+                var text = fold(raw).replace(Regex("[\"“”‘’]"), " ")
                 val versions = sortedSetOf<String>()
                 repeat(3) {
                     text = text.replace(BRACKETED) { match ->
@@ -418,6 +573,16 @@ object YtMusicStreams {
                         " "
                     }
                 }
+                // An aside the upload never bothered to close keeps the rest
+                // of the line: better to read its words as marks than to let
+                // half of it bleed into the core.
+                text.indexOfFirst { it == '(' || it == '[' }.takeIf { it >= 0 }?.let { open ->
+                    classify(text.substring(open + 1), versions)
+                    text = text.substring(0, open)
+                }
+                // A remaster is the same recording wearing a new year, and
+                // the year it drags in would otherwise sit in the core.
+                text = REMASTERED.replace(text, " ")
                 text = text.replace(FEATURING, " ")
                 val segments = text.split(DASH_SEGMENT)
                 if (segments.size > 1) {
@@ -429,6 +594,10 @@ object YtMusicStreams {
                 var words = text.split(WHITESPACE)
                     .map { it.replace(NON_ALNUM, "") }
                     .filter { it.isNotEmpty() }
+                // The article one catalogue drops and another keeps is a
+                // spelling, not a different title: "The Chain" files under
+                // "Chain" too.
+                if (words.size > 1 && words.first() == "the") words = words.drop(1)
                 while (words.size > 1) {
                     val last = words.last()
                     if (last in TRAILING_TAKES) {
@@ -438,7 +607,7 @@ object YtMusicStreams {
                         words = words.dropLast(1)
                     } else break
                 }
-                return TitleParts(words.joinToString(""), versions)
+                return TitleParts(words, words.joinToString(""), versions)
             }
 
             private fun classify(segment: String, versions: MutableSet<String>) {
@@ -447,7 +616,7 @@ object YtMusicStreams {
                     .filter { it.isNotEmpty() }
                 if (words.isEmpty() || words.joinToString("") in NEUTRAL_SEGMENTS) return
                 val marks = words.filter { it in VERSION_WORDS }
-                if (marks.isNotEmpty()) versions += marks
+                if (marks.isNotEmpty()) versions += marks.map { VERSION_FOLD[it] ?: it }
             }
         }
     }
@@ -513,12 +682,16 @@ object YtMusicStreams {
         }
     }
 
-    private suspend fun search(track: CommandTrack): SearchMatch {
+    private suspend fun search(track: CommandTrack, withoutCredit: Boolean = false): SearchMatch {
+        // The catalogue is asked in the words it files the track under: the
+        // title with its packaging stripped but its take markers kept, plus
+        // the primary credit. A raw title hands the backend the film the
+        // song is from and every guest it can carry — words no row was ever
+        // filed under, and a track written off as missing before any of the
+        // matching ever ran.
         val query = buildString {
-            append(track.name)
-            if (track.artists.isNotBlank() && !track.artists.contains(track.name)) {
-                append(' ').append(track.artists)
-            }
+            append(TitleParts.of(track.name).spaced())
+            if (!withoutCredit) primaryArtist(track.artists)?.let { append(' ').append(it) }
         }.trim()
         if (query.isBlank()) return SearchMatch(emptyList(), "")
         val body = JSONObject()
@@ -630,7 +803,7 @@ object YtMusicStreams {
             }
             if (reply == null) continue
             if (reply.lengthSeconds > 0L && track.durationMs > 0L &&
-                kotlin.math.abs(reply.lengthSeconds * 1000L - track.durationMs) > DURATION_TOLERANCE_MS
+                kotlin.math.abs(reply.lengthSeconds * 1000L - track.durationMs) > driftLimitMs(track, candidate)
             ) {
                 log.w("'${candidate.videoId}' is ${reply.lengthSeconds}s, the track is ${track.durationMs / 1000}s, wrong take")
                 return null
@@ -682,6 +855,24 @@ object YtMusicStreams {
 
     private fun String.withPot(token: String): String =
         this + (if (contains('?')) "&" else "?") + "pot=$token"
+
+    /**
+     * How far the served video may run from the track before it is another
+     * take. The search row's stated runtime is gone by now; the player's own
+     * number is the honest one. A take the title marks the same way gets the
+     * same crowd-and-fade leash here that the ranking gave it there.
+     */
+    private fun driftLimitMs(track: CommandTrack, candidate: YtCandidate): Long {
+        val wanted = TitleParts.of(track.name)
+        val have = TitleParts.of(candidate.title)
+        val sameTake = wanted.versions.isNotEmpty() && wanted.versions == have.versions
+        val credited = creditScore(artistNames(track.artists), candidate.artists)
+        return if (sameTake && credited != null && credited > 0) {
+            TAKE_DRIFT_SECONDS * 1000L
+        } else {
+            DURATION_TOLERANCE_MS
+        }
+    }
 
     /** A fresh content playback nonce, the device gateway's request salt. */
     private fun nonce(): String = buildString {
