@@ -156,7 +156,9 @@ object Net {
     private suspend fun Call.await(): RawResponse = suspendCancellableCoroutine { continuation ->
         enqueue(object : Callback {
             override fun onResponse(call: Call, response: RawResponse) {
-                continuation.resumeWith(Result.success(response))
+                // A response that lands after the caller was cancelled is
+                // never read: close it, or its connection leaks.
+                continuation.resume(response) { _, _, _ -> response.close() }
             }
 
             override fun onFailure(call: Call, e: IOException) {
