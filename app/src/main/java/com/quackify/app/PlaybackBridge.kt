@@ -838,7 +838,8 @@ class PlaybackBridge(private val context: Context) {
                 val ok = Library.setSaved(context, listOf(uri), next)
                 log.i("like '${uri.takeLast(12)}' -> $next ok=$ok")
                 if (!ok) {
-                    state = state.copy(isLiked = !next)
+                    // Only roll the heart back on the track it was set on.
+                    if (state.trackUri == uri) state = state.copy(isLiked = !next)
                 } else {
                     val lastFmSettings =
                         com.quackify.app.lastfm.LastFmSettings.load(context)
