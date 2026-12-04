@@ -211,6 +211,9 @@ class PlaybackService : MediaBrowserServiceCompat() {
     private fun setUpSession(bridge: PlaybackBridge) {
         val session = MediaSessionCompat(this, "Quackify")
         this.session = session
+        // A new session starts with no queue: send it on the first update.
+        lastQueueKey = null
+        lastQueueRef = null
         session.setFlags(MediaSessionCompat.FLAG_HANDLES_QUEUE_COMMANDS)
         session.setSessionActivity(contentIntent())
         session.setCallback(object : MediaSessionCompat.Callback() {
@@ -396,6 +399,16 @@ class PlaybackService : MediaBrowserServiceCompat() {
         }
     }
 
+    /** Key of the queue last pushed to the session, so progress ticks do not re-send it. */
+    private var lastQueueKey: String? = null
+
+    /**
+     * The queue list the key above was built from. Ticks hand over the same
+     * list object, so it is compared by reference first and the 50-row key
+     * string is only rebuilt when the list really was replaced.
+     */
+    private var lastQueueRef: List<*>? = null
+
     private fun apply(state: ComposePlaybackState, progress: PlaybackProgressSnapshot) {
         if (finished) return
 
@@ -458,19 +471,31 @@ class PlaybackService : MediaBrowserServiceCompat() {
         log.d("apply: track='${state.title}' playing=${state.isPlaying} buffering=${state.isBuffering} pos=${progress.positionMs}/${progress.durationMs}")
         updatePlaybackState(session, state, progress, hasTrack)
 
-        val queueItems = state.queue.take(50).mapIndexed { index, track ->
-            val desc = MediaDescriptionCompat.Builder()
-                .setMediaId(track.uri)
-                .setTitle(track.title)
-                .setSubtitle(track.artist)
-                .apply {
-                    val img = resolveRemoteImageUrl(track.imageUrl?.takeIf { it.isNotBlank() })
-                    if (img != null) setIconUri(android.net.Uri.parse(img))
-                }
-                .build()
-            MediaSessionCompat.QueueItem(desc, index.toLong())
+        // The queue only changes on track/queue edits; re-sending 50 parcelled
+        // descriptions on every progress tick was pure binder churn.
+        val queueChanged = state.queue !== lastQueueRef
+        lastQueueRef = state.queue
+        val queueKey = if (queueChanged || lastQueueKey == null) {
+            state.queue.take(50).joinToString("\u0001") { "${it.uri}|${it.title}|${it.artist}|${it.imageUrl}" }
+        } else {
+            lastQueueKey
         }
-        session.setQueue(queueItems)
+        if (queueKey != lastQueueKey) {
+            lastQueueKey = queueKey
+            val queueItems = state.queue.take(50).mapIndexed { index, track ->
+                val desc = MediaDescriptionCompat.Builder()
+                    .setMediaId(track.uri)
+                    .setTitle(track.title)
+                    .setSubtitle(track.artist)
+                    .apply {
+                        val img = resolveRemoteImageUrl(track.imageUrl?.takeIf { it.isNotBlank() })
+                        if (img != null) setIconUri(android.net.Uri.parse(img))
+                    }
+                    .build()
+                MediaSessionCompat.QueueItem(desc, index.toLong())
+            }
+            session.setQueue(queueItems)
+        }
 
         val isEpisode = state.trackUri.startsWith("spotify:episode:") || state.contextUri.startsWith("spotify:show:")
         val effectiveCover = state.coverUrl.ifBlank { PlaybackHost.bridge?.coverUrlFor(state.trackUri).orEmpty() }
