@@ -326,7 +326,6 @@ object Pathfinder {
         }
         put("Origin", "https://open.spotify.com")
         put("Referer", "https://open.spotify.com/")
-        put("Accept-Language", AppLocale.acceptLanguage(context))
         put("User-Agent", Net.DESKTOP_UA)
         ClientToken.get(context).takeIf { it.isNotBlank() }?.let {
             put("client-token", it)
