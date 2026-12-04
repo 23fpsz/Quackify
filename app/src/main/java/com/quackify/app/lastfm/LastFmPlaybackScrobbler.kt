@@ -23,6 +23,13 @@ class LastFmPlaybackScrobbler(
     private var startedAtSeconds = 0L
     private var nowPlayingSent = false
     private var scrobbleSent = false
+    private var lastPositionMs = 0L
+
+    // A failed call used to clear its "sent" flag, and this runs on every
+    // position tick, so an offline phone or a Last.fm outage meant a request
+    // twice a second for the rest of the track. Failures now back off.
+    private var failures = 0
+    private var retryAtElapsedMs = 0L
 
     fun onPlaybackUpdate(
         track: LastFmTrack?,
@@ -49,13 +56,23 @@ class LastFmPlaybackScrobbler(
             startedAtSeconds = 0L
             nowPlayingSent = false
             scrobbleSent = false
+        } else if (scrobbleSent && positionMs < REPLAY_START_MS &&
+            lastPositionMs - positionMs > REPLAY_REWIND_MS
+        ) {
+            // The same track started over (repeat one, or a replay from the
+            // top) after it was already scrobbled: that is a new listen.
+            startedAtSeconds = 0L
+            nowPlayingSent = false
+            scrobbleSent = false
         }
+        lastPositionMs = positionMs
 
         if (!isPlaying || sessionKey.isNullOrBlank()) return
 
         if (startedAtSeconds == 0L) {
             startedAtSeconds = System.currentTimeMillis() / 1000L
         }
+        if (android.os.SystemClock.elapsedRealtime() < retryAtElapsedMs) return
 
         val identity = track.identity
         val baseParameters = mutableMapOf(
@@ -78,10 +95,13 @@ class LastFmPlaybackScrobbler(
             scope.launch {
                 try {
                     api.call("track.updateNowPlaying", baseParameters)
-                } catch (_: Exception) {
+                    failures = 0
+                } catch (e: Exception) {
+                    if (e is kotlinx.coroutines.CancellationException) throw e
                     if (activeIdentity == identity) {
                         nowPlayingSent = false
                     }
+                    backOff()
                 }
             }
         }
@@ -110,12 +130,21 @@ class LastFmPlaybackScrobbler(
         scope.launch {
             try {
                 api.call("track.scrobble", scrobbleParameters)
-            } catch (_: Exception) {
+                failures = 0
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
                 if (activeIdentity == identity) {
                     scrobbleSent = false
                 }
+                backOff()
             }
         }
+    }
+
+    private fun backOff() {
+        failures = (failures + 1).coerceAtMost(8)
+        val delayMs = (RETRY_FIRST_MS shl (failures - 1)).coerceAtMost(RETRY_MAX_MS)
+        retryAtElapsedMs = android.os.SystemClock.elapsedRealtime() + delayMs
     }
 
     fun reset() {
@@ -123,5 +152,16 @@ class LastFmPlaybackScrobbler(
         startedAtSeconds = 0L
         nowPlayingSent = false
         scrobbleSent = false
+        lastPositionMs = 0L
+    }
+
+    private companion object {
+        /** First wait after a failed call; doubles per failure up to [RETRY_MAX_MS]. */
+        const val RETRY_FIRST_MS = 15_000L
+        const val RETRY_MAX_MS = 10 * 60_000L
+        /** A restart lands within this much of the top... */
+        const val REPLAY_START_MS = 5_000L
+        /** ...after the position was at least this much further on. */
+        const val REPLAY_REWIND_MS = 30_000L
     }
 }
