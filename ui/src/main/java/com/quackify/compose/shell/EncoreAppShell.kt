@@ -661,9 +661,11 @@ fun EncoreAppShell(
     val currentArtist = playbackState?.artist ?: localArtist
     val isPlaying = playbackState?.isPlaying ?: localIsPlaying
     val isBuffering = playbackState?.isBuffering ?: false
-    val currentProgress = progressState?.progress ?: local.progress
-    val currentPositionMs = progressState?.positionMs ?: local.positionMs
-    val durationMs = progressState?.durationMs ?: 0L
+    // No progress reads at this level. The position ticks twice a second,
+    // and a read here (even an unused one) subscribed the whole shell to it:
+    // every tick re-ran this function and rebuilt the env objects every pane
+    // and route takes, recomposing all of them. The player layer and the
+    // now-playing screen read the progress state themselves.
     val isLiked = playbackState?.isLiked ?: localIsLiked
     val currentShuffleMode = playbackState?.shuffleMode ?: localShuffleMode
     val currentRepeatMode = playbackState?.repeatMode ?: localRepeatMode
