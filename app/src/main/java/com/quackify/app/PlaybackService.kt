@@ -69,6 +69,9 @@ class PlaybackService : MediaBrowserServiceCompat() {
     private var watcher: Job? = null
     private var stampClock = 0
 
+    /** When the episode store was last written; the playhead moves, the stamp follows it. */
+    private var episodeStampedAtMs = 0L
+
     private var lastFmScrobbler: com.quackify.app.lastfm.LastFmPlaybackScrobbler? = null
 
     private var lastFmCredentialsFingerprint: String? = null
@@ -504,6 +507,15 @@ class PlaybackService : MediaBrowserServiceCompat() {
         }
 
         val isEpisode = state.trackUri.startsWith("spotify:episode:") || state.contextUri.startsWith("spotify:show:")
+
+        // A half-heard episode keeps its place on the home page: the store
+        // wants where the playhead stands NOW, not where it stood when the
+        // track started, so this rides the apply clock instead of waiting
+        // for a metadata change that steady playback never produces.
+        if (state.isPlaying && hasTrack && state.trackUri.startsWith("spotify:episode:")) {
+            stampEpisodeProgress(state, progress)
+        }
+
         val effectiveCover = state.coverUrl.ifBlank { PlaybackHost.bridge?.coverUrlFor(state.trackUri).orEmpty() }
         val resolvedCover = resolveRemoteImageUrl(effectiveCover).orEmpty()
         val hasArt = currentArt != null && currentArtTrackUri == state.trackUri && currentArtUrl == resolvedCover
@@ -544,29 +556,35 @@ class PlaybackService : MediaBrowserServiceCompat() {
                     val title = state.contextLabel.ifBlank { "Playlist" }
                     PlayStats.tallyPlaylist(applicationContext, ctxUri, title)
                 }
-                // A half-heard episode keeps its place on the home page too.
-                if (state.trackUri.startsWith("spotify:episode:")) {
-                    runCatching {
-                        EpisodeProgressStore.stamp(
-                            applicationContext,
-                            state.trackUri,
-                            progress.positionMs,
-                            progress.durationMs,
-                        )
-                    }
-                    stampClock++
-                    if (stampClock >= STAMP_BUMP_EVERY) {
-                        stampClock = 0
-                        // The home shelf reads the store once per history
-                        // change; the service stamps it on its own clock, so
-                        // the shelf needs telling every few stamps or a cold
-                        // start never learns where the episode stands.
-                        com.quackify.app.HomeProgressRelay.bump()
-                    }
-                }
             }
         }
         notify(buildNotification(state))
+    }
+
+    /**
+     * Stamps the episode store on a clock of its own: once every few
+     * seconds while an episode plays, wherever the playhead has moved to.
+     * The shelf back home hears about every few stamps — it reads the
+     * store once per history change, so without the telling a cold start
+     * never learns where the episode stands.
+     */
+    private fun stampEpisodeProgress(state: ComposePlaybackState, progress: PlaybackProgressSnapshot) {
+        val now = SystemClock.elapsedRealtime()
+        if (now - episodeStampedAtMs < EPISODE_STAMP_EVERY_MS) return
+        episodeStampedAtMs = now
+        runCatching {
+            EpisodeProgressStore.stamp(
+                applicationContext,
+                state.trackUri,
+                progress.positionMs,
+                progress.durationMs,
+            )
+        }
+        stampClock++
+        if (stampClock >= STAMP_BUMP_EVERY) {
+            stampClock = 0
+            com.quackify.app.HomeProgressRelay.bump()
+        }
     }
 
     /**
@@ -1060,6 +1078,13 @@ class PlaybackService : MediaBrowserServiceCompat() {
 
     companion object {
         private const val STAMP_BUMP_EVERY = 2
+
+        /**
+         * How often a playing episode's place is re-stamped: often enough
+         * that the heard-share line moves, rarely enough that the store is
+         * not the busiest writer in the process.
+         */
+        private const val EPISODE_STAMP_EVERY_MS = 5_000L
 
         const val ROOT_ID = AutoMediaTree.ROOT_ID
         const val TAB_HOME = AutoMediaTree.TAB_HOME
