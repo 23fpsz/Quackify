@@ -925,14 +925,22 @@ if (current != null && !browseLoadingMore) {
     if (next != null && uri.isNotBlank()) {
         scope.launch {
             browseLoadingMore = true
-            val more = Browse.page(context, uri, next)
-            if (more != null && browsePage === current) {
-                browsePage = current.copy(
-                    sections = current.sections + more.sections,
-                    nextOffset = more.nextOffset,
-                )
+            try {
+                val more = Browse.page(context, uri, next)
+                if (more == null) {
+                    kotlinx.coroutines.delay(loadMoreBackoffMs(uri))
+                    return@launch
+                }
+                loadMoreFailures.remove(uri)
+                if (browsePage === current) {
+                    browsePage = current.copy(
+                        sections = current.sections + more.sections,
+                        nextOffset = more.nextOffset,
+                    )
+                }
+            } finally {
+                browseLoadingMore = false
             }
-            browseLoadingMore = false
         }
     }
 }
@@ -1594,14 +1602,21 @@ return Podcasts.addEpisodeComment(context, uri, text)
 internal fun MainActivity.onLoadMoreAlbumTracksHandler(scope: kotlinx.coroutines.CoroutineScope) {
 val current = albumTracks
 if (!albumLoadingMore && albumHasMore && current != null) {
+    val key = albumUri
     scope.launch {
         albumLoadingMore = true
-        val page = loadMoreAlbumTracks(current.size, albumDetail?.imageUrl.orEmpty())
-        if (page != null) {
+        try {
+            val page = loadMoreAlbumTracks(current.size, albumDetail?.imageUrl.orEmpty())
+            if (page == null) {
+                kotlinx.coroutines.delay(loadMoreBackoffMs(key))
+                return@launch
+            }
+            loadMoreFailures.remove(key)
             albumTracks = current + page.first
             albumHasMore = page.second
+        } finally {
+            albumLoadingMore = false
         }
-        albumLoadingMore = false
     }
 }
 }
@@ -1639,14 +1654,21 @@ scope.launch {
 internal fun MainActivity.onLoadMorePlaylistTracksHandler(scope: kotlinx.coroutines.CoroutineScope) {
 val current = playlistTracks
 if (!playlistLoadingMore && playlistHasMore && current != null) {
+    val key = playlistUri
     scope.launch {
         playlistLoadingMore = true
-        val page = loadMorePlaylistTracks(current.size)
-        if (page != null) {
+        try {
+            val page = loadMorePlaylistTracks(current.size)
+            if (page == null) {
+                kotlinx.coroutines.delay(loadMoreBackoffMs(key))
+                return@launch
+            }
+            loadMoreFailures.remove(key)
             playlistTracks = current + page.first
             playlistHasMore = page.second
+        } finally {
+            playlistLoadingMore = false
         }
-        playlistLoadingMore = false
     }
 }
 }
@@ -1757,6 +1779,23 @@ private fun buildFriendActivityState(friendActivity: FriendActivityFeedControlle
         onRetry = friendActivity::open,
         onSilentRefresh = friendActivity::refreshSilently,
     )
+}
+
+
+/**
+ * Failed "load more" pages per list uri (main thread only). A failed page
+ * used to clear its loading flag at once, and the list's "near the end"
+ * trigger fired again on the next frame: offline, that was a request
+ * attempt per frame for as long as the list stayed on screen. A failure now
+ * keeps the flag up for a growing pause before the trigger may retry.
+ */
+private val loadMoreFailures = HashMap<String, Int>()
+
+/** How long a failed page holds its list before the next try: 2 s doubling to 30 s. */
+private fun loadMoreBackoffMs(key: String): Long {
+    val failures = (loadMoreFailures[key] ?: 0) + 1
+    loadMoreFailures[key] = failures
+    return (2_000L shl (failures - 1).coerceAtMost(4)).coerceAtMost(30_000L)
 }
 
 
