@@ -276,6 +276,8 @@ class MainActivity : ComponentActivity() {
     internal var browseCategories by mutableStateOf<List<BrowseCard>>(emptyList())
     internal val homeArtistImages = mutableStateMapOf<String, String>()
     internal val homeArtistImagesPending = mutableStateSetOf<String>()
+    /** Favourite artists a search answered without a picture; not asked again this session. */
+    internal val homeArtistImagesMissed = HashSet<String>()
     internal val artistCache = mutableMapOf<String, ArtistDetail>()
     internal var folderItems by mutableStateOf<List<LibraryItem>?>(null)
     internal var libraryItems by mutableStateOf<List<LibraryItem>?>(null)
@@ -578,31 +580,54 @@ class MainActivity : ComponentActivity() {
                                 }
                             }
                         }
-                        LaunchedEffect(playHistory, loading) {
+                        // Keyed on who the favourites are, not on the whole
+                        // history: the history changes with every track, and
+                        // each change used to cancel this pass and start the
+                        // searches over, re-asking for every artist that has
+                        // no picture, on every song.
+                        val favoriteArtists = remember(playHistory) { favoriteArtistsOf(playHistory) }
+                        val favoriteArtistKeys = remember(favoriteArtists) { favoriteArtists.map { it.artistUri } }
+                        LaunchedEffect(favoriteArtistKeys, loading) {
                             if (loading) return@LaunchedEffect
-                            val favorites = favoriteArtistsOf(playHistory)
                             // Unresolved covers shimmer instead of flashing
                             // the fallback glyph: everything this pass is still
                             // working on is marked up front, and each uri is
                             // unmarked as its lookup lands, with an image or
                             // without one.
-                            favorites.forEach { artist ->
-                                if (!homeArtistImages.containsKey(artist.artistUri)) {
-                                    homeArtistImagesPending.add(artist.artistUri)
-                                }
+                            val todo = favoriteArtists.filter {
+                                !homeArtistImages.containsKey(it.artistUri) &&
+                                    it.artistUri !in homeArtistImagesMissed
                             }
-                            favorites.forEach { artist ->
-                                val uri = artist.artistUri
-                                if (homeArtistImages.containsKey(uri)) {
+                            todo.forEach { homeArtistImagesPending.add(it.artistUri) }
+                            try {
+                                todo.forEach { artist ->
+                                    val uri = artist.artistUri
+                                    if (homeArtistImages.containsKey(uri)) {
+                                        homeArtistImagesPending.remove(uri)
+                                        return@forEach
+                                    }
+                                    val hits = try {
+                                        Search.section(context, com.quackify.backend.model.SearchKind.ARTIST, artist.artist.substringBefore(", "))
+                                    } catch (e: kotlinx.coroutines.CancellationException) {
+                                        throw e
+                                    } catch (_: Exception) {
+                                        null
+                                    }
+                                    val fetched = hits?.firstOrNull { it.uri == uri }?.imageUrl?.takeIf { it.isNotBlank() }
+                                    when {
+                                        fetched != null -> homeArtistImages[uri] = fetched
+                                        // Answered, but no picture: settled for
+                                        // this session. A failed request (which
+                                        // comes back empty) is not, and is
+                                        // retried on the next pass.
+                                        !hits.isNullOrEmpty() -> homeArtistImagesMissed.add(uri)
+                                    }
                                     homeArtistImagesPending.remove(uri)
-                                    return@forEach
                                 }
-                                val fetched = runCatching {
-                                    Search.section(context, com.quackify.backend.model.SearchKind.ARTIST, artist.artist.substringBefore(", "))
-                                        .firstOrNull { it.uri == uri }
-                                }.getOrNull()?.imageUrl?.takeIf { it.isNotBlank() }
-                                if (fetched != null) homeArtistImages[uri] = fetched
-                                homeArtistImagesPending.remove(uri)
+                            } finally {
+                                // A pass cut short leaves no card shimmering
+                                // for a lookup that is no longer running.
+                                todo.forEach { homeArtistImagesPending.remove(it.artistUri) }
                             }
                         }
 
