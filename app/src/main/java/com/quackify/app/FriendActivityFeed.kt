@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.quackify.backend.api.FriendActivity
 import com.quackify.backend.core.log.Logs
+import com.quackify.backend.core.util.runSuspendCatching
 import com.quackify.backend.model.FriendActivityEntry
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -32,18 +33,22 @@ class FriendActivityFeedController(
     suspend fun load() {
         loading = true
         failed = false
-        val result = runCatching { FriendActivity.feed(context) }.getOrNull()
-        if (result != null) {
-            feed = result.entries
+        try {
+            val result = runSuspendCatching { FriendActivity.feed(context) }.getOrNull()
+            if (result != null) {
+                feed = result.entries
+            }
+            failed = result == null
+            log.i("friend feed loaded items=${result?.entries?.size ?: 0} failed=${result == null}")
+        } finally {
+            // A cancelled load must not leave the spinner up.
+            loading = false
         }
-        failed = result == null
-        loading = false
-        log.i("friend feed loaded items=${result?.entries?.size ?: 0} failed=${result == null}")
     }
 
     fun refreshSilently() {
         scope.launch {
-            val result = runCatching { FriendActivity.feed(context) }.getOrNull() ?: return@launch
+            val result = runSuspendCatching { FriendActivity.feed(context) }.getOrNull() ?: return@launch
             feed = result.entries
             log.i("friend feed refreshed items=${result.entries.size}")
         }

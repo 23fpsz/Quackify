@@ -65,6 +65,7 @@ import androidx.core.content.FileProvider
 import kotlinx.coroutines.launch
 import java.io.File
 import androidx.compose.ui.res.stringResource
+import com.quackify.backend.core.util.runSuspendCatching
 
 /**
  * - `lyrics_share_button_action_label`
@@ -152,7 +153,7 @@ fun LyricsShareDialog(
                     .clickable {
                         val selectedLines = selectedIndices.sorted().map { lyrics[it].text }
                         shareScope.launch {
-                            val card = runCatching {
+                            val card = runSuspendCatching {
                                 cardLayer.toImageBitmap().asAndroidBitmap()
                             }.getOrNull()
                             shareLyricCard(context, card, selectedLines, title, artist)

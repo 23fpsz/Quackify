@@ -12,6 +12,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
+import com.quackify.backend.core.util.runSuspendCatching
 
 private val log = Logs.of(Logs.Module.MAIN)
 
@@ -46,8 +47,8 @@ class ActivityFeedController(
         loading = true
         failed = false
         coroutineScope {
-            val feedJob = async { runCatching { Notifications.feed(context) }.getOrNull() }
-            val selfJob = async { runCatching { Notifications.selfProfile(context) }.getOrNull() }
+            val feedJob = async { runSuspendCatching { Notifications.feed(context) }.getOrNull() }
+            val selfJob = async { runSuspendCatching { Notifications.selfProfile(context) }.getOrNull() }
             val result = feedJob.await()
             self = selfJob.await()
             if (result != null) {
@@ -67,7 +68,7 @@ class ActivityFeedController(
         scope.launch {
             val pending = cursor
             if (pending.isNotBlank()) {
-                val ok = runCatching { Notifications.resetCursor(context, pending) }.getOrDefault(false)
+                val ok = runSuspendCatching { Notifications.resetCursor(context, pending) }.getOrDefault(false)
                 log.i("activity resetCursor ok=$ok")
             }
             unread = false
@@ -77,7 +78,7 @@ class ActivityFeedController(
     /** Refreshes the unread dot; called when the profile drawer opens. */
     fun refreshUnread() {
         scope.launch {
-            unread = runCatching { Notifications.hasUnread(context) }.getOrDefault(false)
+            unread = runSuspendCatching { Notifications.hasUnread(context) }.getOrDefault(false)
         }
     }
 }

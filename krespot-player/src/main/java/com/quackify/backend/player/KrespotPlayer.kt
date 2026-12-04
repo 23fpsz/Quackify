@@ -46,6 +46,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlin.math.roundToLong
 import kotlin.time.Duration.Companion.milliseconds
+import com.quackify.backend.core.util.runSuspendCatching
 
 private val log = Logs.of(Logs.Module.PLAYER)
 
@@ -429,7 +430,7 @@ class KrespotPlayer(private val context: Context) {
     private fun alternateDeferred(track: CommandTrack): Deferred<YtStream?> {
         alternates[track.uri]?.let { return it }
         val deferred = scope.async {
-            runCatching { YtMusicStreams.resolve(context, track) }.getOrNull()
+            runSuspendCatching { YtMusicStreams.resolve(context, track) }.getOrNull()
         }
         deferred.invokeOnCompletion { alternates.remove(track.uri, deferred) }
         val racing = alternates.putIfAbsent(track.uri, deferred)
@@ -441,7 +442,7 @@ class KrespotPlayer(private val context: Context) {
     }
 
     private suspend fun resolveAlternate(track: CommandTrack): YtStream? =
-        runCatching { alternateDeferred(track).await() }.getOrNull()
+        runSuspendCatching { alternateDeferred(track).await() }.getOrNull()
 
     /**
      * Resolves the fallback stream for a track that is about to play or sit
@@ -783,7 +784,7 @@ class KrespotPlayer(private val context: Context) {
 
     private suspend fun manifestFor(trackUri: String): List<AudioFile> {
         val pending = manifests[trackUri] ?: return emptyList()
-        val files = runCatching { pending.await() }.getOrNull() ?: emptyList()
+        val files = runSuspendCatching { pending.await() }.getOrNull() ?: emptyList()
         if (files.isEmpty()) manifests.remove(trackUri, pending)
         return files
     }

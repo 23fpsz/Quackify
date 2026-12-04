@@ -12,6 +12,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import com.quackify.backend.core.util.runSuspendCatching
 
 /**
  * Signs a removed account out on Spotify's side, not just on this device:
@@ -44,7 +45,7 @@ object AccountSignOut {
         }
         log.i("signing '${accountId.take(8)}' out on the server (active=$wasActive)")
         scope.launch {
-            runCatching { signOut(app, session, activeToken) }
+            runSuspendCatching { signOut(app, session, activeToken) }
                 .onFailure { log.w("sign-out failed ${it.javaClass.simpleName}: ${it.message}") }
         }
     }

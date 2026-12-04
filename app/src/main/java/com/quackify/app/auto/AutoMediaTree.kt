@@ -22,6 +22,7 @@ import com.quackify.compose.settings.PlayerButtonsStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import com.quackify.backend.core.util.runSuspendCatching
 
 /**
  * Builds and serves the entire Android Auto browse hierarchy:
@@ -75,7 +76,7 @@ class AutoMediaTree(private val context: Context) {
                     TAB_HOME -> {
                         val seen = mutableSetOf<String>()
                         val cached = HomeFeed.cachedPayload
-                        val feed = cached ?: runCatching { HomeFeed.load(context) }.getOrNull()
+                        val feed = cached ?: runSuspendCatching { HomeFeed.load(context) }.getOrNull()
                         feed?.sections?.forEach { section ->
                             if (section.kind !in listOf("HomeShortsSectionData", "HomeWatchFeedSectionData")) {
                                 section.items.forEach { item ->
@@ -106,7 +107,7 @@ class AutoMediaTree(private val context: Context) {
                             }
                         }
                         if (items.isEmpty()) {
-                            val page = runCatching { Krespot.library.page(context) }.getOrNull()
+                            val page = runSuspendCatching { Krespot.library.page(context) }.getOrNull()
                             if (seen.add("spotify:collection:tracks")) {
                                 items.add(
                                     createBrowsableOrPlayableItem(
@@ -135,7 +136,7 @@ class AutoMediaTree(private val context: Context) {
                         val seen = mutableSetOf<String>()
 
                         // 1. Spotify's server-side recently played contexts (playlists, albums, artists, shows)
-                        val recentContexts = runCatching {
+                        val recentContexts = runSuspendCatching {
                             withTimeoutOrNull(2500) {
                                 Profile.recentlyPlayed(context)
                             }
@@ -144,7 +145,7 @@ class AutoMediaTree(private val context: Context) {
                             if (seen.add(entry.uri)) {
                                 when {
                                     entry.uri.startsWith("spotify:playlist:") -> {
-                                        val col = runCatching { Krespot.collections.collection(context, entry.uri) }.getOrNull()
+                                        val col = runSuspendCatching { Krespot.collections.collection(context, entry.uri) }.getOrNull()
                                         if (col != null) {
                                             items.add(
                                                 createBrowsableOrPlayableItem(
@@ -157,7 +158,7 @@ class AutoMediaTree(private val context: Context) {
                                         }
                                     }
                                     entry.uri.startsWith("spotify:album:") -> {
-                                        val alb = runCatching { Krespot.albums.album(context, entry.uri) }.getOrNull()
+                                        val alb = runSuspendCatching { Krespot.albums.album(context, entry.uri) }.getOrNull()
                                         if (alb != null) {
                                             items.add(
                                                 createBrowsableOrPlayableItem(
@@ -170,7 +171,7 @@ class AutoMediaTree(private val context: Context) {
                                         }
                                     }
                                     entry.uri.startsWith("spotify:artist:") -> {
-                                        val art = runCatching { Krespot.artists.artist(context, entry.uri) }.getOrNull()
+                                        val art = runSuspendCatching { Krespot.artists.artist(context, entry.uri) }.getOrNull()
                                         if (art != null) {
                                             items.add(
                                                 createBrowsableOrPlayableItem(
@@ -183,7 +184,7 @@ class AutoMediaTree(private val context: Context) {
                                         }
                                     }
                                     entry.uri.startsWith("spotify:show:") -> {
-                                        val show = runCatching { Podcasts.show(context, entry.uri) }.getOrNull()
+                                        val show = runSuspendCatching { Podcasts.show(context, entry.uri) }.getOrNull()
                                         if (show != null) {
                                             items.add(
                                                 createBrowsableOrPlayableItem(
@@ -210,7 +211,7 @@ class AutoMediaTree(private val context: Context) {
                         }
 
                         // 3. Home feed recent & quick-access items (HomeShortsSectionData & HomeRecentlyPlayedSectionData)
-                        val feed = HomeFeed.cachedPayload ?: runCatching {
+                        val feed = HomeFeed.cachedPayload ?: runSuspendCatching {
                             withTimeoutOrNull(2000) { HomeFeed.load(context) }
                         }.getOrNull()
                         feed?.sections?.forEach { section ->
@@ -248,7 +249,7 @@ class AutoMediaTree(private val context: Context) {
 
                         // 3. Fallback to library only if still empty
                         if (items.isEmpty()) {
-                            val page = runCatching { Krespot.library.page(context) }.getOrNull()
+                            val page = runSuspendCatching { Krespot.library.page(context) }.getOrNull()
                             page?.items?.take(12)?.forEach { shelf ->
                                 if (seen.add(shelf.uri)) {
                                     items.add(
@@ -265,7 +266,7 @@ class AutoMediaTree(private val context: Context) {
                     }
                     TAB_BROWSE -> {
                         val cached = Browse.cachedCards
-                        val cards = cached ?: runCatching { Browse.all(context) }.getOrNull().orEmpty()
+                        val cards = cached ?: runSuspendCatching { Browse.all(context) }.getOrNull().orEmpty()
                         cards.forEach { card ->
                             items.add(
                                 createBrowsableItem(
@@ -295,7 +296,7 @@ class AutoMediaTree(private val context: Context) {
                                 )
                             )
                         }
-                        val page = runCatching { Krespot.library.page(context) }.getOrNull()
+                        val page = runSuspendCatching { Krespot.library.page(context) }.getOrNull()
                         page?.items?.forEach { shelf ->
                             if ((shelf.kind == ShelfKind.PLAYLIST || shelf.kind == ShelfKind.FOLDER) && seen.add(shelf.uri)) {
                                 items.add(
@@ -310,7 +311,7 @@ class AutoMediaTree(private val context: Context) {
                         }
                     }
                     NODE_LIBRARY_ALBUMS -> {
-                        val page = runCatching { Krespot.library.page(context) }.getOrNull()
+                        val page = runSuspendCatching { Krespot.library.page(context) }.getOrNull()
                         page?.items?.forEach { shelf ->
                             if (shelf.kind == ShelfKind.ALBUM) {
                                 items.add(
@@ -325,7 +326,7 @@ class AutoMediaTree(private val context: Context) {
                         }
                     }
                     NODE_LIBRARY_ARTISTS -> {
-                        val page = runCatching { Krespot.library.page(context) }.getOrNull()
+                        val page = runSuspendCatching { Krespot.library.page(context) }.getOrNull()
                         page?.items?.forEach { shelf ->
                             if (shelf.kind == ShelfKind.ARTIST) {
                                 items.add(
@@ -340,7 +341,7 @@ class AutoMediaTree(private val context: Context) {
                         }
                     }
                     NODE_LIBRARY_PODCASTS -> {
-                        val page = runCatching { Krespot.library.page(context) }.getOrNull()
+                        val page = runSuspendCatching { Krespot.library.page(context) }.getOrNull()
                         page?.items?.forEach { shelf ->
                             if (shelf.kind == ShelfKind.SHOW || shelf.kind == ShelfKind.EPISODE) {
                                 items.add(
@@ -356,7 +357,7 @@ class AutoMediaTree(private val context: Context) {
                     }
                     "spotify:collection:tracks" -> {
                         lastBrowsedContext = parentId
-                        val detail = runCatching { Krespot.collections.collection(context, "spotify:collection:tracks") }.getOrNull()
+                        val detail = runSuspendCatching { Krespot.collections.collection(context, "spotify:collection:tracks") }.getOrNull()
                         detail?.tracks?.forEach { track ->
                             items.add(
                                 createPlayableItem(
@@ -373,7 +374,7 @@ class AutoMediaTree(private val context: Context) {
                         when {
                             parentId.startsWith("spotify:playlist:") -> {
                                 lastBrowsedContext = parentId
-                                val detail = runCatching { Krespot.collections.collection(context, parentId) }.getOrNull()
+                                val detail = runSuspendCatching { Krespot.collections.collection(context, parentId) }.getOrNull()
                                 detail?.tracks?.forEach { track ->
                                     items.add(
                                         createPlayableItem(
@@ -388,7 +389,7 @@ class AutoMediaTree(private val context: Context) {
                             }
                             parentId.startsWith("spotify:album:") -> {
                                 lastBrowsedContext = parentId
-                                val album = runCatching { Krespot.albums.album(context, parentId) }.getOrNull()
+                                val album = runSuspendCatching { Krespot.albums.album(context, parentId) }.getOrNull()
                                 album?.tracks?.forEach { track ->
                                     items.add(
                                         createPlayableItem(
@@ -403,7 +404,7 @@ class AutoMediaTree(private val context: Context) {
                             }
                             parentId.startsWith("spotify:artist:") -> {
                                 lastBrowsedContext = parentId
-                                val artist = runCatching { Krespot.artists.artist(context, parentId) }.getOrNull()
+                                val artist = runSuspendCatching { Krespot.artists.artist(context, parentId) }.getOrNull()
                                 artist?.topTracks?.forEach { track ->
                                     items.add(
                                         createPlayableItem(
@@ -418,7 +419,7 @@ class AutoMediaTree(private val context: Context) {
                             }
                             parentId.startsWith("spotify:show:") -> {
                                 lastBrowsedContext = parentId
-                                val show = runCatching { Podcasts.show(context, parentId) }.getOrNull()
+                                val show = runSuspendCatching { Podcasts.show(context, parentId) }.getOrNull()
                                 show?.episodes?.forEach { episode ->
                                     items.add(
                                         createPlayableItem(
@@ -432,7 +433,7 @@ class AutoMediaTree(private val context: Context) {
                                 }
                             }
                             parentId.startsWith("spotify:folder:") -> {
-                                val folder = runCatching { Krespot.library.folder(context, parentId) }.getOrNull()
+                                val folder = runSuspendCatching { Krespot.library.folder(context, parentId) }.getOrNull()
                                 folder?.items?.forEach { shelf ->
                                     items.add(
                                         createBrowsableOrPlayableItem(
@@ -445,7 +446,7 @@ class AutoMediaTree(private val context: Context) {
                                 }
                             }
                             else -> {
-                                val browsePage = runCatching { Browse.page(context, parentId) }.getOrNull()
+                                val browsePage = runSuspendCatching { Browse.page(context, parentId) }.getOrNull()
                                 if (browsePage != null && !browsePage.isEmpty) {
                                     for (section in browsePage.sections) {
                                         for (card in section.cards) {

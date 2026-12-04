@@ -25,6 +25,7 @@ import okhttp3.Response
 import okhttp3.WebSocket
 import okhttp3.WebSocketListener
 import org.json.JSONObject
+import com.quackify.backend.core.util.runSuspendCatching
 
 private val log = Logs.of(Logs.Module.PRESENCE)
 
@@ -265,7 +266,7 @@ internal class GatewaySocket(
         val replay = lastPresence
         if (replay != null) {
             // Replay so a reconnect does not blank the card until the next track.
-            scope.launch { runCatching { deliver(replay) } }
+            scope.launch { runSuspendCatching { deliver(replay) } }
         } else {
             onBlankSession?.invoke()
         }

@@ -29,6 +29,7 @@ import org.json.JSONObject
 import com.quackify.backend.core.net.GraphQl
 import com.quackify.backend.core.net.Pathfinder
 import com.quackify.backend.core.net.plainText
+import com.quackify.backend.core.util.runSuspendCatching
 
 private val log = Logs.of(Logs.Module.SEARCH)
 
@@ -262,7 +263,7 @@ object Search {
         val key = term.trim().lowercase()
         val now = System.currentTimeMillis()
         if (key == usersCacheTerm && now - usersCacheAt < 60_000L) return usersCache
-        val hits = runCatching { section(context, SearchKind.USER, term) }.getOrDefault(emptyList())
+        val hits = runSuspendCatching { section(context, SearchKind.USER, term) }.getOrDefault(emptyList())
             .filter { it.kind == SearchKind.USER && it.uri.isNotBlank() }
             .associateBy { it.uri }
         usersCacheTerm = key
