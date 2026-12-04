@@ -65,6 +65,7 @@ import com.quackify.backend.core.net.ConnectivityMonitor
 import com.quackify.backend.core.webview.SilentTokenRefresh
 import org.json.JSONArray
 import org.json.JSONObject
+import com.quackify.backend.core.util.runSuspendCatching
 
 private val log = Logs.of(Logs.Module.CONNECT)
 
@@ -186,7 +187,7 @@ class KrespotConnect(private val context: Context) {
             val token = usableToken()
             log.i("device=$deviceId dealer=${host.first} token=${token.length}B")
             if (_cluster.value == null) {
-                runCatching { seedCluster() }
+                runSuspendCatching { seedCluster() }
                     .onFailure { log.w("cluster seed failed ${it.javaClass.simpleName}: ${it.message}") }
             }
             try {
@@ -250,7 +251,7 @@ class KrespotConnect(private val context: Context) {
                         "frameHeaders=[${frame.headers.keys.joinToString(",")}]"
                 )
                 registerScope.launch {
-                    runCatching { register(frame.connectionId) }
+                    runSuspendCatching { register(frame.connectionId) }
                         .onFailure { log.w("register failed ${it.javaClass.simpleName}: ${it.message}") }
                 }
             }
@@ -646,7 +647,7 @@ class KrespotConnect(private val context: Context) {
     private suspend fun fetchCluster(): Boolean {
         val connection = _connectionId.value
         val response = if (connection.isBlank()) {
-            runCatching { Registration.cluster(context, spclient) }.getOrNull()
+            runSuspendCatching { Registration.cluster(context, spclient) }.getOrNull()
         } else {
             Registration.observer(context, spclient, deviceId, connection)
         }

@@ -19,6 +19,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
+import com.quackify.backend.core.util.runSuspendCatching
 
 private val log = Logs.of(Logs.Module.MAIN)
 
@@ -147,22 +148,29 @@ internal class UpdateController {
         }
 
         phase = UpdateInstallPhase.Installing
-        runCatching {
-            UpdateInstaller.install(context, file) { ok, message ->
-                phase = UpdateInstallPhase.Idle
-                if (!ok) {
-                    log.w("install failed $message")
-                    // If the user was just redirected to Settings to enable unknown app installs,
-                    // don't dismiss the prompt or show an error toast—let them return and install.
-                    if (message != UpdateInstaller.ERR_PERMISSION_REQUIRED) {
-                        prompt = null
-                        Toast.makeText(context, "Install failed: $message", Toast.LENGTH_LONG).show()
+        try {
+            runSuspendCatching {
+                UpdateInstaller.install(context, file) { ok, message ->
+                    phase = UpdateInstallPhase.Idle
+                    if (!ok) {
+                        log.w("install failed $message")
+                        // If the user was just redirected to Settings to enable unknown app installs,
+                        // don't dismiss the prompt or show an error toast—let them return and install.
+                        if (message != UpdateInstaller.ERR_PERMISSION_REQUIRED) {
+                            prompt = null
+                            Toast.makeText(context, "Install failed: $message", Toast.LENGTH_LONG).show()
+                        }
                     }
                 }
+            }.onFailure {
+                phase = UpdateInstallPhase.Idle
+                Toast.makeText(context, "Install failed", Toast.LENGTH_SHORT).show()
             }
-        }.onFailure {
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            // Cancelled mid-install (the screen went away): no "Install
+            // failed" toast, just leave the phase usable for the next try.
             phase = UpdateInstallPhase.Idle
-            Toast.makeText(context, "Install failed", Toast.LENGTH_SHORT).show()
+            throw e
         }
     }
 

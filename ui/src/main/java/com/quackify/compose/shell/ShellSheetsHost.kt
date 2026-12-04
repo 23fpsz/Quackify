@@ -26,6 +26,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import androidx.compose.ui.res.stringResource
 import com.quackify.compose.R
+import com.quackify.backend.core.util.runSuspendCatching
 
 internal class ShellSheetsEnv(
     val flags: ShellUiFlags,
@@ -160,7 +161,7 @@ internal fun ShellSheetsHost(env: ShellSheetsEnv) {
             val previous = playlistPrivacyOverride
             playlistPrivacyOverride = !toPublic
             env.shellScope.launch {
-                val ok = runCatching { Krespot.playlists.setPrivacy(env.context, uri, toPublic) }
+                val ok = runSuspendCatching { Krespot.playlists.setPrivacy(env.context, uri, toPublic) }
                     .getOrDefault(false)
                 if (ok) {
                     Toast.makeText(
@@ -178,7 +179,7 @@ internal fun ShellSheetsHost(env: ShellSheetsEnv) {
     LaunchedEffect(flags.isArtistOptionsOpen, sheetArtistUri) {
         if (!flags.isArtistOptionsOpen) return@LaunchedEffect
         if (!sheetArtistUri.startsWith("spotify:artist:")) return@LaunchedEffect
-        artistBannedState = runCatching { Collection2.artistBanned(env.context, sheetArtistUri) }.getOrNull()
+        artistBannedState = runSuspendCatching { Collection2.artistBanned(env.context, sheetArtistUri) }.getOrNull()
     }
     LaunchedEffect(flags.isArtistOptionsOpen, sheetArtistUri) {
         if (!flags.isArtistOptionsOpen) return@LaunchedEffect
@@ -491,7 +492,7 @@ internal fun ShellSheetsHost(env: ShellSheetsEnv) {
                     env.navController.openShow(known)
                 } else {
                     env.shellScope.launch {
-                        val showUri = runCatching {
+                        val showUri = runSuspendCatching {
                             Podcasts.episode(env.context, episodeUri)?.showUri
                         }.getOrNull().orEmpty()
                         if (showUri.startsWith("spotify:show:")) {

@@ -8,6 +8,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import java.util.Collections
+import com.quackify.backend.core.util.runSuspendCatching
 
 /**
  * Album name for the widget's third line. Playback state doesn't carry it when this device
@@ -49,10 +50,15 @@ object WidgetAlbumNames {
             if (!inFlight.add(albumUri)) return
         }
         scope.launch {
-            val title = runCatching { Krespot.albums.album(context, albumUri)?.title }.getOrNull().orEmpty()
-            names[albumUri] = title
-            synchronized(inFlight) { inFlight.remove(albumUri) }
-            if (title.isNotBlank()) WidgetSync.refreshSoon(context)
+            try {
+                val title = runSuspendCatching { Krespot.albums.album(context, albumUri)?.title }.getOrNull().orEmpty()
+                names[albumUri] = title
+                if (title.isNotBlank()) WidgetSync.refreshSoon(context)
+            } finally {
+                // Released even when cancelled, or the album could never be
+                // looked up again.
+                synchronized(inFlight) { inFlight.remove(albumUri) }
+            }
         }
     }
 }

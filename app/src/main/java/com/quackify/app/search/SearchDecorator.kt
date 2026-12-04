@@ -5,6 +5,7 @@ import com.quackify.backend.library.TrackSource
 import com.quackify.backend.model.SearchHit
 import com.quackify.backend.model.SearchKind
 import com.quackify.backend.model.SearchResults
+import com.quackify.backend.core.util.runSuspendCatching
 
 /**
  * The ranked search answer decorates only its first row fully: every track
@@ -20,7 +21,7 @@ suspend fun decorateSearchTracks(context: Context, results: SearchResults): Sear
         .map { it.uri }
         .distinct()
     if (missing.isEmpty()) return results
-    val rows = runCatching { TrackSource.decorate(context, missing) }.getOrDefault(emptyMap())
+    val rows = runSuspendCatching { TrackSource.decorate(context, missing) }.getOrDefault(emptyMap())
     if (rows.isEmpty()) return results
     fun fill(hit: SearchHit): SearchHit {
         val row = rows[hit.uri] ?: return hit

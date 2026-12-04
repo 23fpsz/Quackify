@@ -14,6 +14,7 @@ import com.quackify.backend.model.PlaylistMember
 import com.quackify.backend.model.PlaylistPermissions
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import com.quackify.backend.core.util.runSuspendCatching
 
 private val log = Logs.of(Logs.Module.MAIN)
 
@@ -34,20 +35,26 @@ class PlaylistContributorController(
         if (!playlistUri.startsWith("spotify:playlist:")) return
         scope.launch {
             loading = true
-            val result = runCatching { Krespot.playlists.permissions(context, playlistUri) }.getOrNull()
-            permissions = result
-            loading = false
-            log.i("contributors '$playlistUri' -> ${result?.members?.size ?: 0} member(s) " +
-                    "admin=${result?.canAdministratePermissions == true}"
-            )
+            try {
+                val result = runSuspendCatching { Krespot.playlists.permissions(context, playlistUri) }.getOrNull()
+                permissions = result
+                log.i("contributors '$playlistUri' -> ${result?.members?.size ?: 0} member(s) " +
+                        "admin=${result?.canAdministratePermissions == true}"
+                )
+            } finally {
+                loading = false
+            }
         }
     }
 
     private fun mutate(userId: String, label: String, errorText: String, block: suspend () -> Boolean) {
         scope.launch {
             busyIds = busyIds + userId
-            val ok = runCatching { block() }.getOrDefault(false)
-            busyIds = busyIds - userId
+            val ok = try {
+                runSuspendCatching { block() }.getOrDefault(false)
+            } finally {
+                busyIds = busyIds - userId
+            }
             log.i("$label $userId on '$playlistUri' ok=$ok")
             if (ok) {
                 refresh()

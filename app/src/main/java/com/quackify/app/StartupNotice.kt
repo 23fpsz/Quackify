@@ -17,6 +17,7 @@ import androidx.compose.animation.core.tween
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import com.quackify.backend.core.util.runSuspendCatching
 
 private val log = Logs.of(Logs.Module.MAIN)
 
@@ -57,8 +58,8 @@ internal class StartupNoticeController {
         val releases: List<com.quackify.backend.model.WhatsNewItem>
         val activity: List<com.quackify.backend.model.ActivityNotification>
         coroutineScope {
-            val releaseFeed = async { runCatching { WhatsNew.feed(context) }.getOrNull() }
-            val activityFeed = async { runCatching { Notifications.feed(context) }.getOrNull() }
+            val releaseFeed = async { runSuspendCatching { WhatsNew.feed(context) }.getOrNull() }
+            val activityFeed = async { runSuspendCatching { Notifications.feed(context) }.getOrNull() }
             releases = releaseFeed.await()?.items.orEmpty()
             activity = activityFeed.await()?.items.orEmpty()
         }
