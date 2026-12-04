@@ -385,6 +385,7 @@
     <string name="popular">Populares</string>
     <string name="popular_in">Popular en</string>
     <string name="popular_releases">Lanzamientos populares</string>
+    <string name="artist_pick">Selección del artista</string>
     <string name="prepares_the_next_track_while_the_current_one_pl">Prepara la siguiente canción mientras suena la actual, para que álbumes y playlists fluyan sin silencios.</string>
     <string name="preview">Vista previa</string>
     <string name="previous">Anterior</string>
