@@ -30,6 +30,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import com.quackify.backend.model.FriendActivityEntry
 import com.quackify.compose.R
 import com.quackify.compose.components.EncoreArtworkImage
@@ -59,10 +62,13 @@ fun FriendActivityScreen(
 ) {
     val bottomPadding = rememberBottomPadding()
 
-    LaunchedEffect(Unit) {
-        while (true) {
-            delay(SILENT_REFRESH_MS)
-            onSilentRefresh()
+    val lifecycleOwner = LocalLifecycleOwner.current
+    LaunchedEffect(lifecycleOwner) {
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            while (true) {
+                delay(SILENT_REFRESH_MS)
+                onSilentRefresh()
+            }
         }
     }
 
