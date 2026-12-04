@@ -137,17 +137,24 @@ fun LogcatScreen(
             command.add("-T")
             command.add(SimpleDateFormat("MM-dd HH:mm:ss.SSS", Locale.US).format(Date(clearedAt)))
         }
-        val process = ProcessBuilder(command).redirectErrorStream(true).start()
         val scope = CoroutineScope(Dispatchers.IO)
+        val process = java.util.concurrent.atomic.AtomicReference<java.lang.Process?>(null)
         val job = scope.launch {
             try {
-                val reader = BufferedReader(InputStreamReader(process.inputStream), 8192)
+                // Spawned off the main thread; a ROM without a usable logcat
+                // binary used to throw straight out of composition.
+                val started = ProcessBuilder(command).redirectErrorStream(true).start()
+                process.set(started)
+                val reader = BufferedReader(InputStreamReader(started.inputStream), 8192)
                 var pending = mutableListOf<LogcatEntry>()
                 while (isActive) {
                     val line = reader.readLine() ?: break
                     val entry = parseLogcatLine(line) ?: continue
                     pending.add(entry)
-                    if (pending.size >= 256) {
+                    // Flush full batches, and whatever is pending once the pipe
+                    // is drained: a quiet app never reached 256 lines, so the
+                    // newest lines stayed invisible until enough piled up.
+                    if (pending.size >= 256 || !reader.ready()) {
                         val batch = pending
                         pending = mutableListOf()
                         withContext(Dispatchers.Main) {
@@ -164,12 +171,12 @@ fun LogcatScreen(
                 }
             } catch (_: Exception) {
             } finally {
-                runCatching { process.destroy() }
+                runCatching { process.get()?.destroy() }
             }
         }
         onDispose {
             job.cancel()
-            runCatching { process.destroy() }
+            runCatching { process.get()?.destroy() }
         }
     }
 
