@@ -705,9 +705,14 @@ class PlaybackBridge(private val context: Context) {
                     if (state.trackUri != uri) return@launch
                     player.seekTo(target)
                     delay(250L)
-                    if (player.positionMs >= target - 500L) return@launch
+                    if (player.positionMs >= target - 500L) {
+                        log.i("episode chapter jump '$uri' -> ${target}ms")
+                        return@launch
+                    }
                 }
-                log.i("episode chapter jump '$uri' -> ${target}ms")
+                // Reached only when the position never stuck; the old log line
+                // here read as a success.
+                log.w("episode chapter jump '$uri' -> ${target}ms did not stick, at ${player.positionMs}ms")
             }
         }
 
