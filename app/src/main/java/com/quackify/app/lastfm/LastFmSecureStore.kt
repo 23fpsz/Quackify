@@ -26,6 +26,10 @@ object LastFmSecureStore {
     private const val TRANSFORMATION = "AES/GCM/NoPadding"
     private const val TAG_LENGTH_BITS = 128
 
+    private var cachedSessionKey: String? = null
+    private var sessionKeyLoaded = false
+    private var cachedSecretKey: SecretKey? = null
+
     @Synchronized
     fun saveSessionKey(context: Context, sessionKey: String) {
         require(sessionKey.isNotBlank()) { "Session key must not be blank" }
@@ -40,15 +44,26 @@ object LastFmSecureStore {
             .putString(PREF_CIPHERTEXT, Base64.encodeToString(encrypted, Base64.NO_WRAP))
             .putString(PREF_IV, Base64.encodeToString(iv, Base64.NO_WRAP))
             .apply()
+        cachedSessionKey = sessionKey
+        sessionKeyLoaded = true
     }
 
     @Synchronized
     fun getSessionKey(context: Context): String? {
+        if (sessionKeyLoaded) return cachedSessionKey
         val prefs = preferences(context)
-        val encryptedText = prefs.getString(PREF_CIPHERTEXT, null) ?: return null
-        val ivText = prefs.getString(PREF_IV, null) ?: return null
+        val encryptedText = prefs.getString(PREF_CIPHERTEXT, null)
+        if (encryptedText == null) {
+            sessionKeyLoaded = true
+            return null
+        }
+        val ivText = prefs.getString(PREF_IV, null)
+        if (ivText == null) {
+            sessionKeyLoaded = true
+            return null
+        }
 
-        return try {
+        val decrypted = try {
             val encrypted = Base64.decode(encryptedText, Base64.NO_WRAP)
             val iv = Base64.decode(ivText, Base64.NO_WRAP)
 
@@ -67,6 +82,9 @@ object LastFmSecureStore {
                 .apply()
             null
         }
+        cachedSessionKey = decrypted
+        sessionKeyLoaded = true
+        return decrypted
     }
 
     @Synchronized
@@ -75,6 +93,9 @@ object LastFmSecureStore {
             .remove(PREF_CIPHERTEXT)
             .remove(PREF_IV)
             .apply()
+        cachedSessionKey = null
+        sessionKeyLoaded = true
+        cachedSecretKey = null
 
         runCatching {
             val keyStore = KeyStore.getInstance("AndroidKeyStore")
@@ -90,11 +111,16 @@ object LastFmSecureStore {
         )
 
     private fun getOrCreateSecretKey(): SecretKey {
+        cachedSecretKey?.let { return it }
+
         val keyStore = KeyStore.getInstance("AndroidKeyStore")
         keyStore.load(null)
 
         val existingKey = keyStore.getKey(KEY_ALIAS, null) as? SecretKey
-        if (existingKey != null) return existingKey
+        if (existingKey != null) {
+            cachedSecretKey = existingKey
+            return existingKey
+        }
 
         val generator = KeyGenerator.getInstance(
             KeyProperties.KEY_ALGORITHM_AES,
@@ -113,6 +139,8 @@ object LastFmSecureStore {
                 .build()
         )
 
-        return generator.generateKey()
+        val generated = generator.generateKey()
+        cachedSecretKey = generated
+        return generated
     }
 }
