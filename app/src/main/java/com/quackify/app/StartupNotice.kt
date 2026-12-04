@@ -11,6 +11,7 @@ import com.quackify.backend.api.Notifications
 import com.quackify.backend.api.WhatsNew
 import com.quackify.backend.core.log.Logs
 import com.quackify.backend.core.store.AppPrefs
+import com.quackify.backend.core.time.IsoTime
 import com.quackify.compose.components.StartupNoticeDialog
 import com.quackify.compose.components.StartupNoticeItem
 import androidx.compose.animation.core.tween
@@ -118,9 +119,13 @@ internal class StartupNoticeController {
     private fun activityAt(item: com.quackify.backend.model.ActivityNotification): Long? =
         item.atMillis.takeIf { it > 0L } ?: isoToMillis(item.createdTimestamp)
 
-    private fun isoToMillis(iso: String): Long? = runCatching {
-        java.time.Instant.parse(iso).toEpochMilli()
-    }.getOrNull()
+    private fun isoToMillis(iso: String): Long? =
+        // IsoTime, not java.time.Instant: the app runs from API 24 and
+        // java.time only exists from API 26. On Android 7 the old parse died
+        // with a NoClassDefFoundError that this runCatching swallowed into a
+        // null, so every item read as "untimed" — announced on the first
+        // run, then counted out forever by the generation counter.
+        IsoTime.toEpochMillis(iso)
 
     private companion object {
         const val KEY_ENABLED = "startupNoticeEnabled"
