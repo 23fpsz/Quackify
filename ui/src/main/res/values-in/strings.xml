@@ -377,6 +377,7 @@
 <string name="popular">Populer</string>
 <string name="popular_in">Populer di</string>
 <string name="popular_releases">Rilisan populer</string>
+    <string name="artist_pick">Pilihan artis</string>
 <string name="prepares_the_next_track_while_the_current_one_pl">Menyiapkan trek berikutnya saat trek saat ini diputar, sehingga album dan playlist dapat berjalan tanpa jeda di antara lagu.</string>
 <string name="preview">Pratinjau</string>
 <string name="previous">Sebelumnya</string>

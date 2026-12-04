@@ -68,7 +68,11 @@ object GraphQl {
     fun headerImage(entity: JSONObject?): String {
         val image = entity?.optJSONObject("headerImage") ?: return ""
         val data = image.optJSONObject("data") ?: image
-        return largestSource(data)
+        val sources = data.optJSONArray("sources") ?: return ""
+        // The header's first source is the crop the web player wears as its
+        // banner; the later, "larger" entries are re-crops and upscaled
+        // derivatives that render soft behind the hero's stretch.
+        return sources.optJSONObject(0)?.optString("url").orEmpty()
     }
 
     fun gallery(entity: JSONObject?): List<String> {

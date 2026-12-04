@@ -131,6 +131,10 @@ fun EncoreArtistScreen(
     featuring: List<ShelfItem> = emptyList(),
     /** Playlists the artist is discovered on, from the overview. */
     discoveredOn: List<ShelfItem> = emptyList(),
+    /** The artist's own pinned item, from the overview's pinnedItem. */
+    artistPick: ShelfItem? = null,
+    /** The artist's own words about their pick, from the overview. */
+    artistPickComment: String = "",
     currentTrackTitle: String,
     currentTrackUri: String,
     isPlaying: Boolean,
@@ -685,6 +689,24 @@ fun EncoreArtistScreen(
                 }
             }
 
+            if (artistPick != null) {
+                item {
+                    Spacer(modifier = Modifier.height(24.dp))
+                    Text(
+                        text = stringResource(R.string.artist_pick),
+                        style = EncoreTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, color = Color.White),
+                        modifier = Modifier.padding(horizontal = EncoreSpacers.Base, vertical = EncoreSpacers.Tighter)
+                    )
+                }
+                item {
+                    ArtistPickCard(
+                        pick = artistPick,
+                        comment = artistPickComment,
+                        onClick = onShelfClick
+                    )
+                }
+            }
+
             item {
                 Spacer(modifier = Modifier.height(16.dp))
                 Row(
@@ -1126,6 +1148,79 @@ private fun ArtistShelfTitle(text: String) {
         style = EncoreTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, color = Color.White),
         modifier = Modifier.padding(horizontal = EncoreSpacers.Base, vertical = EncoreSpacers.Tighter)
     )
+}
+
+/**
+ * The artist's own pick: one wide card wearing the picked item's cover,
+ * the artist's comment riding a scrim on the image, and the item's title
+ * and subtitle underneath - the overview's pinnedItem, opened on a tap.
+ */
+@Composable
+private fun ArtistPickCard(
+    pick: ShelfItem,
+    comment: String,
+    onClick: (String, String) -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = EncoreSpacers.Base)
+            .clickable { onClick(pick.title, pick.uri) }
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(160.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .background(Color(0xFF242424))
+        ) {
+            EncoreArtworkImage(
+                imageUrl = pick.imageUrl,
+                contentDescription = pick.title,
+                modifier = Modifier.fillMaxSize(),
+                cornerRadius = 8.dp
+            )
+            if (comment.isNotBlank()) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(
+                            Brush.verticalGradient(
+                                colors = listOf(Color.Transparent, Color.Black.copy(alpha = 0.75f)),
+                                startY = 220f
+                            )
+                        )
+                )
+                Text(
+                    text = comment,
+                    style = EncoreTheme.typography.bodyMedium.copy(
+                        color = Color.White,
+                        fontWeight = FontWeight.Medium
+                    ),
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier
+                        .align(Alignment.BottomStart)
+                        .padding(12.dp)
+                )
+            }
+        }
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+            text = pick.title,
+            style = EncoreTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold, color = Color.White),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        if (pick.subtitle.isNotBlank()) {
+            Text(
+                text = pick.subtitle,
+                style = EncoreTheme.typography.marginal.copy(color = EncoreColors.TextSecondary),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
 }
 
 @Composable
