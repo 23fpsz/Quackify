@@ -1539,20 +1539,23 @@ class MainActivity : ComponentActivity() {
             log.w("playlist order save '$uri': missing uids, skipping")
             return -1
         }
-        val current = before.map { it.uid }.toMutableList()
-        var moved = 0
-        for (i in target.indices) {
-            if (current.getOrNull(i) == target[i]) continue
-            val anchor = current.getOrNull(i)
-            if (anchor.isNullOrBlank()) continue
-            if (!Krespot.playlists.moveItems(
-                    applicationContext, uri, listOf(target[i]),
-                    PlaylistSource.Position.BeforeUid(anchor),
-                )
-            ) continue
-            current.remove(target[i])
-            current.add(i, target[i])
-            moved++
+        val moved = withContext(Dispatchers.Default) {
+            val current = before.map { it.uid }.toMutableList()
+            var planMoves = 0
+            for (i in target.indices) {
+                if (current.getOrNull(i) == target[i]) continue
+                val anchor = current.getOrNull(i)
+                if (anchor.isNullOrBlank()) continue
+                if (!Krespot.playlists.moveItems(
+                        applicationContext, uri, listOf(target[i]),
+                        PlaylistSource.Position.BeforeUid(anchor),
+                    )
+                ) continue
+                current.remove(target[i])
+                current.add(i, target[i])
+                planMoves++
+            }
+            planMoves
         }
         log.i("playlist order save '$uri' -> $moved move(s) of ${target.size}")
         return moved
