@@ -136,6 +136,7 @@ class PlaybackService : MediaBrowserServiceCompat() {
                 val state = PlaybackHost.bridge?.state
                 if (state != null) {
                     lastIdentity = ""
+                    lastSessionStateKey = ""
                     notify(buildNotification(state))
                     val session = session
                     if (session != null) {
@@ -268,6 +269,9 @@ class PlaybackService : MediaBrowserServiceCompat() {
                         .setState(PlaybackStateCompat.STATE_BUFFERING, 0L, 1.0f, SystemClock.elapsedRealtime())
                         .build()
                     s.setPlaybackState(playback)
+                    // Set outside updatePlaybackState: the next update must
+                    // not be skipped as unchanged.
+                    lastSessionStateKey = ""
                 }
                 if (!mediaId.isNullOrBlank()) {
                     if (mediaId.startsWith("spotify:track:") || mediaId.startsWith("spotify:episode:")) {
@@ -380,6 +384,20 @@ class PlaybackService : MediaBrowserServiceCompat() {
             log.w("promoteForeground skipped: ${it.message}")
         }
     }
+
+    /**
+     * What the session's playback state last said. Controllers extrapolate
+     * the position from (position, update time, speed), so the state is only
+     * re-sent when something in it changed or the real position drifted from
+     * that extrapolation (a seek, a stall) - not on every position tick, each
+     * of which was a binder call fanned out to the notification, the lock
+     * screen, Bluetooth and every connected controller. The key includes the
+     * session's identity, so a recreated session always gets its first state.
+     */
+    private var lastSessionStateKey = ""
+    private var lastSessionPositionMs = 0L
+    private var lastSessionAtElapsedMs = 0L
+    private var lastSessionSpeed = 0f
 
     private fun watch(bridge: PlaybackBridge) {
         watcher = scope.launch {
@@ -634,6 +652,7 @@ class PlaybackService : MediaBrowserServiceCompat() {
                 }
             }
         }
+        val now = SystemClock.elapsedRealtime()
         val playbackState = when {
             state.isBuffering -> PlaybackStateCompat.STATE_BUFFERING
             playing -> PlaybackStateCompat.STATE_PLAYING
@@ -645,9 +664,26 @@ class PlaybackService : MediaBrowserServiceCompat() {
             playbackState,
             progress.positionMs,
             speed,
-            SystemClock.elapsedRealtime(),
+            now,
         )
-        session.setPlaybackState(playback.build())
+        val built = playback.build()
+        val key = buildString {
+            append(System.identityHashCode(session)).append('|')
+            append(playbackState).append('|').append(actions).append('|')
+            append(activeIdx).append('|').append(speed)
+            built.customActions.orEmpty().forEach { action ->
+                append('|').append(action.action).append(':').append(action.name).append(':').append(action.icon)
+            }
+        }
+        val expectedPositionMs = lastSessionPositionMs +
+            ((now - lastSessionAtElapsedMs) * lastSessionSpeed).toLong()
+        val drift = kotlin.math.abs(progress.positionMs - expectedPositionMs)
+        if (key == lastSessionStateKey && drift < SESSION_POSITION_DRIFT_MS) return
+        lastSessionStateKey = key
+        lastSessionPositionMs = progress.positionMs
+        lastSessionAtElapsedMs = now
+        lastSessionSpeed = speed
+        session.setPlaybackState(built)
     }
 
     private fun setMetadata(
@@ -991,6 +1027,13 @@ class PlaybackService : MediaBrowserServiceCompat() {
         private const val CUSTOM_SEEK_FORWARD_15 = "com.quackify.app.custom.SEEK_FORWARD_15"
         const val CHANNEL = "quackify-playback"
         const val NOTIFICATION_ID = 1
+
+        /**
+         * How far the real position may stray from what controllers
+         * extrapolate before the session's playback state is re-sent.
+         * Position reports come every ~500ms, so this sits above that jitter.
+         */
+        private const val SESSION_POSITION_DRIFT_MS = 1_500L
     }
 }
 
