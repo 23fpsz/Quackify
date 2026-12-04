@@ -59,7 +59,7 @@ private val log = Logs.of(Logs.Module.PLAYER)
 private const val PROGRESS_MS = 500L
 
 /** A buffer that neither advances nor errors for this long while play is wanted is a dead stream. */
-private const val STALL_LIMIT_MS = 4_000L
+private const val STALL_LIMIT_MS = 15_000L
 
 /** How long an initial load may buffer with no READY before it counts as dead. */
 private const val LOAD_STALL_LIMIT_MS = 30_000L
