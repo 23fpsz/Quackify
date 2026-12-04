@@ -209,6 +209,7 @@ internal fun BoxScope.ShellPlayerLayer(
             },
             hasTrack = env.playerIdentity.trackLoaded,
             showMiniPlayer = env.playerIdentity.trackLoaded && !docked,
+            animateMiniBackdrop = !env.isPlayerExpanded,
             modifier = bottomBarModifier
         )
     }

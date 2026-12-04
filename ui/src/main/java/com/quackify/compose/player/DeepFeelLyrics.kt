@@ -19,6 +19,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.drawscope.withTransform
@@ -398,20 +399,16 @@ private const val WAVE_CREST_HEIGHT = 0.93f
 /**
  * The 0..1 loop fraction every backdrop motion reads: 0..1, restarting
  * forever. Whole-cycle rhythms keep the restart invisible.
+ *
+ * It advances only while [running] and holds its phase otherwise, so a
+ * paused track leaves a still backdrop instead of a full-screen gradient
+ * repainted every frame for nothing. [label] is kept for call-site clarity.
  */
 @Composable
-internal fun rememberNpvBackdropClock(label: String): State<Float> {
-    val transition = rememberInfiniteTransition(label = label)
-    return transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = WAVE_LOOP_MS, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "${label}Clock"
-    )
-}
+internal fun rememberNpvBackdropClock(
+    @Suppress("UNUSED_PARAMETER") label: String,
+    running: Boolean = true,
+): State<Float> = rememberLoopClock(loopMs = WAVE_LOOP_MS, running = running)
 
 @Composable
 internal fun rememberTabletWavePhases(
@@ -566,38 +563,50 @@ private fun DrawScope.drawNpvMeshShimmer(
     val brightBackdrop = backdropLuma > 0.66f
     val sweepTint = if (brightBackdrop) Color(0xFF0A0A0C) else Color.White
     val sweepAlpha = if (brightBackdrop) 0.14f else 0.10f
-    for (i in poolColors.indices) {
-        // Every drift term is a whole multiple of the clock's turn, so
-        // the pools return to their loop-start pose when it restarts.
-        val phase = clock * DEEP_FEEL_TAU + i * (DEEP_FEEL_TAU / 4f)
-        val cx = w * (0.28f + 0.30f * sin(phase + i * 1.7f))
-        val cy = h * (0.26f + 0.32f * sin(phase * 2f + i * 2.4f))
-        val r = w * (0.42f + 0.12f * sin(phase + i))
-        // Each pool blooms to a third alpha and holds most of it deep
-        // into the radius: the overlaps carry real colour now, so the
-        // mesh reads as a moving wash instead of a hint.
-        val poolAlpha = 0.20f + 0.10f * (0.5f + 0.5f * sin(phase))
-        // A three-stop gradient stretched over this much area bands
-        // visibly in 8-bit; the same falloff rebuilt as a fine eased
-        // ladder keeps each quantisation step under one level of alpha.
-        val poolStops = buildList {
-            val steps = 12
-            for (step in 0..steps) {
-                val t = step.toFloat() / steps
-                val a = when {
-                    t <= 0.62f -> poolAlpha * (1f - 0.45f * (t / 0.62f))
-                    else -> poolAlpha * 0.55f * (1f - (t - 0.62f) / 0.38f)
+    // Discs can reach past the backdrop's edges (a rect never did), so they
+    // are clipped to it: nothing may tint the screen around a sliding player.
+    clipRect {
+        for (i in poolColors.indices) {
+            // Every drift term is a whole multiple of the clock's turn, so
+            // the pools return to their loop-start pose when it restarts.
+            val phase = clock * DEEP_FEEL_TAU + i * (DEEP_FEEL_TAU / 4f)
+            val cx = w * (0.28f + 0.30f * sin(phase + i * 1.7f))
+            val cy = h * (0.26f + 0.32f * sin(phase * 2f + i * 2.4f))
+            val r = w * (0.42f + 0.12f * sin(phase + i))
+            // Each pool blooms to a third alpha and holds most of it deep
+            // into the radius: the overlaps carry real colour now, so the
+            // mesh reads as a moving wash instead of a hint.
+            val poolAlpha = 0.20f + 0.10f * (0.5f + 0.5f * sin(phase))
+            // A three-stop gradient stretched over this much area bands
+            // visibly in 8-bit; the same falloff rebuilt as a fine eased
+            // ladder keeps each quantisation step under one level of alpha.
+            val poolStops = buildList {
+                val steps = 12
+                for (step in 0..steps) {
+                    val t = step.toFloat() / steps
+                    val a = when {
+                        t <= 0.62f -> poolAlpha * (1f - 0.45f * (t / 0.62f))
+                        else -> poolAlpha * 0.55f * (1f - (t - 0.62f) / 0.38f)
+                    }
+                    add(t to poolColors[i].copy(alpha = a.coerceIn(0f, poolAlpha)))
                 }
-                add(t to poolColors[i].copy(alpha = a.coerceIn(0f, poolAlpha)))
+            }
+            // The falloff is zero at the rim, so the pool's own disc paints
+            // exactly what a full-screen rect of the same gradient did, at a
+            // fraction of the fill (each pool covers about a third of a phone
+            // screen, and there are four of them every frame).
+            if (r > 0f) {
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        *poolStops.toTypedArray(),
+                        center = Offset(cx, cy),
+                        radius = r
+                    ),
+                    radius = r,
+                    center = Offset(cx, cy)
+                )
             }
         }
-        drawRect(
-            brush = Brush.radialGradient(
-                *poolStops.toTypedArray(),
-                center = Offset(cx, cy),
-                radius = r
-            )
-        )
     }
     // The shimmer sweep: a band of light crossing the mesh, one pass per
     // two loops. It should be the first thing the eye catches. Over a
