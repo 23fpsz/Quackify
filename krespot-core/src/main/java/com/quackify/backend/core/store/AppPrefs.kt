@@ -22,6 +22,7 @@ package com.quackify.backend.core.store
 
 import android.content.Context
 import android.content.SharedPreferences
+import com.quackify.backend.core.log.Logs
 
 object AppPrefs {
 
@@ -79,7 +80,8 @@ object AppPrefs {
     fun remove(context: Context, store: String, key: String) {
         synchronized(lock) {
             ensure(context, store).remove(key)
-            db(context).dao().remove(store, key)
+            runCatching { db(context).dao().remove(store, key) }
+                .onFailure { Logs.of(Logs.Module.STORE).w("prefs remove '$key' failed: ${it.message}") }
         }
     }
 
@@ -100,7 +102,11 @@ object AppPrefs {
     private fun put(context: Context, entry: AppPrefEntry) {
         synchronized(lock) {
             ensure(context, entry.store)[entry.key] = entry
-            db(context).dao().put(entry)
+            // A store write must never take the process down: a corrupted
+            // database would otherwise crash on every settings toggle, and
+            // the in-memory copy above still carries this session's value.
+            runCatching { db(context).dao().put(entry) }
+                .onFailure { Logs.of(Logs.Module.STORE).w("prefs write '${entry.key}' failed: ${it.message}") }
         }
     }
 
@@ -113,9 +119,22 @@ object AppPrefs {
         synchronized(lock) {
             allCaches[store]?.let { return it }
             val app = context.applicationContext
-            val database = db(app)
-            migrate(app, database, store)
-            val map = database.dao().all(store).associateBy { it.key }.toMutableMap()
+            // A failed preferences setup — a database that will not open, a
+            // migration that cannot run — used to throw out of every prefs
+            // read, which is to say out of startup itself, over and over: a
+            // crash loop. The session falls back to an empty store instead,
+            // which the user can still walk out of.
+            val map = runCatching {
+                val database = db(app)
+                migrate(app, database, store)
+                database.dao().all(store).associateBy { it.key }.toMutableMap()
+            }.getOrElse {
+                Logs.of(Logs.Module.STORE).w(
+                    "prefs '$store' did not load (${it.javaClass.simpleName}: ${it.message}), " +
+                        "running on an empty store for this session"
+                )
+                mutableMapOf()
+            }
             allCaches[store] = map
             return map
         }
@@ -173,7 +192,10 @@ object AppPrefs {
             ops.add {
                 synchronized(lock) {
                     ensure(context, store).clear()
-                    db(context).dao().clear(store)
+                    runCatching { db(context).dao().clear(store) }
+                        .onFailure {
+                            Logs.of(Logs.Module.STORE).w("prefs clear '$store' failed: ${it.message}")
+                        }
                 }
             }
             return this

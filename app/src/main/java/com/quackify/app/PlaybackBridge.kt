@@ -739,9 +739,16 @@ class PlaybackBridge(private val context: Context) {
                     if (state.trackUri != uri) return@launch
                     player.seekTo(target)
                     delay(250L)
-                    if (player.positionMs >= target - 500L) return@launch
+                    // The jump only counts once the engine actually sits at
+                    // the chapter's start: the log reads "landed", so it
+                    // belongs on the landing, not on the give-up.
+                    if (player.positionMs >= target - 500L) {
+                        log.i("episode chapter jump '$uri' landed at ${player.positionMs}ms " +
+                                "of ${duration}ms after ${it + 1} attempt(s)")
+                        return@launch
+                    }
                 }
-                log.i("episode chapter jump '$uri' -> ${target}ms")
+                log.w("episode chapter jump '$uri' never reached ${target}ms of ${duration}ms")
             }
         }
 

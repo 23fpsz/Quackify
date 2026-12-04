@@ -60,6 +60,7 @@ object Logs {
         SOCIAL("social"),
         PROFILE("profile"),
         SETTINGS("settings"),
+        STORE("store"),
         LYRICS("lyrics"),
         TRANSCRIPTS("transcripts"),
         HISTORY("history"),
