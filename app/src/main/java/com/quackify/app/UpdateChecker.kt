@@ -95,17 +95,21 @@ object UpdateChecker {
         }
     }.getOrNull()
 
+    /**
+     * Only this flavor's APK is installable over the running app; the old
+     * "first APK" fallback could hand a standard build to the spotify/apple
+     * flavor (a different package that installs side by side). With no match
+     * the release page is opened instead.
+     */
     private fun pickApk(json: JSONObject, flavor: String): String? {
         val assets = json.optJSONArray("assets") ?: return null
-        var fallback: String? = null
         for (i in 0 until assets.length()) {
             val asset = assets.optJSONObject(i) ?: continue
             val name = asset.optString("name").orEmpty()
             val download = asset.optString("browser_download_url").orEmpty()
             if (download.isBlank() || !name.endsWith(".apk", true)) continue
             if (name.contains(flavor, true)) return download
-            if (fallback == null) fallback = download
         }
-        return fallback
+        return null
     }
 }

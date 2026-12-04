@@ -5,7 +5,9 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.pm.PackageInfo
 import android.content.pm.PackageInstaller
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
@@ -15,6 +17,10 @@ import com.quackify.compose.screens.AppUpdate
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
+import java.security.MessageDigest
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 object UpdateInstaller {
     const val ERR_PERMISSION_REQUIRED = "Unknown app install permission required"
@@ -28,9 +34,65 @@ object UpdateInstaller {
         else -> "standard"
     }
 
+    /**
+     * A cached download is only reused when it still verifies: a truncated or
+     * non-APK body used to be cached forever (any file > 1 MB passed) and every
+     * later install attempt failed on the same broken file.
+     */
     fun cachedApk(context: Context, update: AppUpdate): File? {
         val file = File(context.cacheDir, "update-${update.version}.apk")
-        return if (file.exists() && file.isFile && file.length() > 1_000_000L) file else null
+        if (!file.isFile || file.length() <= 1_000_000L) return null
+        val problem = verificationProblem(context, file) ?: return file
+        log.w("cached update ${file.name} rejected: $problem")
+        file.delete()
+        return null
+    }
+
+    /**
+     * Null when [file] is an installable update for this app: it parses as an
+     * APK, carries this exact package name (not another flavor / the debug
+     * id), is not a downgrade, and - when the platform exposes the archive's
+     * certificates - shares a signer with the installed app. The system
+     * installer enforces the signature too; checking first turns a
+     * MITM-substituted or wrong-flavor APK into a clear error instead of an
+     * install prompt for a different app.
+     */
+    @Suppress("DEPRECATION")
+    fun verificationProblem(context: Context, file: File): String? {
+        val pm = context.packageManager
+        val flags = if (Build.VERSION.SDK_INT >= 28) PackageManager.GET_SIGNING_CERTIFICATES else PackageManager.GET_SIGNATURES
+        val archive = runCatching { pm.getPackageArchiveInfo(file.absolutePath, flags) }.getOrNull()
+            ?: return "the download is not a valid APK"
+        if (archive.packageName != context.packageName) {
+            return "the APK is for ${archive.packageName}, not ${context.packageName}"
+        }
+        val installed = runCatching { pm.getPackageInfo(context.packageName, flags) }.getOrNull()
+            ?: return null
+        if (versionOf(archive) < versionOf(installed)) return "the APK is older than the installed version"
+        val theirs = signerDigests(archive)
+        val mine = signerDigests(installed)
+        if (theirs.isNotEmpty() && mine.isNotEmpty() && theirs.intersect(mine).isEmpty()) {
+            return "the APK is not signed with this app's certificate"
+        }
+        return null
+    }
+
+    @Suppress("DEPRECATION")
+    private fun versionOf(info: PackageInfo): Long =
+        if (Build.VERSION.SDK_INT >= 28) info.longVersionCode else info.versionCode.toLong()
+
+    @Suppress("DEPRECATION")
+    private fun signerDigests(info: PackageInfo): Set<String> {
+        val signatures = if (Build.VERSION.SDK_INT >= 28) {
+            val signing = info.signingInfo ?: return emptySet()
+            if (signing.hasMultipleSigners()) signing.apkContentsSigners else signing.signingCertificateHistory
+        } else {
+            info.signatures
+        }
+        return signatures.orEmpty().map { signature ->
+            MessageDigest.getInstance("SHA-256").digest(signature.toByteArray())
+                .joinToString("") { "%02x".format(it.toInt() and 0xff) }
+        }.toSet()
     }
 
     fun canRequestPackageInstalls(context: Context): Boolean {
@@ -114,8 +176,16 @@ object UpdateInstaller {
                     onProgress(done, if (total > 0) total else done, 0)
                 }
             }
-            if (done <= 0 || !tempFile.renameTo(target)) {
+            // A dropped connection ends the stream early without an exception.
+            if (done <= 0 || (total > 0 && done != total) || !tempFile.renameTo(target)) {
+                log.w("update download incomplete: $done of $total bytes")
                 if (tempFile.exists()) tempFile.delete()
+                return null
+            }
+            val problem = verificationProblem(context, target)
+            if (problem != null) {
+                log.w("downloaded update rejected: $problem")
+                target.delete()
                 return null
             }
             target
@@ -124,18 +194,27 @@ object UpdateInstaller {
         }
     }.getOrNull()
 
-    fun install(context: Context, file: File, onResult: (Boolean, String) -> Unit) {
+    suspend fun install(context: Context, file: File, onResult: (Boolean, String) -> Unit) {
         if (!canRequestPackageInstalls(context)) {
             log.w("Install permission not granted; prompting settings")
             openInstallPermissionSettings(context)
             onResult(false, ERR_PERMISSION_REQUIRED)
             return
         }
+        val problem = withContext(Dispatchers.IO) { verificationProblem(context, file) }
+        if (problem != null) {
+            log.w("refusing to install ${file.name}: $problem")
+            file.delete()
+            onResult(false, "Downloaded update failed verification ($problem)")
+            return
+        }
 
         // Try PackageInstaller session first
-        runCatching {
+        try {
             installViaPackageInstaller(context, file, onResult)
-        }.onFailure { err ->
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (err: Exception) {
             log.w("PackageInstaller failed (${err.message}); falling back to ACTION_VIEW intent")
             installViaIntent(context, file, onResult)
         }
@@ -160,9 +239,16 @@ object UpdateInstaller {
         }
     }
 
-    private fun installViaPackageInstaller(context: Context, file: File, onResult: (Boolean, String) -> Unit) {
+    private suspend fun installViaPackageInstaller(context: Context, file: File, onResult: (Boolean, String) -> Unit) {
         val packageInstaller = context.packageManager.packageInstaller
-        val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
+        val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply {
+            setAppPackageName(context.packageName)
+            setSize(file.length())
+            // Lets Android 12+ update silently when this app installed itself last.
+            if (Build.VERSION.SDK_INT >= 31) {
+                setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
+            }
+        }
         val sessionId = packageInstaller.createSession(params)
         val session = packageInstaller.openSession(sessionId)
         val receiver = object : BroadcastReceiver() {
@@ -209,11 +295,14 @@ object UpdateInstaller {
         val statusIntent = Intent(ACTION_INSTALL_STATUS).setPackage(context.packageName)
         val sender = PendingIntent.getBroadcast(context, sessionId, statusIntent, flags)
         try {
-            session.openWrite("quackify_update", 0, file.length()).use { out ->
-                file.inputStream().use { input -> input.copyTo(out) }
-                session.fsync(out)
+            // Copying tens of MB and fsync-ing ran on the main thread before.
+            withContext(Dispatchers.IO) {
+                session.openWrite("quackify_update", 0, file.length()).use { out ->
+                    file.inputStream().use { input -> input.copyTo(out) }
+                    session.fsync(out)
+                }
+                session.commit(sender.intentSender)
             }
-            session.commit(sender.intentSender)
         } catch (t: Throwable) {
             runCatching { session.abandon() }
             runCatching { context.unregisterReceiver(receiver) }
