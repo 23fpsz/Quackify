@@ -33,9 +33,27 @@ data class ActivityNotification(
     val isNew: Boolean = false,
 ) {
     val primaryActor: String get() = actorNames.firstOrNull().orEmpty()
-    val atMillis: Long get() = runCatching {
-        java.time.Instant.parse(createdTimestamp).toEpochMilli()
-    }.getOrDefault(0L)
+
+    // SimpleDateFormat instead of java.time.Instant — the app runs from API
+    // 24, and java.time only exists from API 26: on Android 7 the old parse
+    // died with a NoClassDefFoundError that read here as "no timestamp".
+    private val parsedAt: Long
+        get() = runCatching {
+            val seconds = ISO.parse(createdTimestamp.substringBefore('.'))?.time
+                ?: return@runCatching 0L
+            val fraction = createdTimestamp.substringAfter('.', "")
+                .take(3).padEnd(3, '0').toIntOrNull() ?: 0
+            seconds + fraction
+        }.getOrDefault(0L)
+
+    val atMillis: Long get() = parsedAt
+
+    private companion object {
+        private val ISO = java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", java.util.Locale.US).apply {
+            timeZone = java.util.TimeZone.getTimeZone("UTC")
+            isLenient = false
+        }
+    }
 }
 
 /** The parsed answer of gander/v2/GetNotifications. */

@@ -128,10 +128,10 @@ object ProfileEditing {
         // message carries the new value.
         val profileMessage = protobufField(2, newName)
         val body = ByteArrayOutputStream()
-        body.writeBytes(varintField(1, 1)) // mask: enum NAME = 1
-        body.writeBytes(varintField(2, 1)) // user_profile: tag = field 2, wire type 2
-        body.writeBytes(varintLengthPrefix(profileMessage.size))
-        body.writeBytes(profileMessage)
+        body.writeAll(varintField(1, 1)) // mask: enum NAME = 1
+        body.writeAll(varintField(2, 1)) // user_profile: tag = field 2, wire type 2
+        body.writeAll(varintLengthPrefix(profileMessage.size))
+        body.writeAll(profileMessage)
         val response = Net.requestBytes(
             "POST",
             "$IDENTITY/user/username/$username",
@@ -195,14 +195,14 @@ object ProfileEditing {
         // show_published_playlists(6). Enum values: show_follows=1,
         // show_published_playlists=2, allow_follows=3.
         val body = ByteArrayOutputStream()
-        body.writeBytes(protobufField(1, username))
-        if (allowFollows != null) body.writeBytes(varintField(3, 3))
-        if (showFollows != null) body.writeBytes(varintField(3, 1))
-        if (showPublishedPlaylists != null) body.writeBytes(varintField(3, 2))
-        if (allowFollows != null) body.writeBytes(varintField(4, if (allowFollows) 1L else 0L))
-        if (showFollows != null) body.writeBytes(varintField(5, if (showFollows) 1L else 0L))
+        body.writeAll(protobufField(1, username))
+        if (allowFollows != null) body.writeAll(varintField(3, 3))
+        if (showFollows != null) body.writeAll(varintField(3, 1))
+        if (showPublishedPlaylists != null) body.writeAll(varintField(3, 2))
+        if (allowFollows != null) body.writeAll(varintField(4, if (allowFollows) 1L else 0L))
+        if (showFollows != null) body.writeAll(varintField(5, if (showFollows) 1L else 0L))
         if (showPublishedPlaylists != null) {
-            body.writeBytes(varintField(6, if (showPublishedPlaylists) 1L else 0L))
+            body.writeAll(varintField(6, if (showPublishedPlaylists) 1L else 0L))
         }
         val response = Net.requestBytes(
             "POST",
@@ -238,22 +238,31 @@ object ProfileEditing {
     // tag = field_number << 3 | wire_type; type 2 = length-delimited,
     // type 0 = varint.
 
+    /**
+     * ByteArrayOutputStream.writeBytes only exists from API 33, and a call
+     * bound to it crashes with NoSuchMethodError on Android 12 and older;
+     * the explicit three-argument write has been there since API 1.
+     */
+    private fun java.io.ByteArrayOutputStream.writeAll(bytes: ByteArray) {
+        write(bytes, 0, bytes.size)
+    }
+
     private fun tagOf(field: Int, wireType: Int): Int = (field shl 3) or wireType
 
     /** A length-delimited bytes/string field. */
     private fun protobufField(field: Int, value: String): ByteArray {
         val payload = value.toByteArray(Charsets.UTF_8)
         val out = ByteArrayOutputStream()
-        out.writeBytes(varintTag(tagOf(field, 2)))
-        out.writeBytes(varintLengthPrefix(payload.size))
-        out.writeBytes(payload)
+        out.writeAll(varintTag(tagOf(field, 2)))
+        out.writeAll(varintLengthPrefix(payload.size))
+        out.writeAll(payload)
         return out.toByteArray()
     }
 
     /** A varint field: tag then value, both bare varints. */
     private fun varintField(field: Int, value: Long): ByteArray {
         val out = ByteArrayOutputStream()
-        out.writeBytes(varintTag(tagOf(field, 0)))
+        out.writeAll(varintTag(tagOf(field, 0)))
         var v = value
         while (true) {
             val byte = (v and 0x7F).toInt()

@@ -122,7 +122,10 @@ private fun parseBlocks(markdown: String): List<Block> {
         if (quote.isEmpty()) return
         var label: String? = null
         if (quote.first().matches(Regex("\\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)]"))) {
-            label = quote.removeFirst().removePrefix("[!").removeSuffix("]")
+            // removeAt(0), not removeFirst(): MutableList.removeFirst only
+            // exists from API 35, and a call bound to it crashes with
+            // NoSuchMethodError on Android 14 and older.
+            label = quote.removeAt(0).removePrefix("[!").removeSuffix("]")
         }
         val (text, _) = parseInline(quote.joinToString(" ").trim())
         if (text.isNotEmpty() || label != null) blocks.add(Block.Quote(label, text))
