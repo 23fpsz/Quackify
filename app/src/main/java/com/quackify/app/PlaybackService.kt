@@ -80,6 +80,9 @@ class PlaybackService : MediaBrowserServiceCompat() {
     /** Identity of the last posted notification; position ticks must not repost. */
     private var lastIdentity = ""
 
+    /** Track last written to the play history / stats, so one listen counts once. */
+    private var lastRecordedTrack = ""
+
     private val autoMediaTree by lazy { AutoMediaTree(this) }
 
     @Volatile
@@ -489,7 +492,11 @@ class PlaybackService : MediaBrowserServiceCompat() {
         }
         if (state.isPlaying) {
             promoteForeground(state)
-            if (hasTrack && state.trackUri.isNotBlank()) {
+            // The identity also flips on art load, like/shuffle/repeat and every
+            // resume, so recording here on each change counted one listen 2-3x
+            // in the history and the top-playlist tally. Count once per track.
+            if (hasTrack && state.trackUri.isNotBlank() && state.trackUri != lastRecordedTrack) {
+                lastRecordedTrack = state.trackUri
                 runCatching {
                     PlayHistory.record(
                         applicationContext,
