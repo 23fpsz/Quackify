@@ -762,6 +762,7 @@ class PlaybackBridge(private val context: Context) {
             }
             if (chainRows.any { it == uri }) {
                 val index = chainRows.indexOf(uri)
+                trimSessionQueueTo(uri)
                 scope.launch { playTrack(uri, chainContext, index) }
                 return
             }
@@ -773,6 +774,22 @@ class PlaybackBridge(private val context: Context) {
                     ?.window()
                     ?.firstOrNull { it.isVisible }
                 if (first != null) playTrack(first.uri, uri, 0) else playTrack(uri, context, -1)
+            }
+        }
+
+        /**
+         * A jump to a row the shuffle order still stands in front of: the
+         * order keeps walking from the row the listener picked, not from
+         * the one the stale head still names — otherwise the seamless
+         * pre-queue replays a row the jump already passed.
+         */
+        private fun trimSessionQueueTo(uri: String) {
+            if (sessionQueueContext != chainContext || sessionQueue.isEmpty()) return
+            val at = sessionQueue.indexOf(uri)
+            if (at >= 0) {
+                sessionQueue = sessionQueue.drop(at + 1)
+            } else {
+                sessionQueue = emptyList()
             }
         }
 
@@ -3193,7 +3210,12 @@ class PlaybackBridge(private val context: Context) {
             if (chainContext.isNotBlank() && !chainContext.startsWith("spotify:search:") && chainContext != station) return@launch
             if (player.state.value.trackUri != seed) return@launch
             val played = autoplayPlayedUris() - seed
-            val usable = rows.filterNot { it in played }.ifEmpty { rows }
+            // Nothing fresh to prime with: the station rotates by recency,
+            // the rows heard longest ago leading, so a long listening
+            // history does not replay the same rows in the same order.
+            val heard = autoplayHeard()
+            val usable = rows.filterNot { it in played }
+                .ifEmpty { rows.sortedByDescending { heard.indexOf(it) } }
             val isSearch = chainContext.startsWith("spotify:search:")
             val allRows = if (isSearch && seed !in usable) listOf(seed) + usable else usable
             val start = allRows.indexOfFirst { it != seed }.coerceAtLeast(0)
@@ -3344,8 +3366,21 @@ class PlaybackBridge(private val context: Context) {
             // stale one would resurrect rows the user just removed.
             sessionQueueContext == contextUri && sessionQueue.isNotEmpty() ->
                 sessionQueue.map { uri -> clusterTrackFor(uri) }
-            follows && serverRows.isNotEmpty() ->
-                serverRows.filterNot { row -> queued.any { it.uri == row.uri } }
+            follows && serverRows.isNotEmpty() -> {
+                // The echo was computed for the track before this one: rows
+                // the chain already sits past belong behind the playing
+                // row, and keeping them left the queue a step behind the
+                // song that actually plays whenever a skip or a queue tap
+                // moved the row inside the same context.
+                val chain = chainFor()
+                val at = rowOf(chain, state.trackUri)
+                val ahead = if (at > 0 && chainContext == contextUri) {
+                    serverRows.filterNot { row -> chain.indexOf(row.uri) in 0 until at }
+                } else {
+                    serverRows
+                }
+                ahead.filterNot { row -> queued.any { it.uri == row.uri } }
+            }
             chainTail.isNotEmpty() ->
                 chainTail.map { uri -> clusterTrackFor(uri) }
             follows ->
@@ -6118,10 +6153,25 @@ class PlaybackBridge(private val context: Context) {
      * seeded by similar tracks overlap heavily, so without this the same
      * songs return every time the context re-seeds. */
     private fun autoplayPlayedUris(): Set<String> = buildSet {
-        PlayHistory.all(context).takeLast(AUTOPLAY_HISTORY).forEach { add(it.item.uri) }
+        // The diary runs newest first, so its head is the recent end:
+        // take() is the last N plays. takeLast() once read the stale tail
+        // instead — plays from weeks ago — so the ring never excluded
+        // what it had just played, and the same handful came straight
+        // back around.
+        PlayHistory.all(context).take(AUTOPLAY_HISTORY).forEach { add(it.item.uri) }
         chainRows.forEach { add(it) }
         queuedTail.forEach { add(it.uri) }
     }
+
+    /**
+     * The diary's recency ladder, newest first. When a station holds
+     * nothing the listener has not heard, the ring reads it backwards —
+     * the rows heard longest ago lead — so the whole station takes its
+     * turn instead of the same handful trading places with the chain
+     * every generation.
+     */
+    private fun autoplayHeard(): List<String> =
+        PlayHistory.all(context).take(AUTOPLAY_HISTORY).map { it.item.uri }
 
     private suspend fun autoplayFrom(ended: String) {
         if (ended.isBlank() || ended.startsWith(AD_PREFIX)) return
@@ -6143,14 +6193,19 @@ class PlaybackBridge(private val context: Context) {
             ?.filter { it.startsWith("spotify:track:") || it.startsWith("spotify:episode:") }
             .orEmpty()
         val played = autoplayPlayedUris() + ended
-        val current = chainRows + queuedTail.map { it.uri }
         // The station seeded by the outgoing track overlaps the context it
-        // came from heavily, so the fresh rows come first and the ring only
-        // relaxes to "not the list itself" when every row was played; the
-        // album that just ended never feeds itself back through the station.
-        val usable = rows.filterNot { it in played }
-            .ifEmpty { rows.filterNot { it in current || it == ended } }
-            .shuffled()
+        // came from heavily, so the fresh rows come first; the ring only
+        // relaxes when the station holds nothing the diary has not heard,
+        // and then it rotates by recency — the rows heard longest ago
+        // leading — so the whole station takes its turn instead of the
+        // complement of the moment trading places with itself.
+        val fresh = rows.filterNot { it in played }
+        val usable = if (fresh.isNotEmpty()) {
+            fresh.shuffled()
+        } else {
+            val heard = autoplayHeard()
+            rows.filterNot { it == ended }.sortedByDescending { heard.indexOf(it) }
+        }
         if (usable.isEmpty()) {
             log.w("autoplay: the station '$station' holds only rows the list has played, staying quiet")
             return
