@@ -91,6 +91,9 @@ class PlaybackService : MediaBrowserServiceCompat() {
     /** Identity of the last posted notification; position ticks must not repost. */
     private var lastIdentity = ""
 
+    /** The track whose playback state last carried the seek action. */
+    private var seekShownForTrack = ""
+
     private val autoMediaTree by lazy { AutoMediaTree(this) }
 
     @Volatile
@@ -123,6 +126,16 @@ class PlaybackService : MediaBrowserServiceCompat() {
         if (intent == null) {
             log.w("restarted by the system with null intent, keeping session active")
             return START_STICKY
+        }
+        // Every start that can arrive through startForegroundService — the
+        // widget, Android Auto, a media button, a session callback — must be
+        // answered with a startForeground, whichever door it came in: a
+        // service that was only bound (Auto's browser) never ran onCreate's
+        // foreground leg while alive, and leaving the obligation unanswered is
+        // what makes the system kill the app with "did not then call
+        // Service.startForeground()" a few seconds later.
+        if (intent.action != ACTION_STOP) {
+            promoteForeground(PlaybackHost.bridge?.state ?: ComposePlaybackState())
         }
         val session = session
         if (session != null && Intent.ACTION_MEDIA_BUTTON == intent.action) {
@@ -571,7 +584,16 @@ class PlaybackService : MediaBrowserServiceCompat() {
             PlaybackStateCompat.ACTION_PLAY_FROM_SEARCH or
             PlaybackStateCompat.ACTION_SKIP_TO_QUEUE_ITEM or
             PlaybackStateCompat.ACTION_STOP
-        if (state.remoteCanSeek) {
+        // The seek permission is sticky per track: right after a seek the
+        // refresh that answers it can carry a transient disallow flag, and
+        // re-posting without ACTION_SEEK_TO is what made the seekbar (with
+        // it, on some skins, the whole control row) vanish mid-drag. A track
+        // change or an ad clears it; the bridge still refuses seeks that are
+        // genuinely not allowed.
+        if (state.remoteCanSeek) seekShownForTrack = state.trackUri
+        val seekAllowed = state.remoteCanSeek ||
+                (seekShownForTrack.isNotEmpty() && seekShownForTrack == state.trackUri)
+        if (seekAllowed) {
             actions = actions or PlaybackStateCompat.ACTION_SEEK_TO
         }
         if (isEpisode) {
@@ -871,8 +893,16 @@ class PlaybackService : MediaBrowserServiceCompat() {
         val nonNoneSlots = config.slots.filter { it != PlayerButtonAction.NONE }
         val slotsToUse = if (nonNoneSlots.isEmpty()) PlayerButtonsConfig.DEFAULT_SLOTS else nonNoneSlots
 
+        // The compact view wants the ACTION indices — the positions among the
+        // buttons actually added — not the slot positions. Comparing the two
+        // used to drop play/pause or next from the compact row whenever an
+        // empty slot sat in front of them, so the notification's controls
+        // went missing for those layouts.
         val addedActionIndices = mutableListOf<Int>()
         var actionIdx = 0
+        var prevActionIdx = -1
+        var playActionIdx = -1
+        var nextActionIdx = -1
         for (action in slotsToUse) {
             when (action) {
                 PlayerButtonAction.PLAY -> {
@@ -881,15 +911,21 @@ class PlaybackService : MediaBrowserServiceCompat() {
                         if (state.isPlaying) "Pause" else "Play",
                         servicePending(ACTION_TOGGLE),
                     )
-                    addedActionIndices.add(actionIdx++)
+                    addedActionIndices.add(actionIdx)
+                    playActionIdx = actionIdx
+                    actionIdx++
                 }
                 PlayerButtonAction.PREV -> {
                     builder.addAction(R.drawable.ic_notif_previous, "Previous", servicePending(ACTION_PREVIOUS))
-                    addedActionIndices.add(actionIdx++)
+                    addedActionIndices.add(actionIdx)
+                    prevActionIdx = actionIdx
+                    actionIdx++
                 }
                 PlayerButtonAction.NEXT -> {
                     builder.addAction(R.drawable.ic_notif_next, "Next", servicePending(ACTION_NEXT))
-                    addedActionIndices.add(actionIdx++)
+                    addedActionIndices.add(actionIdx)
+                    nextActionIdx = actionIdx
+                    actionIdx++
                 }
                 PlayerButtonAction.FAV -> {
                     builder.addAction(
@@ -897,7 +933,8 @@ class PlaybackService : MediaBrowserServiceCompat() {
                         if (state.isLiked) "Unlike" else "Like",
                         servicePending(ACTION_LIKE),
                     )
-                    addedActionIndices.add(actionIdx++)
+                    addedActionIndices.add(actionIdx)
+                    actionIdx++
                 }
                 PlayerButtonAction.REPEAT -> {
                     val resId = resolveRepeatAsset(state.repeatMode)
@@ -906,7 +943,8 @@ class PlaybackService : MediaBrowserServiceCompat() {
                         resolveRepeatLabel(state.repeatMode),
                         servicePending(ACTION_REPEAT),
                     )
-                    addedActionIndices.add(actionIdx++)
+                    addedActionIndices.add(actionIdx)
+                    actionIdx++
                 }
                 PlayerButtonAction.SHUFFLE -> {
                     val resId = resolveShuffleAsset(state.shuffleMode)
@@ -915,20 +953,18 @@ class PlaybackService : MediaBrowserServiceCompat() {
                         resolveShuffleLabel(state.shuffleMode),
                         servicePending(ACTION_SHUFFLE),
                     )
-                    addedActionIndices.add(actionIdx++)
+                    addedActionIndices.add(actionIdx)
+                    actionIdx++
                 }
                 PlayerButtonAction.NONE -> {}
             }
         }
 
         val compactIndices = mutableListOf<Int>()
-        val prevIdx = slotsToUse.indexOf(PlayerButtonAction.PREV)
-        val playIdx = slotsToUse.indexOf(PlayerButtonAction.PLAY)
-        val nextIdx = slotsToUse.indexOf(PlayerButtonAction.NEXT)
-        if (playIdx in addedActionIndices) {
-            if (prevIdx in addedActionIndices && prevIdx != playIdx) compactIndices.add(prevIdx)
-            compactIndices.add(playIdx)
-            if (nextIdx in addedActionIndices && nextIdx != playIdx && nextIdx != prevIdx) compactIndices.add(nextIdx)
+        if (playActionIdx >= 0) {
+            if (prevActionIdx >= 0) compactIndices.add(prevActionIdx)
+            compactIndices.add(playActionIdx)
+            if (nextActionIdx >= 0) compactIndices.add(nextActionIdx)
         }
         val finalCompact = if (compactIndices.isNotEmpty()) {
             compactIndices.sorted().take(3).toIntArray()
