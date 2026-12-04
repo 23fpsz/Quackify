@@ -762,6 +762,7 @@ class PlaybackBridge(private val context: Context) {
             }
             if (chainRows.any { it == uri }) {
                 val index = chainRows.indexOf(uri)
+                trimSessionQueueTo(uri)
                 scope.launch { playTrack(uri, chainContext, index) }
                 return
             }
@@ -773,6 +774,22 @@ class PlaybackBridge(private val context: Context) {
                     ?.window()
                     ?.firstOrNull { it.isVisible }
                 if (first != null) playTrack(first.uri, uri, 0) else playTrack(uri, context, -1)
+            }
+        }
+
+        /**
+         * A jump to a row the shuffle order still stands in front of: the
+         * order keeps walking from the row the listener picked, not from
+         * the one the stale head still names — otherwise the seamless
+         * pre-queue replays a row the jump already passed.
+         */
+        private fun trimSessionQueueTo(uri: String) {
+            if (sessionQueueContext != chainContext || sessionQueue.isEmpty()) return
+            val at = sessionQueue.indexOf(uri)
+            if (at >= 0) {
+                sessionQueue = sessionQueue.drop(at + 1)
+            } else {
+                sessionQueue = emptyList()
             }
         }
 
@@ -3349,8 +3366,21 @@ class PlaybackBridge(private val context: Context) {
             // stale one would resurrect rows the user just removed.
             sessionQueueContext == contextUri && sessionQueue.isNotEmpty() ->
                 sessionQueue.map { uri -> clusterTrackFor(uri) }
-            follows && serverRows.isNotEmpty() ->
-                serverRows.filterNot { row -> queued.any { it.uri == row.uri } }
+            follows && serverRows.isNotEmpty() -> {
+                // The echo was computed for the track before this one: rows
+                // the chain already sits past belong behind the playing
+                // row, and keeping them left the queue a step behind the
+                // song that actually plays whenever a skip or a queue tap
+                // moved the row inside the same context.
+                val chain = chainFor()
+                val at = rowOf(chain, state.trackUri)
+                val ahead = if (at > 0 && chainContext == contextUri) {
+                    serverRows.filterNot { row -> chain.indexOf(row.uri) in 0 until at }
+                } else {
+                    serverRows
+                }
+                ahead.filterNot { row -> queued.any { it.uri == row.uri } }
+            }
             chainTail.isNotEmpty() ->
                 chainTail.map { uri -> clusterTrackFor(uri) }
             follows ->
