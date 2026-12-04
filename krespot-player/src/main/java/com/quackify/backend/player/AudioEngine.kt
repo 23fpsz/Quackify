@@ -61,6 +61,13 @@ private const val PROGRESS_MS = 500L
 /** A buffer that neither advances nor errors for this long while play is wanted is a dead stream. */
 private const val STALL_LIMIT_MS = 4_000L
 
+/**
+ * How long a mid-song rebuffer may last while data is still arriving. A
+ * stream that fills slowly (weak mobile data) is not dead; at 4 s it used
+ * to be dropped for the next source even though it was about to resume.
+ */
+private const val SLOW_STALL_LIMIT_MS = 15_000L
+
 /** How long an initial load may buffer with no READY before it counts as dead. */
 private const val LOAD_STALL_LIMIT_MS = 30_000L
 
@@ -271,6 +278,14 @@ internal class AudioEngine(
 
     @Volatile
     private var stallNotified = false
+
+    /** Buffered position at the last sign of data arriving during a stall. */
+    @Volatile
+    private var stallBufferedMs = 0L
+
+    /** When data last arrived during the current stall (elapsed realtime). */
+    @Volatile
+    private var stallFilledAtWallMs = 0L
 
     @Volatile
     private var duckLevel = 1f
@@ -810,6 +825,8 @@ internal class AudioEngine(
         stallLastPositionMs = 0L
         stallSinceWallMs = 0L
         stallNotified = false
+        stallBufferedMs = 0L
+        stallFilledAtWallMs = 0L
     }
 
     private fun startProgress() {
@@ -818,15 +835,15 @@ internal class AudioEngine(
             while (isActive && started) {
                 val read = runOnMain {
                     val p = player ?: return@runOnMain null
-                    Triple(p.currentPosition, p.playbackState, p.playWhenReady)
+                    StallRead(p.currentPosition, p.playbackState, p.playWhenReady, p.bufferedPosition)
                 }
-                val position = read?.first ?: lastPositionMs
+                val position = read?.position ?: lastPositionMs
                 if (position >= 0L) {
                     lastPositionMs = position
                     onEvent(PlayerEvent.Progress(position, durationMs))
                 }
                 trimSilentTail(position)
-                if (read != null) watchStall(position, read.second, read.third)
+                if (read != null) watchStall(position, read.state, read.playWhenReady, read.bufferedMs)
                 delay(PROGRESS_MS.milliseconds)
             }
         }
@@ -839,7 +856,14 @@ internal class AudioEngine(
      * hand the track to the next source at the frozen spot, and it speaks once
      * per stall - re-armed only when the position moves again.
      */
-    private fun watchStall(position: Long, playbackState: Int, playWhenReady: Boolean) {
+    private class StallRead(
+        val position: Long,
+        val state: Int,
+        val playWhenReady: Boolean,
+        val bufferedMs: Long,
+    )
+
+    private fun watchStall(position: Long, playbackState: Int, playWhenReady: Boolean, bufferedMs: Long) {
         if (abs(position - stallLastPositionMs) > STALL_JITTER_MS) {
             stallLastPositionMs = position
             stallSinceWallMs = 0L
@@ -853,14 +877,26 @@ internal class AudioEngine(
         val now = SystemClock.elapsedRealtime()
         if (stallSinceWallMs == 0L) {
             stallSinceWallMs = now
+            stallBufferedMs = bufferedMs
+            stallFilledAtWallMs = now
             return
+        }
+        if (bufferedMs - stallBufferedMs > STALL_JITTER_MS) {
+            stallBufferedMs = bufferedMs
+            stallFilledAtWallMs = now
         }
         // A load that has not announced yet still owes a READY, and it gets a
         // far longer leash than a mid-song stall — a licence round trip on a
         // bad network is slow — but not an infinite one, or a stream that
         // drips bytes holds the controls hostage with nothing to hear.
-        val limitMs = if (announced) STALL_LIMIT_MS else LOAD_STALL_LIMIT_MS
-        if (now - stallSinceWallMs < limitMs) return
+        // Mid-song, a buffer that stopped filling is dead after 4 s; one that
+        // is still filling, only slowly, gets up to 15 s to resume.
+        val dead = if (announced) {
+            now - stallFilledAtWallMs >= STALL_LIMIT_MS || now - stallSinceWallMs >= SLOW_STALL_LIMIT_MS
+        } else {
+            now - stallSinceWallMs >= LOAD_STALL_LIMIT_MS
+        }
+        if (!dead) return
         stallNotified = true
         log.w(
             "the stream stalled at ${position}ms for ${(now - stallSinceWallMs) / 1000}s, " +
