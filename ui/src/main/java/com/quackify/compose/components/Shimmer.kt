@@ -25,12 +25,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.State
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -42,7 +42,19 @@ import com.quackify.compose.theme.EncoreAnimation
 private val ShimmerBase = Color(0xFF1C1C1C)
 private val ShimmerHighlight = Color(0xFF2E2E2E)
 
-internal val LocalShimmerPhase = staticCompositionLocalOf { 0f }
+/**
+ * The skeleton sweep's phase, handed down as a State and read only in the
+ * draw phase. A plain Float here was read by [ShimmerHost] during
+ * composition and provided through a static local, so every frame of the
+ * sweep recomposed the host and, through the local, every skeleton block
+ * under it — a whole skeleton screen rebuilt 60-120 times a second while
+ * a page loaded.
+ */
+internal val LocalShimmerPhase = staticCompositionLocalOf<State<Float>> { ShimmerRestingPhase }
+
+private object ShimmerRestingPhase : State<Float> {
+    override val value: Float get() = 0f
+}
 
 @Composable
 fun rememberSmoothColor(
@@ -60,7 +72,7 @@ fun rememberSmoothColor(
 @Composable
 fun ShimmerHost(content: @Composable () -> Unit) {
     val transition = rememberInfiniteTransition(label = "shimmer")
-    val phase by transition.animateFloat(
+    val phase = transition.animateFloat(
         initialValue = 0f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(
@@ -88,7 +100,7 @@ fun ShimmerBlock(
             .clip(shape)
             .drawBehind {
                 val sweep = size.width * 1.6f + size.height
-                val startX = -sweep + (size.width + sweep) * phase
+                val startX = -sweep + (size.width + sweep) * phase.value
                 drawRect(
                     brush = Brush.linearGradient(
                         colors = listOf(base, highlight, base),
@@ -322,7 +334,7 @@ fun InlineLoadingDots(
     dotSize: Dp = 5.dp
 ) {
     val transition = rememberInfiniteTransition(label = "dots")
-    val phase by transition.animateFloat(
+    val phase = transition.animateFloat(
         initialValue = 0f,
         targetValue = 3f,
         animationSpec = infiniteRepeatable(
@@ -336,14 +348,19 @@ fun InlineLoadingDots(
         horizontalArrangement = Arrangement.spacedBy(dotSize * 0.8f),
         verticalAlignment = Alignment.CenterVertically
     ) {
+        // The pulse is read in the layer block, so it repaints the dots
+        // without recomposing the row every frame.
         repeat(3) { index ->
-            val wave = ((phase - index).mod(3f))
-            val alpha = (1f - (wave / 3f) * 2f).coerceIn(0.25f, 1f)
             Box(
                 modifier = Modifier
                     .size(dotSize)
+                    .graphicsLayer {
+                        val wave = ((phase.value - index).mod(3f))
+                        alpha = (1f - (wave / 3f) * 2f).coerceIn(0.25f, 1f)
+                    }
                     .clip(CircleShape)
-                    .background(color.copy(alpha = alpha))
+                    // The pulse owns the alpha, as the per-dot copy did.
+                    .background(color.copy(alpha = 1f))
             )
         }
     }
