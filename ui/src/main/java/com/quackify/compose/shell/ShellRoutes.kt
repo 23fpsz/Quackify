@@ -385,6 +385,7 @@ internal fun ShellAlbumRoute(
             env.playbackState?.contextUri.orEmpty(),
             env.active.albumUri
         ),
+        shuffleMode = env.playbackState?.shuffleMode ?: ShuffleMode.OFF,
         currentContextUri = env.playbackState?.contextUri.orEmpty(),
         playerListener = env.playerListener,
         handleBack = env.handleBack,
@@ -452,7 +453,11 @@ internal fun ShellArtistRoute(
         onPlayFirst = {
             val first = artistTracks?.firstOrNull { it.track.uri.isNotEmpty() }?.track
             if (first != null) {
-                env.playerListener?.onPlayTrack(first.uri, env.active.artistUri, 0)
+                if (env.playbackState?.shuffleMode == ShuffleMode.SHUFFLE) {
+                    env.playerListener?.onShufflePlay(env.active.artistUri, first.uri)
+                } else {
+                    env.playerListener?.onPlayTrack(first.uri, env.active.artistUri, 0)
+                }
             }
         },
         onTrackSelect = env.handleTrackPlay,

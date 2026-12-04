@@ -308,6 +308,8 @@ interface ComposePlayerListener {
     fun onTrackSelect(title: String, artist: String) {}
     fun onPlayUri(uri: String) {}
     fun onPlayTrack(uri: String, contextUri: String, index: Int) { onPlayUri(uri) }
+    /** Play on a list while shuffle is on: start at a random song of [contextUri]. */
+    fun onShufflePlay(contextUri: String, firstUri: String) { onPlayTrack(firstUri, contextUri, 0) }
     fun onListRendered(uris: List<String>) {}
     fun onQueueAdd(uri: String) {}
     fun onQueueAddNext(uri: String) {}
