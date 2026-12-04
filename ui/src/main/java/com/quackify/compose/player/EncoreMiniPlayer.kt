@@ -30,6 +30,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -119,6 +120,10 @@ fun EncoreMiniPlayer(
     isSmartShuffle: Boolean = false
 ) {
     val coroutineScope = rememberCoroutineScope()
+    // The swipe detector below is installed once; it reads the skip
+    // callbacks through these so it always calls the current ones.
+    val currentSkipNext by rememberUpdatedState(onSkipNextClick)
+    val currentSkipPrevious by rememberUpdatedState(onSkipPreviousClick)
     val titleOffsetX = remember { Animatable(0f) }
     var containerWidthPx by remember { mutableFloatStateOf(600f) }
 
@@ -178,12 +183,12 @@ fun EncoreMiniPlayer(
                                         val exitDistance = containerWidthPx.coerceAtLeast(200f)
                                         if (offset < -threshold) {
                                             titleOffsetX.animateTo(-exitDistance, tween(160, easing = FastOutSlowInEasing))
-                                            onSkipNextClick()
+                                            currentSkipNext()
                                             titleOffsetX.snapTo(exitDistance)
                                             titleOffsetX.animateTo(0f, tween(200, easing = FastOutSlowInEasing))
                                         } else if (offset > threshold) {
                                             titleOffsetX.animateTo(exitDistance, tween(160, easing = FastOutSlowInEasing))
-                                            onSkipPreviousClick()
+                                            currentSkipPrevious()
                                             titleOffsetX.snapTo(-exitDistance)
                                             titleOffsetX.animateTo(0f, tween(200, easing = FastOutSlowInEasing))
                                         } else {
