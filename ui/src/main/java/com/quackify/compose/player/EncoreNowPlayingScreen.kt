@@ -743,7 +743,7 @@ fun EncoreNowPlayingScreen(
             null
         }
         val phoneMeshClock = if (!isTabletFullscreen && !docked && !videoActive && !canvasImmersive) {
-            rememberNpvBackdropClock("phoneMesh")
+            rememberNpvBackdropClock("phoneMesh", running = isPlaying)
         } else {
             null
         }
@@ -759,6 +759,10 @@ fun EncoreNowPlayingScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
+                // The animated backdrop repaints every frame; its own layer
+                // keeps that from re-recording the player content drawn
+                // over it in the same layer.
+                .graphicsLayer {}
                 .background(
                     if (isTabletFullscreen) {
                         Brush.horizontalGradient(

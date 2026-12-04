@@ -116,7 +116,13 @@ fun EncoreMiniPlayer(
     hasTrack: Boolean = true,
     isExplicit: Boolean = false,
     /** The playing track came in through a smart-shuffle recommendation. */
-    isSmartShuffle: Boolean = false
+    isSmartShuffle: Boolean = false,
+    /**
+     * Whether the mesh shimmer may move. The host turns it off while the
+     * full player covers the bar: the bar is hidden then, and the full
+     * player runs its own backdrop.
+     */
+    animateBackdrop: Boolean = true
 ) {
     val coroutineScope = rememberCoroutineScope()
     val titleOffsetX = remember { Animatable(0f) }
@@ -130,8 +136,10 @@ fun EncoreMiniPlayer(
     // The same mesh gradient shimmer the tablet fullscreen backdrop runs,
     // scaled to a bar: pools drift over the tint and a light pass crosses
     // it, so the mini player carries the artwork's colour in motion.
+    // The clock only runs while something plays: a paused bar holds its pose
+    // instead of redrawing every frame on every screen of the app.
     val meshPalette = rememberDeepFeelPalette(coverColor)
-    val meshClock = rememberMiniMeshClock()
+    val meshClock = rememberMiniMeshClock(running = animateBackdrop && isPlaying && hasTrack)
 
     LaunchedEffect(title) {
         if (!titleOffsetX.isRunning && titleOffsetX.value != 0f) {
@@ -146,13 +154,21 @@ fun EncoreMiniPlayer(
             .shadow(elevation = 8.dp, shape = RoundedCornerShape(EncoreCornerRadii.Larger2))
             .clip(RoundedCornerShape(EncoreCornerRadii.Larger2))
             .background(dynamicTint)
-            .miniMeshShimmer(
-                palette = meshPalette,
-                dominantColor = coverColor,
-                clock = meshClock,
-            )
             .clickable(onClick = onBarClick)
     ) {
+        // The shimmer gets a layer of its own, so a frame of it repaints
+        // just this layer instead of re-recording the artwork, the titles
+        // and the buttons drawn on the bar.
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .graphicsLayer {}
+                .miniMeshShimmer(
+                    palette = meshPalette,
+                    dominantColor = coverColor,
+                    clock = meshClock,
+                )
+        )
         Column(
             modifier = Modifier
                 .fillMaxWidth()

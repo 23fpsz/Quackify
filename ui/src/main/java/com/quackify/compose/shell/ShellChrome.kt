@@ -81,6 +81,8 @@ internal fun ShellBottomBar(
     onSeekFraction: ((Float) -> Unit)? = null,
     hasTrack: Boolean = true,
     showMiniPlayer: Boolean = true,
+    /** False while the full player covers the bar; its shimmer then rests. */
+    animateMiniBackdrop: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
     val isOffline = rememberIsOffline()
@@ -150,7 +152,8 @@ internal fun ShellBottomBar(
                 onSkipNextClick = onSkipNext,
                 onSkipPreviousClick = onSkipPrevious,
                 onSeekFraction = onSeekFraction,
-                hasTrack = hasTrack
+                hasTrack = hasTrack,
+                animateBackdrop = animateMiniBackdrop
             )
         }
 
