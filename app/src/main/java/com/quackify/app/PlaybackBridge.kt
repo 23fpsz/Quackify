@@ -5085,7 +5085,7 @@ class PlaybackBridge(private val context: Context) {
         contextUri.startsWith("spotify:collection:") ||
             contextUri.startsWith("spotify:user:") -> {
             val detail = Krespot.collections.collection(context, contextUri) ?: return emptyList()
-            fullRows(contextUri, detail.tracks.map { it.uri }, detail.total)
+            fullRows(contextUri, detail.tracks.map { it.uri }, detail.total, detail.fetched)
         }
         contextUri.startsWith("spotify:album:") -> {
             val detail = Krespot.albums.album(context, contextUri) ?: return emptyList()
@@ -5097,7 +5097,7 @@ class PlaybackBridge(private val context: Context) {
         }
         contextUri.startsWith("spotify:playlist:") -> {
             val detail = Krespot.collections.collection(context, contextUri) ?: return emptyList()
-            fullRows(contextUri, detail.tracks.map { it.uri }, detail.total)
+            fullRows(contextUri, detail.tracks.map { it.uri }, detail.total, detail.fetched)
         }
         contextUri.startsWith("spotify:show:") -> {
             val detail = Podcasts.show(context, contextUri) ?: return emptyList()
@@ -5106,21 +5106,31 @@ class PlaybackBridge(private val context: Context) {
         else -> emptyList()
     }
 
-    /** Walks the remaining pages so a long playlist hands over every row, not one page. */
+    /**
+     * Walks the remaining pages so a long playlist hands over every row, not one page.
+     *
+     * Pages are requested at the server's own offset (rows fetched so far),
+     * not at the number of usable rows kept: a page with unplayable or removed
+     * entries keeps fewer rows than it fetched, and asking for the next page
+     * at the kept count re-fetched rows (duplicates in the queue) and lost
+     * the tail. A page whose rows were all unusable no longer ends the walk.
+     */
     private suspend fun fullRows(
         contextUri: String,
         first: List<String>,
         total: Int,
+        firstFetched: Int,
     ): List<String> {
-        if (first.isEmpty() || total <= first.size) return first
+        var offset = if (firstFetched > 0) firstFetched else first.size
+        if (first.isEmpty() || total <= offset) return first
         val all = ArrayList<String>(minOf(total, CONTEXT_ROWS_MAX))
         all += first
-        while (all.size < total && all.size < CONTEXT_ROWS_MAX) {
-            val page = runCatching { Krespot.collections.collectionMore(context, contextUri, all.size) }
+        while (offset < total && all.size < CONTEXT_ROWS_MAX) {
+            val page = runCatching { Krespot.collections.collectionMore(context, contextUri, offset) }
                 .getOrNull() ?: break
-            val rows = page.rows.map { it.uri }.filter { it.isNotBlank() }
-            if (rows.isEmpty() || page.fetched <= 0) break
-            all += rows
+            if (page.fetched <= 0) break
+            all += page.rows.map { it.uri }.filter { it.isNotBlank() }
+            offset += page.fetched
         }
         return all
     }
