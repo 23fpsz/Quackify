@@ -64,16 +64,43 @@ fun findDialogWindow(view: View): Window? {
     return null
 }
 
+/**
+ * Windows that already had edge-to-edge applied. Weak, so a closed sheet's
+ * dialog window is not kept alive by having once been seen here.
+ */
+private val edgeToEdgeWindows: MutableSet<Window> =
+    java.util.Collections.newSetFromMap(java.util.WeakHashMap())
+
+/**
+ * Pins [window]'s bars to [mode]. Cheap enough to run on every pre-draw:
+ * [SyncDialogSystemBars] calls it once per frame for as long as a sheet is
+ * open, so everything here only writes when something actually differs.
+ *
+ * Unconditional writes were what made every open sheet stutter: assigning
+ * `window.attributes` goes through WindowManager.updateViewLayout (a binder
+ * call plus a forced relayout), and setDecorFitsSystemWindows re-requests
+ * insets on the whole tree. Both schedule another traversal, whose
+ * pre-draw ran this again, so a sheet kept the app redrawing and
+ * relayouting every frame until it closed. The insets controller's
+ * show/hide are already no-ops when the requested visibility matches.
+ */
 fun applySystemBars(window: Window, view: View, mode: SystemBarsMode) {
-    WindowCompat.setDecorFitsSystemWindows(window, false)
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+    if (edgeToEdgeWindows.add(window)) {
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+    }
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P &&
+        window.attributes.layoutInDisplayCutoutMode !=
+        WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+    ) {
         window.attributes = window.attributes.apply {
             layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
         }
     }
     val targetView = runCatching { window.decorView }.getOrNull() ?: view
     val controller = WindowCompat.getInsetsController(window, targetView)
-    controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+    if (controller.systemBarsBehavior != WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE) {
+        controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+    }
     when (mode) {
         SystemBarsMode.BOTH -> controller.show(WindowInsetsCompat.Type.systemBars())
         SystemBarsMode.STATUS_BAR_ONLY -> {
