@@ -1205,11 +1205,18 @@ class MainActivity : ComponentActivity() {
                             playHistory = PlayHistory.applyAlbums(context, rows)
                         }
 
+                        // Listening time is counted by the playback service now
+                        // (it keeps counting with this screen gone, and only for
+                        // music playing on this device); the screen just re-reads
+                        // the total while playing and once after it stops.
                         LaunchedEffect(playback.isPlaying) {
-                            if (!playback.isPlaying) return@LaunchedEffect
+                            if (!playback.isPlaying) {
+                                delay(1_500L)
+                                playStats = PlayStats.snapshot(context)
+                                return@LaunchedEffect
+                            }
                             while (true) {
-                                delay(10_000L)
-                                PlayStats.addPlayedMs(context, 10_000L)
+                                delay(30_000L)
                                 playStats = PlayStats.snapshot(context)
                             }
                         }
