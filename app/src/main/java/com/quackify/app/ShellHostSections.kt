@@ -944,7 +944,7 @@ folderItems = null
  * method under the JVM 64KB limit. */
 internal fun MainActivity.onLoadMoreBrowseHandler(scope: kotlinx.coroutines.CoroutineScope, context: Context) {
 val current = browsePage
-if (current != null && !browseLoadingMore) {
+if (current != null && !browseLoadingMore && LoadMoreBackoff.ready()) {
     val next = current.nextOffset
     val uri = browseUri
     if (next != null && uri.isNotBlank()) {
@@ -956,6 +956,9 @@ if (current != null && !browseLoadingMore) {
                     sections = current.sections + more.sections,
                     nextOffset = more.nextOffset,
                 )
+                LoadMoreBackoff.reset()
+            } else if (more == null) {
+                LoadMoreBackoff.failed()
             }
             browseLoadingMore = false
         }
@@ -1235,6 +1238,7 @@ internal fun MainActivity.onLoadMoreWhatsNewHandler(
     context: Context,
 ) {
     if (whatsNewLoadingMore || whatsNewLoading || !whatsNewHasMore) return
+    if (!LoadMoreBackoff.ready()) return
     val offset = whatsNewNextOffset ?: return
     scope.launch {
         whatsNewLoadingMore = true
@@ -1248,6 +1252,9 @@ internal fun MainActivity.onLoadMoreWhatsNewHandler(
             whatsNew = whatsNew + fresh
             whatsNewNextOffset = feed.nextOffset
             whatsNewHasMore = feed.nextOffset != null
+            LoadMoreBackoff.reset()
+        } else {
+            LoadMoreBackoff.failed()
         }
         whatsNewLoadingMore = false
     }
@@ -1682,13 +1689,16 @@ return Podcasts.addEpisodeComment(context, uri, text)
  * method under the JVM 64KB limit. */
 internal fun MainActivity.onLoadMoreAlbumTracksHandler(scope: kotlinx.coroutines.CoroutineScope) {
 val current = albumTracks
-if (!albumLoadingMore && albumHasMore && current != null) {
+if (!albumLoadingMore && albumHasMore && current != null && LoadMoreBackoff.ready()) {
     scope.launch {
         albumLoadingMore = true
         val page = loadMoreAlbumTracks(current.size, albumDetail?.imageUrl.orEmpty())
         if (page != null) {
             albumTracks = current + page.first
             albumHasMore = page.second
+            LoadMoreBackoff.reset()
+        } else {
+            LoadMoreBackoff.failed()
         }
         albumLoadingMore = false
     }
@@ -1727,13 +1737,16 @@ scope.launch {
  * method under the JVM 64KB limit. */
 internal fun MainActivity.onLoadMorePlaylistTracksHandler(scope: kotlinx.coroutines.CoroutineScope) {
 val current = playlistTracks
-if (!playlistLoadingMore && playlistHasMore && current != null) {
+if (!playlistLoadingMore && playlistHasMore && current != null && LoadMoreBackoff.ready()) {
     scope.launch {
         playlistLoadingMore = true
         val page = loadMorePlaylistTracks(current.size)
         if (page != null) {
             playlistTracks = current + page.first
             playlistHasMore = page.second
+            LoadMoreBackoff.reset()
+        } else {
+            LoadMoreBackoff.failed()
         }
         playlistLoadingMore = false
     }
@@ -1855,6 +1868,22 @@ private fun buildFriendActivityState(friendActivity: FriendActivityFeedControlle
         onRetry = friendActivity::open,
         onSilentRefresh = friendActivity::refreshSilently,
     )
+}
+
+private object LoadMoreBackoff {
+    private const val FIRST_MS = 2_000L
+    private const val MAX_MS = 30_000L
+    private var until = 0L
+    private var next = FIRST_MS
+    fun ready(): Boolean = System.currentTimeMillis() >= until
+    fun failed() {
+        until = System.currentTimeMillis() + next
+        next = (next * 2).coerceAtMost(MAX_MS)
+    }
+    fun reset() {
+        until = 0L
+        next = FIRST_MS
+    }
 }
 
 
