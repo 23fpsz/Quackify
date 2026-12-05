@@ -187,10 +187,9 @@ internal class StreamBuffer private constructor(
         try {
             val from = index.toLong() * CHUNK
             val to = minOf(from + CHUNK, total) - 1
-            val got = Net.fetch(url, from.toInt(), to.toInt(), headers, "$tag#$index")
-            if (got == null || got.isEmpty()) throw IOException("pull $index came back empty")
-            // a server that ignored the range handed the whole body; keep the slice
-            val take = minOf(got.size, (to - from + 1).toInt())
+            val got = Net.range(url, from, to, total, headers, "$tag#$index")
+                ?: throw IOException("invalid or incomplete range $from-$to")
+            val take = got.size
             synchronized(body) {
                 body.seek(from)
                 body.write(got, 0, take)
