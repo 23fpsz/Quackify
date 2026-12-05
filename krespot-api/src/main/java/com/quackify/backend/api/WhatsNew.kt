@@ -103,7 +103,13 @@ object WhatsNew {
         if (token.isBlank()) return false
         val items = JSONArray()
         ids.forEach { id -> items.put(JSONObject().put("id", id).put("state", "SEEN")) }
-        val variables = JSONObject().put("items", items).toString()
+        // $items is a SetItemsStateInWhatsNewFeedInput object that wraps the
+        // list. Sent bare, the array reads as the wrong type and the server
+        // turns the whole call away with a 400, so nothing ever reads as
+        // seen and the dot never cleared.
+        val variables = JSONObject()
+            .put("items", JSONObject().put("items", items))
+            .toString()
         val answer = Pathfinder.queryPost(context, token, OP_SEEN, variables) ?: return false
         val errors = answer.optJSONArray("errors")?.length() ?: 0
         log.i("markSeen ${ids.size} item(s), errors=$errors")
