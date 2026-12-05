@@ -384,9 +384,10 @@ class KrespotPlayer(private val context: Context) {
                 )
             }
             val spec = automixSpecFor(track, cut)
+            if (ticket != queueTicket.get() || engine !== live || _state.value.trackUri != askedFor) return@launch
             val queued = when (cut) {
-                is Cut.Catalogue -> still.queueNext(track.uri, cut.source, askedFor, file?.gainDb ?: 0.0, spec)
-                is Cut.Alternate -> still.queueNextAlternate(track.uri, cut.stream, askedFor, spec)
+                is Cut.Catalogue -> still.queueNext(track.uri, cut.source, askedFor, file?.gainDb ?: 0.0, spec) { ticket == queueTicket.get() && engine === live && _state.value.trackUri == askedFor }
+                is Cut.Alternate -> still.queueNextAlternate(track.uri, cut.stream, askedFor, spec) { ticket == queueTicket.get() && engine === live && _state.value.trackUri == askedFor }
             }
             if (!queued) {
                 log.i("seamless: the engine left '${askedFor.takeLast(12)}' before '${track.name}' landed")

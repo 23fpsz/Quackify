@@ -397,7 +397,9 @@ internal class AudioEngine(
         whileOn: String,
         gainDb: Double,
         spec: TransitionSpec?,
+        stillWanted: () -> Boolean = { true },
     ): Boolean {
+        if (!stillWanted()) return false
         val keySetId = try {
             offlineKeySetFor(source)
         } catch (refusal: IOException) {
@@ -412,6 +414,7 @@ internal class AudioEngine(
         val item = itemFor(uri, source, keySetId)
         val heldForFade = spec != null || configuredCrossfadeMs() > 0L
         val added = runOnMain {
+            if (!stillWanted()) return@runOnMain false
             val p = player ?: return@runOnMain false
             if (p.currentMediaItem?.mediaId != whileOn) return@runOnMain false
             if (heldForFade) {
@@ -427,7 +430,7 @@ internal class AudioEngine(
         if (uri.isNotBlank()) itemDurations[uri] = totalMs
         if (heldForFade) {
             spareGainFactor = 10.0.pow(gainDb / 20.0).toFloat().coerceIn(0f, 1f)
-            crossfadeEngine()?.hold(item, totalMs, spec)
+            crossfadeEngine()?.hold(item, totalMs, spec, stillWanted)
             log.i(
                 "audio held next '$uri' '${source.fileId.take(12)}' for a crossfade " +
                     if (source.seektable.pssh.isNotBlank()) "drm" else "clear"
@@ -535,12 +538,15 @@ internal class AudioEngine(
         stream: YtStream,
         whileOn: String,
         spec: TransitionSpec?,
+        stillWanted: () -> Boolean = { true },
     ): Boolean {
+        if (!stillWanted()) return false
         YtStreamTable.serve(uri, stream)
         val totalMs = stream.lengthMs
         val item = itemForAlternate(uri, stream)
         val heldForFade = spec != null || configuredCrossfadeMs() > 0L
         val added = runOnMain {
+            if (!stillWanted()) return@runOnMain false
             val p = player ?: return@runOnMain false
             if (p.currentMediaItem?.mediaId != whileOn) return@runOnMain false
             if (heldForFade) {
@@ -556,7 +562,7 @@ internal class AudioEngine(
         if (uri.isNotBlank()) itemDurations[uri] = totalMs
         if (heldForFade) {
             spareGainFactor = 1f
-            crossfadeEngine()?.hold(item, totalMs, spec)
+            crossfadeEngine()?.hold(item, totalMs, spec, stillWanted)
             log.i("audio held next '$uri' on the alternate stream for a crossfade")
         } else {
             log.i("audio queued next '$uri' on the alternate stream")
