@@ -2,8 +2,8 @@ package com.quackify.compose.playlist
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -400,15 +400,15 @@ fun EncorePlaylistScreen(
     val maxSearchPx = with(density) { totalSearchTravelDp.toPx() }
     val baseTopOffsetPx = with(density) { baseTopOffsetDp.toPx() }
     val searchSlotPx = with(density) { searchSlotHeightDp.toPx() }
-    val searchOffsetAnim = remember { Animatable(0f) }
+    var searchOffset by remember { mutableFloatStateOf(0f) }
     val searchProgress by remember {
         derivedStateOf {
-            (searchOffsetAnim.value / maxSearchPx).coerceIn(0f, 1f)
+            (searchOffset / maxSearchPx).coerceIn(0f, 1f)
         }
     }
     val searchAlpha by remember {
         derivedStateOf {
-            ((searchOffsetAnim.value - baseTopOffsetPx) / searchSlotPx).coerceIn(0f, 1f)
+            ((searchOffset - baseTopOffsetPx) / searchSlotPx).coerceIn(0f, 1f)
         }
     }
     val dynamicTopOffsetDp by remember {
@@ -424,17 +424,21 @@ fun EncorePlaylistScreen(
 
     LaunchedEffect(isSearching) {
         if (isSearching) {
-            searchOffsetAnim.snapTo(0f)
+            searchOffset = 0f
         }
     }
 
+    // The reveal offset is written synchronously inside the nested scroll
+    // callbacks: an async snapTo lagged the applied layout by a dispatch,
+    // so a fast fling could capture the play button's anchor against a
+    // layout that never matched it and leave the button parked mid-screen.
     val nestedScrollConnection = remember {
         object : NestedScrollConnection {
             override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-                if (searchOffsetAnim.value > 0f && available.y < 0f) {
-                    val target = (searchOffsetAnim.value + available.y).coerceAtLeast(0f)
-                    val consumedY = target - searchOffsetAnim.value
-                    scope.launch { searchOffsetAnim.snapTo(target) }
+                if (searchOffset > 0f && available.y < 0f) {
+                    val target = (searchOffset + available.y).coerceAtLeast(0f)
+                    val consumedY = target - searchOffset
+                    searchOffset = target
                     return Offset(0f, consumedY)
                 }
                 return Offset.Zero
@@ -446,29 +450,49 @@ fun EncorePlaylistScreen(
                 source: NestedScrollSource
             ): Offset {
                 if (available.y > 0f && listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0) {
-                    val target = (searchOffsetAnim.value + available.y).coerceAtMost(maxSearchPx)
-                    val consumedY = target - searchOffsetAnim.value
-                    scope.launch { searchOffsetAnim.snapTo(target) }
+                    val target = (searchOffset + available.y).coerceAtMost(maxSearchPx)
+                    val consumedY = target - searchOffset
+                    searchOffset = target
                     return Offset(0f, consumedY)
                 }
                 return Offset.Zero
             }
 
             override suspend fun onPreFling(available: Velocity): Velocity {
-                if (searchOffsetAnim.value > 0f && searchOffsetAnim.value < maxSearchPx) {
-                    val snapTarget = if (available.y > 250f || searchOffsetAnim.value > maxSearchPx * 0.45f) {
+                if (searchOffset > 0f && searchOffset < maxSearchPx) {
+                    val snapTarget = if (available.y > 250f || searchOffset > maxSearchPx * 0.45f) {
                         maxSearchPx
                     } else {
                         0f
                     }
-                    searchOffsetAnim.animateTo(
+                    animate(
+                        initialValue = searchOffset,
                         targetValue = snapTarget,
                         animationSpec = spring(
                             dampingRatio = Spring.DampingRatioMediumBouncy,
                             stiffness = Spring.StiffnessMediumLow
                         )
-                    )
+                    ) { value, _ ->
+                        searchOffset = value
+                    }
                     return available
+                }
+                return Velocity.Zero
+            }
+
+            override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
+                if (searchOffset > 0f && searchOffset < maxSearchPx) {
+                    val snapTarget = if (searchOffset > maxSearchPx * 0.5f) maxSearchPx else 0f
+                    animate(
+                        initialValue = searchOffset,
+                        targetValue = snapTarget,
+                        animationSpec = spring(
+                            dampingRatio = Spring.DampingRatioMediumBouncy,
+                            stiffness = Spring.StiffnessMediumLow
+                        )
+                    ) { value, _ ->
+                        searchOffset = value
+                    }
                 }
                 return Velocity.Zero
             }
@@ -709,7 +733,7 @@ fun EncorePlaylistScreen(
                         val item0 = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.index == 0 }
                         if (item0 != null) {
                             val scroll = (-item0.offset).toFloat().coerceAtLeast(0f)
-                            (playButtonRestAnchorYInLocal - scroll + searchOffsetAnim.value).coerceAtLeast(pinnedTopPx)
+                            (playButtonRestAnchorYInLocal - scroll + searchOffset).coerceAtLeast(pinnedTopPx)
                         } else {
                             pinnedTopPx
                         }
@@ -1238,7 +1262,7 @@ fun EncorePlaylistScreen(
                                                 localLayoutCoordinates?.let { rootCoords ->
                                                     if (rootCoords.isAttached && coords.isAttached && listState.firstVisibleItemIndex == 0) {
                                                         val localPos = rootCoords.localPositionOf(coords, Offset.Zero)
-                                                        playButtonRestAnchorYInLocal = localPos.y + listState.firstVisibleItemScrollOffset - searchOffsetAnim.value
+                                                        playButtonRestAnchorYInLocal = localPos.y + listState.firstVisibleItemScrollOffset - searchOffset
                                                     }
                                                 }
                                             },
