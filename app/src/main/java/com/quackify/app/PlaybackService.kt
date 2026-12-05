@@ -70,10 +70,10 @@ class PlaybackService : MediaBrowserServiceCompat() {
     private var session: MediaSessionCompat? = null
 
     private var watcher: Job? = null
-    private var stampClock = 0
 
-    /** When the episode store was last written; the playhead moves, the stamp follows it. */
-    private var episodeStampedAtMs = 0L
+    /** The bridge the session and the watcher currently drive. */
+    private var ownedBridge: PlaybackBridge? = null
+    private var stampClock = 0
 
     private var lastFmScrobbler: com.quackify.app.lastfm.LastFmPlaybackScrobbler? = null
 
@@ -97,10 +97,6 @@ class PlaybackService : MediaBrowserServiceCompat() {
     /** Identity of the last posted notification; position ticks must not repost. */
     private var lastIdentity = ""
     private var lastRecordedTrack = ""
-
-    /** Identity of the last queue pushed to the session; position ticks must not re-push it. */
-    private var lastQueueFingerprint = ""
-    private var lastQueueRef: List<*>? = null
 
     /** The track whose playback state last carried the seek action. */
     private var seekShownForTrack = ""
@@ -171,6 +167,7 @@ class PlaybackService : MediaBrowserServiceCompat() {
                 val state = PlaybackHost.bridge?.state
                 if (state != null) {
                     lastIdentity = ""
+                    lastSessionStateKey = ""
                     notify(buildNotification(state))
                     val session = session
                     if (session != null) {
@@ -181,6 +178,9 @@ class PlaybackService : MediaBrowserServiceCompat() {
             }
         }
         PlaybackHost.ensure(this)
+        // A service kept alive by an Android Auto binding survives
+        // PlaybackHost.reset() (account switch): pick up the new bridge.
+        if (session != null && !finished) currentBridge()
         PlaybackHost.markForeground()
         WidgetSync.start(this)
         return START_NOT_STICKY
@@ -216,6 +216,7 @@ class PlaybackService : MediaBrowserServiceCompat() {
     override fun onDestroy() {
         log.i("service destroyed")
         finished = true
+        runCatching { accountListening(listening = false) }
         watcher?.cancel()
         artJob?.cancel()
         // A destroyed service with no bridge left means playback is over for
@@ -243,14 +244,42 @@ class PlaybackService : MediaBrowserServiceCompat() {
         )
     }
 
-    private fun liveBridge(): PlaybackBridge = PlaybackHost.ensure(this)
+    /**
+     * The bridge every session callback drives. After PlaybackHost.reset()
+     * (account switch) a service still bound by Android Auto kept steering
+     * the released bridge it was set up with, so every control went to a
+     * dead player until Auto reconnected; this resolves (and re-watches) the
+     * live one instead.
+     */
+    private fun currentBridge(): PlaybackBridge? {
+        val owned = ownedBridge
+        if (finished) return owned
+        val live = PlaybackHost.bridge ?: PlaybackHost.ensure(this)
+        if (live !== owned) rebind(live)
+        return live
+    }
 
-    private fun setUpSession(bridge: PlaybackBridge) {
+    private fun liveBridge(): PlaybackBridge = currentBridge() ?: PlaybackHost.ensure(this)
+
+    private fun rebind(bridge: PlaybackBridge) {
+        log.i("session rebound to the live bridge device=${bridge.deviceId}")
+        ownedBridge = bridge
+        watcher?.cancel()
+        lastIdentity = ""
+        watch(bridge)
+    }
+
+    private fun setUpSession(initial: PlaybackBridge) {
+        ownedBridge = initial
         val session = MediaSessionCompat(this, "Quackify")
         this.session = session
+        // A new session starts with no queue: send it on the first update.
+        lastQueueKey = null
+        lastQueueRef = null
         session.setFlags(MediaSessionCompat.FLAG_HANDLES_QUEUE_COMMANDS)
         session.setSessionActivity(contentIntent())
         session.setCallback(object : MediaSessionCompat.Callback() {
+
             override fun onPlay() {
                 log.i("onPlay received")
                 PlaybackHost.startService(this@PlaybackService)
@@ -307,6 +336,9 @@ class PlaybackService : MediaBrowserServiceCompat() {
                         .setState(PlaybackStateCompat.STATE_BUFFERING, 0L, 1.0f, SystemClock.elapsedRealtime())
                         .build()
                     s.setPlaybackState(playback)
+                    // Set outside updatePlaybackState: the next update must
+                    // not be skipped as unchanged.
+                    lastSessionStateKey = ""
                 }
                 if (!mediaId.isNullOrBlank()) {
                     val live = liveBridge()
@@ -403,13 +435,43 @@ class PlaybackService : MediaBrowserServiceCompat() {
             putBoolean("android.media.session.extra.SLOT_RESERVATION_SKIP_TO_PREV", true)
             putBoolean("android.media.session.extra.SLOT_RESERVATION_SKIP_TO_NEXT", true)
         })
-        val hasTrack = bridge.state.trackUri.isNotBlank() || bridge.state.title.isNotBlank()
-        updatePlaybackState(session, bridge.state, bridge.progressSnapshot, hasTrack)
-        setMetadata(session, bridge.state, bridge.progressSnapshot)
+        val hasTrack = initial.state.trackUri.isNotBlank() || initial.state.title.isNotBlank()
+        updatePlaybackState(session, initial.state, initial.progressSnapshot, hasTrack)
+        setMetadata(session, initial.state, initial.progressSnapshot)
         if (hasTrack) {
-            val cover = bridge.state.coverUrl.ifBlank { bridge.coverUrlFor(bridge.state.trackUri) }
-            maybeLoadArt(bridge.state.trackUri, cover)
+            val cover = initial.state.coverUrl.ifBlank { initial.coverUrlFor(initial.state.trackUri) }
+            maybeLoadArt(initial.state.trackUri, cover)
         }
+    }
+
+    /**
+     * Listening-time accounting: when the current stretch of local listening
+     * was last counted (elapsed realtime), 0 while nothing plays here.
+     */
+    private var listenMarkAt = 0L
+
+    /**
+     * Adds listening time to the stats as it is heard on this device.
+     *
+     * This used to be a 10-second loop in the main screen's composition: it
+     * stopped counting whenever the activity was gone (playback carries on
+     * in this service), dropped the partial chunk at every pause, and also
+     * counted music playing on another Connect device. Here the elapsed
+     * time is counted while this device plays, flushed every
+     * [LISTEN_FLUSH_MS] and at every stop.
+     */
+    private fun accountListening(listening: Boolean) {
+        val now = SystemClock.elapsedRealtime()
+        if (listenMarkAt == 0L) {
+            if (listening) listenMarkAt = now
+            return
+        }
+        val elapsed = now - listenMarkAt
+        if (listening && elapsed < LISTEN_FLUSH_MS) return
+        // Position ticks arrive twice a second while playing; a longer gap
+        // means updates stopped arriving, so it is not counted in full.
+        PlayStats.addPlayedMs(applicationContext, elapsed.coerceIn(0L, LISTEN_STEP_CAP_MS))
+        listenMarkAt = if (listening) now else 0L
     }
 
     private fun promoteForeground(state: ComposePlaybackState) {
@@ -423,6 +485,20 @@ class PlaybackService : MediaBrowserServiceCompat() {
             log.w("promoteForeground skipped: ${it.message}")
         }
     }
+
+    /**
+     * What the session's playback state last said. Controllers extrapolate
+     * the position from (position, update time, speed), so the state is only
+     * re-sent when something in it changed or the real position drifted from
+     * that extrapolation (a seek, a stall) - not on every position tick, each
+     * of which was a binder call fanned out to the notification, the lock
+     * screen, Bluetooth and every connected controller. The key includes the
+     * session's identity, so a recreated session always gets its first state.
+     */
+    private var lastSessionStateKey = ""
+    private var lastSessionPositionMs = 0L
+    private var lastSessionAtElapsedMs = 0L
+    private var lastSessionSpeed = 0f
 
     private fun watch(bridge: PlaybackBridge) {
         watcher = scope.launch {
@@ -443,6 +519,16 @@ class PlaybackService : MediaBrowserServiceCompat() {
             }
         }
     }
+
+    /** Key of the queue last pushed to the session, so progress ticks do not re-send it. */
+    private var lastQueueKey: String? = null
+
+    /**
+     * The queue list the key above was built from. Ticks hand over the same
+     * list object, so it is compared by reference first and the 50-row key
+     * string is only rebuilt when the list really was replaced.
+     */
+    private var lastQueueRef: List<*>? = null
 
     private fun apply(state: ComposePlaybackState, progress: PlaybackProgressSnapshot) {
         if (finished) return
@@ -504,17 +590,21 @@ class PlaybackService : MediaBrowserServiceCompat() {
         val hasTrack = state.trackUri.isNotBlank() || state.title.isNotBlank()
         val session = session ?: return
         log.d("apply: track='${state.title}' playing=${state.isPlaying} buffering=${state.isBuffering} pos=${progress.positionMs}/${progress.durationMs}")
+        accountListening(listening = hasTrack && state.isPlaying && !state.isBuffering && !state.controllingRemote)
         updatePlaybackState(session, state, progress, hasTrack)
+        stampEpisodeProgress(state, progress)
 
+        // The queue only changes on track/queue edits; re-sending 50 parcelled
+        // descriptions on every progress tick was pure binder churn.
         val queueChanged = state.queue !== lastQueueRef
         lastQueueRef = state.queue
-        val queueFingerprint = if (queueChanged) {
+        val queueKey = if (queueChanged || lastQueueKey == null) {
             state.queue.take(50).joinToString("\u0001") { "${it.uri}|${it.title}|${it.artist}|${it.imageUrl}" }
         } else {
-            lastQueueFingerprint
+            lastQueueKey
         }
-        if (queueFingerprint != lastQueueFingerprint) {
-            lastQueueFingerprint = queueFingerprint
+        if (queueKey != lastQueueKey) {
+            lastQueueKey = queueKey
             val queueItems = state.queue.take(50).mapIndexed { index, track ->
                 val desc = MediaDescriptionCompat.Builder()
                     .setMediaId(track.uri)
@@ -531,14 +621,6 @@ class PlaybackService : MediaBrowserServiceCompat() {
         }
 
         val isEpisode = state.trackUri.startsWith("spotify:episode:") || state.contextUri.startsWith("spotify:show:")
-
-        // A half-heard episode keeps its place on the home page: the store
-        // wants where the playhead stands NOW, not where it stood when the
-        // track started, so this rides the apply clock instead of waiting
-        // for a metadata change that steady playback never produces.
-        if (state.isPlaying && hasTrack && state.trackUri.startsWith("spotify:episode:")) {
-            stampEpisodeProgress(state, progress)
-        }
 
         val effectiveCover = state.coverUrl.ifBlank { PlaybackHost.bridge?.coverUrlFor(state.trackUri).orEmpty() }
         val resolvedCover = resolveRemoteImageUrl(effectiveCover).orEmpty()
@@ -586,28 +668,45 @@ class PlaybackService : MediaBrowserServiceCompat() {
         notify(buildNotification(state))
     }
 
+    /** Episode position stamping: which episode, when, and whether it was playing. */
+    private var stampedEpisodeUri = ""
+    private var stampedAtElapsedMs = 0L
+    private var stampedWhilePlaying = false
+
     /**
-     * Stamps the episode store on a clock of its own: once every few
-     * seconds while an episode plays, wherever the playhead has moved to.
-     * The shelf back home hears about every few stamps — it reads the
-     * store once per history change, so without the telling a cold start
-     * never learns where the episode stands.
+     * Keeps the home page's heard-share line for the episode on deck current:
+     * a stamp every [EPISODE_STAMP_EVERY_MS] while it plays, and one more the
+     * moment it pauses, so the line lands where listening stopped.
+     *
+     * This used to sit inside the once-per-track history block, so each
+     * episode was stamped exactly once, at the position it started from, and
+     * the line never moved while it played.
      */
     private fun stampEpisodeProgress(state: ComposePlaybackState, progress: PlaybackProgressSnapshot) {
+        val uri = state.trackUri
+        if (!uri.startsWith("spotify:episode:") || progress.durationMs <= 0L) return
         val now = SystemClock.elapsedRealtime()
-        if (now - episodeStampedAtMs < EPISODE_STAMP_EVERY_MS) return
-        episodeStampedAtMs = now
-        runSuspendCatching {
-            EpisodeProgressStore.stamp(
-                applicationContext,
-                state.trackUri,
-                progress.positionMs,
-                progress.durationMs,
-            )
+        val live = state.isPlaying && !state.isBuffering
+        val due = when {
+            live -> uri != stampedEpisodeUri || !stampedWhilePlaying ||
+                now - stampedAtElapsedMs >= EPISODE_STAMP_EVERY_MS
+            // Paused (or stalled) after playing: land the exact spot once.
+            else -> uri == stampedEpisodeUri && stampedWhilePlaying
+        }
+        if (!due) return
+        stampedEpisodeUri = uri
+        stampedAtElapsedMs = now
+        stampedWhilePlaying = live
+        runCatching {
+            EpisodeProgressStore.stamp(applicationContext, uri, progress.positionMs, progress.durationMs)
         }
         stampClock++
-        if (stampClock >= STAMP_BUMP_EVERY) {
+        if (stampClock >= STAMP_BUMP_EVERY || !live) {
             stampClock = 0
+            // The home shelf reads the store once per history change; the
+            // service stamps it on its own clock, so the shelf needs telling
+            // every few stamps or a cold start never learns where the
+            // episode stands.
             com.quackify.app.HomeProgressRelay.bump()
         }
     }
@@ -719,6 +818,7 @@ class PlaybackService : MediaBrowserServiceCompat() {
                 }
             }
         }
+        val now = SystemClock.elapsedRealtime()
         val playbackState = when {
             state.isBuffering -> PlaybackStateCompat.STATE_BUFFERING
             playing -> PlaybackStateCompat.STATE_PLAYING
@@ -730,9 +830,26 @@ class PlaybackService : MediaBrowserServiceCompat() {
             playbackState,
             progress.positionMs,
             speed,
-            SystemClock.elapsedRealtime(),
+            now,
         )
-        session.setPlaybackState(playback.build())
+        val built = playback.build()
+        val key = buildString {
+            append(System.identityHashCode(session)).append('|')
+            append(playbackState).append('|').append(actions).append('|')
+            append(activeIdx).append('|').append(speed)
+            built.customActions.orEmpty().forEach { action ->
+                append('|').append(action.action).append(':').append(action.name).append(':').append(action.icon)
+            }
+        }
+        val expectedPositionMs = lastSessionPositionMs +
+            ((now - lastSessionAtElapsedMs) * lastSessionSpeed).toLong()
+        val drift = kotlin.math.abs(progress.positionMs - expectedPositionMs)
+        if (key == lastSessionStateKey && drift < SESSION_POSITION_DRIFT_MS) return
+        lastSessionStateKey = key
+        lastSessionPositionMs = progress.positionMs
+        lastSessionAtElapsedMs = now
+        lastSessionSpeed = speed
+        session.setPlaybackState(built)
     }
 
     private fun setMetadata(
@@ -1104,12 +1221,8 @@ class PlaybackService : MediaBrowserServiceCompat() {
     companion object {
         private const val STAMP_BUMP_EVERY = 2
 
-        /**
-         * How often a playing episode's place is re-stamped: often enough
-         * that the heard-share line moves, rarely enough that the store is
-         * not the busiest writer in the process.
-         */
-        private const val EPISODE_STAMP_EVERY_MS = 5_000L
+        /** How often the episode on deck has its position stamped while it plays. */
+        private const val EPISODE_STAMP_EVERY_MS = 10_000L
 
         const val ROOT_ID = AutoMediaTree.ROOT_ID
         const val TAB_HOME = AutoMediaTree.TAB_HOME
@@ -1123,6 +1236,10 @@ class PlaybackService : MediaBrowserServiceCompat() {
                 const val ACTION_STOP = "com.quackify.app.STOP"
         const val ACTION_REFRESH = "com.quackify.app.REFRESH"
         const val EXTRA_OPEN_PLAYER = "com.quackify.app.OPEN_PLAYER"
+        /** How often heard time is added to the listening stats while playing. */
+        private const val LISTEN_FLUSH_MS = 30_000L
+        /** The most one accounting step may add (see accountListening). */
+        private const val LISTEN_STEP_CAP_MS = 120_000L
         private const val ACTION_TOGGLE = "com.quackify.app.TOGGLE"
         private const val ACTION_NEXT = "com.quackify.app.NEXT"
         private const val ACTION_PREVIOUS = "com.quackify.app.PREVIOUS"
@@ -1138,6 +1255,13 @@ class PlaybackService : MediaBrowserServiceCompat() {
         private const val CUSTOM_SEEK_FORWARD_15 = "com.quackify.app.custom.SEEK_FORWARD_15"
         const val CHANNEL = "quackify-playback"
         const val NOTIFICATION_ID = 1
+
+        /**
+         * How far the real position may stray from what controllers
+         * extrapolate before the session's playback state is re-sent.
+         * Position reports come every ~500ms, so this sits above that jitter.
+         */
+        private const val SESSION_POSITION_DRIFT_MS = 1_500L
     }
 }
 

@@ -41,6 +41,13 @@ private const val GATE_MAX_STRIKES = 4
 
 private const val GATE_SERVER_CAP_MS = 10 * 60_000L
 
+/**
+ * How long a 429 keeps counting. Inside this window a fresh user pick does
+ * not reset the escalation, and speculative licence requests (the gapless
+ * pre-queue) stay off the endpoint.
+ */
+private const val STRIKE_DECAY_MS = 90_000L
+
 internal object LicenseGate {
 
     @Volatile
@@ -67,13 +74,19 @@ internal object LicenseGate {
     @Volatile
     var lastStatus = 0
 
+    @Volatile
+    private var lastRateLimitAt = 0L
+
     fun remainingMs(): Long = (until - System.currentTimeMillis()).coerceAtLeast(0L)
 
     fun hold(status: Int = 429, millis: Long = 0L) {
         strikes++
         lastStatus = status
         rateLimited = status == 429
-        if (rateLimited) onRateLimited?.invoke()
+        if (rateLimited) {
+            lastRateLimitAt = System.currentTimeMillis()
+            onRateLimited?.invoke()
+        }
         log.w("licence refused $status, strike $strikes")
         val escalated = (GATE_BASE_MS shl (strikes - 1).coerceAtMost(GATE_STEPS))
             .coerceAtMost(GATE_MAX_MS)
@@ -96,16 +109,31 @@ internal object LicenseGate {
         }
     }
 
+    /**
+     * True while a recent 429 makes a speculative licence request (a pre-queue
+     * or prefetch nobody is waiting on yet) likely to be refused again and to
+     * push the endpoint's limit further out.
+     */
+    fun cooling(): Boolean =
+        remainingMs() > 0L || System.currentTimeMillis() - lastRateLimitAt < STRIKE_DECAY_MS
+
     fun resetStrikes() {
         if (strikes == 0) return
-        strikes = 0
         rateLimited = false
+        // Every user pick used to zero the strikes, which bought each tap a
+        // fresh 2-4-8-16 s auto-retry ladder: four licence requests per tap,
+        // 23 licence 429s in three minutes in a field log. Inside the decay window
+        // the pick still goes through once, but a refusal keeps escalating
+        // (past GATE_MAX_STRIKES nothing retries on its own).
+        if (System.currentTimeMillis() - lastRateLimitAt < STRIKE_DECAY_MS) return
+        strikes = 0
     }
 
     fun clear() {
         timer?.cancel()
         timer = null
         rateLimited = false
+        lastRateLimitAt = 0L
         if (until == 0L && strikes == 0) return
         until = 0L
         strikes = 0

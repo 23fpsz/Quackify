@@ -433,22 +433,25 @@ private const val WAVE_CREST_HEIGHT = 0.93f
  * mid-flight is picked up on the very next tick without a restart.
  */
 @Composable
-internal fun rememberAmbientClock(label: String, loopMs: Long): State<Float> {
+internal fun rememberAmbientClock(
+    label: String,
+    loopMs: Long,
+    running: Boolean = true,
+): State<Float> {
     val clock = remember { mutableFloatStateOf(0f) }
-    LaunchedEffect(label) {
+    LaunchedEffect(label, running) {
+        if (!running) return@LaunchedEffect
         delay(BACKDROP_WAKE_MS)
-        var startedAt = -1L
         var lastTick = -1L
         while (true) {
             val frameNs = ambientFrameNs()
             withFrameNanos { now ->
-                if (startedAt < 0L) {
-                    startedAt = now
+                if (lastTick < 0L) {
                     lastTick = now
-                }
-                if (frameNs <= 0L || now - lastTick >= frameNs) {
+                } else if (frameNs <= 0L || now - lastTick >= frameNs) {
+                    val stepMs = ((now - lastTick) / 1_000_000f).coerceIn(0f, 100f)
                     lastTick = now
-                    clock.value = ((now - startedAt) / 1_000_000f / loopMs) % 1f
+                    clock.value = (clock.value + stepMs / loopMs) % 1f
                 }
             }
         }
@@ -457,8 +460,11 @@ internal fun rememberAmbientClock(label: String, loopMs: Long): State<Float> {
 }
 
 @Composable
-internal fun rememberNpvBackdropClock(label: String): State<Float> =
-    rememberAmbientClock(label, WAVE_LOOP_MS)
+internal fun rememberNpvBackdropClock(
+    label: String,
+    running: Boolean = true,
+): State<Float> =
+    rememberAmbientClock(label, WAVE_LOOP_MS, running)
 
 @Composable
 internal fun rememberTabletWavePhases(
