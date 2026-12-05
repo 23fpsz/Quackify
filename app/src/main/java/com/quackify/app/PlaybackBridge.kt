@@ -92,6 +92,10 @@ data class PlaybackProgressSnapshot(
 
 private val log = Logs.of(Logs.Module.BRIDGE)
 
+private const val SLEEP_FADE_MS = 15_000L
+
+private const val SLEEP_FADE_TICK_MS = 250L
+
 /** Shared local prefs file the client keeps its UI flags in. */
 const val CLIENT_PREFS = "quackify.client"
 
@@ -2522,7 +2526,7 @@ class PlaybackBridge(private val context: Context) {
                 state = state.copy(sleepTimer = option, sleepTimerEndsAtMs = endsAtMs)
                 log.i("sleep timer armed for ${option.minutes} minutes")
                 sleepTimerJob = scope.launch {
-                    delay((option.minutes * 60_000L).milliseconds)
+                    fadeOutSleepWindow(endsAtMs)
                     log.i("sleep timer fired after ${option.minutes}m")
                     fireSleepTimer()
                     state = state.copy(sleepTimer = null, sleepTimerEndsAtMs = 0L)
@@ -2541,6 +2545,41 @@ class PlaybackBridge(private val context: Context) {
         if (player.hasSource) {
             player.pause()
             reportPaused()
+        }
+    }
+
+    private suspend fun fadeOutSleepWindow(endsAtMs: Long) {
+        var faded = false
+        try {
+            while (true) {
+                val remaining = endsAtMs - System.currentTimeMillis()
+                if (remaining <= 0L) return
+                if (remaining > SLEEP_FADE_MS) {
+                    delay(remaining - SLEEP_FADE_MS)
+                    continue
+                }
+                val active = connect.cluster.value?.activeDevice
+                val remote = active != null && active.id != deviceId
+                if (remote || !player.hasSource) {
+                    delay(SLEEP_FADE_TICK_MS)
+                    continue
+                }
+                faded = true
+                val duration = player.durationMs
+                val trackLeftMs = if (duration > 0L) duration - player.positionMs else -1L
+                if (trackLeftMs in 0..remaining && !sleepEndOfTrackArmed) {
+                    sleepEndOfTrackArmed = true
+                    sleepArmedTrackUri = state.trackUri
+                    log.i("sleep timer: '${state.trackUri.takeLast(12)}' ends inside the fade " +
+                            "window, letting it run out instead of advancing"
+                    )
+                }
+                val stopInMs = if (trackLeftMs in 0..remaining) trackLeftMs else remaining
+                player.duck((stopInMs.toFloat() / SLEEP_FADE_MS).coerceIn(0f, 1f))
+                delay(SLEEP_FADE_TICK_MS)
+            }
+        } finally {
+            if (faded) player.duck(1f)
         }
     }
 
