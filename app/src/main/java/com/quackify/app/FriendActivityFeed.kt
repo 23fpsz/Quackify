@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.quackify.backend.api.FriendActivity
+import com.quackify.backend.core.auth.AccountEpoch
 import com.quackify.backend.core.log.Logs
 import com.quackify.backend.model.FriendActivityEntry
 import kotlin.coroutines.cancellation.CancellationException
@@ -19,8 +20,11 @@ class FriendActivityFeedController(
     private val context: Context,
     private val scope: CoroutineScope,
 ) {
-    var feed by mutableStateOf<List<FriendActivityEntry>>(emptyList())
-        private set
+    private var entries by mutableStateOf<List<FriendActivityEntry>>(emptyList())
+    private var entriesEpoch = AccountEpoch.current()
+
+    val feed: List<FriendActivityEntry>
+        get() = if (entriesEpoch == AccountEpoch.current()) entries else emptyList()
     var loading by mutableStateOf(false)
         private set
     var failed by mutableStateOf(false)
@@ -38,6 +42,7 @@ class FriendActivityFeedController(
         loadGate.withLock {
             loading = true
             failed = false
+            val epoch = AccountEpoch.current()
             val result = try {
                 FriendActivity.feed(context)
             } catch (cancellation: CancellationException) {
@@ -45,8 +50,13 @@ class FriendActivityFeedController(
             } catch (failure: Throwable) {
                 null
             }
+            if (epoch != AccountEpoch.current()) {
+                loading = false
+                return
+            }
             if (result != null) {
-                feed = result.entries
+                entriesEpoch = epoch
+                entries = result.entries
             }
             failed = result == null
             loading = false
@@ -56,6 +66,7 @@ class FriendActivityFeedController(
 
     fun refreshSilently() {
         scope.launch {
+            val epoch = AccountEpoch.current()
             val result = try {
                 FriendActivity.feed(context)
             } catch (cancellation: CancellationException) {
@@ -63,7 +74,9 @@ class FriendActivityFeedController(
             } catch (failure: Throwable) {
                 null
             } ?: return@launch
-            feed = result.entries
+            if (epoch != AccountEpoch.current()) return@launch
+            entriesEpoch = epoch
+            entries = result.entries
             log.i("friend feed refreshed items=${result.entries.size}")
         }
     }
