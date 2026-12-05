@@ -406,6 +406,7 @@ internal fun ShellOverlaySheets(
             isOpen = true,
             trackTitle = target?.title.orEmpty(),
             isTargetLiked = targetIsLiked,
+            preselectLikedSongs = local.addToPlaylistFromHeart,
             choices = addToPlaylistChoices.orEmpty(),
             isLoading = addToPlaylistChoices == null,
             onPick = { choice ->

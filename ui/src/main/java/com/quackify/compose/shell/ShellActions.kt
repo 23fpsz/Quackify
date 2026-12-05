@@ -153,6 +153,7 @@ internal class ShellActions(
         flags.isTrackOptionsOpen = false
         onAddToPlaylist?.invoke(track)
         local.addTrackTarget = track
+        local.addToPlaylistFromHeart = true
         flags.isAddToPlaylistOpen = true
     }
 
