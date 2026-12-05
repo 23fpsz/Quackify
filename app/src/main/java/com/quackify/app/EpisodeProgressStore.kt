@@ -22,6 +22,7 @@ package com.quackify.app
 
 import android.content.Context
 import com.quackify.backend.core.store.AppPrefs
+import org.json.JSONArray
 import org.json.JSONObject
 
 /**
@@ -34,6 +35,12 @@ import org.json.JSONObject
  * whenever a show page is opened. Reads ask for a fraction by uri; an
  * episode nobody started, or one the server already calls finished,
  * has nothing to draw.
+ *
+ * The rows are kept in an ordered list, newest last, and trimmed from
+ * the front: a map iterates in no order anyone can rely on, and a trim
+ * that walks it could take the episode that is playing this minute.
+ * Stamping moves the row to the end, so the episode on deck is never
+ * the row the limit throws out.
  */
 object EpisodeProgressStore {
 
@@ -46,33 +53,33 @@ object EpisodeProgressStore {
     /** The heard share below which nothing is worth drawing. */
     private const val DRAWABLE_SHARE = 0.01f
 
+    private class Row(val uri: String, val at: Long, val dur: Long)
+
     /** Stamps the live position of the episode on deck. */
     fun stamp(context: Context, episodeUri: String, positionMs: Long, durationMs: Long) {
         if (!episodeUri.startsWith("spotify:episode:")) return
         if (durationMs <= 0L) return
-        write(context) { root ->
-            root.put(episodeUri, JSONObject()
-                .put("at", positionMs.coerceIn(0L, durationMs))
-                .put("dur", durationMs)
-            )
+        write(context) { rows ->
+            rows.removeAll { it.uri == episodeUri }
+            rows.add(Row(episodeUri, positionMs.coerceIn(0L, durationMs), durationMs))
         }
     }
 
     /** Folds the server's remembered position for a show's episodes in. */
     fun absorb(context: Context, rows: List<Pair<String, Pair<Long, Long>>>) {
         if (rows.isEmpty()) return
-        write(context) { root ->
+        write(context) { current ->
             rows.forEach { (uri, pos) ->
                 val (at, dur) = pos
                 if (!uri.startsWith("spotify:episode:") || dur <= 0L) return@forEach
-                val known = root.optJSONObject(uri)
+                val known = current.firstOrNull { it.uri == uri }
                 // The server's number wins ties: it is the one every other
                 // client also shows.
-                if (known == null || known.optLong("at", 0L) <= at) {
-                    root.put(uri, JSONObject()
-                        .put("at", at.coerceIn(0L, dur))
-                        .put("dur", dur)
-                    )
+                if (known == null) {
+                    current.add(Row(uri, at.coerceIn(0L, dur), dur))
+                } else if (known.at <= at) {
+                    val index = current.indexOf(known)
+                    current[index] = Row(uri, at.coerceIn(0L, dur), dur)
                 }
             }
         }
@@ -81,28 +88,60 @@ object EpisodeProgressStore {
     /** The heard share of an episode, or null when there is nothing to draw. */
     fun fractionOf(context: Context, episodeUri: String): Float? {
         if (!episodeUri.startsWith("spotify:episode:")) return null
-        val node = read(context).optJSONObject(episodeUri) ?: return null
-        val dur = node.optLong("dur", 0L)
-        if (dur <= 0L) return null
-        val fraction = (node.optLong("at", 0L).toFloat() / dur).coerceIn(0f, 1f)
+        val row = read(context).firstOrNull { it.uri == episodeUri } ?: return null
+        if (row.dur <= 0L) return null
+        val fraction = (row.at.toFloat() / row.dur).coerceIn(0f, 1f)
         return if (fraction >= DRAWABLE_SHARE && fraction < 1f) fraction else null
     }
 
-    private fun read(context: Context): JSONObject {
-        val raw = AppPrefs.prefs(context, PREFS).getString(keyFor(context), null) ?: return JSONObject()
-        return runCatching { JSONObject(raw) }.getOrNull() ?: JSONObject()
+    private fun read(context: Context): MutableList<Row> {
+        val raw = AppPrefs.prefs(context, PREFS).getString(keyFor(context), null)
+            ?: return mutableListOf()
+        return runCatching { parse(raw) }.getOrDefault(mutableListOf())
     }
 
-    private fun write(context: Context, mutate: (JSONObject) -> Unit) {
-        val root = read(context)
-        mutate(root)
-        // Trim to the newest rows so the store cannot grow without end.
-        while (root.length() > LIMIT) {
-            val oldest = root.keys().asSequence().firstOrNull() ?: break
-            root.remove(oldest)
+    /**
+     * The first store was a map of uri to its position, an order no trim
+     * could rely on; its rows are read in whatever order the map hands
+     * them over, and from then on the list keeps them newest last.
+     */
+    private fun parse(raw: String): MutableList<Row> {
+        val rows = mutableListOf<Row>()
+        runCatching { JSONObject(raw) }.getOrNull()?.let { old ->
+            old.keys().forEach { uri ->
+                val node = old.optJSONObject(uri) ?: return@forEach
+                val dur = node.optLong("dur", 0L)
+                if (uri.startsWith("spotify:episode:") && dur > 0L) {
+                    rows.add(Row(uri, node.optLong("at", 0L), dur))
+                }
+            }
+            return rows
+        }
+        val array = runCatching { JSONArray(raw) }.getOrNull() ?: return rows
+        for (index in 0 until array.length()) {
+            val node = array.optJSONObject(index) ?: continue
+            val uri = node.optString("u")
+            val dur = node.optLong("dur", 0L)
+            if (uri.startsWith("spotify:episode:") && dur > 0L) {
+                rows.add(Row(uri, node.optLong("at", 0L), dur))
+            }
+        }
+        return rows
+    }
+
+    private fun write(context: Context, mutate: (MutableList<Row>) -> Unit) {
+        val rows = read(context)
+        mutate(rows)
+        // Trim to the newest rows so the store cannot grow without end:
+        // the front is the longest-untouched row, never the episode whose
+        // stamp just moved it to the back.
+        while (rows.size > LIMIT) rows.removeAt(0)
+        val array = JSONArray()
+        rows.forEach { row ->
+            array.put(JSONObject().put("u", row.uri).put("at", row.at).put("dur", row.dur))
         }
         AppPrefs.prefs(context, PREFS).edit()
-            .putString(keyFor(context), root.toString())
+            .putString(keyFor(context), array.toString())
             .apply()
     }
 
