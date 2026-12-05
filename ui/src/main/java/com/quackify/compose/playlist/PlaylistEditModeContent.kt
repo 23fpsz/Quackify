@@ -166,7 +166,7 @@ fun PlaylistEditModeContent(
                 redoStack.add(lastAction)
             }
             is PlaylistEditAction.BulkOrder -> {
-                redoStack.add(PlaylistEditAction.BulkOrder(lastAction.newList, lastAction.previousList))
+                redoStack.add(lastAction)
                 editedTracks.clear()
                 editedTracks.addAll(lastAction.previousList)
             }
