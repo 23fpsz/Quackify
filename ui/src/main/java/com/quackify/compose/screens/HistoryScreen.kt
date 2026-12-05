@@ -3,6 +3,7 @@ package com.quackify.compose.screens
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -664,7 +665,16 @@ private fun HistoryStatCard(
         modifier = modifier
             .fillMaxHeight()
             .background(EncoreColors.Card, RoundedCornerShape(EncoreCornerRadii.Larger2))
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            // The hold is the tap's twin: a press held down reads as nothing
+            // until the finger lifted, so a held card answered only after
+            // release and read as dead. The long click fires the same detail
+            // the tap does, while the finger is still down.
+            .then(
+                if (onClick != null) Modifier.combinedClickable(
+                    onClick = onClick,
+                    onLongClick = onClick
+                ) else Modifier
+            )
             .padding(horizontal = 12.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp)
