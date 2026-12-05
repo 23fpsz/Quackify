@@ -101,6 +101,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.Calendar
+import com.quackify.backend.core.util.runSuspendCatching
 
 
 
@@ -129,7 +130,7 @@ internal fun applyLauncherIcon(context: Context, option: String) {
             PackageManager.COMPONENT_ENABLED_STATE_DISABLED
         }
         if (pm.getComponentEnabledSetting(component) != want) {
-            runCatching {
+            runSuspendCatching {
                 pm.setComponentEnabledSetting(component, want, PackageManager.DONT_KILL_APP)
             }.onFailure { log.w("launcher icon '$key' -> ${want == PackageManager.COMPONENT_ENABLED_STATE_ENABLED} failed: $it") }
         }

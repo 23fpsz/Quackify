@@ -5,6 +5,7 @@ import android.content.Intent
 import androidx.compose.runtime.mutableStateOf
 import androidx.core.content.ContextCompat
 import com.quackify.backend.core.log.Logs
+import com.quackify.backend.core.util.runSuspendCatching
 
 object PlaybackHost {
 
@@ -41,13 +42,13 @@ object PlaybackHost {
 
     fun startService(context: Context) {
         val intent = Intent(context, PlaybackService::class.java)
-        runCatching { ContextCompat.startForegroundService(context, intent) }
+        runSuspendCatching { ContextCompat.startForegroundService(context, intent) }
             .onFailure { log.e("service start failed ${it.javaClass.simpleName}: ${it.message}") }
     }
 
     fun refreshNotification(context: Context) {
         val intent = Intent(context, PlaybackService::class.java).setAction(PlaybackService.ACTION_REFRESH)
-        runCatching { context.startService(intent) }
+        runSuspendCatching { context.startService(intent) }
     }
 
     fun markForeground() {
@@ -60,11 +61,11 @@ object PlaybackHost {
         foreground = false
         bump()
         if (bridge != null) {
-            runCatching { bridge.handOff() }
+            runSuspendCatching { bridge.handOff() }
                 .onFailure { log.w("hand off failed ${it.javaClass.simpleName}: ${it.message}") }
             bridge.stop()
         }
-        runCatching { context.stopService(Intent(context, PlaybackService::class.java)) }
+        runSuspendCatching { context.stopService(Intent(context, PlaybackService::class.java)) }
             .onFailure { log.w("service stop failed ${it.javaClass.simpleName}") }
         log.i("playback torn down, the process holds nothing")
     }
@@ -74,7 +75,7 @@ object PlaybackHost {
         instance = null
         foreground = false
         bump()
-        runCatching { context.stopService(Intent(context, PlaybackService::class.java)) }
+        runSuspendCatching { context.stopService(Intent(context, PlaybackService::class.java)) }
         log.i("bridge reset, next start mints a new device")
     }
 

@@ -53,6 +53,7 @@ import org.json.JSONObject
 import org.json.JSONTokener
 import kotlin.coroutines.resume
 import com.quackify.backend.core.log.Logs
+import com.quackify.backend.core.util.runSuspendCatching
 
 const val LOGIN_URL =
     "https://accounts.spotify.com/login?continue=https%3A%2F%2Fopen.spotify.com%2F"
@@ -116,7 +117,7 @@ class LoginWebViewHost(val context: Context, private val startUrl: String = LOGI
     }
 
     private fun isLoginPageUrl(url: String): Boolean {
-        val uri = runCatching { Uri.parse(url) }.getOrNull() ?: return false
+        val uri = runSuspendCatching { Uri.parse(url) }.getOrNull() ?: return false
         if (uri.host?.lowercase() != "accounts.spotify.com") return false
         val path = uri.path ?: return false
         return LOGIN_PATH.matches(path)
@@ -138,7 +139,7 @@ class LoginWebViewHost(val context: Context, private val startUrl: String = LOGI
     private fun closePopup(popup: WebView) {
         log.i("back closed popup")
         container.removeView(popup)
-        runCatching { popup.destroy() }
+        runSuspendCatching { popup.destroy() }
     }
 
     /** Whether system back would do anything inside the login webview. */
@@ -474,7 +475,7 @@ class LoginWebViewHost(val context: Context, private val startUrl: String = LOGI
             log.w("readToken empty")
             return null
         }
-        val json = runCatching { JSONObject(raw) }.getOrNull()
+        val json = runSuspendCatching { JSONObject(raw) }.getOrNull()
         if (json == null) {
             log.w("readToken not-json ${raw.replace("\n", " ").take(120)}")
             return null
@@ -507,7 +508,7 @@ class LoginWebViewHost(val context: Context, private val startUrl: String = LOGI
             log.w("readUser empty")
             return null
         }
-        val json = runCatching { JSONObject(raw) }.getOrNull()
+        val json = runSuspendCatching { JSONObject(raw) }.getOrNull()
         if (json == null) {
             log.w("readUser not-json ${raw.take(120)}")
             return null
@@ -539,7 +540,7 @@ class LoginWebViewHost(val context: Context, private val startUrl: String = LOGI
             log.i("readSession: no #session script")
             return null
         }
-        val json = runCatching { JSONObject(raw) }.getOrNull() ?: return null
+        val json = runSuspendCatching { JSONObject(raw) }.getOrNull() ?: return null
         val anonymous = json.optBoolean("anon", false)
         val token = json.optString("token")
         val exp = json.optLong("exp", 0L)
@@ -564,7 +565,7 @@ class LoginWebViewHost(val context: Context, private val startUrl: String = LOGI
     private suspend fun evalString(js: String): String? = withTimeoutOrNull(2_000) {
         suspendCancellableCoroutine { cont ->
             webView.evaluateJavascript(js) { raw ->
-                val value = runCatching { JSONTokener(raw).nextValue() as? String }.getOrNull()
+                val value = runSuspendCatching { JSONTokener(raw).nextValue() as? String }.getOrNull()
                 if (cont.isActive) cont.resume(value)
             }
         }
@@ -579,7 +580,7 @@ class LoginWebViewHost(val context: Context, private val startUrl: String = LOGI
                 val popup = container.getChildAt(index)
                 if (popup is WebView && popup !== webView) {
                     container.removeViewAt(index)
-                    runCatching { popup.destroy() }
+                    runSuspendCatching { popup.destroy() }
                 }
             }
             container.removeAllViews()
@@ -593,7 +594,7 @@ class LoginWebViewHost(val context: Context, private val startUrl: String = LOGI
         val supported = WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)
         log.i("installSpoofScripts supported=$supported")
         if (!supported) return
-        runCatching {
+        runSuspendCatching {
             WebViewCompat.addDocumentStartJavaScript(view, BrowserSpoof.CONTENT, setOf(SPOTIFY_ORIGIN))
         }.onFailure { log.e("installSpoofScripts failed", it) }
     }

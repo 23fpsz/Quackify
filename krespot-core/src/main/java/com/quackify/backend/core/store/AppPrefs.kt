@@ -23,6 +23,7 @@ package com.quackify.backend.core.store
 import android.content.Context
 import android.content.SharedPreferences
 import com.quackify.backend.core.log.Logs
+import com.quackify.backend.core.util.runSuspendCatching
 
 object AppPrefs {
 
@@ -80,7 +81,7 @@ object AppPrefs {
     fun remove(context: Context, store: String, key: String) {
         synchronized(lock) {
             ensure(context, store).remove(key)
-            runCatching { db(context).dao().remove(store, key) }
+            runSuspendCatching { db(context).dao().remove(store, key) }
                 .onFailure { Logs.of(Logs.Module.STORE).w("prefs remove '$key' failed: ${it.message}") }
         }
     }
@@ -105,7 +106,7 @@ object AppPrefs {
             // A store write must never take the process down: a corrupted
             // database would otherwise crash on every settings toggle, and
             // the in-memory copy above still carries this session's value.
-            runCatching { db(context).dao().put(entry) }
+            runSuspendCatching { db(context).dao().put(entry) }
                 .onFailure { Logs.of(Logs.Module.STORE).w("prefs write '${entry.key}' failed: ${it.message}") }
         }
     }
@@ -124,7 +125,7 @@ object AppPrefs {
             // read, which is to say out of startup itself, over and over: a
             // crash loop. The session falls back to an empty store instead,
             // which the user can still walk out of.
-            val map = runCatching {
+            val map = runSuspendCatching {
                 val database = db(app)
                 migrate(app, database, store)
                 database.dao().all(store).associateBy { it.key }.toMutableMap()
@@ -192,7 +193,7 @@ object AppPrefs {
             ops.add {
                 synchronized(lock) {
                     ensure(context, store).clear()
-                    runCatching { db(context).dao().clear(store) }
+                    runSuspendCatching { db(context).dao().clear(store) }
                         .onFailure {
                             Logs.of(Logs.Module.STORE).w("prefs clear '$store' failed: ${it.message}")
                         }

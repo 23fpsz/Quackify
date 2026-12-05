@@ -29,6 +29,7 @@ import com.quackify.backend.core.auth.EncoreAuth
 import com.quackify.backend.core.log.Logs
 import com.quackify.backend.core.net.Pathfinder
 import org.json.JSONObject
+import com.quackify.backend.core.util.runSuspendCatching
 
 private val log = Logs.of(Logs.Module.NET)
 private const val SPOTIFY_ORIGIN = "https://open.spotify.com"
@@ -41,7 +42,7 @@ object NetworkTap {
             log.w("tap: DOCUMENT_START_SCRIPT unsupported, webview calls will not be logged")
             return
         }
-        runCatching {
+        runSuspendCatching {
             WebViewCompat.addDocumentStartJavaScript(view, JS, setOf(SPOTIFY_ORIGIN))
             log.i("tap installed on $SPOTIFY_ORIGIN (document-start)")
         }.onFailure { log.e("tap install failed", it) }
@@ -110,7 +111,7 @@ object NetworkTap {
     }
 
     private fun parse(json: String): JSONObject? =
-        runCatching { JSONObject(json) }.getOrElse {
+        runSuspendCatching { JSONObject(json) }.getOrElse {
             log.w("tap payload not-json ${json.take(120)}")
             null
         }

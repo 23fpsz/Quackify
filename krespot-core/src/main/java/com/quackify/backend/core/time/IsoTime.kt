@@ -23,6 +23,7 @@ package com.quackify.backend.core.time
 import java.text.SimpleDateFormat
 import java.util.Locale
 import java.util.TimeZone
+import com.quackify.backend.core.util.runSuspendCatching
 
 /**
  * Parses the feed timestamps the API hands out — `2026-12-01T10:00:00Z`, with
@@ -53,7 +54,7 @@ object IsoTime {
         if (body.isEmpty()) return null
         val secondPart = body.substringBefore('.')
         val fractionPart = body.substringAfter('.', "")
-        val base = runCatching { seconds.parse(secondPart)?.time }.getOrNull() ?: return null
+        val base = runSuspendCatching { seconds.parse(secondPart)?.time }.getOrNull() ?: return null
         if (fractionPart.isEmpty()) return base
         // Fractional seconds: 1-3 digits carry the millis directly, more are
         // truncated (the feeds never send them, Instant.parse did the same).

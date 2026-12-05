@@ -51,6 +51,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import org.json.JSONArray
 import org.json.JSONObject
+import com.quackify.backend.core.util.runSuspendCatching
 
 /**
  * The track download engine. A download always rides the YouTube Music
@@ -123,7 +124,7 @@ object TrackDownloads {
             loaded = true
             val file = File(context.filesDir, STORE)
             if (!file.exists()) return
-            val entries = runCatching {
+            val entries = runSuspendCatching {
                 val array = JSONArray(file.readText())
                 buildList {
                     for (index in 0 until array.length()) {
@@ -162,7 +163,7 @@ object TrackDownloads {
                     .put("downloadedAt", entry.downloadedAt)
             )
         }
-        runCatching { File(context.filesDir, STORE).writeText(array.toString()) }
+        runSuspendCatching { File(context.filesDir, STORE).writeText(array.toString()) }
     }
 
     /** Whether the track already has a landed local copy. */
@@ -181,7 +182,7 @@ object TrackDownloads {
             == PackageManager.PERMISSION_GRANTED
         ) return
         val activity = context.findActivity() ?: return
-        runCatching {
+        runSuspendCatching {
             ActivityCompat.requestPermissions(
                 activity,
                 arrayOf(Manifest.permission.POST_NOTIFICATIONS),
@@ -263,7 +264,7 @@ object TrackDownloads {
                 directFiles = emptyList(),
             )
             // YTM only: the download never consults the Source Stream stack.
-            val stream = runCatching { YtMusicStreams.resolve(context, command) }.getOrNull()
+            val stream = runSuspendCatching { YtMusicStreams.resolve(context, command) }.getOrNull()
             if (stream == null) {
                 throw IllegalStateException("the YTM resolve came back empty")
             }
@@ -362,7 +363,7 @@ object TrackDownloads {
             val resolver = context.contentResolver
             val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
                 ?: throw IllegalStateException("MediaStore refused the insert")
-            val path = runCatching {
+            val path = runSuspendCatching {
                 resolver.query(uri, arrayOf(MediaStore.MediaColumns.DATA), null, null, null)
                     ?.use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
             }.getOrNull().orEmpty()
@@ -397,7 +398,7 @@ object TrackDownloads {
      */
     private fun settleTarget(context: Context, trackUri: String) {
         val uri = pendingByUri.remove(trackUri) ?: return
-        runCatching {
+        runSuspendCatching {
             context.contentResolver.update(
                 uri,
                 ContentValues().apply { put(MediaStore.Downloads.IS_PENDING, 0) },
@@ -414,7 +415,7 @@ object TrackDownloads {
     private fun discardTarget(context: Context, uri: String) {
         val pending = pendingByUri.remove(uri)
         if (pending != null) {
-            runCatching { context.contentResolver.delete(pending, null, null) }
+            runSuspendCatching { context.contentResolver.delete(pending, null, null) }
         }
     }
 
@@ -466,7 +467,7 @@ object TrackDownloads {
             .setOngoing(false)
             .setAutoCancel(true)
             .build()
-        runCatching { manager.notify(SETTLED_NOTIFICATION_ID, notification) }
+        runSuspendCatching { manager.notify(SETTLED_NOTIFICATION_ID, notification) }
     }
 
     /** The channel the download notifications ride, made once, on demand. */

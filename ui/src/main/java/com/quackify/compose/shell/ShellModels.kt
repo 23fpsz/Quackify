@@ -31,6 +31,7 @@ import com.quackify.compose.sheets.LibrarySortOption
 import com.quackify.compose.sheets.SortDirection
 import com.quackify.compose.sheets.SleepTimerOption
 import com.quackify.compose.theme.EncoreColors
+import com.quackify.backend.core.util.runSuspendCatching
 
 enum class ShellScreen {
     HOME,
@@ -194,13 +195,13 @@ class PlaybackProgress {
     fun set(positionMs: Long, durationMs: Long) {
         this.positionMs = positionMs.coerceIn(0L, durationMs.takeIf { it > 0L } ?: positionMs)
         if (durationMs > 0L) this.durationMs = durationMs
-        runCatching { androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications() }
+        runSuspendCatching { androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications() }
     }
 
     fun reset() {
         positionMs = 0L
         durationMs = 0L
-        runCatching { androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications() }
+        runSuspendCatching { androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications() }
     }
 }
 

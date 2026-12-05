@@ -26,6 +26,7 @@ import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.os.Build
 import com.quackify.backend.core.log.Logs
+import com.quackify.backend.core.util.runSuspendCatching
 
 private val log = Logs.of(Logs.Module.FOCUS)
 
@@ -108,7 +109,7 @@ internal class AudioFocus(private val context: Context) {
             return false
         }
         if (held) return true
-        val granted = runCatching {
+        val granted = runSuspendCatching {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 val built = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
                     .setAudioAttributes(attributes())
@@ -138,7 +139,7 @@ internal class AudioFocus(private val context: Context) {
             log.i("letting go while ducked, restoring the volume")
             onDuck?.invoke(false)
         }
-        runCatching {
+        runSuspendCatching {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 (request as? AudioFocusRequest)?.let { audio.abandonAudioFocusRequest(it) }
             } else {

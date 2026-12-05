@@ -55,6 +55,7 @@ import com.quackify.compose.theme.EncoreCornerRadii
 import com.quackify.compose.theme.EncoreTheme
 import com.quackify.compose.theme.rememberBottomPadding
 import androidx.compose.ui.res.stringResource
+import com.quackify.backend.core.util.runSuspendCatching
 
 data class EncoreNotification(
     val title: String,
@@ -386,7 +387,7 @@ private fun WhatsNewRow(
 
 @Composable
 private fun relativeTime(iso: String): String {
-    val at = runCatching {
+    val at = runSuspendCatching {
         java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", java.util.Locale.ROOT)
             .apply { timeZone = java.util.TimeZone.getTimeZone("UTC") }
             .parse(iso)?.time

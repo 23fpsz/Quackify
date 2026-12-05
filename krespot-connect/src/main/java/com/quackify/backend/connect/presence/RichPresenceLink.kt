@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import com.quackify.backend.core.util.runSuspendCatching
 
 private val log = Logs.of(Logs.Module.PRESENCE)
 
@@ -240,7 +241,7 @@ object RichPresenceLink {
      */
     fun quiet(context: Context) {
         val link = socket ?: return
-        scope.launch { runCatching { link.clear() } }
+        scope.launch { runSuspendCatching { link.clear() } }
     }
 
     /** Drops the socket and forgets the link; the settings unlink calls this. */
@@ -257,7 +258,7 @@ object RichPresenceLink {
      */
     fun nudgePublish() {
         val link = socket ?: return
-        scope.launch { runCatching { link.republishLast() } }
+        scope.launch { runSuspendCatching { link.republishLast() } }
     }
 
     /**
@@ -271,7 +272,7 @@ object RichPresenceLink {
         scope.launch {
             val link = swap.withLock { socket } ?: return@launch
             log.i("manual reconnect requested")
-            runCatching { link.forceReconnect() }
+            runSuspendCatching { link.forceReconnect() }
         }
     }
 

@@ -16,6 +16,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
+import com.quackify.backend.core.util.runSuspendCatching
 
 private val log = Logs.of(Logs.Module.LYRICS)
 
@@ -49,7 +50,7 @@ object LyricsRepository {
 
         val racing = sequence.map { provider ->
             provider to async(Dispatchers.IO) {
-                runCatching {
+                runSuspendCatching {
                     fetch(context, provider, trackUri, searchTitle, searchArtist, album, durationMs, isrc, videoId)
                 }.getOrNull()
             }

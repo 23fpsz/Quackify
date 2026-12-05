@@ -29,6 +29,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
+import com.quackify.backend.core.util.runSuspendCatching
 
 private val log = Logs.of(Logs.Module.LIBRARY)
 
@@ -67,7 +68,7 @@ object SmartShuffleSource {
         if (uri.isBlank()) return fallback
         val variables = JSONObject().put("uris", JSONArray().put(uri)).toString()
         val response = withContext(Dispatchers.IO) {
-            runCatching { Pathfinder.queryPost(context, token, "smartShuffle", variables) }.getOrNull()
+            runSuspendCatching { Pathfinder.queryPost(context, token, "smartShuffle", variables) }.getOrNull()
         } ?: return fallback
         val node = response
             .optJSONObject("data")
@@ -169,7 +170,7 @@ object SmartShuffleSource {
     }
 
     private fun parseRows(body: String): List<SmartShuffleRow> {
-        val json = runCatching { JSONObject(body) }.getOrNull() ?: run {
+        val json = runSuspendCatching { JSONObject(body) }.getOrNull() ?: run {
             log.w("signal answer: not json, keeping the queue as it is")
             return emptyList()
         }

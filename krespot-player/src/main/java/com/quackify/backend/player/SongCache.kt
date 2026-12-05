@@ -30,6 +30,7 @@ import com.quackify.backend.core.store.AppPrefs
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
+import com.quackify.backend.core.util.runSuspendCatching
 
 private val log = Logs.of(Logs.Module.PLAYER)
 
@@ -83,7 +84,7 @@ object SongCache {
         // releasing an instance an in-flight load still points at.
         if (existing != null && (readers[existing] ?: 0) > 0) return existing
         if (existing != null) {
-            runCatching { existing.release() }
+            runSuspendCatching { existing.release() }
             cache = null
         }
         limitBytes = bytes
@@ -135,7 +136,7 @@ object SongCache {
                 trackUri = key,
                 title = node?.optString("title").orEmpty(),
                 artist = node?.optString("artist").orEmpty(),
-                sizeBytes = runCatching { instance.getCachedSpans(key).sumOf { it.length } }
+                sizeBytes = runSuspendCatching { instance.getCachedSpans(key).sumOf { it.length } }
                     .getOrDefault(0L),
             )
         }
@@ -144,7 +145,7 @@ object SongCache {
     @Synchronized
     fun remove(context: Context, trackUri: String) {
         val instance = cache ?: return
-        runCatching { instance.removeResource(trackUri) }
+        runSuspendCatching { instance.removeResource(trackUri) }
             .onFailure { log.w("song cache could not drop '$trackUri': ${it.message}") }
         val meta = metaOf(context)
         meta.remove(trackUri)
@@ -186,7 +187,7 @@ object SongCache {
 
     private fun metaOf(context: Context): JSONObject {
         val raw = AppPrefs.prefs(context, META_PREFS).getString("meta", null) ?: return JSONObject()
-        return runCatching { JSONObject(raw) }.getOrDefault(JSONObject())
+        return runSuspendCatching { JSONObject(raw) }.getOrDefault(JSONObject())
     }
 
     private fun writeMeta(context: Context, meta: JSONObject) {
@@ -194,7 +195,7 @@ object SongCache {
     }
 
     private fun removeResource(instance: SimpleCache, key: String): Boolean =
-        runCatching { instance.removeResource(key) }
+        runSuspendCatching { instance.removeResource(key) }
             .onFailure { log.w("song cache could not drop '$key': ${it.message}") }
             .isSuccess
 }

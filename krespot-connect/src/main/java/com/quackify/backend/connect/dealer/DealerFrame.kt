@@ -22,6 +22,7 @@ package com.quackify.backend.connect.dealer
 
 import android.util.Base64
 import org.json.JSONObject
+import com.quackify.backend.core.util.runSuspendCatching
 
 object DealerUri {
     const val CONNECTIONS = "hm://pusher/v1/connections/"
@@ -55,12 +56,12 @@ data class DealerFrame(
 
     /** The same id decoded, for log lines only. */
     val decodedConnectionId: String
-        get() = runCatching {
+        get() = runSuspendCatching {
             String(Base64.decode(connectionId, Base64.URL_SAFE or Base64.NO_WRAP))
         }.getOrDefault("")
             .filter { it.code in 0x21..0x7E }
             .trim()
 
     val firstJson: JSONObject?
-        get() = payloads.firstOrNull()?.let { runCatching { JSONObject(it) }.getOrNull() }
+        get() = payloads.firstOrNull()?.let { runSuspendCatching { JSONObject(it) }.getOrNull() }
 }

@@ -6,6 +6,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import kotlin.math.abs
+import com.quackify.backend.core.util.runSuspendCatching
 
 object LrcLibSource {
 
@@ -19,8 +20,8 @@ object LrcLibSource {
         durationMs: Long,
     ): List<SyncedLyricLine>? = withContext(Dispatchers.IO) {
         val seconds = (durationMs / 1000).toInt()
-        val exact = runCatching { exactMatch(context, title, artist, seconds) }.getOrNull()
-        val synced = exact ?: runCatching { bestSearchHit(context, title, artist, seconds) }.getOrNull()
+        val exact = runSuspendCatching { exactMatch(context, title, artist, seconds) }.getOrNull()
+        val synced = exact ?: runSuspendCatching { bestSearchHit(context, title, artist, seconds) }.getOrNull()
         synced?.let(LrcParser::parse)?.takeIf { it.isNotEmpty() }
     }
 

@@ -22,6 +22,7 @@ package com.quackify.backend.connect.cluster
 
 import com.quackify.backend.model.ConnectDevice
 import org.json.JSONObject
+import com.quackify.backend.core.util.runSuspendCatching
 
 private const val AD_PREFIX = "spotify:ad:"
 
@@ -270,7 +271,7 @@ private fun parseAdBreak(node: JSONObject?): AdBreak? {
 object ClusterParser {
 
     fun parse(payload: String, localDeviceId: String = "", previous: ClusterState? = null): ClusterState? {
-        val root = runCatching { JSONObject(payload) }.getOrNull() ?: return null
+        val root = runSuspendCatching { JSONObject(payload) }.getOrNull() ?: return null
         val cluster = root.optJSONObject("cluster") ?: root
         val player = cluster.optJSONObject("player_state")
         if (player == null) {

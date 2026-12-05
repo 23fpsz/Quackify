@@ -33,6 +33,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 import com.quackify.backend.core.log.Logs
+import com.quackify.backend.core.util.runSuspendCatching
 
 private val log = Logs.of(Logs.Module.NET)
 
@@ -162,7 +163,7 @@ object ConnectivityMonitor {
             reconnectSignal.value += 1
             log.i("online again ($reason): outbound traffic re-opened")
         }
-        val notify = { listeners.forEach { listener -> runCatching { listener(offline) } } }
+        val notify = { listeners.forEach { listener -> runSuspendCatching { listener(offline) } } }
         if (Looper.myLooper() == Looper.getMainLooper()) {
             notify()
         } else {

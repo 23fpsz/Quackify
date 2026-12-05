@@ -36,6 +36,7 @@ import com.quackify.compose.components.ShuffleMode
 import com.quackify.compose.components.resolveRemoteImageUrl
 import kotlin.math.roundToInt
 import com.quackify.compose.R as UiR
+import com.quackify.backend.core.util.runSuspendCatching
 
 class HomeWidget : AppWidgetProvider() {
 
@@ -358,13 +359,13 @@ class HomeWidget : AppWidgetProvider() {
             synchronized(artLock) {
                 if (url == artUrl) artCache?.let { return it }
             }
-            val source = runCatching { WidgetArt.cached(url) }.getOrNull()
+            val source = runSuspendCatching { WidgetArt.cached(url) }.getOrNull()
             if (source == null || source.isRecycled) {
                 WidgetArt.prefetch(context.applicationContext, url) { updateAllWidgets(context) }
                 return null
             }
-            val cover = runCatching { squareCover(source) }.getOrNull() ?: return null
-            val art = Art(cover, runCatching { backdrop(source) }.getOrNull())
+            val cover = runSuspendCatching { squareCover(source) }.getOrNull() ?: return null
+            val art = Art(cover, runSuspendCatching { backdrop(source) }.getOrNull())
             synchronized(artLock) {
                 artUrl = url
                 artCache = art

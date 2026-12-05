@@ -20,6 +20,7 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
 import kotlin.time.Duration.Companion.milliseconds
+import com.quackify.backend.core.util.runSuspendCatching
 
 private val log = Logs.of(Logs.Module.YTM)
 
@@ -286,7 +287,7 @@ internal class PoTokenPage private constructor(context: Context) {
         if (!closed.compareAndSet(false, true)) return
         dead = true
         val doom = Runnable {
-            runCatching {
+            runSuspendCatching {
                 webView.stopLoading()
                 webView.loadUrl("about:blank")
                 webView.removeAllViews()

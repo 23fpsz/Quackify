@@ -11,6 +11,7 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import com.quackify.backend.core.util.runSuspendCatching
 
 private val log = Logs.of(Logs.Module.TRACKS)
 
@@ -301,7 +302,7 @@ object CanvasKit {
             }
         }
 
-        runCatching {
+        runSuspendCatching {
             dir.mkdirs()
             var stripped = 0
             var size = 0

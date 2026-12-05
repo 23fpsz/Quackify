@@ -1,16 +1,17 @@
 package com.quackify.backend.library.lyrics
 
+import com.quackify.backend.core.util.runSuspendCatching
 object TtmlParser {
 
     private val SKIPPED_ROLES = setOf("x-translation", "x-roman")
 
-    fun parse(ttml: String): List<SyncedLyricLine> = runCatching {
+    fun parse(ttml: String): List<SyncedLyricLine> = runSuspendCatching {
         val factory = javax.xml.parsers.DocumentBuilderFactory.newInstance().apply {
             isNamespaceAware = false
             harden("http://apache.org/xml/features/disallow-doctype-decl")
             harden("http://xml.org/sax/features/external-general-entities", false)
             harden("http://xml.org/sax/features/external-parameter-entities", false)
-            runCatching { isExpandEntityReferences = false }
+            runSuspendCatching { isExpandEntityReferences = false }
         }
         val document = factory.newDocumentBuilder()
             .parse(org.xml.sax.InputSource(java.io.StringReader(ttml)))
@@ -25,7 +26,7 @@ object TtmlParser {
     }.getOrDefault(emptyList())
 
     private fun javax.xml.parsers.DocumentBuilderFactory.harden(feature: String, value: Boolean = true) {
-        runCatching { setFeature(feature, value) }
+        runSuspendCatching { setFeature(feature, value) }
     }
 
     private fun lineFrom(paragraph: org.w3c.dom.Element): SyncedLyricLine? {

@@ -141,6 +141,7 @@ import com.quackify.compose.theme.ThemeOptions
 import com.quackify.compose.theme.rememberBottomPadding
 import androidx.compose.ui.res.stringResource
 import org.json.JSONObject
+import com.quackify.backend.core.util.runSuspendCatching
 
 data class AppUpdate(
     val version: String,
@@ -255,7 +256,7 @@ fun SettingsScreen(
     }
     val account = remember { EncoreAuth.account(context) }
     val version = remember {
-        runCatching {
+        runSuspendCatching {
             val info = context.packageManager.getPackageInfo(context.packageName, 0)
             "${info.versionName.orEmpty()} (${PackageInfoCompat.getLongVersionCode(info)})"
         }.getOrDefault("")
@@ -1067,7 +1068,7 @@ fun SettingsScreen(
                                 PlayerButtonsStore.save(context, updated)
                                 val intent = Intent().setClassName(context.packageName, "com.quackify.app.PlaybackService")
                                     .setAction("com.quackify.app.REFRESH")
-                                runCatching { context.startService(intent) }
+                                runSuspendCatching { context.startService(intent) }
                             }
                         )
                         Row(
@@ -1109,7 +1110,7 @@ fun SettingsScreen(
                                     PlayerButtonsStore.save(context, updated)
                                     val intent = Intent().setClassName(context.packageName, "com.quackify.app.PlaybackService")
                                         .setAction("com.quackify.app.REFRESH")
-                                    runCatching { context.startService(intent) }
+                                    runSuspendCatching { context.startService(intent) }
                                 },
                                 onDismiss = { playerButtonsSheetOpen = false }
                             )
@@ -1209,9 +1210,9 @@ fun SettingsScreen(
                                     Settings.ACTION_APP_OPEN_BY_DEFAULT_SETTINGS,
                                     Uri.parse("package:${context.packageName}")
                                 )
-                                val opened = runCatching { context.startActivity(appLinks) }.isSuccess
+                                val opened = runSuspendCatching { context.startActivity(appLinks) }.isSuccess
                                 if (!opened) {
-                                    runCatching {
+                                    runSuspendCatching {
                                         context.startActivity(
                                             Intent(
                                                 Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
@@ -1598,7 +1599,7 @@ fun SettingsScreen(
                             title = stringResource(R.string.debug_update_preview),
                             description = stringResource(R.string.debug_update_preview_subtitle),
                             onClick = {
-                                runCatching {
+                                runSuspendCatching {
                                     context.startActivity(
                                         Intent(TestUpdateAction)
                                             .setPackage(context.packageName)
@@ -1610,7 +1611,7 @@ fun SettingsScreen(
                             title = stringResource(R.string.debug_spdc_preview),
                             description = stringResource(R.string.debug_spdc_preview_subtitle),
                             onClick = {
-                                runCatching {
+                                runSuspendCatching {
                                     context.startActivity(
                                         Intent(TestSpDcInvalidAction)
                                             .setPackage(context.packageName)
@@ -1823,7 +1824,7 @@ fun SettingsScreen(
             }
             val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
             val copied = clipboard?.let {
-                runCatching {
+                runSuspendCatching {
                     it.setPrimaryClip(ClipData.newPlainText("sp_dc", "sp_dc=$spDc"))
                 }.isSuccess
             } == true
@@ -2338,7 +2339,7 @@ private fun AboutLinkButton(label: String, iconRes: Int, url: String) {
             .clip(RoundedCornerShape(10.dp))
             .background(EncoreColors.Card)
             .clickable {
-                runCatching {
+                runSuspendCatching {
                     context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url)))
                 }
             }

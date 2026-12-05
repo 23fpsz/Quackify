@@ -17,6 +17,7 @@ import java.util.concurrent.TimeUnit
 import javax.crypto.Mac
 import javax.crypto.spec.SecretKeySpec
 import kotlin.math.abs
+import com.quackify.backend.core.util.runSuspendCatching
 
 object MusixmatchSource {
 
@@ -97,7 +98,7 @@ object MusixmatchSource {
                 "&f_has_lyrics=1&s_track_rating=desc&quorum_factor=1&page_size=10&page=1" +
                 "&usertoken=$token"
         } ?: return null
-        val body = runCatching { JSONObject(response) }.getOrNull() ?: return null
+        val body = runSuspendCatching { JSONObject(response) }.getOrNull() ?: return null
         val list = body.optJSONObject("message")?.optJSONObject("body")
             ?.optJSONArray("track_list") ?: return null
         return (0 until list.length()).mapNotNull { i ->
@@ -110,7 +111,7 @@ object MusixmatchSource {
             "$BASE/track.subtitle.get?app_id=$APP_ID&format=json" +
                 "&track_id=$trackId&subtitle_format=mxm&usertoken=$token"
         } ?: return null
-        return runCatching { JSONObject(response) }.getOrNull()
+        return runSuspendCatching { JSONObject(response) }.getOrNull()
             ?.optJSONObject("message")?.optJSONObject("body")
             ?.optJSONObject("subtitle")?.optString("subtitle_body")
             ?.takeIf { it.isNotBlank() }
@@ -121,14 +122,14 @@ object MusixmatchSource {
             "$BASE/track.richsync.get?app_id=$APP_ID&format=json" +
                 "&track_id=$trackId&usertoken=$token"
         } ?: return null
-        return runCatching { JSONObject(response) }.getOrNull()
+        return runSuspendCatching { JSONObject(response) }.getOrNull()
             ?.optJSONObject("message")?.optJSONObject("body")
             ?.optJSONObject("richsync")?.optString("richsync_body")
             ?.takeIf { it.isNotBlank() }
     }
 
     fun parseRichSyncBody(body: String): List<SyncedLyricLine> {
-        val entries = runCatching {
+        val entries = runSuspendCatching {
             org.json.JSONArray(body)
         }.getOrNull() ?: return emptyList()
         val lines = (0 until entries.length()).mapNotNull { i ->
@@ -167,7 +168,7 @@ object MusixmatchSource {
     }
 
     private fun subtitleToLrc(subtitleBody: String): String {
-        val lines = runCatching { org.json.JSONArray(subtitleBody) }.getOrNull() ?: return ""
+        val lines = runSuspendCatching { org.json.JSONArray(subtitleBody) }.getOrNull() ?: return ""
         return buildString {
             for (i in 0 until lines.length()) {
                 val line = lines.optJSONObject(i) ?: continue
@@ -200,7 +201,7 @@ object MusixmatchSource {
     }
 
     private fun looksUnauthorized(body: String): Boolean =
-        runCatching { JSONObject(body) }.getOrNull()
+        runSuspendCatching { JSONObject(body) }.getOrNull()
             ?.optJSONObject("message")?.optJSONObject("header")
             ?.optInt("status_code", 0)
             ?.let { it == 401 || it == 402 } ?: false
@@ -214,12 +215,12 @@ object MusixmatchSource {
     private fun fetchToken(secret: String): String? {
         val url = "$BASE/token.get?app_id=$APP_ID&guid=$processGuid&format=json"
         val body = apiGet(sign(url, secret)) ?: return null
-        return runCatching { JSONObject(body) }.getOrNull()
+        return runSuspendCatching { JSONObject(body) }.getOrNull()
             ?.optJSONObject("message")?.optJSONObject("body")?.optString("user_token")
             ?.takeIf { it.isNotBlank() }
     }
 
-    private fun getSecret(): String = cachedSecret ?: runCatching {
+    private fun getSecret(): String = cachedSecret ?: runSuspendCatching {
         val page = browserGet(SEARCH_PAGE, "text/html,application/xhtml+xml")
             ?: error("search page unavailable")
         val script = APP_SCRIPT.find(page)?.groupValues?.get(1)
@@ -253,7 +254,7 @@ object MusixmatchSource {
     private fun browserGet(url: String, accept: String): String? =
         request(url, accept, cookie = "mxm_bab=AB")
 
-    private fun request(url: String, accept: String, cookie: String? = null): String? = runCatching {
+    private fun request(url: String, accept: String, cookie: String? = null): String? = runSuspendCatching {
         val request = okhttp3.Request.Builder().url(url)
             .header("User-Agent", Net.DESKTOP_UA)
             .header("Accept", accept)

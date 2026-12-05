@@ -83,6 +83,7 @@ import java.text.DateFormat
 import java.util.Date
 import java.util.Locale
 import androidx.compose.ui.res.stringResource
+import com.quackify.backend.core.util.runSuspendCatching
 
 private const val SHARE_NOTE_LIMIT = 140
 
@@ -210,7 +211,7 @@ fun LyricsShareDialog(
                     .clickable {
                         val selectedLines = selectedIndices.sorted().map { lyrics[it].text }
                         shareScope.launch {
-                            val card = runCatching {
+                            val card = runSuspendCatching {
                                 cardLayer.toImageBitmap().asAndroidBitmap()
                             }.getOrNull()
                             shareLyricCard(context, card, selectedLines, title, artist, note)
@@ -398,7 +399,7 @@ private fun ShareCardPreview(
 ) {
     val context = LocalContext.current
     val appIcon = remember {
-        runCatching {
+        runSuspendCatching {
             val drawable = context.packageManager.getApplicationIcon(context.packageName)
             val iconWidth = drawable.intrinsicWidth.coerceAtLeast(1)
             val iconHeight = drawable.intrinsicHeight.coerceAtLeast(1)
@@ -1057,7 +1058,7 @@ private fun shareLyricCard(
         putExtra(Intent.EXTRA_TEXT, text)
     }
     if (card != null) {
-        val shared = runCatching {
+        val shared = runSuspendCatching {
             val file = File(context.cacheDir, "share/lyric_card.png")
             file.parentFile?.mkdirs()
             file.outputStream().use { out -> card.compress(Bitmap.CompressFormat.PNG, 100, out) }
@@ -1071,5 +1072,5 @@ private fun shareLyricCard(
             send.type = "text/plain"
         }
     }
-    runCatching { context.startActivity(Intent.createChooser(send, context.getString(R.string.share_lyrics))) }
+    runSuspendCatching { context.startActivity(Intent.createChooser(send, context.getString(R.string.share_lyrics))) }
 }
