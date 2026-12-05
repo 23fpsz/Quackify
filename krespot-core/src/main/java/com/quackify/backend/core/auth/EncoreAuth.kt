@@ -691,6 +691,24 @@ object EncoreAuth {
     }
 
     /**
+     * Persists an edited display name (and avatar) for the active account
+     * into both the active-account keys and the multi-account snapshot, so
+     * every surface reading the account sees the new identity without a
+     * re-login or account switch.
+     */
+    fun saveProfileIdentity(context: Context, name: String, imageUrl: String) {
+        if (name.isBlank()) return
+        val id = activeAccountId(context)
+        val editor = prefs(context).edit().putString(KEY_NAME, name)
+        if (imageUrl.isNotBlank()) editor.putString(KEY_IMAGE, imageUrl)
+        if (id.isNotBlank()) {
+            editor.putString("multi.$id.name", name)
+            if (imageUrl.isNotBlank()) editor.putString("multi.$id.image", imageUrl)
+        }
+        editor.apply()
+    }
+
+    /**
      * Persists the accent color of a specific saved account — used to backfill
      * colors for accounts that were saved before their profile was ever opened,
      * so the account switcher can tint their avatars too.
