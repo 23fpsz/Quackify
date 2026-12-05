@@ -955,7 +955,7 @@ fun EncoreNowPlayingScreen(
         // phone-layout backdrop of its clock, while the tablet fullscreen
         // arrangement below answers its own ambience toggle the same way.
         val phoneMeshClock = if (!isTabletFullscreen && !docked && !videoActive && !canvasImmersive && !isLyricsFullscreen && AmbientOptions.npvMeshShimmer) {
-            rememberNpvBackdropClock("phoneMesh")
+            rememberNpvBackdropClock("phoneMesh", running = isPlaying)
         } else {
             null
         }
