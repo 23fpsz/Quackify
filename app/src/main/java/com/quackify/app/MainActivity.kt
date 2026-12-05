@@ -285,8 +285,8 @@ class MainActivity : ComponentActivity() {
     internal val homeArtistImages = mutableStateMapOf<String, String>()
     internal val homeArtistImagesPending = mutableStateSetOf<String>()
 
-    /** The artist uris this session has already asked for, picture or no picture. */
-    internal val homeArtistImagesSearched = mutableSetOf<String>()
+    /** Favourite artists a search answered without a picture; not asked again this session. */
+    internal val homeArtistImagesMissed = HashSet<String>()
     internal val artistCache = mutableMapOf<String, ArtistDetail>()
     internal var folderItems by mutableStateOf<List<LibraryItem>?>(null)
     internal var libraryItems by mutableStateOf<List<LibraryItem>?>(null)
@@ -591,31 +591,34 @@ class MainActivity : ComponentActivity() {
                                 }
                             }
                         }
-                        LaunchedEffect(playHistory, loading) {
+                        val favoriteArtists = remember(playHistory) { favoriteArtistsOf(playHistory) }
+                        val favoriteArtistKeys = remember(favoriteArtists) { favoriteArtists.map { it.artistUri } }
+                        LaunchedEffect(favoriteArtistKeys, loading) {
                             if (loading) return@LaunchedEffect
-                            val favorites = favoriteArtistsOf(playHistory)
-                            favorites.forEach { artist ->
-                                val uri = artist.artistUri
-                                if (homeArtistImages.containsKey(uri)) return@forEach
-                                // A lookup that landed counts as done, picture
-                                // or no picture: without remembering the
-                                // misses, every song the history grows asks
-                                // the catalogue again for an artist it
-                                // already said has nothing to show.
-                                if (uri in homeArtistImagesSearched) return@forEach
-                                // The card goes dark only while its own
-                                // lookup is in flight. Marking the whole
-                                // shelf up front left a cancelled pass
-                                // holding marks that nothing ever came
-                                // back to lift, and the cards shimmered on.
-                                homeArtistImagesPending.add(uri)
-                                val fetched = runSuspendCatching {
-                                    Search.section(context, com.quackify.backend.model.SearchKind.ARTIST, artist.artist.substringBefore(", "))
-                                        .firstOrNull { it.uri == uri }
-                                }.getOrNull()?.imageUrl?.takeIf { it.isNotBlank() }
-                                if (fetched != null) homeArtistImages[uri] = fetched
-                                homeArtistImagesSearched.add(uri)
-                                homeArtistImagesPending.remove(uri)
+                            val todo = favoriteArtists.filter {
+                                !homeArtistImages.containsKey(it.artistUri) &&
+                                    it.artistUri !in homeArtistImagesMissed
+                            }
+                            todo.forEach { homeArtistImagesPending.add(it.artistUri) }
+                            try {
+                                todo.forEach { artist ->
+                                    val uri = artist.artistUri
+                                    if (homeArtistImages.containsKey(uri)) {
+                                        homeArtistImagesPending.remove(uri)
+                                        return@forEach
+                                    }
+                                    val hits = runSuspendCatching {
+                                        Search.section(context, com.quackify.backend.model.SearchKind.ARTIST, artist.artist.substringBefore(", "))
+                                    }.getOrNull()
+                                    val fetched = hits?.firstOrNull { it.uri == uri }?.imageUrl?.takeIf { it.isNotBlank() }
+                                    when {
+                                        fetched != null -> homeArtistImages[uri] = fetched
+                                        !hits.isNullOrEmpty() -> homeArtistImagesMissed.add(uri)
+                                    }
+                                    homeArtistImagesPending.remove(uri)
+                                }
+                            } finally {
+                                todo.forEach { homeArtistImagesPending.remove(it.artistUri) }
                             }
                         }
 
