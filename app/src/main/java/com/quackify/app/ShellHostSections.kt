@@ -957,23 +957,28 @@ folderItems = null
  * method under the JVM 64KB limit. */
 internal fun MainActivity.onLoadMoreBrowseHandler(scope: kotlinx.coroutines.CoroutineScope, context: Context) {
 val current = browsePage
-if (current != null && !browseLoadingMore && LoadMoreBackoff.ready()) {
+if (current != null && !browseLoadingMore) {
     val next = current.nextOffset
     val uri = browseUri
     if (next != null && uri.isNotBlank()) {
         scope.launch {
             browseLoadingMore = true
-            val more = Browse.page(context, uri, next)
-            if (more != null && browsePage === current) {
-                browsePage = current.copy(
-                    sections = current.sections + more.sections,
-                    nextOffset = more.nextOffset,
-                )
-                LoadMoreBackoff.reset()
-            } else if (more == null) {
-                LoadMoreBackoff.failed()
+            try {
+                val more = Browse.page(context, uri, next)
+                if (more == null) {
+                    kotlinx.coroutines.delay(loadMoreBackoffMs(uri))
+                    return@launch
+                }
+                loadMoreFailures.remove(uri)
+                if (browsePage === current) {
+                    browsePage = current.copy(
+                        sections = current.sections + more.sections,
+                        nextOffset = more.nextOffset,
+                    )
+                }
+            } finally {
+                browseLoadingMore = false
             }
-            browseLoadingMore = false
         }
     }
 }
@@ -1703,7 +1708,7 @@ return Podcasts.addEpisodeComment(context, uri, text)
 internal fun MainActivity.onLoadMoreAlbumTracksHandler(scope: kotlinx.coroutines.CoroutineScope) {
 val uri = albumUri
 val current = albumTracks ?: return
-if (!albumLoadingMore && !albumLoading && albumHasMore && uri.isNotBlank() && LoadMoreBackoff.ready()) {
+if (!albumLoadingMore && !albumLoading && albumHasMore && uri.isNotBlank()) {
     val offset = albumNextOffset
     val generation = albumPageGeneration
     albumLoadingMore = true
@@ -1711,10 +1716,10 @@ if (!albumLoadingMore && !albumLoading && albumHasMore && uri.isNotBlank() && Lo
         try {
             val page = loadMoreAlbumTracks(uri, offset, albumDetail?.imageUrl.orEmpty())
             if (page == null) {
-                LoadMoreBackoff.failed()
+                kotlinx.coroutines.delay(loadMoreBackoffMs(uri))
                 return@launch
             }
-            LoadMoreBackoff.reset()
+            loadMoreFailures.remove(uri)
             val rows = withSavedStates(applicationContext, page.rows.map { it.toTrackItem() })
             if (uri != albumUri || generation != albumPageGeneration) return@launch
             if (albumTracks !== current) return@launch
@@ -1761,7 +1766,7 @@ scope.launch {
 internal fun MainActivity.onLoadMorePlaylistTracksHandler(scope: kotlinx.coroutines.CoroutineScope) {
 val uri = playlistUri
 val current = playlistTracks ?: return
-if (!playlistLoadingMore && !playlistLoading && playlistHasMore && uri.isNotBlank() && LoadMoreBackoff.ready()) {
+if (!playlistLoadingMore && !playlistLoading && playlistHasMore && uri.isNotBlank()) {
     val offset = playlistNextOffset
     val generation = playlistPageGeneration
     playlistLoadingMore = true
@@ -1769,10 +1774,10 @@ if (!playlistLoadingMore && !playlistLoading && playlistHasMore && uri.isNotBlan
         try {
             val page = loadMorePlaylistTracks(uri, offset)
             if (page == null) {
-                LoadMoreBackoff.failed()
+                kotlinx.coroutines.delay(loadMoreBackoffMs(uri))
                 return@launch
             }
-            LoadMoreBackoff.reset()
+            loadMoreFailures.remove(uri)
             if (uri != playlistUri || generation != playlistPageGeneration) return@launch
             if (playlistTracks !== current) return@launch
             playlistTracks = current + page.rows.map { it.toTrackItem() }
@@ -1916,6 +1921,23 @@ private object LoadMoreBackoff {
         until = 0L
         next = FIRST_MS
     }
+}
+
+
+/**
+ * Failed "load more" pages per list uri (main thread only). A failed page
+ * used to clear its loading flag at once, and the list's "near the end"
+ * trigger fired again on the next frame: offline, that was a request
+ * attempt per frame for as long as the list stayed on screen. A failure now
+ * keeps the flag up for a growing pause before the trigger may retry.
+ */
+private val loadMoreFailures = HashMap<String, Int>()
+
+/** How long a failed page holds its list before the next try: 2 s doubling to 30 s. */
+private fun loadMoreBackoffMs(key: String): Long {
+    val failures = (loadMoreFailures[key] ?: 0) + 1
+    loadMoreFailures[key] = failures
+    return (2_000L shl (failures - 1).coerceAtMost(4)).coerceAtMost(30_000L)
 }
 
 
