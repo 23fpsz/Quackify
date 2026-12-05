@@ -98,10 +98,6 @@ class PlaybackService : MediaBrowserServiceCompat() {
     private var lastIdentity = ""
     private var lastRecordedTrack = ""
 
-    /** Identity of the last queue pushed to the session; position ticks must not re-push it. */
-    private var lastQueueFingerprint = ""
-    private var lastQueueRef: List<*>? = null
-
     /** The track whose playback state last carried the seek action. */
     private var seekShownForTrack = ""
 
@@ -250,6 +246,9 @@ class PlaybackService : MediaBrowserServiceCompat() {
     private fun setUpSession(bridge: PlaybackBridge) {
         val session = MediaSessionCompat(this, "Quackify")
         this.session = session
+        // A new session starts with no queue: send it on the first update.
+        lastQueueKey = null
+        lastQueueRef = null
         session.setFlags(MediaSessionCompat.FLAG_HANDLES_QUEUE_COMMANDS)
         session.setSessionActivity(contentIntent())
         session.setCallback(object : MediaSessionCompat.Callback() {
@@ -493,6 +492,16 @@ class PlaybackService : MediaBrowserServiceCompat() {
         }
     }
 
+    /** Key of the queue last pushed to the session, so progress ticks do not re-send it. */
+    private var lastQueueKey: String? = null
+
+    /**
+     * The queue list the key above was built from. Ticks hand over the same
+     * list object, so it is compared by reference first and the 50-row key
+     * string is only rebuilt when the list really was replaced.
+     */
+    private var lastQueueRef: List<*>? = null
+
     private fun apply(state: ComposePlaybackState, progress: PlaybackProgressSnapshot) {
         if (finished) return
 
@@ -556,15 +565,17 @@ class PlaybackService : MediaBrowserServiceCompat() {
         accountListening(listening = hasTrack && state.isPlaying && !state.isBuffering && !state.controllingRemote)
         updatePlaybackState(session, state, progress, hasTrack)
 
+        // The queue only changes on track/queue edits; re-sending 50 parcelled
+        // descriptions on every progress tick was pure binder churn.
         val queueChanged = state.queue !== lastQueueRef
         lastQueueRef = state.queue
-        val queueFingerprint = if (queueChanged) {
+        val queueKey = if (queueChanged || lastQueueKey == null) {
             state.queue.take(50).joinToString("\u0001") { "${it.uri}|${it.title}|${it.artist}|${it.imageUrl}" }
         } else {
-            lastQueueFingerprint
+            lastQueueKey
         }
-        if (queueFingerprint != lastQueueFingerprint) {
-            lastQueueFingerprint = queueFingerprint
+        if (queueKey != lastQueueKey) {
+            lastQueueKey = queueKey
             val queueItems = state.queue.take(50).mapIndexed { index, track ->
                 val desc = MediaDescriptionCompat.Builder()
                     .setMediaId(track.uri)
