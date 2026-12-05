@@ -9,7 +9,6 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.keyframes
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -37,6 +36,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -442,11 +442,9 @@ fun EncoreChip(
 /**
  * - 12dp x 12dp bounding box (matches @dimen/encore_play_indicator_default_size)
  * - 3 vertical bars (width 2dp, spacing 2dp, corner radius 1dp)
- * - 1250ms cycle length at 60fps with authentic keyframed heights:
- *     Bar 1: 8dp -> 2dp -> 8dp -> 5dp -> 11dp -> 8dp
- *     Bar 2: 11dp -> 8dp -> 5dp -> 8dp -> 2dp -> 11dp
- *     Bar 3: 5dp -> 8dp -> 2dp -> 11dp -> 8dp -> 5dp
- * - Fixed 2dp bars when paused
+ * - 1250ms cycle with the same keyframed heights, interpolated from one
+ *   0..1 phase that is read only in the draw phase
+ * - Fixed 2dp bars when paused, with no animation running
  */
 @Composable
 fun EncorePlayIndicator(
@@ -455,80 +453,49 @@ fun EncorePlayIndicator(
     color: Color = EncoreColors.GreenLight,
     size: Dp = 12.dp
 ) {
-    val infiniteTransition = rememberInfiniteTransition(label = "encoreEqualizer")
+    val phase: State<Float>? = if (isPlaying) {
+        rememberInfiniteTransition(label = "encoreEqualizer").animateFloat(
+            initialValue = 0f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 1250, easing = LinearEasing),
+                repeatMode = androidx.compose.animation.core.RepeatMode.Restart
+            ),
+            label = "equalizerPhase"
+        )
+    } else {
+        null
+    }
 
-    val bar1Height by infiniteTransition.animateFloat(
-        initialValue = 8f,
-        targetValue = 8f,
-        animationSpec = infiniteRepeatable(
-            animation = keyframes {
-                durationMillis = 1250
-                8f at 0
-                2f at 250
-                8f at 500
-                5f at 750
-                11f at 1000
-                8f at 1250
-            },
-            repeatMode = androidx.compose.animation.core.RepeatMode.Restart
-        ),
-        label = "bar1Height"
-    )
-
-    val bar2Height by infiniteTransition.animateFloat(
-        initialValue = 11f,
-        targetValue = 11f,
-        animationSpec = infiniteRepeatable(
-            animation = keyframes {
-                durationMillis = 1250
-                11f at 0
-                8f at 250
-                5f at 500
-                8f at 750
-                2f at 1000
-                11f at 1250
-            },
-            repeatMode = androidx.compose.animation.core.RepeatMode.Restart
-        ),
-        label = "bar2Height"
-    )
-
-    val bar3Height by infiniteTransition.animateFloat(
-        initialValue = 5f,
-        targetValue = 5f,
-        animationSpec = infiniteRepeatable(
-            animation = keyframes {
-                durationMillis = 1250
-                5f at 0
-                8f at 250
-                2f at 500
-                11f at 750
-                8f at 1000
-                5f at 1250
-            },
-            repeatMode = androidx.compose.animation.core.RepeatMode.Restart
-        ),
-        label = "bar3Height"
-    )
-
-    Canvas(modifier = modifier.size(size)) {
+    androidx.compose.foundation.Canvas(modifier = modifier.size(size)) {
         val barWidth = 2.dp.toPx()
-        val radius = CornerRadius(1.dp.toPx())
-        repeat(3) { i ->
-            val barHeight = when (i) {
-                0 -> if (isPlaying) bar1Height else 2f
-                1 -> if (isPlaying) bar2Height else 2f
-                else -> if (isPlaying) bar3Height else 2f
-            }.dp.toPx()
-            val left = i * (this.size.width - barWidth) / 2f
+        val corner = androidx.compose.ui.geometry.CornerRadius(1.dp.toPx())
+        val gap = ((this.size.width - barWidth * 3f) / 2f).coerceAtLeast(0f)
+        val p = phase?.value
+        for (bar in 0 until 3) {
+            val heightDp = if (p == null) 2f else equalizerBarHeight(EQUALIZER_KEYFRAMES[bar], p)
+            val h = heightDp.dp.toPx().coerceAtMost(this.size.height)
             drawRoundRect(
                 color = color,
-                topLeft = Offset(left, this.size.height - barHeight),
-                size = Size(barWidth, barHeight),
-                cornerRadius = radius
+                topLeft = Offset(bar * (barWidth + gap), this.size.height - h),
+                size = Size(barWidth, h),
+                cornerRadius = corner
             )
         }
     }
+}
+
+private val EQUALIZER_KEYFRAMES = arrayOf(
+    floatArrayOf(8f, 2f, 8f, 5f, 11f, 8f),
+    floatArrayOf(11f, 8f, 5f, 8f, 2f, 11f),
+    floatArrayOf(5f, 8f, 2f, 11f, 8f, 5f),
+)
+
+private fun equalizerBarHeight(frames: FloatArray, phase: Float): Float {
+    val position = phase.coerceIn(0f, 1f) * (frames.size - 1)
+    val index = position.toInt().coerceAtMost(frames.size - 2)
+    val fraction = position - index
+    return frames[index] + (frames[index + 1] - frames[index]) * fraction
 }
 
 /**
