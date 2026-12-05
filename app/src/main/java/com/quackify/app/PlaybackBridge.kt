@@ -3996,6 +3996,7 @@ class PlaybackBridge(private val context: Context) {
     }
 
     private fun bannedCachedUri(uri: String): Boolean {
+        if (ArtistBanStore.snapshot().isEmpty()) return false
         val artist = artistUriOf(uri)
         return artist.isNotBlank() && ArtistBanStore.bannedCached(artist)
     }
