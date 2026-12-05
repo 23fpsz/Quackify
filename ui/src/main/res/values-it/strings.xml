@@ -148,7 +148,7 @@
     <string name="download_complete">Download completato</string>
     <string name="download_failed">Download non riuscito</string>
     <string name="downloading">Download in corso…</string>
-    <string name="downloading_percent">Download in corso…</string>
+    <string name="downloading_percent">Download in corso… %1$d%%</string>
     <string name="drag_to_reorder">Trascina per riordinare</string>
     <string name="earlier">Prima</string>
     <string name="edit">Modifica</string>
