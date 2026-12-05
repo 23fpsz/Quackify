@@ -40,6 +40,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
@@ -308,12 +309,12 @@ private fun coolNeighbourShift(): AnimatedContentTransitionScope<Int>.() -> Cont
 }
 
 /**
- * Scales the word row so the full line lands exactly on the stage's usable
+ * Scales the word row so a full line shrinks onto the stage's usable
  * width, and reports the scaled size as the layout's own: the glow band,
  * the neighbours and the translation slot all reserve the height the drawn
  * type actually needs, and the row never outgrows the slot it was given.
- * A lone short word is capped by the stage's height so filling the width
- * cannot turn two syllables into a poster.
+ * The fit never magnifies the type past its natural measure, and a tall
+ * stage caps it besides, so a short line keeps the size it was set in.
  */
 private fun Modifier.lineFit(
     naturalWidthPx: Float,
@@ -325,13 +326,14 @@ private fun Modifier.lineFit(
     } else {
         (incoming.maxHeight * 0.34f) / placeable.height.coerceAtLeast(1).toFloat()
     }
-    val fit = (availablePx / naturalWidthPx.coerceAtLeast(1f)).coerceAtMost(heightCap)
+    val fit = (availablePx / naturalWidthPx.coerceAtLeast(1f)).coerceAtMost(1f).coerceAtMost(heightCap)
     val width = (placeable.width * fit).roundToInt()
     val height = (placeable.height * fit).roundToInt()
     layout(width, height) {
         placeable.placeRelativeWithLayer(0, 0) {
             scaleX = fit
             scaleY = fit
+            transformOrigin = TransformOrigin(0f, 0f)
         }
     }
 }
