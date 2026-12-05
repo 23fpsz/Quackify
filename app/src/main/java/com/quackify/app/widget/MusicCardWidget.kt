@@ -27,6 +27,7 @@ import com.quackify.app.R
 import com.quackify.compose.components.RepeatMode
 import com.quackify.compose.components.ShuffleMode
 import com.quackify.compose.components.resolveRemoteImageUrl
+import com.quackify.backend.core.util.runSuspendCatching
 
 class MusicCardWidget : AppWidgetProvider() {
 
@@ -161,7 +162,7 @@ class MusicCardWidget : AppWidgetProvider() {
 
                 // Rounded artwork with fallback to existing logo_duck
                 val artUrl = resolveRemoteImageUrl(snapshot.coverUrl)
-                val art = artUrl?.let { url -> runCatching { WidgetArt.cached(url) }.getOrNull() }
+                val art = artUrl?.let { url -> runSuspendCatching { WidgetArt.cached(url) }.getOrNull() }
                 if (art != null && !art.isRecycled) {
                     try {
                         val maxDimension = 320

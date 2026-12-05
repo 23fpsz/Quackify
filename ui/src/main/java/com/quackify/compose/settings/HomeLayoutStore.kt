@@ -22,6 +22,7 @@ package com.quackify.compose.settings
 
 import android.content.Context
 import com.quackify.backend.core.store.AppPrefs
+import com.quackify.backend.core.util.runSuspendCatching
 
 /**
  * The home screen's own layout knobs: whether the daypart greeting opens
@@ -72,7 +73,7 @@ object HomeLayoutStore {
     fun sectionOrder(context: Context): List<String> {
         val raw = AppPrefs.prefs(context, PREFS).getString(KEY_SECTION_ORDER, null) ?: return emptyList()
         val keys = ArrayList<String>()
-        val array = runCatching { org.json.JSONArray(raw) }.getOrNull()
+        val array = runSuspendCatching { org.json.JSONArray(raw) }.getOrNull()
             ?: return emptyList()
         for (i in 0 until array.length()) {
             array.optString(i).takeIf { it.isNotBlank() }?.let { keys += it }

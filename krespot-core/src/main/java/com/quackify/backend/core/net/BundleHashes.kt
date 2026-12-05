@@ -28,6 +28,7 @@ import kotlinx.coroutines.sync.withLock
 import com.quackify.backend.core.log.Logs
 import com.quackify.backend.core.store.AppPrefs
 import org.json.JSONObject
+import com.quackify.backend.core.util.runSuspendCatching
 
 private val log = Logs.of(Logs.Module.HASHES)
 
@@ -65,7 +66,7 @@ object BundleHashes {
         val prefs = AppPrefs.prefs(context, PREFS)
         at = prefs.getLong(KEY_AT, 0L)
         val raw = prefs.getString(KEY_TABLE, null) ?: return
-        runCatching {
+        runSuspendCatching {
             val root = JSONObject(raw)
             val stored = LinkedHashMap<String, String>()
             root.keys().asSequence().forEach { name ->

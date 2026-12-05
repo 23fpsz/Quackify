@@ -25,6 +25,7 @@ import okhttp3.Response
 import okhttp3.WebSocket
 import okhttp3.WebSocketListener
 import org.json.JSONObject
+import com.quackify.backend.core.util.runSuspendCatching
 
 private val log = Logs.of(Logs.Module.PRESENCE)
 
@@ -119,7 +120,7 @@ internal class GatewaySocket(
         // half of the handshake, which a half-open path never sends — the
         // wedged-session case this exists for. cancel() always fires
         // onFailure, so the loop always wakes and dials again.
-        runCatching { dead?.cancel() }
+        runSuspendCatching { dead?.cancel() }
         start()
         nudge()
     }
@@ -193,7 +194,7 @@ internal class GatewaySocket(
         }
 
         override fun onMessage(webSocket: WebSocket, text: String) {
-            val frame = runCatching { JSONObject(text) }.getOrNull() ?: return
+            val frame = runSuspendCatching { JSONObject(text) }.getOrNull() ?: return
             when (GatewayOp.of(frame.optInt("op", -1))) {
                 GatewayOp.HELLO -> {
                     heartbeatInterval = frame.optJSONObject("d")
@@ -265,7 +266,7 @@ internal class GatewaySocket(
         val replay = lastPresence
         if (replay != null) {
             // Replay so a reconnect does not blank the card until the next track.
-            scope.launch { runCatching { deliver(replay) } }
+            scope.launch { runSuspendCatching { deliver(replay) } }
         } else {
             onBlankSession?.invoke()
         }
@@ -363,7 +364,7 @@ internal class GatewaySocket(
 
     private fun sendFrame(op: GatewayOp, body: JSONObject): Boolean {
         val socket = activeSocket ?: return false
-        return runCatching { socket.send(envelope(op, body)) }.getOrDefault(false)
+        return runSuspendCatching { socket.send(envelope(op, body)) }.getOrDefault(false)
     }
 
     @Volatile private var activeSocket: WebSocket? = null
@@ -377,7 +378,7 @@ internal class GatewaySocket(
         activeSocket?.close(1000, "shutdown")
         activeSocket = null
         scope.cancel()
-        runCatching { client.dispatcher.executorService.shutdown() }
+        runSuspendCatching { client.dispatcher.executorService.shutdown() }
     }
 
     companion object {

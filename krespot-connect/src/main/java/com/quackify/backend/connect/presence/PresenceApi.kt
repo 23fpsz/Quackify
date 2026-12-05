@@ -9,6 +9,7 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONObject
 import java.util.concurrent.TimeUnit
+import com.quackify.backend.core.util.runSuspendCatching
 
 private val log = Logs.of(Logs.Module.PRESENCE)
 
@@ -76,7 +77,7 @@ object PresenceApi {
 
     /** Whose token this is; null when the token is dead or the call fails. */
     suspend fun account(token: String): LinkedAccount? = withContext(Dispatchers.IO) {
-        runCatching {
+        runSuspendCatching {
             val request = Request.Builder()
                 .url("$API/users/@me")
                 .header("Authorization", token)
@@ -86,11 +87,11 @@ object PresenceApi {
             client.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) {
                     log.w("account lookup http ${response.code}")
-                    return@runCatching null
+                    return@runSuspendCatching null
                 }
-                val body = response.body?.string() ?: return@runCatching null
+                val body = response.body?.string() ?: return@runSuspendCatching null
                 val json = JSONObject(body)
-                val id = json.optString("id").takeIf { it.isNotBlank() } ?: return@runCatching null
+                val id = json.optString("id").takeIf { it.isNotBlank() } ?: return@runSuspendCatching null
                 val username = json.optString("username")
                 val display = json.optString("global_name").takeIf { it.isNotBlank() } ?: username
                 val avatar = json.optString("avatar")
@@ -118,7 +119,7 @@ object PresenceApi {
         imageUrl: String,
     ): String? = withContext(Dispatchers.IO) {
         synchronized(assetHandles) { assetHandles[imageUrl] }?.let { return@withContext it }
-        val handle = runCatching {
+        val handle = runSuspendCatching {
             val body = """{"urls":["$imageUrl"]}"""
                 .toRequestBody("application/json".toMediaType())
             val request = Request.Builder()
@@ -131,13 +132,13 @@ object PresenceApi {
             client.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) {
                     log.w("asset registration http ${response.code}")
-                    return@runCatching null
+                    return@runSuspendCatching null
                 }
-                val text = response.body?.string() ?: return@runCatching null
+                val text = response.body?.string() ?: return@runSuspendCatching null
                 val array = org.json.JSONArray(text)
-                if (array.length() == 0) return@runCatching null
+                if (array.length() == 0) return@runSuspendCatching null
                 val path = array.optJSONObject(0)?.optString("external_asset_path")
-                    ?.takeIf { it.isNotBlank() } ?: return@runCatching null
+                    ?.takeIf { it.isNotBlank() } ?: return@runSuspendCatching null
                 "mp:$path"
             }
         }.getOrNull()

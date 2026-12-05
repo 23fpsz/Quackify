@@ -17,6 +17,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.quackify.backend.core.util.runSuspendCatching
 
 object WidgetArt {
 
@@ -74,7 +75,7 @@ object WidgetArt {
         return bitmap
     }
 
-    private fun roundCorners(source: Bitmap): Bitmap = runCatching {
+    private fun roundCorners(source: Bitmap): Bitmap = runSuspendCatching {
         val radius = (minOf(source.width, source.height) * ROUND_FRACTION).coerceAtLeast(8f)
         val output = Bitmap.createBitmap(source.width, source.height, Bitmap.Config.ARGB_8888)
         val canvas = android.graphics.Canvas(output)
@@ -99,7 +100,7 @@ object WidgetArt {
         return File(File(context.cacheDir, DISK_DIR), name)
     }
 
-    private fun readDisk(context: Context, url: String): Bitmap? = runCatching {
+    private fun readDisk(context: Context, url: String): Bitmap? = runSuspendCatching {
         val file = diskFile(context, url)
         if (!file.exists()) return null
         file.setLastModified(System.currentTimeMillis())
@@ -117,7 +118,7 @@ object WidgetArt {
     }.getOrNull()
 
     private fun writeDisk(context: Context, url: String, bitmap: Bitmap) {
-        runCatching {
+        runSuspendCatching {
             val dir = File(context.cacheDir, DISK_DIR)
             if (!dir.exists()) dir.mkdirs()
             trimDisk(dir)
@@ -135,7 +136,7 @@ object WidgetArt {
         }
     }
 
-    private fun download(url: String): Bitmap? = runCatching {
+    private fun download(url: String): Bitmap? = runSuspendCatching {
         val connection = URL(url).openConnection() as HttpURLConnection
         connection.connectTimeout = CONNECT_TIMEOUT_MS
         connection.readTimeout = READ_TIMEOUT_MS

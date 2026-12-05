@@ -55,6 +55,7 @@ import java.net.URLEncoder
 import java.util.UUID
 import java.util.concurrent.CountDownLatch
 import kotlin.time.Duration.Companion.milliseconds
+import com.quackify.backend.core.util.runSuspendCatching
 
 private val log = Logs.of(Logs.Module.PLAYER)
 
@@ -98,7 +99,7 @@ internal object VideoDash {
         val profile = manifest.bestVideoProfile(preferredHeight) ?: return null
         val dir = File(context.cacheDir, "video-manifests").apply { mkdirs() }
         val file = File(dir, "mv-${manifest.sourceGid.take(12)}.mpd")
-        runCatching { file.writeText(build(manifest, profile)) }.getOrElse {
+        runSuspendCatching { file.writeText(build(manifest, profile)) }.getOrElse {
             log.w("mpd write failed ${it.message}")
             return null
         }
@@ -118,7 +119,7 @@ internal object VideoDash {
             if (remainderMs > 0) append("<S t=\"${full * segmentSec}\" d=\"${(remainderMs + 999) / 1000}\"/>")
         }
         val protection = manifest.encryption?.let { enc ->
-            val kid = runCatching { kidUuid(enc.keyId.ifBlank { audio.keyId }) }.getOrNull().orEmpty()
+            val kid = runSuspendCatching { kidUuid(enc.keyId.ifBlank { audio.keyId }) }.getOrNull().orEmpty()
             buildString {
                 append("<ContentProtection schemeIdUri=\"urn:mpeg:dash:mp4-protection:2011\" value=\"cenc\"")
                 if (kid.isNotBlank()) append(" cenc:default_KID=\"$kid\"")
@@ -271,11 +272,11 @@ internal class VideoEngine(
      */
     fun prewarmDrm() {
         scope.launch(Dispatchers.IO) {
-            val drm = runCatching { android.media.MediaDrm(C.WIDEVINE_UUID) }.getOrElse {
+            val drm = runSuspendCatching { android.media.MediaDrm(C.WIDEVINE_UUID) }.getOrElse {
                 log.w("video drm prewarm unavailable ${it.javaClass.simpleName}")
                 return@launch
             }
-            runCatching { drm.setPropertyString("securityLevel", "L3") }
+            runSuspendCatching { drm.setPropertyString("securityLevel", "L3") }
             try {
                 val session: ByteArray? = try {
                     drm.openSession()
@@ -285,13 +286,13 @@ internal class VideoEngine(
                         log.w("video drm prewarm failed to provision")
                         return@launch
                     }
-                    runCatching { drm.provideProvisionResponse(bytes) }
+                    runSuspendCatching { drm.provideProvisionResponse(bytes) }
                         .onFailure { log.w("video drm prewarm rejected ${it.javaClass.simpleName}") }
                         .getOrThrow()
                     drm.openSession()
                 }
                 if (session != null) {
-                    runCatching { drm.closeSession(session) }
+                    runSuspendCatching { drm.closeSession(session) }
                     log.i("video drm prewarmed, the device is provisioned")
                 }
             } catch (failure: Throwable) {
@@ -299,7 +300,7 @@ internal class VideoEngine(
             } finally {
                 // close() only exists from API 28; release() is its pre-P spelling.
                 @Suppress("DEPRECATION")
-                runCatching {
+                runSuspendCatching {
                     if (android.os.Build.VERSION.SDK_INT >= 28) drm.close() else drm.release()
                 }
             }
@@ -314,7 +315,7 @@ internal class VideoEngine(
      */
     private fun l3Provider(): ExoMediaDrm.Provider = ExoMediaDrm.Provider { uuid ->
         FrameworkMediaDrm.DEFAULT_PROVIDER.acquireExoMediaDrm(uuid).apply {
-            runCatching { setPropertyString("securityLevel", "L3") }
+            runSuspendCatching { setPropertyString("securityLevel", "L3") }
                 .onSuccess { log.i("video drm securityLevel forced to L3") }
                 .onFailure { log.w("video drm securityLevel refused ${it.message}") }
         }
@@ -482,7 +483,7 @@ internal class VideoEngine(
 }
 
 internal suspend fun provisionDevice(instance: android.media.MediaDrm): ByteArray? {
-    val request = runCatching { instance.provisionRequest }.getOrNull() ?: return null
+    val request = runSuspendCatching { instance.provisionRequest }.getOrNull() ?: return null
     val signed = String(request.data, Charsets.UTF_8)
     val separator = if (request.defaultUrl.contains("?")) "&" else "?"
     val url = request.defaultUrl + separator + "signedRequest=" + withContext(

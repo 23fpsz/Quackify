@@ -44,6 +44,7 @@ import java.util.TimeZone
 import java.util.UUID
 import kotlin.math.ln
 import kotlin.math.pow
+import com.quackify.backend.core.util.runSuspendCatching
 
 /**
  * Builds a plain-text report of everything worth knowing when debugging this
@@ -68,7 +69,7 @@ object DeviceInfo {
         out.appendLine()
 
         section(out, "App")
-        val pack = runCatching { app.packageManager.getPackageInfo(app.packageName, 0) }.getOrNull()
+        val pack = runSuspendCatching { app.packageManager.getPackageInfo(app.packageName, 0) }.getOrNull()
         line(out, "package", app.packageName)
         line(out, "versionName", pack?.versionName.orEmpty().ifBlank { "unknown" })
         line(out, "versionCode", pack?.let { versionCodeOf(it) } ?: "unknown")
@@ -84,9 +85,9 @@ object DeviceInfo {
         }
 
         section(out, "Session")
-        line(out, "loggedIn", runCatching { EncoreAuth.isLoggedIn(app) }.getOrDefault(false).toString())
+        line(out, "loggedIn", runSuspendCatching { EncoreAuth.isLoggedIn(app) }.getOrDefault(false).toString())
         line(out, "spDcLength", EncoreAuth.spDc(app).length.toString())
-        val account = runCatching { EncoreAuth.account(app) }.getOrNull()
+        val account = runSuspendCatching { EncoreAuth.account(app) }.getOrNull()
         if (account != null) {
             line(out, "account", account.name.ifBlank { "unknown" })
             line(out, "accountId", account.id.ifBlank { "unknown" })
@@ -94,19 +95,19 @@ object DeviceInfo {
             if (account.product.isNotBlank()) line(out, "product", account.product)
             if (account.country.isNotBlank()) line(out, "country", account.country)
         }
-        val saved = runCatching { EncoreAuth.savedAccounts(app) }.getOrDefault(emptyList())
+        val saved = runSuspendCatching { EncoreAuth.savedAccounts(app) }.getOrDefault(emptyList())
         line(out, "savedAccounts", saved.size.toString())
         saved.forEachIndexed { i, one ->
             line(out, "  account[$i]", "${one.name.ifBlank { "unknown" }} <${one.email.ifBlank { "-" }}> ${one.product}")
         }
-        val tokenLeft = runCatching { EncoreAuth.tokenRemainingMs(app) }.getOrDefault(-2L)
+        val tokenLeft = runSuspendCatching { EncoreAuth.tokenRemainingMs(app) }.getOrDefault(-2L)
         line(out, "accessToken", when {
             tokenLeft == -2L -> "unknown"
             EncoreAuth.token(app).isBlank() -> "none"
             tokenLeft < 0L -> "present (no expiry)"
             else -> "present, ${formatDuration(tokenLeft)} left"
         })
-        val clientLeft = runCatching { EncoreAuth.clientTokenRemainingMs(app) }.getOrDefault(-2L)
+        val clientLeft = runSuspendCatching { EncoreAuth.clientTokenRemainingMs(app) }.getOrDefault(-2L)
         line(out, "clientToken", when {
             clientLeft == -2L -> "unknown"
             EncoreAuth.clientToken(app).isBlank() -> "none"
@@ -139,7 +140,7 @@ object DeviceInfo {
         section(out, "Region")
         val locale = Locale.getDefault()
         line(out, "country", "${locale.country.ifBlank { "?" }} ${locale.displayCountry}")
-        runCatching {
+        runSuspendCatching {
             val telephony = app.getSystemService(Context.TELEPHONY_SERVICE) as? TelephonyManager
             if (telephony != null) {
                 line(out, "simCountry", telephony.simCountryIso.ifBlank { "?" })
@@ -159,7 +160,7 @@ object DeviceInfo {
         }
 
         section(out, "Memory")
-        runCatching {
+        runSuspendCatching {
             val runtime = Runtime.getRuntime()
             line(out, "javaHeap", "max=${formatBytes(runtime.maxMemory())} " +
                 "used=${formatBytes(runtime.totalMemory() - runtime.freeMemory())} " +
@@ -181,7 +182,7 @@ object DeviceInfo {
         section(out, "Storage")
         statFs(out, "data", Environment.getDataDirectory())
         statFs(out, "externalFiles", app.getExternalFilesDir(null) ?: app.filesDir)
-        runCatching {
+        runSuspendCatching {
             @Suppress("DEPRECATION")
             statFs(out, "externalRoot", Environment.getExternalStorageDirectory())
         }
@@ -206,11 +207,11 @@ object DeviceInfo {
         line(out, "refreshRateHz", refreshHz(context))
 
         section(out, "Network")
-        runCatching {
+        runSuspendCatching {
             val connectivity = app.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
             if (connectivity == null) {
                 line(out, "transport", "unavailable")
-                return@runCatching
+                return@runSuspendCatching
             }
             val network = connectivity.activeNetwork
             val capabilities = network?.let { connectivity.getNetworkCapabilities(it) }
@@ -246,7 +247,7 @@ object DeviceInfo {
         }.onFailure { line(out, "transport", "unavailable: ${it.message}") }
 
         section(out, "Battery")
-        runCatching {
+        runSuspendCatching {
             val sticky = app.registerReceiver(null, android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED))
             if (sticky != null) {
                 val level = sticky.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
@@ -269,7 +270,7 @@ object DeviceInfo {
         }.onFailure { line(out, "level", "unavailable: ${it.message}") }
 
         section(out, "WebView")
-        line(out, "engine", runCatching { WebViewCompat.getCurrentWebViewPackage(app)?.versionName }.getOrNull() ?: "unknown")
+        line(out, "engine", runSuspendCatching { WebViewCompat.getCurrentWebViewPackage(app)?.versionName }.getOrNull() ?: "unknown")
 
         section(out, "DRM / Widevine")
         writeWidevine(out)
@@ -278,11 +279,11 @@ object DeviceInfo {
     }
 
     private fun writeWidevine(out: StringBuilder) {
-        val supported = runCatching { MediaDrm.isCryptoSchemeSupported(WIDEVINE) }.getOrDefault(false)
+        val supported = runSuspendCatching { MediaDrm.isCryptoSchemeSupported(WIDEVINE) }.getOrDefault(false)
         line(out, "cryptoSchemeSupported", supported.toString())
         if (!supported) return
         var drm: MediaDrm? = null
-        runCatching {
+        runSuspendCatching {
             drm = MediaDrm(WIDEVINE)
             val instance = drm
             for (name in listOf(
@@ -290,10 +291,10 @@ object DeviceInfo {
                 "securityLevel", "systemId", "oemCryptoApiVersion",
                 "maxHdcpLevel", "connectedHdcpLevel", "usageReportingSupport",
             )) {
-                val value = runCatching { instance.getPropertyString(name) }.getOrNull()
+                val value = runSuspendCatching { instance.getPropertyString(name) }.getOrNull()
                 line(out, name, value?.ifBlank { "-" } ?: "n/a")
             }
-            val session = runCatching {
+            val session = runSuspendCatching {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                     instance.openSession(MediaDrm.SECURITY_LEVEL_SW_SECURE_CRYPTO)
                 } else {
@@ -301,7 +302,7 @@ object DeviceInfo {
                 }
             }.getOrNull()
             if (session != null) {
-                val level = runCatching {
+                val level = runSuspendCatching {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                         instance.getSecurityLevel(session).toString()
                     } else {
@@ -309,14 +310,14 @@ object DeviceInfo {
                     }
                 }.getOrDefault("unknown")
                 line(out, "sessionSecurityLevel", level)
-                runCatching { instance.closeSession(session) }
+                runSuspendCatching { instance.closeSession(session) }
             } else {
                 line(out, "sessionSecurityLevel", "session refused (not provisioned?)")
             }
         }.onFailure {
             line(out, "mediaDrm", "failed: ${it.javaClass.simpleName}: ${it.message}")
         }
-        runCatching {
+        runSuspendCatching {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                 drm?.close()
             } else {
@@ -327,7 +328,7 @@ object DeviceInfo {
     }
 
     private fun statFs(out: StringBuilder, label: String, dir: File) {
-        runCatching {
+        runSuspendCatching {
             val stats = StatFs(dir.absolutePath)
             line(out, "$label.available", formatBytes(stats.availableBytes))
             line(out, "$label.total", formatBytes(stats.totalBytes))
@@ -343,7 +344,7 @@ object DeviceInfo {
      */
     private fun refreshHz(context: Context): String {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            val direct = runCatching { context.display }.getOrNull()
+            val direct = runSuspendCatching { context.display }.getOrNull()
             if (direct != null && direct.refreshRate > 0f) {
                 return "%.1f".format(Locale.US, direct.refreshRate)
             }

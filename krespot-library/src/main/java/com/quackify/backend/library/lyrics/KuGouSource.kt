@@ -7,6 +7,7 @@ import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.net.URLEncoder
 import kotlin.math.abs
+import com.quackify.backend.core.util.runSuspendCatching
 
 object KuGouSource {
 
@@ -76,7 +77,7 @@ object KuGouSource {
             "&id=${encode(id)}&accesskey=${encode(accessKey)}"
         val json = getJson(url) ?: return null
         val content = json.optString("content").takeIf { it.isNotBlank() } ?: return null
-        val decoded = runCatching {
+        val decoded = runSuspendCatching {
             String(Base64.decode(content, Base64.DEFAULT), Charsets.UTF_8)
         }.getOrNull() ?: return null
         return decoded.takeUnless { isInstrumentalNotice(it) }

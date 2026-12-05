@@ -39,6 +39,7 @@ import com.quackify.compose.R
 import com.quackify.compose.theme.DmMono
 import com.quackify.compose.theme.EncoreColors
 import kotlin.math.exp
+import com.quackify.backend.core.util.runSuspendCatching
 
 private const val BAND = 0.17f
 private const val DIM = 0.16f
@@ -141,7 +142,7 @@ fun SplashScreen(modifier: Modifier = Modifier) {
     }
 }
 
-private fun buildLabel(context: Context): String = runCatching {
+private fun buildLabel(context: Context): String = runSuspendCatching {
     val info = context.packageManager.getPackageInfo(context.packageName, 0)
     val code = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
         info.longVersionCode

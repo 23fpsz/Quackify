@@ -16,6 +16,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.math.max
 import kotlin.math.min
+import com.quackify.backend.core.util.runSuspendCatching
 
 /**
  * Extracts a muted dominant color from remote artwork for player gradients
@@ -31,7 +32,7 @@ fun rememberArtworkDominantColor(
     LaunchedEffect(imageUrl) {
         if (imageUrl.isNullOrBlank()) return@LaunchedEffect
         val extracted = withContext(Dispatchers.IO) {
-            runCatching {
+            runSuspendCatching {
                 val drawable = context.imageLoader.execute(
                     ImageRequest.Builder(context)
                         .data(imageUrl)

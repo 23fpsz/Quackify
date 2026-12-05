@@ -58,6 +58,7 @@ import com.quackify.compose.theme.EncoreTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.quackify.backend.core.util.runSuspendCatching
 
 /**
  * The edit sheet on your own profile: the display name, the photo, and the
@@ -110,7 +111,7 @@ fun ProfileEditSheet(
         removePhoto = false
         scope.launch {
             val picked = withContext(Dispatchers.IO) {
-                runCatching {
+                runSuspendCatching {
                     val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
                     when {
                         bytes == null -> null to context.getString(R.string.profile_photo_read_failed)

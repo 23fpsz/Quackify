@@ -28,6 +28,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import com.quackify.backend.core.util.runSuspendCatching
 
 private val log = Logs.of(Logs.Module.MP3)
 
@@ -122,7 +123,7 @@ internal object YtStreamPool {
             OfflineSongs.open(context, key.substringBeforeLast('#'))?.let { offline ->
                 synchronized(pool) {
                     held(key, body)?.let {
-                        runCatching { offline.close() }
+                        runSuspendCatching { offline.close() }
                         return Ref(it)
                     }
                     val entry = Entry(key, body.url, offline)
@@ -157,7 +158,7 @@ internal object YtStreamPool {
         synchronized(pool) {
             // Lost the open race: the winner's bytes serve, ours were wasted.
             held(key, body)?.let {
-                runCatching { opened.close() }
+                runSuspendCatching { opened.close() }
                 return Ref(it)
             }
             val entry = Entry(key, body.url, opened)
@@ -251,7 +252,7 @@ internal object YtStreamPool {
                     if (pool[entry.key] === entry) pool.remove(entry.key)
                     entry.body
                 }
-                runCatching { body.close() }
+                runSuspendCatching { body.close() }
                 log.i("ytm buffer for '${entry.key.takeLast(16)}' torn down after the grace")
             }
         }

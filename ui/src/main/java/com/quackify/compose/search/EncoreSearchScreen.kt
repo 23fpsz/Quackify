@@ -102,6 +102,7 @@ import com.quackify.compose.theme.rememberBottomPadding
 import com.quackify.compose.util.rememberIsOffline
 import kotlinx.coroutines.delay
 import androidx.compose.ui.res.stringResource
+import com.quackify.backend.core.util.runSuspendCatching
 
 data class CategoryCard(
     val title: String,
@@ -562,7 +563,7 @@ fun EncoreSearchScreen(
                                     modifier = Modifier
                                         .size(22.dp)
                                         .clickable {
-                                            runCatching { voiceSearchLauncher.launch(speechIntent) }
+                                            runSuspendCatching { voiceSearchLauncher.launch(speechIntent) }
                                         }
                                 )
                             }

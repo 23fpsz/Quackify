@@ -47,6 +47,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlin.math.roundToLong
 import kotlin.time.Duration.Companion.milliseconds
+import com.quackify.backend.core.util.runSuspendCatching
 
 private val log = Logs.of(Logs.Module.PLAYER)
 
@@ -440,7 +441,7 @@ class KrespotPlayer(private val context: Context) {
             // fresh resolve but ahead of giving up, for the copy plays with
             // no round trip at all.
             OfflineSongs.stream(context, track.uri).takeIf { ConnectivityMonitor.isOffline() }
-                ?: runCatching { YtMusicStreams.resolve(context, track) }.getOrNull()
+                ?: runSuspendCatching { YtMusicStreams.resolve(context, track) }.getOrNull()
                 ?: OfflineSongs.stream(context, track.uri)
         }
         deferred.invokeOnCompletion { alternates.remove(track.uri, deferred) }
@@ -779,7 +780,7 @@ class KrespotPlayer(private val context: Context) {
     ): Deferred<AudioSource?> {
         resolving[trackUri]?.let { return it }
         val deferred = scope.async {
-            runCatching {
+            runSuspendCatching {
                 val known = hintFile.ifBlank { fileIds[trackUri].orEmpty() }
                 val fromKnown = known.takeIf { it.isNotBlank() }
                     ?.let { SourceResolver.resolve(context, spclient, trackUri, it, hintFormat) }

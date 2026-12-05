@@ -55,6 +55,7 @@ import androidx.compose.ui.unit.sp
 import com.quackify.compose.theme.EncoreAnimation
 import com.quackify.compose.theme.EncoreTheme
 import kotlin.math.roundToInt
+import com.quackify.backend.core.util.runSuspendCatching
 
 private tailrec fun Context.findActivity(): Activity? = when (this) {
     is Activity -> this
@@ -77,13 +78,13 @@ internal fun CoolLyricsStage(
         val activity = context.findActivity()
         val previous = activity?.requestedOrientation
         if (activity != null) {
-            runCatching {
+            runSuspendCatching {
                 activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
             }
         }
         onDispose {
             if (activity != null && previous != null) {
-                runCatching { activity.requestedOrientation = previous }
+                runSuspendCatching { activity.requestedOrientation = previous }
             }
         }
     }

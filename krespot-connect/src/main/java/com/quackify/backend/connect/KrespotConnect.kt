@@ -65,6 +65,7 @@ import com.quackify.backend.core.net.ConnectivityMonitor
 import com.quackify.backend.core.webview.SilentTokenRefresh
 import org.json.JSONArray
 import org.json.JSONObject
+import com.quackify.backend.core.util.runSuspendCatching
 
 private val log = Logs.of(Logs.Module.CONNECT)
 
@@ -186,7 +187,7 @@ class KrespotConnect(private val context: Context) {
             val token = usableToken()
             log.i("device=$deviceId dealer=${host.first} token=${token.length}B")
             if (_cluster.value == null) {
-                runCatching { seedCluster() }
+                runSuspendCatching { seedCluster() }
                     .onFailure { log.w("cluster seed failed ${it.javaClass.simpleName}: ${it.message}") }
             }
             try {
@@ -238,7 +239,7 @@ class KrespotConnect(private val context: Context) {
 
     /** A transfer request can also ride in as the bare options body, with no endpoint field. */
     private fun isTransferOptions(payload: String): Boolean =
-        runCatching { JSONObject(payload).has("transfer_options") }.getOrDefault(false)
+        runSuspendCatching { JSONObject(payload).has("transfer_options") }.getOrDefault(false)
 
     private suspend fun absorb(frame: DealerFrame) {
         when {
@@ -250,7 +251,7 @@ class KrespotConnect(private val context: Context) {
                         "frameHeaders=[${frame.headers.keys.joinToString(",")}]"
                 )
                 registerScope.launch {
-                    runCatching { register(frame.connectionId) }
+                    runSuspendCatching { register(frame.connectionId) }
                         .onFailure { log.w("register failed ${it.javaClass.simpleName}: ${it.message}") }
                 }
             }
@@ -512,7 +513,7 @@ class KrespotConnect(private val context: Context) {
                 .forEach { upcoming.putIfAbsent(it.uri, it) }
         }
         val next = upcoming.values.take(NEXT_TRACKS_MAX)
-        val metadata = runCatching { JSONObject(track.raw) }.getOrElse { JSONObject() }
+        val metadata = runSuspendCatching { JSONObject(track.raw) }.getOrElse { JSONObject() }
         if (metadata.length() == 0 && track.title.isNotBlank()) {
             metadata
                 .put("title", track.title)
@@ -584,7 +585,7 @@ class KrespotConnect(private val context: Context) {
     }
 
     private fun trackNode(track: ClusterTrack): JSONObject {
-        val metadata = runCatching { JSONObject(track.raw) }.getOrElse { JSONObject() }
+        val metadata = runSuspendCatching { JSONObject(track.raw) }.getOrElse { JSONObject() }
         if (metadata.length() == 0 && track.title.isNotBlank()) {
             metadata
                 .put("title", track.title)
@@ -653,7 +654,7 @@ class KrespotConnect(private val context: Context) {
     private suspend fun fetchCluster(): Boolean {
         val connection = _connectionId.value
         val response = if (connection.isBlank()) {
-            runCatching { Registration.cluster(context, spclient) }.getOrNull()
+            runSuspendCatching { Registration.cluster(context, spclient) }.getOrNull()
         } else {
             Registration.observer(context, spclient, deviceId, connection)
         }
@@ -671,7 +672,7 @@ class KrespotConnect(private val context: Context) {
         }
         if (parsed.devices.isEmpty()) {
             log.w("cluster refresh: the reply named no devices, root keys " +
-                    runCatching { JSONObject(body).keys().asSequence().joinToString(",") }
+                    runSuspendCatching { JSONObject(body).keys().asSequence().joinToString(",") }
                         .getOrDefault("-")
             )
         }

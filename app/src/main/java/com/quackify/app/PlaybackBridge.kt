@@ -80,6 +80,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONObject
 import kotlin.time.Duration.Companion.milliseconds
+import com.quackify.backend.core.util.runSuspendCatching
 
 /** Mirrors the seek bar's coarse view of the engine: position and duration only. */
 data class PlaybackProgressSnapshot(
@@ -595,7 +596,7 @@ class PlaybackBridge(private val context: Context) {
         get() = _state
         private set(value) {
             _state = value
-            runCatching { androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications() }
+            runSuspendCatching { androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications() }
         }
 
     /** Bumped whenever the server confirms a queue edit the user made, so
@@ -922,7 +923,7 @@ class PlaybackBridge(private val context: Context) {
                             lastFmSettings.sharedSecret
                         )
                     ) {
-                        runCatching {
+                        runSuspendCatching {
                             val api = com.quackify.app.lastfm.LastFmRuntime.client(
                                 lastFmSettings.apiKey,
                                 lastFmSettings.sharedSecret
@@ -1078,7 +1079,7 @@ class PlaybackBridge(private val context: Context) {
                 (decorated[uri] ?: queuedTail.firstOrNull { it.uri == uri })?.title.isNullOrBlank()
         }
         if (missing.isNotEmpty()) {
-            val rows = runCatching { TrackSource.decorate(context, missing) }.getOrDefault(emptyMap())
+            val rows = runSuspendCatching { TrackSource.decorate(context, missing) }.getOrDefault(emptyMap())
             rows.forEach { (uri, track) ->
                 decorated[uri] = TrackItem(
                     title = track.title,
@@ -1276,7 +1277,7 @@ class PlaybackBridge(private val context: Context) {
             }
         }
         dealer = scope.launch {
-            runCatching { connect.frames().collect { } }
+            runSuspendCatching { connect.frames().collect { } }
                 .onFailure { log.i("dealer stopped ${it.javaClass.simpleName}: ${it.message}") }
         }
         mirrors = scope.launch {
@@ -1434,7 +1435,7 @@ class PlaybackBridge(private val context: Context) {
 
     fun stop() {
         pauseRemoteOnExit()
-        runCatching {
+        runSuspendCatching {
             runBlocking { withTimeoutOrNull(2_000L.milliseconds) { playSession?.let { finishPlaySession(it, "logout") } } }
         }.onFailure { log.w("stream report on stop failed ${it.javaClass.simpleName}") }
         playSession = null
@@ -1443,13 +1444,13 @@ class PlaybackBridge(private val context: Context) {
         sleepEndOfTrackArmed = false
         sleepArmedTrackUri = ""
         connect.holdsStream = false
-        runCatching { context.applicationContext.unregisterReceiver(noisyReceiver) }
+        runSuspendCatching { context.applicationContext.unregisterReceiver(noisyReceiver) }
             .onFailure { log.w("noisy receiver unregister failed ${it.javaClass.simpleName}") }
-        runCatching {
+        runSuspendCatching {
             (context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager)
                 ?.unregisterAudioDeviceCallback(localOutputWatcher)
         }
-        runCatching {
+        runSuspendCatching {
             runBlocking { withTimeoutOrNull(2_000L.milliseconds) { connect.unregister() } }
         }.onFailure { log.w("unregister on stop failed ${it.javaClass.simpleName}") }
         dealer?.cancel()
@@ -1498,9 +1499,9 @@ class PlaybackBridge(private val context: Context) {
 
     fun reset() {
         log.i("reset, dropping the device state of the previous session")
-        runCatching { context.applicationContext.unregisterReceiver(noisyReceiver) }
+        runSuspendCatching { context.applicationContext.unregisterReceiver(noisyReceiver) }
             .onFailure { log.w("noisy receiver unregister failed ${it.javaClass.simpleName}") }
-        runCatching {
+        runSuspendCatching {
             (context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager)
                 ?.unregisterAudioDeviceCallback(localOutputWatcher)
         }
@@ -1514,7 +1515,7 @@ class PlaybackBridge(private val context: Context) {
         mirrors = null
         scope.cancel()
         if (player.isPlaying) player.pause()
-        runCatching {
+        runSuspendCatching {
             runBlocking {
                 withTimeoutOrNull(2_000L.milliseconds) {
                     if (connect.holdsStream && player.hasSource) {
@@ -1584,7 +1585,7 @@ class PlaybackBridge(private val context: Context) {
                     return@launch
                 }
                 val at = player.positionMs
-                val videoUri = if (episode) audioUri else runCatching {
+                val videoUri = if (episode) audioUri else runSuspendCatching {
                     VideoManifests.videoVersionUri(context, connect.spclientHost, audioUri)
                 }.getOrNull()
                 if (videoUri == null) {
@@ -1592,7 +1593,7 @@ class PlaybackBridge(private val context: Context) {
                     state = state.copy(videoSwitching = false)
                     return@launch
                 }
-                val source = runCatching {
+                val source = runSuspendCatching {
                     VideoManifests.resolve(context, connect.spclientHost, videoUri)
                 }.getOrNull()
                 if (source == null) {
@@ -1721,7 +1722,7 @@ class PlaybackBridge(private val context: Context) {
         if (episode && otherVideosAllowed && !VideoManifests.episodeVideoKnown(uri) && uri != videoPrefetchUri) {
             videoPrefetchUri = uri
             scope.launch {
-                runCatching { VideoManifests.episodeVideoId(context, connect.spclientHost, uri) }
+                runSuspendCatching { VideoManifests.episodeVideoId(context, connect.spclientHost, uri) }
                     .onFailure { log.w("episode video probe failed ${it.message}") }
                 refreshVideoFlags()
             }
@@ -1730,7 +1731,7 @@ class PlaybackBridge(private val context: Context) {
         if (available && !active && uri != videoPrefetchUri) {
             videoPrefetchUri = uri
             scope.launch {
-                runCatching { VideoManifests.resolve(context, connect.spclientHost, uri) }
+                runSuspendCatching { VideoManifests.resolve(context, connect.spclientHost, uri) }
                     .onFailure { log.w("video prefetch failed ${it.message}") }
             }
         }
@@ -2038,7 +2039,7 @@ class PlaybackBridge(private val context: Context) {
         }
         if (nextSmart) enhanceReset(cluster)
         delay(MODE_SETTLE_MS.milliseconds)
-        runCatching { connect.refreshCluster() }
+        runSuspendCatching { connect.refreshCluster() }
         publishModes()
     }
 
@@ -2371,7 +2372,7 @@ class PlaybackBridge(private val context: Context) {
             publishLocalFromEngine()
         }
         delay(MODE_SETTLE_MS.milliseconds)
-        runCatching { connect.refreshCluster() }
+        runSuspendCatching { connect.refreshCluster() }
         publishModes()
     }
 
@@ -2762,7 +2763,7 @@ class PlaybackBridge(private val context: Context) {
                     }
                 }
             }
-            "set_queue" -> scope.launch { runCatching { connect.refreshCluster(force = true) } }
+            "set_queue" -> scope.launch { runSuspendCatching { connect.refreshCluster(force = true) } }
             else -> log.i("remote command '${command.endpoint}' is not handled here yet")
         }
     }
@@ -2792,7 +2793,7 @@ class PlaybackBridge(private val context: Context) {
             publishLocalFromEngine()
         }
         delay(MODE_SETTLE_MS.milliseconds)
-        runCatching { connect.refreshCluster() }
+        runSuspendCatching { connect.refreshCluster() }
         publishModes()
     }
 
@@ -3015,7 +3016,7 @@ class PlaybackBridge(private val context: Context) {
         if (row.title.isBlank() &&
             (row.uri.startsWith("spotify:track:") || row.uri.startsWith("spotify:episode:"))
         ) {
-            runCatching { TrackSource.decorate(context, listOf(row.uri))[row.uri] }.getOrNull()?.let { found ->
+            runSuspendCatching { TrackSource.decorate(context, listOf(row.uri))[row.uri] }.getOrNull()?.let { found ->
                 row = row.copy(
                     title = found.title,
                     artistName = found.artists,
@@ -3100,7 +3101,7 @@ class PlaybackBridge(private val context: Context) {
         val windowAt = window.indexOfFirst { it.uri == uri }
         var row = windowAt.takeIf { it >= 0 }?.let { window[it] }
         if (row == null) {
-            val found = runCatching { TrackSource.decorate(this.context, listOf(uri))[uri] }.getOrNull()
+            val found = runSuspendCatching { TrackSource.decorate(this.context, listOf(uri))[uri] }.getOrNull()
             row = ClusterTrack(
                 uri = uri,
                 uid = TrackUid.get(uri),
@@ -3173,7 +3174,7 @@ class PlaybackBridge(private val context: Context) {
         if (state.chapters.isNotEmpty() && state.trackUri == uri) return
         state = state.copy(chapters = emptyList())
         scope.launch {
-            val spans = runCatching { Podcasts.chapters(context, uri) }.getOrDefault(emptyList())
+            val spans = runSuspendCatching { Podcasts.chapters(context, uri) }.getOrDefault(emptyList())
             if (spans.isEmpty() || player.state.value.trackUri != uri) return@launch
             state = state.copy(chapters = spans.map {
                 ChapterMarker(title = it.title, startMs = it.startMs, endMs = it.endMs)
@@ -3216,9 +3217,9 @@ class PlaybackBridge(private val context: Context) {
         primedStationFor = seed
         primeJob?.cancel()
         primeJob = scope.launch {
-            val station = runCatching { Krespot.artists.artistRadio(context, seed) }.getOrNull()
+            val station = runSuspendCatching { Krespot.artists.artistRadio(context, seed) }.getOrNull()
             if (station.isNullOrBlank()) return@launch
-            val rows = runCatching { Krespot.collections.collection(context, station) }.getOrNull()
+            val rows = runSuspendCatching { Krespot.collections.collection(context, station) }.getOrNull()
                 ?.tracks
                 ?.map { it.uri }
                 ?.filter { it.startsWith("spotify:track:") || it.startsWith("spotify:episode:") }
@@ -3412,7 +3413,7 @@ class PlaybackBridge(private val context: Context) {
     }
 
     private fun asQueued(track: ClusterTrack): ClusterTrack {
-        val metadata = runCatching { JSONObject(track.raw) }.getOrElse { JSONObject() }
+        val metadata = runSuspendCatching { JSONObject(track.raw) }.getOrElse { JSONObject() }
         metadata.put("is_queued", "true")
         return track.copy(provider = "queue", queued = true, raw = metadata.toString())
     }
@@ -3497,7 +3498,7 @@ class PlaybackBridge(private val context: Context) {
             state = state.copy(isPlaying = false, isBuffering = false)
         }
         scope.launch {
-            runCatching {
+            runSuspendCatching {
                 publishLocalFromEngine(
                     positionMs = failedAt,
                     playing = false,
@@ -3990,7 +3991,7 @@ class PlaybackBridge(private val context: Context) {
             pendingReasonStart = "click"
         }
         if ((contextUri.isBlank() || contextUri == uri) && isContainerUri(uri)) {
-            val first = runCatching { rowsOf(uri).firstOrNull() }.getOrNull()
+            val first = runSuspendCatching { rowsOf(uri).firstOrNull() }.getOrNull()
             if (!first.isNullOrBlank() && first != uri) {
                 log.i("playTrack '$uri' is a container, starting at '${first.takeLast(12)}'")
                 captureChain(uri)
@@ -4295,7 +4296,7 @@ class PlaybackBridge(private val context: Context) {
             return
         }
         log.i("leaving, pausing '${active.name}'")
-        runCatching {
+        runSuspendCatching {
             runBlocking { withTimeoutOrNull(2_000L.milliseconds) { connect.setPausedOn(active.id, playing = true) } }
         }.onFailure { log.w("pause on exit failed ${it.javaClass.simpleName}") }
         state = state.copy(isPlaying = false, isBuffering = false)
@@ -4365,7 +4366,7 @@ class PlaybackBridge(private val context: Context) {
         }
         hydrateTried += uri
         scope.launch {
-            val row = runCatching { TrackSource.decorate(context, listOf(uri))[uri] }.getOrNull()
+            val row = runSuspendCatching { TrackSource.decorate(context, listOf(uri))[uri] }.getOrNull()
             if (row == null) {
                 hydrateTried -= uri
                 log.w("hydrate: nothing came back for '${uri.takeLast(12)}', will retry")
@@ -4430,7 +4431,7 @@ class PlaybackBridge(private val context: Context) {
         if (uri in creditsTried) return
         creditsTried += uri
         scope.launch {
-            val credits = runCatching { Krespot.albums.credits(context, uri) }.getOrNull()
+            val credits = runSuspendCatching { Krespot.albums.credits(context, uri) }.getOrNull()
             if (credits == null) {
                 creditsTried -= uri
                 return@launch
@@ -5124,7 +5125,7 @@ class PlaybackBridge(private val context: Context) {
         playlistNames[contextUri]?.let { return it }
         if (playlistNameTried.add(contextUri)) {
             scope.launch {
-                val name = runCatching {
+                val name = runSuspendCatching {
                     Krespot.collections.collection(context, contextUri)?.title
                 }.getOrNull()?.trim().orEmpty()
                 if (name.isBlank()) return@launch
@@ -5143,7 +5144,7 @@ class PlaybackBridge(private val context: Context) {
         decoratePending = uris
         decorateJob?.cancel()
         decorateJob = scope.launch {
-            val rows = runCatching { TrackSource.decorate(context, uris) }.getOrDefault(emptyMap())
+            val rows = runSuspendCatching { TrackSource.decorate(context, uris) }.getOrDefault(emptyMap())
             decoratePending = emptyList()
             if (!isActive) return@launch
             uris.forEach { uri -> if (rows[uri] == null) undecoratable += uri }
@@ -5303,7 +5304,7 @@ class PlaybackBridge(private val context: Context) {
             return
         }
         restoreJob = scope.launch {
-            val rows = runCatching { rowsOf(contextUri) }.getOrNull().orEmpty()
+            val rows = runSuspendCatching { rowsOf(contextUri) }.getOrNull().orEmpty()
             if (rows.isEmpty()) {
                 log.w("restore: '${contextUri.take(32)}' gave no rows back")
                 return@launch
@@ -5368,7 +5369,7 @@ class PlaybackBridge(private val context: Context) {
         val all = ArrayList<String>(minOf(total, CONTEXT_ROWS_MAX))
         all += first
         while (all.size < total && all.size < CONTEXT_ROWS_MAX) {
-            val page = runCatching { Krespot.collections.collectionMore(context, contextUri, all.size) }
+            val page = runSuspendCatching { Krespot.collections.collectionMore(context, contextUri, all.size) }
                 .getOrNull() ?: break
             val rows = page.rows.map { it.uri }.filter { it.isNotBlank() }
             if (rows.isEmpty() || page.fetched <= 0) break
@@ -5383,7 +5384,7 @@ class PlaybackBridge(private val context: Context) {
         chainFullContext = contextUri
         chainFullJob?.cancel()
         chainFullJob = scope.launch {
-            val all = runCatching { rowsOf(contextUri) }.getOrNull().orEmpty()
+            val all = runSuspendCatching { rowsOf(contextUri) }.getOrNull().orEmpty()
             if (all.size <= rows.size) return@launch
             if (chainContext != contextUri || chainRows.size < rows.size || chainRows.size >= all.size) {
                 return@launch
@@ -5426,7 +5427,7 @@ class PlaybackBridge(private val context: Context) {
             }
             if (chainRows.isEmpty()) {
                 scope.launch {
-                    val fetched = runCatching { rowsOf(contextUri) }.getOrNull().orEmpty()
+                    val fetched = runSuspendCatching { rowsOf(contextUri) }.getOrNull().orEmpty()
                     if (fetched.size < 2 || chainContext != contextUri || chainRows.isNotEmpty()) return@launch
                     chainRows = fetched
                     rememberChain(contextUri)
@@ -6204,12 +6205,12 @@ class PlaybackBridge(private val context: Context) {
         val seed = ended.takeIf { it.startsWith("spotify:track:") }
             ?: chainRows.lastOrNull { it.startsWith("spotify:track:") }
             ?: return
-        val station = runCatching { Krespot.artists.artistRadio(context, seed) }.getOrNull()
+        val station = runSuspendCatching { Krespot.artists.artistRadio(context, seed) }.getOrNull()
         if (station.isNullOrBlank()) {
             log.w("autoplay: no station for '${seed.takeLast(12)}', staying quiet")
             return
         }
-        val rows = runCatching { Krespot.collections.collection(context, station) }.getOrNull()
+        val rows = runSuspendCatching { Krespot.collections.collection(context, station) }.getOrNull()
             ?.tracks
             ?.map { it.uri }
             ?.filter { it.startsWith("spotify:track:") || it.startsWith("spotify:episode:") }

@@ -25,6 +25,7 @@ import com.quackify.backend.core.log.Logs
 import com.quackify.backend.core.net.Net
 import org.json.JSONArray
 import org.json.JSONObject
+import com.quackify.backend.core.util.runSuspendCatching
 
 private val log = Logs.of(Logs.Module.SOURCE)
 
@@ -140,7 +141,7 @@ object VideoManifests {
             return cached
         }
         val gid = trackUri.removePrefix("spotify:track:")
-        val hex = runCatching { gidBase62ToHex(gid) }.getOrNull()
+        val hex = runSuspendCatching { gidBase62ToHex(gid) }.getOrNull()
         if (hex.isNullOrBlank()) {
             log.w("video: '$trackUri' is not a base62 id")
             return null

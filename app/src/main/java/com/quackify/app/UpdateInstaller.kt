@@ -15,6 +15,7 @@ import com.quackify.compose.screens.AppUpdate
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
+import com.quackify.backend.core.util.runSuspendCatching
 
 object UpdateInstaller {
     const val ERR_PERMISSION_REQUIRED = "Unknown app install permission required"
@@ -35,7 +36,7 @@ object UpdateInstaller {
 
     fun canRequestPackageInstalls(context: Context): Boolean {
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            runCatching { context.packageManager.canRequestPackageInstalls() }.getOrDefault(true)
+            runSuspendCatching { context.packageManager.canRequestPackageInstalls() }.getOrDefault(true)
         } else {
             true
         }
@@ -43,7 +44,7 @@ object UpdateInstaller {
 
     fun openInstallPermissionSettings(context: Context) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            runCatching {
+            runSuspendCatching {
                 android.widget.Toast.makeText(
                     context,
                     "Please allow installing unknown apps to complete the update",
@@ -56,10 +57,10 @@ object UpdateInstaller {
             ).apply {
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }
-            runCatching {
+            runSuspendCatching {
                 context.startActivity(intent)
             }.onFailure {
-                runCatching {
+                runSuspendCatching {
                     context.startActivity(Intent(Settings.ACTION_SECURITY_SETTINGS).apply {
                         addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                     })
@@ -72,7 +73,7 @@ object UpdateInstaller {
         context: Context,
         update: AppUpdate,
         onProgress: (doneBytes: Long, totalBytes: Long, speedBps: Long) -> Unit,
-    ): File? = runCatching {
+    ): File? = runSuspendCatching {
         val cached = cachedApk(context, update)
         if (cached != null) {
             log.i("Update APK already downloaded: ${cached.name} (${cached.length()} bytes)")
@@ -133,7 +134,7 @@ object UpdateInstaller {
         }
 
         // Try PackageInstaller session first
-        runCatching {
+        runSuspendCatching {
             installViaPackageInstaller(context, file, onResult)
         }.onFailure { err ->
             log.w("PackageInstaller failed (${err.message}); falling back to ACTION_VIEW intent")
@@ -142,7 +143,7 @@ object UpdateInstaller {
     }
 
     private fun installViaIntent(context: Context, file: File, onResult: (Boolean, String) -> Unit) {
-        runCatching {
+        runSuspendCatching {
             val uri = FileProvider.getUriForFile(
                 context,
                 "${context.packageName}.fileprovider",
@@ -177,13 +178,13 @@ object UpdateInstaller {
                 when (status) {
                     PackageInstaller.STATUS_SUCCESS -> onResult(true, "")
                     PackageInstaller.STATUS_PENDING_USER_ACTION -> {
-                        val confirm = runCatching {
+                        val confirm = runSuspendCatching {
                             @Suppress("DEPRECATION")
                             intent.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)
                         }.getOrNull()
                         if (confirm != null) {
                             confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                            runCatching { context.startActivity(confirm) }
+                            runSuspendCatching { context.startActivity(confirm) }
                                 .onSuccess { onResult(true, "") }
                                 .onFailure {
                                     log.w("Failed to start confirmation activity, falling back to intent")
@@ -215,8 +216,8 @@ object UpdateInstaller {
             }
             session.commit(sender.intentSender)
         } catch (t: Throwable) {
-            runCatching { session.abandon() }
-            runCatching { context.unregisterReceiver(receiver) }
+            runSuspendCatching { session.abandon() }
+            runSuspendCatching { context.unregisterReceiver(receiver) }
             throw t
         }
     }

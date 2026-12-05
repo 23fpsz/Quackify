@@ -20,6 +20,7 @@ import com.quackify.compose.components.resolveRemoteImageUrl
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.math.abs
+import com.quackify.backend.core.util.runSuspendCatching
 
 /**
  */
@@ -89,7 +90,7 @@ fun rememberDominantColor(
         }
 
         val serverColor = withContext(Dispatchers.IO) {
-            runCatching {
+            runSuspendCatching {
                 ExtractedColorsSource.extracted(context, resolved)
             }.getOrNull()
         }
@@ -122,6 +123,6 @@ fun rememberDominantColor(
 }
 
 fun parseServerColor(hex: String): Color =
-    runCatching {
+    runSuspendCatching {
         Color(android.graphics.Color.parseColor(hex))
     }.getOrDefault(Color(0xFF121212))
