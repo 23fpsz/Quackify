@@ -65,7 +65,7 @@ fun EncoreArtworkImage(
     cornerRadius: Dp? = null,
     fallbackColor: Color = Color(0xFF282828),
     contentScale: ContentScale = ContentScale.Crop,
-    requestSize: Int = 256,
+    requestSize: Int? = null,
     loading: Boolean = false
 ) {
     val effectiveShape = shape ?: (if (cornerRadius != null && cornerRadius > 0.dp) RoundedCornerShape(cornerRadius) else null)
@@ -74,11 +74,16 @@ fun EncoreArtworkImage(
     var loaded by remember(resolvedUrl) { mutableStateOf(false) }
     var attempt by remember(resolvedUrl) { mutableIntStateOf(0) }
     val context = LocalContext.current
-    val request = remember(resolvedUrl, attempt) {
+    val request = remember(resolvedUrl, attempt, requestSize) {
         ImageRequest.Builder(context)
             .data(resolvedUrl)
             .crossfade(true)
-            .size(requestSize)
+            // The request sizes the decode, not the draw: a fixed 256 handed
+            // every surface — the full-width hero included — a 256px bitmap to
+            // stretch over however many thousand pixels it drew, and blurred
+            // whatever source it wore. Unsized, the request reads the box it
+            // lands in, and every surface decodes at the size it draws.
+            .apply { if (requestSize != null) size(requestSize) }
             .setParameter("retry", attempt)
             .build()
     }
