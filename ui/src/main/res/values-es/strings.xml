@@ -148,6 +148,7 @@
     <string name="download_complete">Descarga completada</string>
     <string name="download_failed">Error en la descarga</string>
     <string name="downloading">Descargando…</string>
+    <string name="downloading_percent">Descargando…</string>
     <string name="drag_to_reorder">Arrastra para reordenar</string>
     <string name="earlier">Antes</string>
     <string name="edit">Editar</string>
