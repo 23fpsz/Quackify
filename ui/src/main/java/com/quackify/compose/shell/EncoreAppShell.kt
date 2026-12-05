@@ -1042,10 +1042,6 @@ fun EncoreAppShell(
         )
     }
 
-    val currentProgress = progressState?.progress ?: local.progress
-    val currentPositionMs = progressState?.positionMs ?: local.positionMs
-    val durationMs = progressState?.durationMs ?: 0L
-
     BackHandler(
         enabled = isPlayerExpanded ||
                 flags.isProfileDrawerOpen ||
