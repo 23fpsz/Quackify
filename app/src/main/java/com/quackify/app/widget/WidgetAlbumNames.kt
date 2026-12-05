@@ -49,10 +49,19 @@ object WidgetAlbumNames {
             if (!inFlight.add(albumUri)) return
         }
         scope.launch {
-            val title = runCatching { Krespot.albums.album(context, albumUri)?.title }.getOrNull().orEmpty()
-            names[albumUri] = title
-            synchronized(inFlight) { inFlight.remove(albumUri) }
-            if (title.isNotBlank()) WidgetSync.refreshSoon(context)
+            try {
+                val title = try {
+                    Krespot.albums.album(context, albumUri)?.title
+                } catch (cancellation: kotlin.coroutines.cancellation.CancellationException) {
+                    throw cancellation
+                } catch (failure: Throwable) {
+                    null
+                }.orEmpty()
+                names[albumUri] = title
+                if (title.isNotBlank()) WidgetSync.refreshSoon(context)
+            } finally {
+                synchronized(inFlight) { inFlight.remove(albumUri) }
+            }
         }
     }
 }

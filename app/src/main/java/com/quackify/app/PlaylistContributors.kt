@@ -12,6 +12,7 @@ import com.quackify.backend.core.log.Logs
 import com.quackify.backend.library.Krespot
 import com.quackify.backend.model.PlaylistMember
 import com.quackify.backend.model.PlaylistPermissions
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
@@ -29,12 +30,17 @@ class PlaylistContributorController(
     var busyIds by mutableStateOf<Set<String>>(emptySet())
         private set
 
-    /** Reloads the member list; called every time the sheet opens. */
     fun refresh() {
         if (!playlistUri.startsWith("spotify:playlist:")) return
         scope.launch {
             loading = true
-            val result = runCatching { Krespot.playlists.permissions(context, playlistUri) }.getOrNull()
+            val result = try {
+                Krespot.playlists.permissions(context, playlistUri)
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (failure: Throwable) {
+                null
+            }
             permissions = result
             loading = false
             log.i("contributors '$playlistUri' -> ${result?.members?.size ?: 0} member(s) " +
@@ -46,13 +52,22 @@ class PlaylistContributorController(
     private fun mutate(userId: String, label: String, errorText: String, block: suspend () -> Boolean) {
         scope.launch {
             busyIds = busyIds + userId
-            val ok = runCatching { block() }.getOrDefault(false)
-            busyIds = busyIds - userId
-            log.i("$label $userId on '$playlistUri' ok=$ok")
-            if (ok) {
-                refresh()
-            } else {
-                Toast.makeText(context, errorText, Toast.LENGTH_SHORT).show()
+            try {
+                val ok = try {
+                    block()
+                } catch (cancellation: CancellationException) {
+                    throw cancellation
+                } catch (failure: Throwable) {
+                    false
+                }
+                log.i("$label $userId on '$playlistUri' ok=$ok")
+                if (ok) {
+                    refresh()
+                } else {
+                    Toast.makeText(context, errorText, Toast.LENGTH_SHORT).show()
+                }
+            } finally {
+                busyIds = busyIds - userId
             }
         }
     }
