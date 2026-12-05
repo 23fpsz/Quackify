@@ -73,6 +73,7 @@ internal object YtStreamPool {
 
     /** The queue's one warm slot: the next handover's pinned buffer. */
     private var pinned: Pin? = null
+    private var pinGeneration = 0L
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
@@ -181,10 +182,15 @@ internal object YtStreamPool {
      * as usual and the window keeps filling.
      */
     fun warmHead(key: String, stream: YtStream, context: Context, bytes: Long) {
+        val ticket = synchronized(pool) { ++pinGeneration }
         scope.launch(Dispatchers.IO) {
             val opened = attach(key, stream, context) ?: return@launch
             val entry = (opened as Ref).entry
             val (previous, park) = synchronized(pool) {
+                if (ticket != pinGeneration) {
+                    opened.close()
+                    return@launch
+                }
                 val old = pinned
                 pinned = Pin(key, entry)
                 // Only a lone pin parks: anyone else reading wants the pull
@@ -212,7 +218,7 @@ internal object YtStreamPool {
 
     /** Drops the queue's pin, whichever rendition it holds. */
     fun unpinAll() {
-        val pin = synchronized(pool) { pinned.also { pinned = null } } ?: return
+        val pin = synchronized(pool) { pinGeneration++; pinned.also { pinned = null } } ?: return
         detach(pin.entry)
     }
 
