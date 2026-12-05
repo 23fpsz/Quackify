@@ -4158,8 +4158,21 @@ private fun TabletControlCard(
         ) {
             if (wide) {
                 // The quiet card: the title holds the left edge; the heart
-                // and the timeline ride the right one together.
-                if (idle) {
+                // and the timeline ride the right one together. The handover
+                // rides the ambient clock: the heart, the timeline and the
+                // transport trade their places in one crossfade, never a
+                // jump cut.
+                AnimatedContent(
+                    targetState = idle,
+                    transitionSpec = {
+                        fadeIn(tween(AMBIENT_IDLE_FADE_MS, easing = EncoreAnimation.DecelerateInterpolator))
+                            .togetherWith(
+                                fadeOut(tween(AMBIENT_IDLE_FADE_MS, easing = EncoreAnimation.DecelerateInterpolator))
+                            )
+                    },
+                    label = "wideControlCardIdleHandover"
+                ) { quiet ->
+                if (quiet) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
@@ -4229,7 +4242,7 @@ private fun TabletControlCard(
                             isLoading = isLoading,
                             canSeek = canSeek,
                             markers = chapterFractions(chapters, durationMs),
-                            minimal = idle
+                            minimal = quiet
                         )
                     }
 
@@ -4261,10 +4274,22 @@ private fun TabletControlCard(
                     }
                 }
                 }
+                }
             } else {
                 // The narrow quiet card: the heart sits beside the timeline,
                 // the transport folds away, the row reads one thought thin.
-                if (idle) {
+                // The same ambient crossfade hands the thin card over.
+                AnimatedContent(
+                    targetState = idle,
+                    transitionSpec = {
+                        fadeIn(tween(AMBIENT_IDLE_FADE_MS, easing = EncoreAnimation.DecelerateInterpolator))
+                            .togetherWith(
+                                fadeOut(tween(AMBIENT_IDLE_FADE_MS, easing = EncoreAnimation.DecelerateInterpolator))
+                            )
+                    },
+                    label = "narrowControlCardIdleHandover"
+                ) { quiet ->
+                if (quiet) {
                     TabletTrackInfo(
                         title = title,
                         artist = artist,
@@ -4332,7 +4357,7 @@ private fun TabletControlCard(
                     isLoading = isLoading,
                     canSeek = canSeek,
                     markers = chapterFractions(chapters, durationMs),
-                    minimal = idle
+                    minimal = quiet
                 )
 
                 Spacer(modifier = Modifier.height(8.dp))
@@ -4372,6 +4397,7 @@ private fun TabletControlCard(
             }
         }
     }
+}
 }
 
 @Composable
