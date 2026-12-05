@@ -123,17 +123,20 @@ object ProfileEditing {
             return false
         }
         val username = username(context) ?: return false
-        // UpdateUserRequest { mask: [NAME] user_profile { name } }: the
-        // mask names the field being touched (NAME = 1), the nested
-        // message carries the new value.
-        val profileMessage = protobufField(2, newName)
+        // UpdateUserRequest { mask: FieldMask["name"] user_profile { name: StringValue } }:
+        // the mask names the field being touched (field 1, a FieldMask), the
+        // nested message (field 2) wraps the new value in a StringValue.
+        val profileMessage = protobufMessage(2, protobufField(1, newName))
         val body = ByteArrayOutputStream()
-        body.writeAll(varintField(1, 1)) // mask: enum NAME = 1
-        body.writeAll(protobufMessage(2, profileMessage)) // user_profile
+        body.writeAll(fieldMaskMessage(1, listOf("name")))
+        body.writeAll(protobufMessage(2, profileMessage))
         val response = Net.requestBytes(
             "POST",
             "$IDENTITY/user/username/$username",
-            headers(context) + mapOf("Content-Type" to "application/x-protobuf"),
+            headers(context) + mapOf(
+                "Content-Type" to "application/x-protobuf",
+                "Accept" to "application/x-protobuf",
+            ),
             body.toByteArray(),
             tag = "profile/rename",
         )
@@ -188,15 +191,16 @@ object ProfileEditing {
         showPublishedPlaylists: Boolean? = null,
     ): Boolean {
         val username = username(context) ?: return false
-        // StoreSettingsRequest field numbers: username(1) userId(2)
-        // mask(3, repeated enum) allow_follows(4) show_follows(5)
-        // show_published_playlists(6). Enum values: show_follows=1,
-        // show_published_playlists=2, allow_follows=3.
+        // StoreSettingsRequest field numbers: username(1) mask(3, FieldMask
+        // of field names) allow_follows(4) show_follows(5)
+        // show_published_playlists(6).
+        val mask = ArrayList<String>()
+        if (showFollows != null) mask += "show_follows"
+        if (showPublishedPlaylists != null) mask += "show_published_playlists"
+        if (allowFollows != null) mask += "allow_follows"
         val body = ByteArrayOutputStream()
         body.writeAll(protobufField(1, username))
-        if (allowFollows != null) body.writeAll(varintField(3, 3))
-        if (showFollows != null) body.writeAll(varintField(3, 1))
-        if (showPublishedPlaylists != null) body.writeAll(varintField(3, 2))
+        body.writeAll(fieldMaskMessage(3, mask))
         if (allowFollows != null) body.writeAll(varintField(4, if (allowFollows) 1L else 0L))
         if (showFollows != null) body.writeAll(varintField(5, if (showFollows) 1L else 0L))
         if (showPublishedPlaylists != null) {
@@ -205,7 +209,10 @@ object ProfileEditing {
         val response = Net.requestBytes(
             "POST",
             "$PRIVACY/store-settings",
-            headers(context) + mapOf("Content-Type" to "application/x-protobuf"),
+            headers(context) + mapOf(
+                "Content-Type" to "application/x-protobuf",
+                "Accept" to "application/x-protobuf",
+            ),
             body.toByteArray(),
             tag = "profile/privacy-store",
         )
@@ -281,6 +288,13 @@ object ProfileEditing {
         out.writeAll(varintLengthPrefix(payload.size))
         out.writeAll(payload)
         return out.toByteArray()
+    }
+
+    /** A FieldMask: a nested message whose only field is the repeated path list. */
+    private fun fieldMaskMessage(field: Int, paths: List<String>): ByteArray {
+        val inner = ByteArrayOutputStream()
+        for (path in paths) inner.writeAll(protobufField(1, path))
+        return protobufMessage(field, inner.toByteArray())
     }
 
     private fun varintTag(tag: Int): ByteArray {
