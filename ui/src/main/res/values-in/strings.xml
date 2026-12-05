@@ -206,6 +206,15 @@
     <string name="local_files_empty">Belum ada file lokal</string>
     <string name="local_files_missing_count">%1$d file lokal hilang</string>
     <string name="local_files_all_present">Semua file lokal aman</string>
+    <string name="file_name">Nama file</string>
+    <string name="file_location">Lokasi</string>
+    <string name="file_format">Format</string>
+    <string name="file_size">Ukuran</string>
+    <string name="delete_local_file">Hapus file lokal</string>
+    <string name="delete_local_file_title">Hapus file lokal?</string>
+    <string name="delete_local_file_message">%1$s akan dihapus permanen dari perangkat ini.</string>
+    <string name="local_file_deleted">File lokal dihapus</string>
+    <string name="local_file_delete_failed">File lokal gagal dihapus</string>
     <string name="downloads_channel_name">Unduhan</string>
     <string name="download_complete">Unduhan selesai</string>
     <string name="download_failed">Unduhan gagal</string>

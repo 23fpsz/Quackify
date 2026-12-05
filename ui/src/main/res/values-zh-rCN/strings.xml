@@ -527,6 +527,15 @@
     <string name="local_files_empty">暂无本地文件</string>
     <string name="local_files_missing_count">%1$d 个本地文件缺失</string>
     <string name="local_files_all_present">所有本地文件完好</string>
+    <string name="file_name">文件名</string>
+    <string name="file_location">位置</string>
+    <string name="file_format">格式</string>
+    <string name="file_size">大小</string>
+    <string name="delete_local_file">删除本地文件</string>
+    <string name="delete_local_file_title">删除本地文件？</string>
+    <string name="delete_local_file_message">%1$s 将从此设备中永久删除。</string>
+    <string name="local_file_deleted">本地文件已删除</string>
+    <string name="local_file_delete_failed">无法删除本地文件</string>
     <string name="downloads_channel_name">下载</string>
     <string name="download_complete">下载完成</string>
     <string name="download_failed">下载失败</string>

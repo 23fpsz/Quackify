@@ -527,6 +527,15 @@
     <string name="local_files_empty">아직 로컬 파일이 없습니다</string>
     <string name="local_files_missing_count">로컬 파일 %1$d개가 없습니다</string>
     <string name="local_files_all_present">모든 로컬 파일이 있습니다</string>
+    <string name="file_name">파일 이름</string>
+    <string name="file_location">위치</string>
+    <string name="file_format">형식</string>
+    <string name="file_size">크기</string>
+    <string name="delete_local_file">로컬 파일 삭제</string>
+    <string name="delete_local_file_title">로컬 파일을 삭제할까요?</string>
+    <string name="delete_local_file_message">%1$s이(가) 이 기기에서 영구적으로 삭제됩니다.</string>
+    <string name="local_file_deleted">로컬 파일이 삭제되었습니다</string>
+    <string name="local_file_delete_failed">로컬 파일을 삭제하지 못했습니다</string>
     <string name="downloads_channel_name">다운로드</string>
     <string name="download_complete">다운로드 완료</string>
     <string name="download_failed">다운로드 실패</string>
