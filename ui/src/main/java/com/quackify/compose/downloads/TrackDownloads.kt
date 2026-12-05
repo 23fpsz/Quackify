@@ -436,8 +436,9 @@ object TrackDownloads {
 
     /**
      * The flight's notification face, shared with the foreground service:
-     * the track's title over Downloading… with the real byte progress. A
-     * flight still resolving has no total, so the bar rides indeterminate.
+     * the track's title over the flight's own percent — "Downloading… 42%"
+     * — with the bar riding the same fraction. A flight still resolving
+     * has no total, so the text stays bare and the bar indeterminate.
      */
     internal fun progressNotification(
         context: Context,
@@ -446,10 +447,15 @@ object TrackDownloads {
         total: Long,
     ): Notification {
         val fraction = if (total > 0) (received.toFloat() / total).coerceIn(0f, 1f) else 0f
+        val text = if (total > 0) {
+            context.getString(R.string.downloading_percent, (fraction * 100).toInt())
+        } else {
+            context.getString(R.string.downloading)
+        }
         return NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.encore_icon_download_24)
             .setContentTitle(title)
-            .setContentText(context.getString(R.string.downloading))
+            .setContentText(text)
             .setProgress(100, (fraction * 100).toInt(), total <= 0)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
@@ -492,8 +498,10 @@ object TrackDownloads {
 
 /**
  * The thin bar a track row wears while its download runs: two dips tall,
- * glued to the row's bottom edge, filling with the flight's fraction. A row
- * whose track is not in flight renders nothing at all.
+ * glued to the row's bottom edge, filling with the flight's fraction.
+ * It rides inside the row's own side inset so it never reads as a strip
+ * laid across the whole screen. A row whose track is not in flight
+ * renders nothing at all.
  */
 @Composable
 fun ThinDownloadBar(uri: String?, modifier: Modifier = Modifier) {
@@ -501,6 +509,7 @@ fun ThinDownloadBar(uri: String?, modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
             .fillMaxWidth()
+            .padding(horizontal = 16.dp)
             .height(2.dp)
             .background(EncoreColors.TextSecondary.copy(alpha = 0.25f))
     ) {
