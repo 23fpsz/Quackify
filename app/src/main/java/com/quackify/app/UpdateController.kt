@@ -121,48 +121,55 @@ internal class UpdateController {
         val target = prompt ?: appUpdate ?: return
         prompt = target
 
-        // If the APK is already cached and valid, skip download entirely and prompt installation
-        val cached = withContext(Dispatchers.IO) { UpdateInstaller.cachedApk(context, target) }
-        val file = if (cached != null) {
-            log.i("Using already downloaded update APK: ${cached.name}")
-            cached
-        } else {
-            phase = UpdateInstallPhase.Downloading
-            downloadedMb = 0f
-            totalMb = 0f
-            speedMbps = 0f
-            val downloaded = withContext(Dispatchers.IO) {
-                UpdateInstaller.download(context, target) { done, total, speed ->
-                    downloadedMb = done / 1_000_000f
-                    totalMb = total / 1_000_000f
-                    speedMbps = speed / 1_000_000f
-                }
-            }
-            if (downloaded == null) {
-                phase = UpdateInstallPhase.Idle
-                Toast.makeText(context, "Download failed", Toast.LENGTH_SHORT).show()
-                return
-            }
-            downloaded
-        }
-
-        phase = UpdateInstallPhase.Installing
-        runCatching {
-            UpdateInstaller.install(context, file) { ok, message ->
-                phase = UpdateInstallPhase.Idle
-                if (!ok) {
-                    log.w("install failed $message")
-                    // If the user was just redirected to Settings to enable unknown app installs,
-                    // don't dismiss the prompt or show an error toast—let them return and install.
-                    if (message != UpdateInstaller.ERR_PERMISSION_REQUIRED) {
-                        prompt = null
-                        Toast.makeText(context, "Install failed: $message", Toast.LENGTH_LONG).show()
+        try {
+            // If the APK is already cached and valid, skip download entirely and prompt installation
+            val cached = withContext(Dispatchers.IO) { UpdateInstaller.cachedApk(context, target) }
+            val file = if (cached != null) {
+                log.i("Using already downloaded update APK: ${cached.name}")
+                cached
+            } else {
+                phase = UpdateInstallPhase.Downloading
+                downloadedMb = 0f
+                totalMb = 0f
+                speedMbps = 0f
+                val downloaded = withContext(Dispatchers.IO) {
+                    UpdateInstaller.download(context, target) { done, total, speed ->
+                        downloadedMb = done / 1_000_000f
+                        totalMb = total / 1_000_000f
+                        speedMbps = speed / 1_000_000f
                     }
                 }
+                if (downloaded == null) {
+                    phase = UpdateInstallPhase.Idle
+                    Toast.makeText(context, "Download failed", Toast.LENGTH_SHORT).show()
+                    return
+                }
+                downloaded
             }
-        }.onFailure {
+
+            phase = UpdateInstallPhase.Installing
+            val failure = runCatching {
+                UpdateInstaller.install(context, file) { ok, message ->
+                    phase = UpdateInstallPhase.Idle
+                    if (!ok) {
+                        log.w("install failed $message")
+                        // If the user was just redirected to Settings to enable unknown app installs,
+                        // don't dismiss the prompt or show an error toast—let them return and install.
+                        if (message != UpdateInstaller.ERR_PERMISSION_REQUIRED) {
+                            prompt = null
+                            Toast.makeText(context, "Install failed: $message", Toast.LENGTH_LONG).show()
+                        }
+                    }
+                }
+            }.exceptionOrNull()
+            if (failure is kotlin.coroutines.cancellation.CancellationException) throw failure
+            failure?.let {
+                phase = UpdateInstallPhase.Idle
+                Toast.makeText(context, "Install failed", Toast.LENGTH_SHORT).show()
+            }
+        } catch (cancellation: kotlin.coroutines.cancellation.CancellationException) {
             phase = UpdateInstallPhase.Idle
-            Toast.makeText(context, "Install failed", Toast.LENGTH_SHORT).show()
+            throw cancellation
         }
     }
 
