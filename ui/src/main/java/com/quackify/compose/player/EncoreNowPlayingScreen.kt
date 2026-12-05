@@ -4171,7 +4171,54 @@ private fun TabletControlCard(
         // The card rides on the same dimmed-black animated wash as the
         // DeepFeel lyrics background: a gradient steeped in the artwork color
         // with slowly drifting color blobs breathing underneath the controls.
-        val deepFeelPalette = rememberDeepFeelPalette(dominantColor)
+        // Idle leans the same wash into its darkest register, so the quiet
+        // card reads as a dark surface whatever the artwork underneath it.
+        val artworkPalette = rememberDeepFeelPalette(dominantColor)
+        val idlePalette = remember(artworkPalette) {
+            DeepFeelPalette(
+                base = lerp(artworkPalette.base, Color(0xFF06060A), 0.88f),
+                accent = lerp(artworkPalette.accent, Color(0xFF08080E), 0.9f),
+                glow = lerp(artworkPalette.glow, Color(0xFF08080E), 0.92f),
+                deepTop = lerp(artworkPalette.deepTop, Color(0xFF040408), 0.8f),
+                deepBottom = Color(0xFF020205),
+            )
+        }
+        val idleColorSpec = tween<Color>(
+            durationMillis = AMBIENT_IDLE_FADE_MS,
+            easing = EncoreAnimation.DecelerateInterpolator
+        )
+        val idleCardBase by animateColorAsState(
+            targetValue = if (idle) idlePalette.base else artworkPalette.base,
+            animationSpec = idleColorSpec,
+            label = "idleCardBase"
+        )
+        val idleCardAccent by animateColorAsState(
+            targetValue = if (idle) idlePalette.accent else artworkPalette.accent,
+            animationSpec = idleColorSpec,
+            label = "idleCardAccent"
+        )
+        val idleCardGlow by animateColorAsState(
+            targetValue = if (idle) idlePalette.glow else artworkPalette.glow,
+            animationSpec = idleColorSpec,
+            label = "idleCardGlow"
+        )
+        val idleCardTop by animateColorAsState(
+            targetValue = if (idle) idlePalette.deepTop else artworkPalette.deepTop,
+            animationSpec = idleColorSpec,
+            label = "idleCardTop"
+        )
+        val idleCardBottom by animateColorAsState(
+            targetValue = if (idle) idlePalette.deepBottom else artworkPalette.deepBottom,
+            animationSpec = idleColorSpec,
+            label = "idleCardBottom"
+        )
+        val deepFeelPalette = DeepFeelPalette(
+            base = idleCardBase,
+            accent = idleCardAccent,
+            glow = idleCardGlow,
+            deepTop = idleCardTop,
+            deepBottom = idleCardBottom
+        )
         val flowPhases = if (ambient) rememberDeepFeelFlowPhases() else null
         Column(
             modifier = Modifier
