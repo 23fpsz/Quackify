@@ -148,9 +148,14 @@ class Dealer {
     }
 
     private fun decodeGzipBase64(payload: String): String? = runSuspendCatching {
-        val raw = android.util.Base64.decode(payload, android.util.Base64.DEFAULT)
-        String(java.util.zip.GZIPInputStream(raw.inputStream()).readBytes(), Charsets.UTF_8)
+        java.util.zip.GZIPInputStream(b64(payload).inputStream()).use { gzip ->
+            String(gzip.readBytes(), Charsets.UTF_8)
+        }
     }.getOrNull()
+
+    private fun b64(value: String): ByteArray =
+        if (android.os.Build.VERSION.SDK_INT >= 26) java.util.Base64.getDecoder().decode(value)
+        else android.util.Base64.decode(value, android.util.Base64.DEFAULT)
 
     private fun decodeBase64Utf8(payload: String): String? = runSuspendCatching {
         String(android.util.Base64.decode(payload, android.util.Base64.DEFAULT), Charsets.UTF_8)
