@@ -1117,14 +1117,21 @@ class MainActivity : ComponentActivity() {
                             browsePage = Browse.page(context, browseUri)
                         }
 
-                        LaunchedEffect(loggedIn, pendingLink) {
+                        // A track link is only spent once a listener stands
+                        // behind the player to take it: at a cold start a
+                        // service dying behind the shell can still the bridge
+                        // for a moment, and a link spent against the silence
+                        // is lost for good. The generation turns when a new
+                        // bridge mints, and the unspent link is asked again.
+                        val hostGeneration by PlaybackHost.generation
+                        LaunchedEffect(loggedIn, pendingLink, hostGeneration) {
                             val link = pendingLink ?: return@LaunchedEffect
                             if (link.kind != "track" && link.kind != "station") return@LaunchedEffect
+                            val listener = PlaybackHost.bridge?.listener ?: return@LaunchedEffect
                             pendingLink = null
-                            PlaybackHost.bridge?.listener?.onPlayUri(link.uri)
+                            listener.onPlayUri(link.uri)
                         }
 
-                        val hostGeneration by PlaybackHost.generation
                         val bridge = remember(hostGeneration) { PlaybackHost.ensure(context) }
                         val playback = bridge.state
 
