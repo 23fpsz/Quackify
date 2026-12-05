@@ -58,6 +58,9 @@ import com.quackify.backend.connect.dealer.DealerUri
 import com.quackify.backend.connect.state.Melody
 import com.quackify.backend.connect.state.Snapshot
 import com.quackify.backend.connect.state.StateReporter
+import com.quackify.backend.connect.zeroconf.LanDevice
+import com.quackify.backend.connect.zeroconf.LanDiscovery
+import com.quackify.backend.connect.zeroconf.ZeroconfClient
 import com.quackify.backend.core.auth.EncoreAuth
 import com.quackify.backend.core.auth.WebToken
 import com.quackify.backend.core.log.Logs
@@ -841,6 +844,67 @@ class KrespotConnect(private val context: Context) {
     @Volatile
     private var transferTarget: String = ""
 
+    /**
+     * Logs the account in on a LAN device the cluster has never seen, the
+     * ZeroConf `addUser` handshake the official clients walk when a sleeping
+     * speaker, console or TV is picked: the credentials are sealed for the
+     * device's key and handed to its local HTTP api, the device logs itself
+     * in with them and then registers with the backend, at which point a
+     * plain transfer can reach it. True when the device is ready for one.
+     */
+    suspend fun wakeLan(device: LanDevice): Boolean {
+        val username = EncoreAuth.userId(context)
+        if (username.isBlank()) {
+            log.w("lan wake: the account id is not resolved yet, cannot log a device in")
+            return false
+        }
+        val token = usableToken()
+        if (token.isBlank()) {
+            log.w("lan wake: no access token to hand '${device.name}'")
+            return false
+        }
+        when (val login = ZeroconfClient.addUser(device, username, token.toByteArray())) {
+            is ZeroconfClient.Login.Ok ->
+                log.i("lan wake: '${login.device.name}' took the login, waiting for it to join the cluster")
+            is ZeroconfClient.Login.Refused -> {
+                log.w("lan wake: '${device.name}' refused: ${login.status} '${login.statusString}'")
+                return false
+            }
+            is ZeroconfClient.Login.Unreachable -> {
+                log.w("lan wake: '${device.name}' went quiet: ${login.reason}")
+                return false
+            }
+            ZeroconfClient.Login.Unsupported -> {
+                log.w("lan wake: '${device.name}' wants an OAuth code this app cannot mint")
+                return false
+            }
+        }
+        // The device now logs itself into Spotify and registers with the
+        // backend; until then the transfer endpoint does not know it either.
+        // A plain cluster read is used here — refreshCluster() rides along
+        // while this device holds the stream, which is exactly when a
+        // hand-off to a LAN box is most likely to happen.
+        repeat(LAN_JOIN_TRIES) { attempt ->
+            val response = runCatching { Registration.cluster(context, spclient) }.getOrNull()
+            val body = response?.body.orEmpty()
+            if (response?.ok == true && body.isNotBlank()) {
+                commitCluster(body, "lan wake")
+            }
+            if (_cluster.value?.devices?.any { it.id == device.deviceId } == true) {
+                log.i("lan wake: '${device.name}' joined the cluster on read ${attempt + 1}")
+                return true
+            }
+            delay(LAN_JOIN_POLL_MS)
+        }
+        log.w("lan wake: '${device.name}' never joined the cluster, a transfer can still try")
+        return true
+    }
+
+    /** How long a woken device gets to register with the backend. */
+    private val LAN_JOIN_TRIES = 15
+
+    private val LAN_JOIN_POLL_MS = 800L
+
     private fun transferLandedByPush() {
         if (transferTarget.isBlank()) return
         log.i("transfer landed by the pushed state, the active device is " + transferTarget.take(8))
@@ -1026,6 +1090,7 @@ class KrespotConnect(private val context: Context) {
         activeSince = 0L
         lastRefreshOkAt = 0L
         if (!keepDeviceId) Device.forget(context)
+        LanDiscovery.stop()
         log.i("reset, command, cluster and registration dropped${if (keepDeviceId) ", device id kept" else ""}")
     }
 
