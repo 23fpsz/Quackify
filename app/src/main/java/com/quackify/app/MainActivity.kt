@@ -235,6 +235,7 @@ class MainActivity : ComponentActivity() {
     internal var savedAccountsList by mutableStateOf<List<EncoreAuth.Account>>(emptyList())
     internal var addingAccount by mutableStateOf(false)
     internal var userProfileColorHex by mutableStateOf("")
+    internal var accountRevision by mutableStateOf(0)
     internal var profileLoading by mutableStateOf(false)
     internal var profileFailed by mutableStateOf(false)
     internal var profileFetch by mutableStateOf(0)
@@ -585,7 +586,7 @@ class MainActivity : ComponentActivity() {
                                 if (EncoreAuth.token(context) != previous) retryScreensLeftEmpty()
                             }
                         }
-                        val account = remember(loggedIn) { EncoreAuth.account(context) }
+                        val account = remember(loggedIn, accountRevision) { EncoreAuth.account(context) }
                         LaunchedEffect(feed) {
                             feed.forEach { section ->
                                 section.items.forEach { item ->
@@ -768,6 +769,17 @@ class MainActivity : ComponentActivity() {
                                 if (isSelf && !profile?.colorHex.isNullOrBlank()) {
                                     userProfileColorHex = profile.colorHex
                                     EncoreAuth.saveProfileColor(context, profile.colorHex)
+                                }
+                                if (isSelf && profile != null) {
+                                    val active = EncoreAuth.account(context)
+                                    val nameChanged = profile.name.isNotBlank() && profile.name != active?.name
+                                    val imageChanged = profile.avatarUrl.isNotBlank() && profile.avatarUrl != active?.imageUrl
+                                    if (active != null && (nameChanged || imageChanged)) {
+                                        EncoreAuth.saveProfileIdentity(context, profile.name, profile.avatarUrl)
+                                        accountRevision++
+                                        savedAccountsList = EncoreAuth.savedAccounts(context)
+                                        log.i("profile identity synced for '${profile.name}'")
+                                    }
                                 }
                                 if (!isSelf && profile != null) {
                                     // The follow button must never guess: ask the
