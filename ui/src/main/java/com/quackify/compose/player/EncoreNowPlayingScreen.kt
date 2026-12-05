@@ -272,6 +272,7 @@ private val COMMENT_THREAD_MAX_HEIGHT = 380.dp
 private val LANDSCAPE_LYRICS_PEEK_HEIGHT = 200.dp
 
 private val TABLET_LYRICS_PEEK_HEIGHT = 260.dp
+private val TABLET_LYRICS_EXPANDED_HEIGHT = 560.dp
 
 private val TABLET_CONTROL_WIDE_MIN_WIDTH_DP = 640.dp
 
@@ -3971,6 +3972,8 @@ private fun TabletFullscreenNowPlaying(
                     onOpenLyrics = onOpenLyrics,
                     onShareLyrics = onShareLyrics,
                     peekHeight = TABLET_LYRICS_PEEK_HEIGHT,
+                    expandedHeight = TABLET_LYRICS_EXPANDED_HEIGHT,
+                    expandable = true,
                     alignment = LyricsOptions.cardAlignment,
                     modifier = Modifier.revealAt(reveal, REVEAL_INFO_DELAY_MS / REVEAL_MS.toFloat())
                         .graphicsLayer { alpha = idleChromeAlpha }
@@ -4815,9 +4818,17 @@ private fun NowPlayingLyricsCard(
     onShareLyrics: () -> Unit,
     modifier: Modifier = Modifier,
     peekHeight: Dp = 360.dp,
+    expandedHeight: Dp = peekHeight,
+    expandable: Boolean = false,
     alignment: LyricsAlignment = LyricsAlignment.LEFT,
 ) {
     val ink = contrastInk(dominantColor)
+    var expanded by remember { mutableStateOf(false) }
+    val cardHeight by animateDpAsState(
+        targetValue = if (expanded) expandedHeight else peekHeight,
+        animationSpec = tween(durationMillis = 300, easing = EncoreAnimation.DecelerateInterpolator),
+        label = "lyricsPeekHeight"
+    )
     val textAlign = when (alignment) {
         LyricsAlignment.LEFT -> TextAlign.Left
         LyricsAlignment.CENTER -> TextAlign.Center
@@ -4844,7 +4855,7 @@ private fun NowPlayingLyricsCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp)
-                .height(peekHeight) // Fixed peek size: lyrics fill the card instead of growing it
+                .height(cardHeight) // The lyrics fill the card; the expand toggle only grows it
                 .clip(RoundedCornerShape(EncoreCornerRadii.Larger3))
                 .background(dominantColor.copy(alpha = 0.65f))
                 .clickable { onOpenLyrics() }
@@ -4866,6 +4877,22 @@ private fun NowPlayingLyricsCard(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
+                        if (expandable) {
+                            EncoreIconButton(
+                                iconRes = if (expanded) {
+                                    R.drawable.encore_icon_chevron_down_24
+                                } else {
+                                    R.drawable.encore_icon_chevron_up_24
+                                },
+                                contentDescription = stringResource(
+                                    if (expanded) R.string.show_fewer_lyrics else R.string.show_more_lyrics
+                                ),
+                                onClick = { expanded = !expanded },
+                                tint = ink,
+                                size = 40.dp,
+                                iconSize = 20.dp
+                            )
+                        }
                         EncoreIconButton(
                             iconRes = R.drawable.encore_icon_share_android_24,
                             contentDescription = stringResource(R.string.share_lyrics),

@@ -224,6 +224,8 @@
     <string name="exit_search">Exit search</string>
     <string name="exit_select_mode">Exit select mode</string>
     <string name="expand_lyrics">Expand lyrics</string>
+    <string name="show_more_lyrics">Show more lyrics</string>
+    <string name="show_fewer_lyrics">Show fewer lyrics</string>
     <string name="expand_transcript">Expand transcript</string>
     <string name="filter">Filter</string>
     <string name="find_in_playlist">Find in playlist</string>
