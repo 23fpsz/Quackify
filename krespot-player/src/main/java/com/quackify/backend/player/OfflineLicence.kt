@@ -106,7 +106,6 @@ internal object OfflineLicence {
                     val body = response?.takeIf { it.ok }
                     if (body == null) {
                         if (response?.code == 429) {
-                            LicenseEndpoint.invalidate(context)
                             LicenseGate.hold(response.code, (response.retryAfterSeconds ?: 0L) * 1000L)
                             throw IOException("audio licence 429 (DRM_LICENSE_ACQUISITION_FAILED) offline")
                         }

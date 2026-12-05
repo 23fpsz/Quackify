@@ -155,10 +155,14 @@ internal class AudioDrmCallback(
         }
         val body = response?.takeIf { it.ok }
         if (body == null) {
-            LicenseEndpoint.invalidate(context)
-            if (response?.code == 429) {
-                com.quackify.backend.core.net.ClientToken.resetDeviceId(context)
-            }
+            // A 429 says nothing about the endpoint itself; dropping it there
+            // added a license_url round trip to every refused attempt.
+            if (response?.code != 429) LicenseEndpoint.invalidate(context)
+            // A 429 used to rotate the device id and drop the client token
+            // here. That cost a fresh client-token mint on the next call and
+            // churned the device identity exactly while the server was
+            // limiting, which only added requests to a storm; the gate
+            // below already backs off.
             if (response?.code != 403) {
                 LicenseGate.hold(response?.code ?: 0, (response?.retryAfterSeconds ?: 0L) * 1000L)
             }

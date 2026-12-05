@@ -343,9 +343,11 @@ class KrespotPlayer(private val context: Context) {
         val cached = sourceFor(track.uri)
         // A closed licence gate routes the pre-queue onto the alternate as
         // well, so the queued cut never asks a refusing endpoint for a licence
-        // at transition time.
+        // at transition time. The pre-queue is speculative, so a recent 429
+        // counts too, not only a gate that is still shut: re-opening after 2 s
+        // and pre-licensing the next track was what burned the next strike.
         val alternateLeads = StreamSources.stack(context).firstOrNull() == StreamSource.YT_MUSIC ||
-            (LicenseGate.remainingMs() > 0L &&
+            (LicenseGate.cooling() &&
                 StreamSources.after(context, StreamSource.SPOTIFY).isNotEmpty())
         val ticket = queueTicket.incrementAndGet()
         scope.launch {
