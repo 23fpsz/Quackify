@@ -207,8 +207,12 @@ fun LyricsShortcutSheet(
 
             ShortcutToggleRow(
                 title = stringResource(R.string.lyrics_deepfeel),
-                subtitle = stringResource(R.string.lyrics_deepfeel_desc),
+                subtitle = stringResource(
+                    if (coolReading) R.string.lyrics_deepfeel_locked
+                    else R.string.lyrics_deepfeel_desc
+                ),
                 isChecked = deepFeelEnabled,
+                enabled = !coolReading,
                 onCheckedChange = { on ->
                     onDismiss()
                     LyricsOptions.setDeepFeelEnabled(context, on)

@@ -354,6 +354,7 @@
     <string name="lyrics_keep_screen_on_locked">CoolLyrics is keeping the screen on while it reads</string>
     <string name="lyrics_deepfeel">DeepFeel lyrics</string>
     <string name="lyrics_deepfeel_desc">A cinematic dark canvas where only the current line glows in the colors of the artwork</string>
+    <string name="lyrics_deepfeel_locked">CoolLyrics is using the DeepFeel canvas while it reads</string>
     <string name="lyrics_cool">CoolLyrics</string>
     <string name="lyrics_cool_desc">One line at a time, word by word, on a landscape canvas</string>
     <string name="lyrics_next_up">Next up</string>
