@@ -122,6 +122,19 @@ internal class UpdateController {
         val target = prompt ?: appUpdate ?: return
         prompt = target
 
+        if (!android.net.Uri.parse(target.url).path.orEmpty().endsWith(".apk", ignoreCase = true)) {
+            prompt = null
+            runSuspendCatching {
+                context.startActivity(
+                    android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(target.url))
+                        .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                )
+            }.onFailure {
+                Toast.makeText(context, "Open the releases page to update", Toast.LENGTH_LONG).show()
+            }
+            return
+        }
+
         try {
             // If the APK is already cached and valid, skip download entirely and prompt installation
             val cached = withContext(Dispatchers.IO) { UpdateInstaller.cachedApk(context, target) }
@@ -142,7 +155,7 @@ internal class UpdateController {
                 }
                 if (downloaded == null) {
                     phase = UpdateInstallPhase.Idle
-                    Toast.makeText(context, "Download failed", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, "Download failed or could not be verified", Toast.LENGTH_SHORT).show()
                     return
                 }
                 downloaded
