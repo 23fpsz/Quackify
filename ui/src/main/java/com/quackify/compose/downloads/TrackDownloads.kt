@@ -9,6 +9,7 @@ import android.content.ContentUris
 import android.content.ContentValues
 import android.content.Context
 import android.content.ContextWrapper
+import android.content.Intent
 import android.content.pm.PackageManager
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -22,6 +23,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.Modifier
 import android.net.Uri
+import android.media.MediaMetadataRetriever
 import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
@@ -59,6 +61,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import org.json.JSONArray
 import org.json.JSONObject
 import com.quackify.backend.core.util.runSuspendCatching
+import com.quackify.backend.library.lyrics.LyricsRepository
 
 /**
  * The track download engine. A download always rides the YouTube Music
@@ -86,6 +89,14 @@ object TrackDownloads {
         val filePath: String,
         val bytes: Long,
         val downloadedAt: Long,
+        val contentUri: String = "",
+    ) {
+        val imported: Boolean get() = contentUri.isNotBlank()
+    }
+
+    data class StoredLyricLine(
+        val timeMs: Long,
+        val text: String,
     )
 
     /** The live progress of one download, keyed by the track uri. */
@@ -100,6 +111,8 @@ object TrackDownloads {
     }
 
     private const val STORE = "local_files.json"
+    private const val LYRICS_STORE = "local_lyrics.json"
+    private const val IMPORT_URI_PREFIX = "local:import:"
     private const val CHANNEL_ID = "quackify.downloads"
 
     /** The foreground service's own face: the active flight's live progress. */
@@ -113,6 +126,7 @@ object TrackDownloads {
     private val flight = MutableStateFlow<Map<String, LiveProgress>>(emptyMap())
     private val landed = MutableStateFlow<List<LocalFileEntry>>(emptyList())
     private val gate = Mutex()
+    private val lyricLines = LinkedHashMap<String, List<StoredLyricLine>>()
 
     @Volatile
     private var loaded = false
@@ -130,7 +144,10 @@ object TrackDownloads {
             if (loaded) return
             loaded = true
             val file = File(context.filesDir, STORE)
-            if (!file.exists()) return
+            if (!file.exists()) {
+                loadLyrics(context)
+                return
+            }
             val entries = runSuspendCatching {
                 val array = JSONArray(file.readText())
                 buildList {
@@ -146,12 +163,35 @@ object TrackDownloads {
                                 filePath = json.optString("filePath"),
                                 bytes = json.optLong("bytes"),
                                 downloadedAt = json.optLong("downloadedAt"),
+                                contentUri = json.optString("contentUri"),
                             )
                         )
                     }
                 }
             }.getOrDefault(emptyList())
             landed.value = entries
+            loadLyrics(context)
+        }
+    }
+
+    private fun loadLyrics(context: Context) {
+        val file = File(context.filesDir, LYRICS_STORE)
+        if (!file.exists()) return
+        runSuspendCatching {
+            val root = JSONObject(file.readText())
+            synchronized(lyricLines) {
+                lyricLines.clear()
+                for (key in root.keys()) {
+                    val array = root.optJSONArray(key) ?: continue
+                    val lines = buildList {
+                        for (index in 0 until array.length()) {
+                            val line = array.optJSONObject(index) ?: continue
+                            add(StoredLyricLine(line.optLong("t"), line.optString("x")))
+                        }
+                    }
+                    lyricLines[key] = lines
+                }
+            }
         }
     }
 
@@ -168,6 +208,7 @@ object TrackDownloads {
                     .put("filePath", entry.filePath)
                     .put("bytes", entry.bytes)
                     .put("downloadedAt", entry.downloadedAt)
+                    .put("contentUri", entry.contentUri)
             )
         }
         runSuspendCatching { File(context.filesDir, STORE).writeText(array.toString()) }
@@ -249,6 +290,12 @@ object TrackDownloads {
     }
 
     private fun entryExists(context: Context, entry: LocalFileEntry): Boolean {
+        if (entry.imported) {
+            return runSuspendCatching {
+                context.contentResolver.openInputStream(Uri.parse(entry.contentUri))?.close()
+                true
+            }.getOrDefault(false)
+        }
         if (entry.filePath.isNotBlank() && File(entry.filePath).exists()) return true
         // Scoped storage keeps its own book: the recorded path is what the
         // insert-time query said, and a pending row moves once it settles,
@@ -298,6 +345,17 @@ object TrackDownloads {
      */
     fun delete(context: Context, entry: LocalFileEntry): Boolean {
         load(context)
+        if (entry.imported) {
+            runSuspendCatching {
+                context.contentResolver.releasePersistableUriPermission(
+                    Uri.parse(entry.contentUri),
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION,
+                )
+            }
+            landed.value = landed.value - entry
+            persist(context)
+            return true
+        }
         val diskAgreed = runSuspendCatching {
             if (Build.VERSION.SDK_INT >= 29) {
                 val row = downloadsRow(context, entry)
@@ -315,6 +373,99 @@ object TrackDownloads {
         landed.value = landed.value - entry
         persist(context)
         return true
+    }
+
+    fun importUris(context: Context, uris: List<Uri>): Int {
+        if (uris.isEmpty()) return 0
+        load(context)
+        val app = context.applicationContext
+        var added = 0
+        val stamp = System.currentTimeMillis()
+        uris.forEachIndexed { index, pick ->
+            if (landed.value.any { it.contentUri == pick.toString() }) return@forEachIndexed
+            runSuspendCatching {
+                app.contentResolver.takePersistableUriPermission(
+                    pick,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION,
+                )
+            }
+            val displayName = runSuspendCatching {
+                app.contentResolver.query(
+                    pick,
+                    arrayOf(MediaStore.MediaColumns.DISPLAY_NAME, MediaStore.MediaColumns.SIZE),
+                    null,
+                    null,
+                    null,
+                )?.use { cursor ->
+                    if (cursor.moveToFirst()) {
+                        cursor.getString(0) to cursor.getLong(1)
+                    } else {
+                        null
+                    }
+                }
+            }.getOrNull()
+            val name = displayName?.first?.takeIf { it.isNotBlank() }
+                ?: pick.lastPathSegment.orEmpty().ifBlank { "Import" }
+            val meta = readAudioMeta(app, pick, name)
+            landed.value = landed.value + LocalFileEntry(
+                uri = "$IMPORT_URI_PREFIX${stamp.toString(36)}-$index",
+                title = meta.first,
+                artist = meta.second,
+                imageUrl = null,
+                fileName = name,
+                filePath = "",
+                bytes = displayName?.second ?: 0L,
+                downloadedAt = System.currentTimeMillis(),
+                contentUri = pick.toString(),
+            )
+            added++
+        }
+        if (added > 0) persist(app)
+        return added
+    }
+
+    private fun readAudioMeta(context: Context, uri: Uri, displayName: String): Pair<String, String> {
+        val retriever = MediaMetadataRetriever()
+        return try {
+            retriever.setDataSource(context, uri)
+            val title = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_TITLE)
+                ?.trim()
+                ?.takeIf { it.isNotBlank() }
+                ?: displayName.substringBeforeLast('.')
+            val artist = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ARTIST)?.trim()
+                ?: retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ALBUMARTIST)?.trim()
+                ?: ""
+            title to artist.orEmpty()
+        } catch (error: Exception) {
+            displayName.substringBeforeLast('.') to ""
+        } finally {
+            runSuspendCatching { retriever.release() }
+        }
+    }
+
+    fun saveLyrics(context: Context, uri: String, lines: List<StoredLyricLine>) {
+        if (uri.isBlank() || lines.isEmpty()) return
+        load(context)
+        synchronized(lyricLines) {
+            lyricLines[uri] = lines
+            val root = JSONObject()
+            lyricLines.forEach { (key, value) ->
+                root.put(key, JSONArray().apply {
+                    value.forEach { line ->
+                        put(JSONObject().put("t", line.timeMs).put("x", line.text))
+                    }
+                })
+            }
+            runSuspendCatching {
+                File(context.filesDir, LYRICS_STORE).writeText(root.toString())
+            }
+        }
+    }
+
+    fun storedLyrics(context: Context, uri: String): List<StoredLyricLine> {
+        if (uri.isBlank()) return emptyList()
+        load(context)
+        synchronized(lyricLines) { return lyricLines[uri].orEmpty() }
     }
 
     private suspend fun run(context: Context, track: TrackItem) {
@@ -389,6 +540,7 @@ object TrackDownloads {
                     downloadedAt = System.currentTimeMillis(),
                 )
                 persist(context)
+                saveLyricsFor(context, track)
                 notifySettled(context, track.title, true)
             } finally {
                 connection.disconnect()
@@ -399,6 +551,24 @@ object TrackDownloads {
         } finally {
             flight.value = flight.value - track.uri
         }
+    }
+
+    private suspend fun saveLyricsFor(context: Context, track: TrackItem) {
+        val result = runSuspendCatching {
+            LyricsRepository.lyrics(
+                context = context,
+                trackUri = track.uri,
+                title = track.title,
+                artist = track.artist,
+                durationMs = track.durationMs,
+            )
+        }.getOrNull() ?: return
+        if (result.lines.isEmpty()) return
+        saveLyrics(
+            context,
+            track.uri,
+            result.lines.map { StoredLyricLine(it.timeMs, it.text) },
+        )
     }
 
     /** `Artist - Title.ext`, with the characters a filename cannot carry gone. */
