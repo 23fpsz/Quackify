@@ -196,7 +196,7 @@ fun EncoreLibraryScreen(
                 }
             }
         }
-        result = result.sortedBy { !it.isPinned }
+        result = result.sortedWith(compareBy({ it.uri != LOCAL_FILES_URI }, { !it.isPinned }))
         result
     }
 
