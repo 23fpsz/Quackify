@@ -65,16 +65,27 @@ fun findDialogWindow(view: View): Window? {
     return null
 }
 
+/** Windows that already had edge-to-edge applied; weak, so a closed sheet's window is not kept alive. */
+private val edgeToEdgeWindows: MutableSet<Window> =
+    java.util.Collections.newSetFromMap(java.util.WeakHashMap())
+
 fun applySystemBars(window: Window, view: View, mode: SystemBarsMode) {
-    WindowCompat.setDecorFitsSystemWindows(window, false)
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+    if (edgeToEdgeWindows.add(window)) {
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+    }
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P &&
+        window.attributes.layoutInDisplayCutoutMode !=
+        WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+    ) {
         window.attributes = window.attributes.apply {
             layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
         }
     }
     val targetView = runSuspendCatching { window.decorView }.getOrNull() ?: view
     val controller = WindowCompat.getInsetsController(window, targetView)
-    controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+    if (controller.systemBarsBehavior != WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE) {
+        controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+    }
     when (mode) {
         SystemBarsMode.BOTH -> controller.show(WindowInsetsCompat.Type.systemBars())
         SystemBarsMode.STATUS_BAR_ONLY -> {
