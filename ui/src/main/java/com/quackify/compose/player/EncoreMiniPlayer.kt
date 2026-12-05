@@ -68,6 +68,7 @@ import com.quackify.compose.theme.EncoreCornerRadii
 import com.quackify.compose.theme.EncoreSpacers
 import com.quackify.compose.theme.EncoreAppTheme
 import com.quackify.compose.theme.EncoreTheme
+import com.quackify.compose.theme.ThemeOptions
 import kotlinx.coroutines.launch
 import kotlin.math.absoluteValue
 import kotlin.math.abs
@@ -79,11 +80,11 @@ private const val MINI_PLAYER_TINT_STRENGTH = 0.22f
 private const val MINI_PLAYER_MAX_LUMINANCE = 0.30f
 private const val MINI_PLAYER_TINT_DURATION = 650
 
-private fun miniPlayerTint(cover: Color): Color {
-    var tint = lerp(MINI_PLAYER_BASE, cover, MINI_PLAYER_TINT_STRENGTH)
+private fun miniPlayerTint(cover: Color, base: Color): Color {
+    var tint = lerp(base, cover, MINI_PLAYER_TINT_STRENGTH)
     var guard = 0
     while (tint.luminance() > MINI_PLAYER_MAX_LUMINANCE && guard < 8) {
-        tint = lerp(tint, MINI_PLAYER_BASE, 0.18f)
+        tint = lerp(tint, base, 0.18f)
         guard++
     }
     return tint
@@ -132,7 +133,10 @@ fun EncoreMiniPlayer(
     val skipPrevious by rememberUpdatedState(onSkipPreviousClick)
 
     val dynamicTint by rememberSmoothColor(
-        target = miniPlayerTint(coverColor),
+        target = miniPlayerTint(
+            coverColor,
+            if (ThemeOptions.pureBlack) EncoreColors.PureBlack else MINI_PLAYER_BASE,
+        ),
         durationMillis = MINI_PLAYER_TINT_DURATION
     )
 

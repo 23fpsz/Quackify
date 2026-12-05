@@ -7,6 +7,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.focus.FocusRequester
+import com.quackify.compose.theme.EncoreColors
+import com.quackify.compose.theme.ThemeOptions
 import com.quackify.backend.model.ActivityNotification
 import com.quackify.backend.model.AlbumDetail
 import com.quackify.backend.model.ArtistDetail
@@ -389,7 +391,7 @@ internal fun ShellAlbumRoute(
         activeAlbumCoverUrl = env.active.albumCoverUrl,
         activeAlbumYear = env.active.albumYear,
         activeAlbumReleaseDate = env.active.albumReleaseDate,
-        activeAlbumColor = env.active.albumColor,
+        activeAlbumColor = if (ThemeOptions.pureBlack) EncoreColors.PureBlack else env.active.albumColor,
         albumDetail = albumDetail,
         albumTracks = albumTracks,
         albumLoading = albumLoading,

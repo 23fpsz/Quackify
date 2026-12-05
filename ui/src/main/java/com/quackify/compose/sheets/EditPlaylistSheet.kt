@@ -203,7 +203,7 @@ fun EditPlaylistSheet(
                         modifier = Modifier
                             .fillMaxSize()
                             .clip(RoundedCornerShape(8.dp))
-                            .background(Color(0xFF282828))
+                            .background(EncoreColors.Card)
                             .clickable { picker.launch("image/*") },
                         contentAlignment = Alignment.Center
                     ) {
@@ -240,7 +240,7 @@ fun EditPlaylistSheet(
                             .align(Alignment.BottomEnd)
                             .clip(CircleShape)
                             .background(Color(0xFF141414))
-                            .border(1.5.dp, Color(0xFF282828), CircleShape)
+                            .border(1.5.dp, EncoreColors.Card, CircleShape)
                             .clickable { picker.launch("image/*") },
                         contentAlignment = Alignment.Center
                     ) {

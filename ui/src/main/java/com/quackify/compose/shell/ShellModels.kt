@@ -420,7 +420,7 @@ internal class ShellActiveEntity {
     var albumArtist by mutableStateOf("")
     var albumYear by mutableStateOf("")
     var albumReleaseDate by mutableStateOf("")
-    var albumColor by mutableStateOf(EncoreColors.Card)
+    var albumColor by mutableStateOf(EncoreColors.CardGray)
     var artistName by mutableStateOf("")
     var artistUri by mutableStateOf("")
     var artistAvatarUrl by mutableStateOf<String?>(null)

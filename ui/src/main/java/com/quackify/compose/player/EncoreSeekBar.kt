@@ -292,7 +292,7 @@ fun EncoreSeekBar(
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(4.dp))
-                    .background(Color(0xFF282828))
+                    .background(EncoreColors.Card)
                     .padding(horizontal = 8.dp, vertical = 2.dp)
             ) {
                 Text(

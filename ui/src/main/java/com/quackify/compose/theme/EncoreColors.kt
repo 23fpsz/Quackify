@@ -35,8 +35,23 @@ object EncoreColors {
         @ReadOnlyComposable
         get() = if (ThemeOptions.pureBlack) PureBlack else DarkSurface
 
-    val Card = Color(0xFF282828)            // gray_15: Floating mini-player, elevated cards
-    val CardElevated = Color(0xFF333333)    // gray_20: Dialogs, sheets, bottom navigation
+    // The static card tones: what non-composable readers (state defaults,
+    // color math) keep using when the dynamic properties cannot be read.
+    val CardGray = Color(0xFF282828)            // gray_15: Floating mini-player, elevated cards
+    val CardElevatedGray = Color(0xFF333333)    // gray_20: Dialogs, sheets, bottom navigation
+
+    /** Card surface; black under Pure Black Mode so cards, sheets and menus follow the background. */
+    val Card: Color
+        @Composable
+        @ReadOnlyComposable
+        get() = if (ThemeOptions.pureBlack) PureBlack else CardGray
+
+    /** Elevated card surface; black under Pure Black Mode like [Card]. */
+    val CardElevated: Color
+        @Composable
+        @ReadOnlyComposable
+        get() = if (ThemeOptions.pureBlack) PureBlack else CardElevatedGray
+
     val Divider = Color(0xFF535353)         // gray_30: Subtle separators, outlines
     val Outline = Color(0x33FFFFFF)         // 20% white outline
 
@@ -55,8 +70,8 @@ object EncoreColors {
 data class EncoreColorScheme(
     val background: Color = Color(0xFF121212),
     val surface: Color = Color(0xFF181818),
-    val card: Color = EncoreColors.Card,
-    val cardElevated: Color = EncoreColors.CardElevated,
+    val card: Color = EncoreColors.CardGray,
+    val cardElevated: Color = EncoreColors.CardElevatedGray,
     val primary: Color = EncoreColors.Green,
     val onPrimary: Color = EncoreColors.PureBlack,
     val textPrimary: Color = EncoreColors.TextPrimary,
