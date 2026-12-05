@@ -165,9 +165,9 @@ object ProfileEditing {
             return null
         }
         // ReadSettingsResponse { allow_follows: 3 show_follows: 4 show_published_playlists: 5 }
-        var allowFollows = true
-        var showFollows = true
-        var showPlaylists = true
+        var allowFollows = false
+        var showFollows = false
+        var showPlaylists = false
         decodeFields(response.body.toByteArray(Charsets.ISO_8859_1)) { number, value ->
             when (number) {
                 3 -> allowFollows = value != 0L
