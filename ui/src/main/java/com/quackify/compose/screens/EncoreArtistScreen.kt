@@ -176,8 +176,8 @@ fun EncoreArtistScreen(
 ) {
     val rowBelongsToThisArtist = matchesCurrentContext(currentContextUri, contextUri)
     val density = LocalDensity.current
-    var isShuffle by remember { mutableStateOf(false) }
-    val realShuffle = onShuffleToggleClick != null
+    var isShuffle by remember(contextUri) { mutableStateOf(false) }
+    val realShuffle = onShuffleToggleClick != null && rowBelongsToThisArtist
     val shuffleActive = if (realShuffle) shuffleMode != ShuffleMode.OFF else isShuffle
     val bottomPadding = rememberBottomPadding()
     val listState = rememberLazyListState()
