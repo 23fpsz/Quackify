@@ -83,7 +83,7 @@ class Dealer {
                     val gzip = json.optJSONObject("headers")
                         ?.optString("Transfer-Encoding").equals("gzip", true)
                     val decoded = runSuspendCatching {
-                        val raw = android.util.Base64.decode(compressed, android.util.Base64.DEFAULT)
+                        val raw = b64(compressed)
                         val bytes = if (gzip) java.util.zip.GZIPInputStream(raw.inputStream()).readBytes() else raw
                         String(bytes, Charsets.UTF_8)
                     }.getOrNull()
@@ -147,18 +147,22 @@ class Dealer {
         }
     }
 
+    // java.util.Base64 only exists from API 26; on Android 7.x (minSdk 24) it
+    // threw NoClassDefFoundError inside runCatching, so every compressed
+    // dealer message was dropped and Connect state never updated there.
+    // API 26+ keeps the strict decoder (invalid input still falls back to the raw text).
+    private fun b64(value: String): ByteArray =
+        if (android.os.Build.VERSION.SDK_INT >= 26) java.util.Base64.getDecoder().decode(value)
+        else android.util.Base64.decode(value, android.util.Base64.DEFAULT)
+
     private fun decodeGzipBase64(payload: String): String? = runSuspendCatching {
         java.util.zip.GZIPInputStream(b64(payload).inputStream()).use { gzip ->
             String(gzip.readBytes(), Charsets.UTF_8)
         }
     }.getOrNull()
 
-    private fun b64(value: String): ByteArray =
-        if (android.os.Build.VERSION.SDK_INT >= 26) java.util.Base64.getDecoder().decode(value)
-        else android.util.Base64.decode(value, android.util.Base64.DEFAULT)
-
     private fun decodeBase64Utf8(payload: String): String? = runSuspendCatching {
-        String(android.util.Base64.decode(payload, android.util.Base64.DEFAULT), Charsets.UTF_8)
+        String(b64(payload), Charsets.UTF_8)
     }.getOrNull()
 
     private fun decodePayload(item: String, gzip: Boolean): String {
