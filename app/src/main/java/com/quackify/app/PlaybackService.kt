@@ -44,6 +44,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -238,6 +240,8 @@ class PlaybackService : MediaBrowserServiceCompat() {
         )
     }
 
+    private fun liveBridge(): PlaybackBridge = PlaybackHost.ensure(this)
+
     private fun setUpSession(bridge: PlaybackBridge) {
         val session = MediaSessionCompat(this, "Quackify")
         this.session = session
@@ -247,40 +251,42 @@ class PlaybackService : MediaBrowserServiceCompat() {
             override fun onPlay() {
                 log.i("onPlay received")
                 PlaybackHost.startService(this@PlaybackService)
-                if (bridge.state.trackUri.isNotBlank()) {
-                    if (!bridge.state.isPlaying) bridge.listener.onPlayPause()
+                val live = liveBridge()
+                if (live.state.trackUri.isNotBlank()) {
+                    if (!live.state.isPlaying) live.listener.onPlayPause()
                 } else {
-                    bridge.listener.onPlayUri("spotify:collection:tracks")
+                    live.listener.onPlayUri("spotify:collection:tracks")
                 }
             }
 
             override fun onPause() {
                 log.i("onPause received")
-                if (bridge.state.isPlaying) bridge.listener.onPlayPause()
+                val live = liveBridge()
+                if (live.state.isPlaying) live.listener.onPlayPause()
             }
 
             override fun onSkipToNext() {
                 log.i("onSkipToNext received")
                 PlaybackHost.startService(this@PlaybackService)
-                bridge.listener.onSkipNext()
+                liveBridge().listener.onSkipNext()
             }
 
             override fun onSkipToPrevious() {
                 log.i("onSkipToPrevious received")
                 PlaybackHost.startService(this@PlaybackService)
-                bridge.listener.onSkipPrevious()
+                liveBridge().listener.onSkipPrevious()
             }
 
             override fun onSeekTo(pos: Long) {
-                bridge.listener.onSeek(pos)
+                liveBridge().listener.onSeek(pos)
             }
 
             override fun onRewind() {
-                bridge.listener.onSkipSeek(-15_000L)
+                liveBridge().listener.onSkipSeek(-15_000L)
             }
 
             override fun onFastForward() {
-                bridge.listener.onSkipSeek(15_000L)
+                liveBridge().listener.onSkipSeek(15_000L)
             }
 
             override fun onPlayFromMediaId(mediaId: String?, extras: Bundle?) {
@@ -300,6 +306,7 @@ class PlaybackService : MediaBrowserServiceCompat() {
                     s.setPlaybackState(playback)
                 }
                 if (!mediaId.isNullOrBlank()) {
+                    val live = liveBridge()
                     if (mediaId.startsWith("spotify:track:") || mediaId.startsWith("spotify:episode:")) {
                         val extraCtx = extras?.getString("com.spotify.music.extra.CONTEXT_URI")
                         val rawCtx = extraCtx?.takeIf { it.isNotBlank() } ?: autoMediaTree.lastBrowsedContext.takeIf { it.isNotBlank() } ?: ""
@@ -313,12 +320,12 @@ class PlaybackService : MediaBrowserServiceCompat() {
                             it.startsWith("spotify:search:")
                         }
                         if (!validCtx.isNullOrBlank()) {
-                            bridge.listener.onPlayTrack(mediaId, validCtx, -1)
+                            live.listener.onPlayTrack(mediaId, validCtx, -1)
                         } else {
-                            bridge.listener.onPlayUri(mediaId)
+                            live.listener.onPlayUri(mediaId)
                         }
                     } else {
-                        bridge.listener.onPlayUri(mediaId)
+                        live.listener.onPlayUri(mediaId)
                     }
                 } else {
                     onPlay()
@@ -329,11 +336,12 @@ class PlaybackService : MediaBrowserServiceCompat() {
                 log.i("onPlayFromSearch received: query=$query")
                 PlaybackHost.startService(this@PlaybackService)
                 if (!query.isNullOrBlank()) {
+                    val live = liveBridge()
                     if (query.startsWith("spotify:track:") || query.startsWith("spotify:episode:")) {
                         val ctx = autoMediaTree.lastBrowsedContext.takeIf { it.startsWith("spotify:search:") } ?: Search.searchUriOf(query)
-                        bridge.listener.onPlayTrack(query, ctx, -1)
+                        live.listener.onPlayTrack(query, ctx, -1)
                     } else if (query.startsWith("spotify:")) {
-                        bridge.listener.onPlayUri(query)
+                        live.listener.onPlayUri(query)
                     } else {
                         val searchContextUri = Search.searchUriOf(query)
                         autoMediaTree.lastBrowsedContext = searchContextUri
@@ -343,13 +351,13 @@ class PlaybackService : MediaBrowserServiceCompat() {
                                 val topPlayable = results?.top?.takeIf { it.uri.startsWith("spotify:track:") || it.uri.startsWith("spotify:episode:") }
                                     ?: results?.tracks?.firstOrNull()
                                 if (topPlayable != null) {
-                                    bridge.listener.onPlayTrack(topPlayable.uri, searchContextUri, -1)
+                                    live.listener.onPlayTrack(topPlayable.uri, searchContextUri, -1)
                                 } else {
-                                    bridge.listener.onPlayUri(query)
+                                    live.listener.onPlayUri(query)
                                 }
                             } catch (e: Exception) {
                                 log.e("onPlayFromSearch failed for '$query'", e)
-                                bridge.listener.onPlayUri(query)
+                                live.listener.onPlayUri(query)
                             }
                         }
                     }
@@ -360,22 +368,24 @@ class PlaybackService : MediaBrowserServiceCompat() {
 
             override fun onSkipToQueueItem(queueId: Long) {
                 val idx = queueId.toInt()
-                val queue = bridge.state.queue
+                val live = liveBridge()
+                val queue = live.state.queue
                 if (idx in queue.indices) {
                     val track = queue[idx]
-                    bridge.listener.onPlayTrack(track.uri, bridge.state.contextUri, idx)
+                    live.listener.onPlayTrack(track.uri, live.state.contextUri, idx)
                 }
             }
 
             override fun onCustomAction(action: String?, extras: Bundle?) {
+                val live = liveBridge()
                 when (action) {
-                    CUSTOM_LIKE -> bridge.listener.onLikeToggle()
-                    CUSTOM_SHUFFLE -> bridge.listener.onShuffleToggle()
-                    CUSTOM_REPEAT -> bridge.listener.onRepeatToggle()
+                    CUSTOM_LIKE -> live.listener.onLikeToggle()
+                    CUSTOM_SHUFFLE -> live.listener.onShuffleToggle()
+                    CUSTOM_REPEAT -> live.listener.onRepeatToggle()
                     CUSTOM_SEEK_BACK_15, "SEEK_15_SECONDS_BACK", "SEEK_BACK_15_ACTION" ->
-                        bridge.listener.onSkipSeek(-15_000L)
+                        live.listener.onSkipSeek(-15_000L)
                     CUSTOM_SEEK_FORWARD_15, "SEEK_15_SECONDS_FORWARD", "SEEK_FORWARD_15_ACTION" ->
-                        bridge.listener.onSkipSeek(15_000L)
+                        live.listener.onSkipSeek(15_000L)
                 }
             }
 
@@ -413,14 +423,19 @@ class PlaybackService : MediaBrowserServiceCompat() {
 
     private fun watch(bridge: PlaybackBridge) {
         watcher = scope.launch {
-            launch {
-                snapshotFlow { bridge.state }.collect { state ->
-                    apply(state, bridge.progressSnapshot)
-                }
-            }
-            launch {
-                snapshotFlow { bridge.progressSnapshot }.collect { progress ->
-                    apply(bridge.state, progress)
+            snapshotFlow { PlaybackHost.generation.value }.collectLatest {
+                val live = PlaybackHost.bridge ?: return@collectLatest
+                coroutineScope {
+                    launch {
+                        snapshotFlow { live.state }.collect { state ->
+                            apply(state, live.progressSnapshot)
+                        }
+                    }
+                    launch {
+                        snapshotFlow { live.progressSnapshot }.collect { progress ->
+                            apply(live.state, progress)
+                        }
+                    }
                 }
             }
         }
