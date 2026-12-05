@@ -1689,19 +1689,29 @@ return Podcasts.addEpisodeComment(context, uri, text)
 /** Extracted from the EncoreAppShell wiring to keep the composable
  * method under the JVM 64KB limit. */
 internal fun MainActivity.onLoadMoreAlbumTracksHandler(scope: kotlinx.coroutines.CoroutineScope) {
-val current = albumTracks
-if (!albumLoadingMore && albumHasMore && current != null && LoadMoreBackoff.ready()) {
+val uri = albumUri
+val current = albumTracks ?: return
+if (!albumLoadingMore && !albumLoading && albumHasMore && uri.isNotBlank() && LoadMoreBackoff.ready()) {
+    val offset = albumNextOffset
+    val generation = albumPageGeneration
+    albumLoadingMore = true
     scope.launch {
-        albumLoadingMore = true
-        val page = loadMoreAlbumTracks(current.size, albumDetail?.imageUrl.orEmpty())
-        if (page != null) {
-            albumTracks = current + page.first
-            albumHasMore = page.second
+        try {
+            val page = loadMoreAlbumTracks(uri, offset, albumDetail?.imageUrl.orEmpty())
+            if (page == null) {
+                LoadMoreBackoff.failed()
+                return@launch
+            }
             LoadMoreBackoff.reset()
-        } else {
-            LoadMoreBackoff.failed()
+            val rows = withSavedStates(applicationContext, page.rows.map { it.toTrackItem() })
+            if (uri != albumUri || generation != albumPageGeneration) return@launch
+            if (albumTracks !== current) return@launch
+            albumTracks = current + rows
+            albumNextOffset = page.offset + page.fetched
+            albumHasMore = page.hasMore && page.fetched > 0
+        } finally {
+            if (uri == albumUri && generation == albumPageGeneration) albumLoadingMore = false
         }
-        albumLoadingMore = false
     }
 }
 }
@@ -1737,19 +1747,28 @@ scope.launch {
 /** Extracted from the EncoreAppShell wiring to keep the composable
  * method under the JVM 64KB limit. */
 internal fun MainActivity.onLoadMorePlaylistTracksHandler(scope: kotlinx.coroutines.CoroutineScope) {
-val current = playlistTracks
-if (!playlistLoadingMore && playlistHasMore && current != null && LoadMoreBackoff.ready()) {
+val uri = playlistUri
+val current = playlistTracks ?: return
+if (!playlistLoadingMore && !playlistLoading && playlistHasMore && uri.isNotBlank() && LoadMoreBackoff.ready()) {
+    val offset = playlistNextOffset
+    val generation = playlistPageGeneration
+    playlistLoadingMore = true
     scope.launch {
-        playlistLoadingMore = true
-        val page = loadMorePlaylistTracks(current.size)
-        if (page != null) {
-            playlistTracks = current + page.first
-            playlistHasMore = page.second
+        try {
+            val page = loadMorePlaylistTracks(uri, offset)
+            if (page == null) {
+                LoadMoreBackoff.failed()
+                return@launch
+            }
             LoadMoreBackoff.reset()
-        } else {
-            LoadMoreBackoff.failed()
+            if (uri != playlistUri || generation != playlistPageGeneration) return@launch
+            if (playlistTracks !== current) return@launch
+            playlistTracks = current + page.rows.map { it.toTrackItem() }
+            playlistNextOffset = page.offset + page.fetched
+            playlistHasMore = page.hasMore && page.fetched > 0
+        } finally {
+            if (uri == playlistUri && generation == playlistPageGeneration) playlistLoadingMore = false
         }
-        playlistLoadingMore = false
     }
 }
 }
