@@ -151,7 +151,7 @@ fun LocalFilesScreen(onBackClick: () -> Unit) {
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
-                    .padding(bottom = 24.dp)
+                    .padding(bottom = bottomPadding + 24.dp)
             )
         }
     }
