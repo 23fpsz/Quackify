@@ -52,8 +52,10 @@ object BundleHashes {
     )
 
     private val lock = Mutex()
-    private val table = LinkedHashMap<String, String>()
+    @Volatile
+    private var table: Map<String, String> = emptyMap()
     private var loaded = false
+    @Volatile
     private var at = 0L
 
     @Synchronized
@@ -65,21 +67,21 @@ object BundleHashes {
         val raw = prefs.getString(KEY_TABLE, null) ?: return
         runCatching {
             val root = JSONObject(raw)
+            val stored = LinkedHashMap<String, String>()
             root.keys().asSequence().forEach { name ->
                 val hash = root.optString(name)
-                if (hash.isNotBlank()) table[name] = hash
+                if (hash.isNotBlank()) stored[name] = hash
             }
-            log.i("loaded ${table.size} hashes, ${(System.currentTimeMillis() - at) / 1000}s old")
+            table = stored
+            log.i("loaded ${stored.size} hashes, ${(System.currentTimeMillis() - at) / 1000}s old")
         }.onFailure { log.w("stored table unreadable", it) }
     }
 
-    @Synchronized
     fun hash(context: Context, name: String): String? {
         load(context)
         return table[name]
     }
 
-    @Synchronized
     fun refreshedAt(context: Context): Long {
         load(context)
         return at
@@ -90,19 +92,18 @@ object BundleHashes {
         val now = System.currentTimeMillis()
         if (table.isNotEmpty() && now - at < COOLDOWN_MS) {
             log.i("not scraping for $reason, the table is ${(now - at) / 1000}s old")
-            return@withLock table.toMap()
+            return@withLock table
         }
         val found = scrape()
         if (found.isEmpty()) {
             log.w("scrape for $reason found nothing")
             return@withLock null
         }
-        table.clear()
-        table.putAll(found)
+        table = found.toMap()
         at = System.currentTimeMillis()
-        persist(context)
+        persist(context, table)
         log.i("scrape for $reason -> ${found.size} hashes in ${at - now}ms")
-        table.toMap()
+        table
     }
 
     private suspend fun scrape(): Map<String, String> {
@@ -165,7 +166,7 @@ object BundleHashes {
         return names.mapNotNull { (id, name) -> hashes[id]?.let { name to it } }.toMap()
     }
 
-    private fun persist(context: Context) {
+    private fun persist(context: Context, table: Map<String, String>) {
         val root = JSONObject()
         table.forEach { (name, hash) -> root.put(name, hash) }
         AppPrefs.prefs(context, PREFS).edit()
