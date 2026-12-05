@@ -103,6 +103,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.Calendar
+import com.quackify.backend.core.util.runSuspendCatching
 
 
 
@@ -120,7 +121,7 @@ internal suspend fun decorateSearchTracks(
         .map { it.uri }
         .distinct()
     if (missing.isEmpty()) return results
-    val rows = runCatching {
+    val rows = runSuspendCatching {
         com.quackify.backend.library.TrackSource.decorate(context, missing)
     }.getOrDefault(emptyMap())
     if (rows.isEmpty()) return results
@@ -191,13 +192,13 @@ internal suspend fun resolveProfileContexts(
                 ProfileContextCard(entry.uri, artist.name, "Artist", artist.imageUrl)
             }
             entry.uri.startsWith("spotify:playlist:") -> {
-                val detail = runCatching {
+                val detail = runSuspendCatching {
                     Krespot.collections.collection(context, entry.uri)
                 }.getOrNull() ?: return@mapNotNull null
                 ProfileContextCard(entry.uri, detail.title, "Playlist", detail.imageUrl)
             }
             entry.uri.startsWith("spotify:album:") -> {
-                val detail = runCatching {
+                val detail = runSuspendCatching {
                     Krespot.albums.album(context, entry.uri)
                 }.getOrNull() ?: return@mapNotNull null
                 ProfileContextCard(entry.uri, detail.title, detail.artists, detail.imageUrl)
@@ -236,7 +237,7 @@ internal suspend fun buildArtistPlayAllQueue(
     val releases = ArrayList<ShelfItem>()
     var offset = 0
     while (true) {
-        val page = runCatching {
+        val page = runSuspendCatching {
             Krespot.artists.discography(context, artistUri, "all", offset = offset)
         }.getOrNull() ?: break
         releases += page.rows
@@ -248,7 +249,7 @@ internal suspend fun buildArtistPlayAllQueue(
     val albumByUri = HashMap<String, AlbumDetail?>(releases.size)
     suspend fun albumOf(uri: String): AlbumDetail? =
         albumByUri.getOrPut(uri) {
-            runCatching { Krespot.albums.album(context, uri) }.getOrNull()
+            runSuspendCatching { Krespot.albums.album(context, uri) }.getOrNull()
         }
     val ordered = when (order) {
         ArtistPlayAllOrder.NEWEST_FIRST -> releases
@@ -389,12 +390,12 @@ private suspend fun popularTracks(
     top: List<TrackRow>,
 ): List<PopularTrack> {
     val topByUri = top.associateBy { it.uri }
-    val order = runCatching { Krespot.artists.popularTrackUris(context, artistUri) }
+    val order = runSuspendCatching { Krespot.artists.popularTrackUris(context, artistUri) }
         .getOrDefault(emptyList())
     if (order.isEmpty()) return top.map { it.toPopularTrack() }
     val missing = order.filterNot { topByUri.containsKey(it) }
     val decorated = if (missing.isEmpty()) emptyMap() else {
-        runCatching { TrackSource.decorate(context, missing) }.getOrDefault(emptyMap())
+        runSuspendCatching { TrackSource.decorate(context, missing) }.getOrDefault(emptyMap())
     }
     val rows = order.mapNotNull { uri -> topByUri[uri] ?: decorated[uri] }
         .filter { it.title.isNotBlank() }

@@ -6,6 +6,7 @@ import com.quackify.compose.screens.AppUpdate
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
+import com.quackify.backend.core.util.runSuspendCatching
 
 object UpdateChecker {
     private val log = Logs.of(Logs.Module.MAIN)
@@ -32,7 +33,7 @@ object UpdateChecker {
         return AppUpdate(version = resolved.tag, url = resolved.url, notes = resolved.notes)
     }
 
-    fun currentVersion(context: Context): String? = runCatching {
+    fun currentVersion(context: Context): String? = runSuspendCatching {
         context.packageManager.getPackageInfo(context.packageName, 0).versionName
             ?.takeIf { it.isNotBlank() }
     }.getOrNull()
@@ -51,16 +52,16 @@ object UpdateChecker {
 
     private class Release(val tag: String, val url: String, val notes: String)
 
-    private fun latestFromRedirect(flavor: String): Release? = runCatching {
+    private fun latestFromRedirect(flavor: String): Release? = runSuspendCatching {
         val conn = URL(RELEASES_PAGE).openConnection() as HttpURLConnection
         conn.connectTimeout = 8000
         conn.readTimeout = 8000
         conn.instanceFollowRedirects = true
         conn.setRequestProperty("User-Agent", "Quackify-UpdateChecker")
         try {
-            if (conn.responseCode !in 200..299) return@runCatching null
+            if (conn.responseCode !in 200..299) return@runSuspendCatching null
             val tag = conn.url.path.orEmpty().substringAfter("/tag/", "").takeIf { it.isNotBlank() }
-                ?: return@runCatching null
+                ?: return@runSuspendCatching null
             val version = tag.substringBefore("-b")
             Release(
                 tag = tag,
@@ -72,7 +73,7 @@ object UpdateChecker {
         }
     }.getOrNull()
 
-    private fun latestRelease(flavor: String): Release? = runCatching {
+    private fun latestRelease(flavor: String): Release? = runSuspendCatching {
         val conn = URL(RELEASES_API).openConnection() as HttpURLConnection
         conn.connectTimeout = 8000
         conn.readTimeout = 8000
@@ -80,11 +81,11 @@ object UpdateChecker {
         conn.setRequestProperty("Accept", "application/vnd.github+json")
         conn.setRequestProperty("User-Agent", "Quackify-UpdateChecker")
         try {
-            if (conn.responseCode !in 200..299) return@runCatching null
+            if (conn.responseCode !in 200..299) return@runSuspendCatching null
             val body = conn.inputStream.bufferedReader().use { it.readText() }
             val json = JSONObject(body)
             val tag = json.optString("tag_name").orEmpty()
-            if (tag.isBlank()) return@runCatching null
+            if (tag.isBlank()) return@runSuspendCatching null
             Release(
                 tag = tag,
                 url = pickApk(json, flavor) ?: json.optString("html_url").orEmpty(),

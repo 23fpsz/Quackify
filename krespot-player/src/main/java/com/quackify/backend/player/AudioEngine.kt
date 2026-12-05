@@ -53,6 +53,7 @@ import java.util.concurrent.CountDownLatch
 import kotlin.math.abs
 import kotlin.math.pow
 import kotlin.time.Duration.Companion.milliseconds
+import com.quackify.backend.core.util.runSuspendCatching
 
 private val log = Logs.of(Logs.Module.PLAYER)
 
@@ -87,7 +88,7 @@ internal object DrmLevel {
 
     fun provider(): ExoMediaDrm.Provider = ExoMediaDrm.Provider { uuid ->
         val drm = FrameworkMediaDrm.newInstance(uuid)
-        val forced = runCatching {
+        val forced = runSuspendCatching {
             drm.setPropertyString(PROP_SECURITY_LEVEL, "L3")
             drm.getPropertyString(PROP_SECURITY_LEVEL)
         }.getOrElse { "L1" }
@@ -97,7 +98,7 @@ internal object DrmLevel {
     }
 }
 
-private fun shape(bytes: ByteArray, depth: Int = 0, limit: Int = 3): String = runCatching {
+private fun shape(bytes: ByteArray, depth: Int = 0, limit: Int = 3): String = runSuspendCatching {
     val out = StringBuilder()
     val reader = Reader(bytes)
     var count = 0
@@ -123,7 +124,7 @@ private fun shape(bytes: ByteArray, depth: Int = 0, limit: Int = 3): String = ru
                 reader.skip(5)
                 out.append("$field~ ")
             }
-            else -> return@runCatching out.append("$field?wire$wire").toString().trim()
+            else -> return@runSuspendCatching out.append("$field?wire$wire").toString().trim()
         }
     }
     out.toString().trim()

@@ -70,6 +70,7 @@ import com.quackify.compose.screens.resetHomeSplash
 import com.quackify.backend.core.log.Logs
 import com.quackify.backend.core.store.StreamSource
 import java.util.Calendar
+import com.quackify.backend.core.util.runSuspendCatching
 
 private val log = Logs.of(Logs.Module.MAIN)
 
@@ -186,14 +187,14 @@ internal fun MainActivity.rememberHomeFeedData(): ShellHomeData {
     LaunchedEffect(historyStats) {
         val playlistUri = historyStats.topPlaylistUri
         if (playlistUri.startsWith("spotify:playlist:") && !statsPlaylistImages.containsKey(playlistUri)) {
-            val cover = runCatching {
+            val cover = runSuspendCatching {
                 Krespot.collections.collection(this@rememberHomeFeedData, playlistUri)?.imageUrl
             }.getOrNull()?.takeIf { it.isNotBlank() }
             if (cover != null) statsPlaylistImages[playlistUri] = cover
         }
         val artistUri = historyStats.topArtistUri
         if (artistUri.startsWith("spotify:artist:") && homeArtistImages[artistUri].isNullOrBlank()) {
-            val cover = runCatching {
+            val cover = runSuspendCatching {
                 Search.section(
                     this@rememberHomeFeedData,
                     SearchKind.ARTIST,
@@ -272,7 +273,7 @@ internal fun MainActivity.rememberNowPlayingData(
             return@LaunchedEffect
         }
         val showUri = nowPlayingEpisodeUri.substringBeforeLast(":").let {
-            runCatching {
+            runSuspendCatching {
                 val episode = Podcasts.episode(this@rememberNowPlayingData, nowPlayingEpisodeUri)
                 episode?.showUri.orEmpty()
             }.getOrDefault("")
@@ -446,7 +447,7 @@ internal fun MainActivity.rememberNowPlayingData(
     }
     LaunchedEffect(episodeCommentsUri, episodeCommentsNonce) {
         val uri = episodeCommentsUri ?: return@LaunchedEffect
-        val comments = runCatching {
+        val comments = runSuspendCatching {
             Podcasts.episodeComments(this@rememberNowPlayingData, uri, null)
         }.getOrNull()
         if (episodeCommentsUri == uri) writers.setEpisodeComments(comments)
@@ -1135,13 +1136,13 @@ if (profileFollowBusy) return
 profileFollowBusy = true
 lifecycleScope.launch {
     val nowFollowing = !profileIsFollowing
-    val ok = runCatching {
+    val ok = runSuspendCatching {
         com.quackify.backend.api.Profile.setUserFollowed(this@onToggleProfileFollowHandler, target, nowFollowing)
     }.getOrDefault(false)
     if (ok) {
         profileIsFollowing = nowFollowing
         // The v3 endpoint only moves its follow counts once it is re-read.
-        val refreshed = runCatching {
+        val refreshed = runSuspendCatching {
             com.quackify.backend.api.Profile.profile(this@onToggleProfileFollowHandler, target)
         }.getOrNull()
         if (refreshed != null && !refreshed.isCurrentUser) {
@@ -1242,7 +1243,7 @@ internal fun MainActivity.onLoadMoreWhatsNewHandler(
     val offset = whatsNewNextOffset ?: return
     scope.launch {
         whatsNewLoadingMore = true
-        val feed = runCatching { com.quackify.backend.api.WhatsNew.feed(context, offset = offset) }.getOrNull()
+        val feed = runSuspendCatching { com.quackify.backend.api.WhatsNew.feed(context, offset = offset) }.getOrNull()
         if (feed != null) {
             val known = HashSet<String>()
             whatsNew.forEach { item -> known += item.id.ifBlank { item.uri } }
@@ -1272,7 +1273,7 @@ internal fun MainActivity.onLeaveWhatsNewHandler(
         // screen marks the whole feed it just showed, old and new alike.
         val ids = whatsNew.filter { it.id.isNotBlank() }.map { it.id }
         if (ids.isNotEmpty()) {
-            val ok = runCatching { com.quackify.backend.api.WhatsNew.markSeen(context, ids) }
+            val ok = runSuspendCatching { com.quackify.backend.api.WhatsNew.markSeen(context, ids) }
                 .getOrDefault(false)
             log.i("whats new markSeen ${ids.size} item(s) ok=$ok")
         }
@@ -1285,7 +1286,7 @@ internal fun MainActivity.refreshWhatsNewDot(
     context: Context,
 ) {
     scope.launch {
-        whatsNewHasNew = runCatching { com.quackify.backend.api.WhatsNew.hasNew(context) }
+        whatsNewHasNew = runSuspendCatching { com.quackify.backend.api.WhatsNew.hasNew(context) }
             .getOrDefault(false)
     }
 }
@@ -1308,7 +1309,7 @@ internal fun MainActivity.onWhatsNewPlayAllHandler(
         try {
             val queue = ArrayList<String>()
             for (album in albums) {
-                val detail = runCatching { Krespot.albums.album(context, album.uri) }.getOrNull() ?: continue
+                val detail = runSuspendCatching { Krespot.albums.album(context, album.uri) }.getOrNull() ?: continue
                 for (track in detail.tracks) {
                     if (track.uri.isNotBlank()) queue += track.uri
                 }
@@ -1364,7 +1365,7 @@ scope.launch {
  * method under the JVM 64KB limit. */
 internal suspend fun MainActivity.onArtistImageHandler(context: Context, uri: String): String? {
 return artistCache[uri]?.imageUrl?.takeIf { it.isNotBlank() }
-    ?: runCatching { Krespot.artists.artist(context, uri) }.getOrNull()
+    ?: runSuspendCatching { Krespot.artists.artist(context, uri) }.getOrNull()
         ?.also {
             if (artistCache.size >= 24) artistCache.clear()
             artistCache[uri] = it
@@ -1376,7 +1377,7 @@ return artistCache[uri]?.imageUrl?.takeIf { it.isNotBlank() }
 /** Extracted from the EncoreAppShell wiring to keep the composable
  * method under the JVM 64KB limit. */
 internal suspend fun MainActivity.onArtistFollowedHandler(context: Context, uri: String): Boolean? {
-val saved = runCatching { Library.saved(context, listOf(uri)) }.getOrNull()
+val saved = runSuspendCatching { Library.saved(context, listOf(uri)) }.getOrNull()
 return saved?.let { if (it.isEmpty()) null else uri in it }
 }
 
@@ -1826,7 +1827,7 @@ internal fun MainActivity.mapSearchRecent(recents: List<RecentSearches.Entry>): 
             SearchHistoryItem(
                 title = entry.title,
                 subtitle = entry.subtitle,
-                kind = runCatching { SearchKind.valueOf(entry.kind) }
+                kind = runSuspendCatching { SearchKind.valueOf(entry.kind) }
                     .getOrDefault(SearchKind.QUERY),
                 colorHex = entry.colorHex,
                 uri = entry.uri,

@@ -3,6 +3,7 @@ package com.quackify.backend.api
 import android.content.Context
 import android.os.SystemClock
 import kotlinx.coroutines.sync.Mutex
+import com.quackify.backend.core.util.runSuspendCatching
 
 object ArtistBanStore {
     private var uris: Set<String> = emptySet()
@@ -14,7 +15,7 @@ object ArtistBanStore {
     suspend fun banned(context: Context, artistUri: String): Boolean {
         if (!artistUri.startsWith("spotify:artist:")) return false
         if (artistUri in uris) {
-            val fresh = runCatching { Collection2.contains(context, Collection2.ARTIST_BAN, listOf(artistUri)) }.getOrNull()
+            val fresh = runSuspendCatching { Collection2.contains(context, Collection2.ARTIST_BAN, listOf(artistUri)) }.getOrNull()
             if (fresh != null) {
                 uris = if (artistUri in fresh) uris + artistUri else uris - artistUri
                 fetchedAt = SystemClock.elapsedRealtime()
@@ -56,7 +57,7 @@ object ArtistBanStore {
     }
 
     private suspend fun refresh(context: Context): Boolean {
-        val fresh = runCatching { Collection2.items(context, Collection2.ARTIST_BAN).toSet() }.getOrNull()
+        val fresh = runSuspendCatching { Collection2.items(context, Collection2.ARTIST_BAN).toSet() }.getOrNull()
         lastRefreshOk = fresh != null
         if (fresh == null) return false
         uris = fresh

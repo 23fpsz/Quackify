@@ -35,6 +35,7 @@ import org.json.JSONObject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import com.quackify.backend.core.net.plainText
+import com.quackify.backend.core.util.runSuspendCatching
 
 private val log = Logs.of(Logs.Module.COLLECTION)
 
@@ -229,7 +230,7 @@ object CollectionSource {
     private fun parseIso(text: String): Long {
         if (text.isBlank()) return 0L
         for (pattern in ISO_PATTERNS) {
-            val parsed = runCatching {
+            val parsed = runSuspendCatching {
                 java.text.SimpleDateFormat(pattern, java.util.Locale.US).apply {
                     timeZone = java.util.TimeZone.getTimeZone("UTC")
                     isLenient = false

@@ -28,6 +28,7 @@ import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.net.URLEncoder
 import com.quackify.backend.core.log.Logs
+import com.quackify.backend.core.util.runSuspendCatching
 
 private val log = Logs.of(Logs.Module.PATHFINDER)
 
@@ -209,7 +210,7 @@ object Pathfinder {
         if (loaded) return
         loaded = true
         val raw = prefs(context).getString(KEY_OPS, null) ?: return
-        runCatching {
+        runSuspendCatching {
             val root = JSONObject(raw)
             root.keys().asSequence().forEach { name ->
                 val o = root.optJSONObject(name) ?: return@forEach

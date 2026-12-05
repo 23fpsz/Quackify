@@ -21,6 +21,7 @@
 package com.quackify.backend.connect.command
 
 import org.json.JSONObject
+import com.quackify.backend.core.util.runSuspendCatching
 
 object ContentType {
     const val TRACK = "TRACK"
@@ -207,7 +208,7 @@ private fun parseState(node: JSONObject): CommandState = CommandState(
 object CommandParser {
 
     fun parse(payload: String): PlaybackCommand? {
-        val root = runCatching { JSONObject(payload) }.getOrNull() ?: return null
+        val root = runSuspendCatching { JSONObject(payload) }.getOrNull() ?: return null
         val command = root.optJSONObject("command")
         val endpoint = (command ?: root).text("endpoint")
         val machine = root.optJSONObject("state_machine")

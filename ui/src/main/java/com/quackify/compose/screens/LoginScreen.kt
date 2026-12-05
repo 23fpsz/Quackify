@@ -73,6 +73,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withTimeoutOrNull
 import com.quackify.backend.core.log.Logs
 import com.quackify.compose.R
+import com.quackify.backend.core.util.runSuspendCatching
 
 private val log = Logs.of(Logs.Module.LOGIN)
 
@@ -128,7 +129,7 @@ fun LoginScreen(
     var reloadSheetOpen by remember { mutableStateOf(false) }
     var webviewAttempts by remember { mutableStateOf(0) }
     val host = remember(webviewAttempts) {
-        runCatching { LoginWebViewHost(context) }.getOrElse { t ->
+        runSuspendCatching { LoginWebViewHost(context) }.getOrElse { t ->
             log.w("login webview unusable: ${t.cause?.message ?: t.message}")
             null
         }

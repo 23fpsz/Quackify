@@ -17,6 +17,7 @@ import com.quackify.compose.theme.EncoreColors
 import com.quackify.backend.core.log.Logs
 import com.quackify.backend.core.webview.LoginWebViewHost
 import com.quackify.backend.core.webview.PLAYER_URL
+import com.quackify.backend.core.util.runSuspendCatching
 
 private val log = Logs.of(Logs.Module.CAPTURE)
 
@@ -24,7 +25,7 @@ private val log = Logs.of(Logs.Module.CAPTURE)
 fun PathfinderCaptureScreen(onDone: () -> Unit) {
     val context = LocalContext.current
     val host = remember {
-        runCatching {
+        runSuspendCatching {
             EncoreAuth.applySession(context)
             LoginFlow.markAttempt(context)
             log.i("starting capture pass on $PLAYER_URL")

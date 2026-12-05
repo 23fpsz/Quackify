@@ -23,6 +23,7 @@ import android.content.Context
 import android.util.Base64
 import com.quackify.backend.core.log.Logs
 import com.quackify.backend.core.store.SecureStore
+import com.quackify.backend.core.util.runSuspendCatching
 
 private val log = Logs.of(Logs.Module.DRM)
 
@@ -46,7 +47,7 @@ internal object LicenseStore {
             return null
         }
         val stored = prefs.getString(KEY_SET + fileId, null) ?: return null
-        return runCatching { Base64.decode(stored, Base64.DEFAULT) }.getOrNull()
+        return runSuspendCatching { Base64.decode(stored, Base64.DEFAULT) }.getOrNull()
     }
 
     fun save(context: Context, fileId: String, keySetId: ByteArray, ttlMs: Long) {

@@ -19,6 +19,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
+import com.quackify.backend.core.util.runSuspendCatching
 
 private val log = Logs.of(Logs.Module.MAIN)
 
@@ -89,7 +90,7 @@ internal class UpdateController {
         checking = true
         error = null
         val result = withContext(Dispatchers.IO) {
-            runCatching { UpdateChecker.check(context) }
+            runSuspendCatching { UpdateChecker.check(context) }
         }
         checking = false
         checked = true
@@ -148,7 +149,7 @@ internal class UpdateController {
             }
 
             phase = UpdateInstallPhase.Installing
-            val failure = runCatching {
+            val failure = runSuspendCatching {
                 UpdateInstaller.install(context, file) { ok, message ->
                     phase = UpdateInstallPhase.Idle
                     if (!ok) {
@@ -229,6 +230,6 @@ internal fun UpdateEffects(controller: UpdateController) {
         // And a launch that missed its window (the app went to the
         // background mid-wait) is retried when the user returns.
         if (!appResumed || UpdateController.pageInForeground) return@LaunchedEffect
-        runCatching { context.startActivity(UpdateActivity.launchIntent(context)) }
+        runSuspendCatching { context.startActivity(UpdateActivity.launchIntent(context)) }
     }
 }

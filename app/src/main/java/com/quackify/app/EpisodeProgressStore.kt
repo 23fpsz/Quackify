@@ -24,6 +24,7 @@ import android.content.Context
 import com.quackify.backend.core.store.AppPrefs
 import org.json.JSONArray
 import org.json.JSONObject
+import com.quackify.backend.core.util.runSuspendCatching
 
 /**
  * Where each half-watched episode stands, so the home page can draw the
@@ -97,7 +98,7 @@ object EpisodeProgressStore {
     private fun read(context: Context): MutableList<Row> {
         val raw = AppPrefs.prefs(context, PREFS).getString(keyFor(context), null)
             ?: return mutableListOf()
-        return runCatching { parse(raw) }.getOrDefault(mutableListOf())
+        return runSuspendCatching { parse(raw) }.getOrDefault(mutableListOf())
     }
 
     /**
@@ -107,7 +108,7 @@ object EpisodeProgressStore {
      */
     private fun parse(raw: String): MutableList<Row> {
         val rows = mutableListOf<Row>()
-        runCatching { JSONObject(raw) }.getOrNull()?.let { old ->
+        runSuspendCatching { JSONObject(raw) }.getOrNull()?.let { old ->
             old.keys().forEach { uri ->
                 val node = old.optJSONObject(uri) ?: return@forEach
                 val dur = node.optLong("dur", 0L)
@@ -117,7 +118,7 @@ object EpisodeProgressStore {
             }
             return rows
         }
-        val array = runCatching { JSONArray(raw) }.getOrNull() ?: return rows
+        val array = runSuspendCatching { JSONArray(raw) }.getOrNull() ?: return rows
         for (index in 0 until array.length()) {
             val node = array.optJSONObject(index) ?: continue
             val uri = node.optString("u")

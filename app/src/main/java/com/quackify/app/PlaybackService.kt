@@ -48,6 +48,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.quackify.backend.core.util.runSuspendCatching
 
 /**
  * The foreground leg of the player: a media notification the system styles
@@ -117,7 +118,7 @@ class PlaybackService : MediaBrowserServiceCompat() {
         PlaybackHost.markForeground()
         WidgetSync.start(this)
         setUpSession(bridge)
-        runCatching {
+        runSuspendCatching {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 startForeground(NOTIFICATION_ID, buildNotification(bridge.state), ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
             } else {
@@ -194,7 +195,7 @@ class PlaybackService : MediaBrowserServiceCompat() {
         // The listening card dies with the process: nothing after this will
         // ever publish or clear again, and the service would otherwise keep
         // rendering the last frame on the profile until it times out.
-        runCatching { RichPresenceLink.shutdownAndClear() }
+        runSuspendCatching { RichPresenceLink.shutdownAndClear() }
         PlaybackHost.teardown(this)
         super.onTaskRemoved(rootIntent)
     }
@@ -219,7 +220,7 @@ class PlaybackService : MediaBrowserServiceCompat() {
         // good — teardown already ran or never started — so the listening
         // card must go with it; a live bridge keeps its own publisher.
         if (!PlaybackHost.started) {
-            runCatching { RichPresenceLink.shutdownAndClear() }
+            runSuspendCatching { RichPresenceLink.shutdownAndClear() }
         }
         scope.cancel()
         stopForeground(STOP_FOREGROUND_REMOVE)
@@ -410,7 +411,7 @@ class PlaybackService : MediaBrowserServiceCompat() {
     }
 
     private fun promoteForeground(state: ComposePlaybackState) {
-        runCatching {
+        runSuspendCatching {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 startForeground(NOTIFICATION_ID, buildNotification(state), ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
             } else {
@@ -462,7 +463,7 @@ class PlaybackService : MediaBrowserServiceCompat() {
                 lastFmSettings.sharedSecret
             )
         ) {
-            runCatching {
+            runSuspendCatching {
                 val scrobbler = lastFmScrobbler
                     ?: com.quackify.app.lastfm.LastFmPlaybackScrobbler(
                         applicationContext,
@@ -550,7 +551,7 @@ class PlaybackService : MediaBrowserServiceCompat() {
         if (state.isPlaying) {
             promoteForeground(state)
             if (hasTrack && state.trackUri.isNotBlank()) {
-                runCatching {
+                runSuspendCatching {
                     PlayHistory.record(
                         applicationContext,
                         TrackItem(
@@ -587,7 +588,7 @@ class PlaybackService : MediaBrowserServiceCompat() {
         val now = SystemClock.elapsedRealtime()
         if (now - episodeStampedAtMs < EPISODE_STAMP_EVERY_MS) return
         episodeStampedAtMs = now
-        runCatching {
+        runSuspendCatching {
             EpisodeProgressStore.stamp(
                 applicationContext,
                 state.trackUri,
@@ -787,7 +788,7 @@ class PlaybackService : MediaBrowserServiceCompat() {
         }
         scope.launch {
             val detail = withContext(Dispatchers.IO) {
-                runCatching { Krespot.albums.album(applicationContext, albumUri) }.getOrNull()
+                runSuspendCatching { Krespot.albums.album(applicationContext, albumUri) }.getOrNull()
             }
             synchronized(albumMetaInFlight) { albumMetaInFlight.remove(albumUri) }
             if (finished) return@launch
@@ -851,7 +852,7 @@ class PlaybackService : MediaBrowserServiceCompat() {
     }
 
     /** Covers are public CDN images; ~512px is all a notification card wants. */
-    private fun fetchArt(rawUrl: String): Bitmap? = runCatching {
+    private fun fetchArt(rawUrl: String): Bitmap? = runSuspendCatching {
         val resolved = resolveRemoteImageUrl(rawUrl) ?: return null
         val connection = URL(resolved).openConnection() as HttpURLConnection
         connection.connectTimeout = 8_000

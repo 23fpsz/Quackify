@@ -35,6 +35,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import com.quackify.backend.core.log.Logs
+import com.quackify.backend.core.util.runSuspendCatching
 
 private val log = Logs.of(Logs.Module.SILENT)
 private const val START_URL = "https://open.spotify.com/"
@@ -160,8 +161,8 @@ object SilentTokenRefresh {
         } finally {
             holder?.let { (it.parent as? ViewGroup)?.removeView(it) }
             web?.let {
-                runCatching { it.stopLoading() }
-                runCatching { it.destroy() }
+                runSuspendCatching { it.stopLoading() }
+                runSuspendCatching { it.destroy() }
             }
         }
     }
@@ -204,7 +205,7 @@ object SilentTokenRefresh {
             isFocusable = false
         }
         holder.addView(web, ViewGroup.LayoutParams(-1, -1))
-        return runCatching {
+        return runSuspendCatching {
             decor.addView(holder, ViewGroup.LayoutParams(1, 1))
             holder
         }.getOrElse {

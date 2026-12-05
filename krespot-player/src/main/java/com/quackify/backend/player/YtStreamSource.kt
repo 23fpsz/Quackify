@@ -33,6 +33,7 @@ import androidx.media3.datasource.cache.SimpleCache
 import com.quackify.backend.core.log.Logs
 import java.io.IOException
 import kotlinx.coroutines.runBlocking
+import com.quackify.backend.core.util.runSuspendCatching
 
 private val log = Logs.of(Logs.Module.MP3)
 
@@ -179,7 +180,7 @@ internal class YtStreamSource(
     override fun close() {
         val source = opened
         opened = null
-        if (source != null) runCatching { source.close() }
+        if (source != null) runSuspendCatching { source.close() }
     }
 }
 
@@ -253,7 +254,7 @@ internal class RoutedSources(private val context: Context) : DataSource.Factory 
             active?.responseHeaders ?: emptyMap()
 
         override fun close() {
-            active?.let { runCatching { it.close() } }
+            active?.let { runSuspendCatching { it.close() } }
             active = null
             heldCache?.let(SongCache::handBack)
             heldCache = null
