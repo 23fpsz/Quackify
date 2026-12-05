@@ -40,6 +40,8 @@ import com.quackify.backend.connect.command.RemoteCommand
 import com.quackify.backend.connect.command.TrackUid
 import com.quackify.backend.connect.state.DebugSource
 import com.quackify.backend.connect.state.Snapshot
+import com.quackify.backend.connect.zeroconf.LanDevice
+import com.quackify.backend.connect.zeroconf.LanDiscovery
 import com.quackify.backend.core.auth.EncoreAuth
 import com.quackify.backend.core.log.Logs
 import com.quackify.backend.core.store.StreamSource
@@ -164,6 +166,13 @@ class PlaybackBridge(private val context: Context) {
 
     @Volatile
     var deviceSheetOpen: Boolean = false
+
+    /** Devices the local network browse found, refreshed while the sheet is open. */
+    @Volatile
+    private var lanDevices: List<LanDevice> = emptyList()
+
+    /** How long a LAN row stays listed after its last answer. */
+    private val LAN_LEASE_MS = 60_000L
 
     /** Settings "Autoplay on startup": read from the local prefs at start(). */
     private var autoplayOnStartup: Boolean = false
@@ -839,7 +848,12 @@ class PlaybackBridge(private val context: Context) {
 
         override fun onDeviceSheetVisible(visible: Boolean) {
             deviceSheetOpen = visible
-            if (visible) scope.launch { connect.refreshCluster() }
+            if (visible) {
+                LanDiscovery.start(context)
+                scope.launch { connect.refreshCluster() }
+            } else {
+                LanDiscovery.stop()
+            }
         }
 
         override fun onSelectDevice(deviceId: String) {
@@ -847,7 +861,12 @@ class PlaybackBridge(private val context: Context) {
                 val target = connect.cluster.value?.devices?.firstOrNull { it.id == deviceId }
                     ?: if (deviceId == this@PlaybackBridge.deviceId) localDeviceRow(active = false) else null
                 if (target == null) {
-                    log.w("device select: '$deviceId' is not in the cluster any more")
+                    val lan = lanRow(deviceId)
+                    if (lan != null) {
+                        selectLanDevice(lan)
+                    } else {
+                        log.w("device select: '$deviceId' is not in the cluster any more")
+                    }
                     return@launch
                 }
                 if (!target.canTransfer) {
@@ -1271,6 +1290,16 @@ class PlaybackBridge(private val context: Context) {
         }
         mirrors = scope.launch {
             launch { connect.cluster.collect(::mirror) }
+            launch {
+                // LAN rows live beside the cluster rows: a speaker the network
+                // browse found never leaves this list until it stops answering.
+                LanDiscovery.devices.collect { found ->
+                    lanDevices = found.values.filter {
+                        android.os.SystemClock.elapsedRealtime() - it.seenAtMs < LAN_LEASE_MS
+                    }
+                    this@PlaybackBridge.cluster?.let { publishDevices(it) }
+                }
+            }
             launch { connect.command.collect(::mirrorState) }
             launch { connect.pushes.collect(::smokeReport) }
             launch {
@@ -4731,7 +4760,8 @@ class PlaybackBridge(private val context: Context) {
         val label = if (localPlaybackActive) "Quackify" else active?.name.orEmpty()
         val effectiveActiveId = if (localPlaybackActive) deviceId else active?.id.orEmpty()
         val remote = cluster.remote.map { it.name }
-        val rawDevices = withLocalDevice(cluster)
+        var rawDevices = withLocalDevice(cluster)
+        rawDevices = withLanDevices(rawDevices)
         val devices = if (localPlaybackActive) {
             rawDevices.map { it.copy(active = it.id == deviceId) }
         } else {
@@ -4787,6 +4817,83 @@ class PlaybackBridge(private val context: Context) {
             }
         }
         return fromServer + localDeviceRow(active = isMineActive)
+    }
+
+    /**
+     * The devices the local network browse found join the cluster's rows:
+     * the ones the server already knows keep their server row, the ones it
+     * does not — idle speakers, consoles and TVs only mDNS can see — get a
+     * row of their own, so they can finally be picked from here directly.
+     */
+    private fun withLanDevices(devices: List<ConnectDevice>): List<ConnectDevice> {
+        if (lanDevices.isEmpty()) return devices
+        val known = devices.mapTo(HashSet()) { it.id }
+        val extra = lanDevices
+            .filterNot { known.contains(it.deviceId) }
+            .map { it.asConnectDevice(active = state.activeDeviceId == it.deviceId) }
+        return if (extra.isEmpty()) devices else devices + extra
+    }
+
+    private fun lanRow(deviceId: String): LanDevice? =
+        lanDevices.firstOrNull { it.deviceId == deviceId }
+
+    private fun LanDevice.asConnectDevice(active: Boolean): ConnectDevice = ConnectDevice(
+        id = deviceId,
+        name = name,
+        kind = kind,
+        canPlay = true,
+        volume = 0,
+        volumeSteps = 0,
+        isControllable = true,
+        disableVolume = false,
+        supportsTransfer = true,
+        supportsLogout = false,
+        supportsCommandRequest = false,
+        supportsSleepTimer = false,
+        isObservable = true,
+        audioQuality = "",
+        brand = brand,
+        model = model,
+        softwareVersion = "",
+        license = "",
+        active = active,
+        local = false,
+        lan = true,
+    )
+
+    /**
+     * Picks a device the server has never heard of: first the ZeroConf
+     * handshake logs the account in on it over the LAN, then a plain
+     * transfer takes the stream there, so sleeping speakers, consoles and
+     * TVs stop needing the official app to be woken first.
+     */
+    private suspend fun selectLanDevice(lan: LanDevice) {
+        log.i("device select '${lan.name}' -> waking it over the lan first")
+        state = state.copy(
+            controllingRemote = true,
+            activeDeviceName = lan.name,
+            activeDeviceId = lan.deviceId,
+            connectedDevice = lan.name,
+            devices = state.devices.map { it.copy(active = it.id == lan.deviceId) }
+        )
+        val woke = connect.wakeLan(lan)
+        if (!woke) {
+            log.w("device select: '${lan.name}' could not be woken, the stream stays where it is")
+            cluster?.let { publishDevices(it) }
+            return
+        }
+        val ok = connect.transferTo(lan.deviceId)
+        if (!ok) {
+            log.w("device select: the transfer to '${lan.name}' was refused")
+        }
+        connect.holdsStream = false
+        state = state.copy(
+            controllingRemote = true,
+            activeDeviceName = lan.name,
+            activeDeviceId = lan.deviceId,
+            connectedDevice = lan.name,
+            devices = state.devices.map { it.copy(active = it.id == lan.deviceId) }
+        )
     }
 
     private fun localOutputLabel(): String = LocalOutput.label(context)
