@@ -645,6 +645,7 @@ internal fun ShellSheetsHost(env: ShellSheetsEnv) {
                 artist = active.albumArtist,
                 uri = active.albumUri.ifBlank { env.albumDetail?.uri.orEmpty() }
             )
+            local.addToPlaylistFromHeart = false
             flags.isAddToPlaylistOpen = true
         },
         onAddToPlaylistFromTrack = {
@@ -653,6 +654,7 @@ internal fun ShellSheetsHost(env: ShellSheetsEnv) {
                 flags.isTrackOptionsOpen = false
                 env.onAddToPlaylist?.invoke(track)
                 local.addTrackTarget = track
+                local.addToPlaylistFromHeart = false
                 flags.isAddToPlaylistOpen = true
             }
         },
@@ -671,6 +673,7 @@ internal fun ShellSheetsHost(env: ShellSheetsEnv) {
                 )
                 env.onAddToPlaylist?.invoke(rows.first())
                 local.addTrackTarget = standIn
+                local.addToPlaylistFromHeart = false
                 flags.isAddToPlaylistOpen = true
             }
         },
