@@ -140,7 +140,7 @@ fun EncoreMiniPlayer(
     // it, so the mini player carries the artwork's colour in motion. The
     // Personalization toggle simply starves it of its clock.
     val meshPalette = rememberDeepFeelPalette(coverColor)
-    val meshClock = if (AmbientOptions.miniMeshShimmer) rememberMiniMeshClock() else null
+    val meshClock = if (AmbientOptions.miniMeshShimmer) rememberMiniMeshClock(running = isPlaying && hasTrack) else null
 
     LaunchedEffect(title) {
         if (!titleOffsetX.isRunning && titleOffsetX.value != 0f) {

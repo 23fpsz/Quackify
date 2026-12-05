@@ -86,8 +86,8 @@ private const val MINI_MESH_TAU = 2f * Math.PI.toFloat()
  * frame rate, which a 120Hz panel turned into constant ambient work.
  */
 @Composable
-internal fun rememberMiniMeshClock(): State<Float> =
-    rememberAmbientClock("miniMesh", MINI_MESH_LOOP_MS)
+internal fun rememberMiniMeshClock(running: Boolean = true): State<Float> =
+    rememberAmbientClock("miniMesh", MINI_MESH_LOOP_MS, running)
 
 /** One full pass of the mini mesh loop, in milliseconds. */
 private const val MINI_MESH_LOOP_MS = 26_000L
