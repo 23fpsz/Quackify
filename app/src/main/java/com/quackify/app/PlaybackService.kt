@@ -217,6 +217,7 @@ class PlaybackService : MediaBrowserServiceCompat() {
     override fun onDestroy() {
         log.i("service destroyed")
         finished = true
+        runCatching { accountListening(listening = false) }
         watcher?.cancel()
         artJob?.cancel()
         // A destroyed service with no bridge left means playback is over for
@@ -416,6 +417,36 @@ class PlaybackService : MediaBrowserServiceCompat() {
         }
     }
 
+    /**
+     * Listening-time accounting: when the current stretch of local listening
+     * was last counted (elapsed realtime), 0 while nothing plays here.
+     */
+    private var listenMarkAt = 0L
+
+    /**
+     * Adds listening time to the stats as it is heard on this device.
+     *
+     * This used to be a 10-second loop in the main screen's composition: it
+     * stopped counting whenever the activity was gone (playback carries on
+     * in this service), dropped the partial chunk at every pause, and also
+     * counted music playing on another Connect device. Here the elapsed
+     * time is counted while this device plays, flushed every
+     * [LISTEN_FLUSH_MS] and at every stop.
+     */
+    private fun accountListening(listening: Boolean) {
+        val now = SystemClock.elapsedRealtime()
+        if (listenMarkAt == 0L) {
+            if (listening) listenMarkAt = now
+            return
+        }
+        val elapsed = now - listenMarkAt
+        if (listening && elapsed < LISTEN_FLUSH_MS) return
+        // Position ticks arrive twice a second while playing; a longer gap
+        // means updates stopped arriving, so it is not counted in full.
+        PlayStats.addPlayedMs(applicationContext, elapsed.coerceIn(0L, LISTEN_STEP_CAP_MS))
+        listenMarkAt = if (listening) now else 0L
+    }
+
     private fun promoteForeground(state: ComposePlaybackState) {
         runSuspendCatching {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -522,6 +553,7 @@ class PlaybackService : MediaBrowserServiceCompat() {
         val hasTrack = state.trackUri.isNotBlank() || state.title.isNotBlank()
         val session = session ?: return
         log.d("apply: track='${state.title}' playing=${state.isPlaying} buffering=${state.isBuffering} pos=${progress.positionMs}/${progress.durationMs}")
+        accountListening(listening = hasTrack && state.isPlaying && !state.isBuffering && !state.controllingRemote)
         updatePlaybackState(session, state, progress, hasTrack)
 
         val queueChanged = state.queue !== lastQueueRef
@@ -1159,6 +1191,10 @@ class PlaybackService : MediaBrowserServiceCompat() {
                 const val ACTION_STOP = "com.quackify.app.STOP"
         const val ACTION_REFRESH = "com.quackify.app.REFRESH"
         const val EXTRA_OPEN_PLAYER = "com.quackify.app.OPEN_PLAYER"
+        /** How often heard time is added to the listening stats while playing. */
+        private const val LISTEN_FLUSH_MS = 30_000L
+        /** The most one accounting step may add (see accountListening). */
+        private const val LISTEN_STEP_CAP_MS = 120_000L
         private const val ACTION_TOGGLE = "com.quackify.app.TOGGLE"
         private const val ACTION_NEXT = "com.quackify.app.NEXT"
         private const val ACTION_PREVIOUS = "com.quackify.app.PREVIOUS"
