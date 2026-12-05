@@ -154,6 +154,7 @@ object EncoreAuth {
      * is re-seeded. Returns false when the id is unknown.
      */
     fun switchAccount(context: Context, id: String): Boolean {
+        AccountEpoch.advance()
         val p = prefs(context)
         val session = p.getString("multi.$id.session", null)
         val name = p.getString("multi.$id.name", "").orEmpty()
@@ -201,6 +202,7 @@ object EncoreAuth {
     fun forgetAccount(context: Context, id: String): Boolean {
         val p = prefs(context)
         val wasActive = activeAccountId(context) == id
+        if (wasActive) AccountEpoch.advance()
         p.edit()
             .remove("multi.$id.session")
             .remove("multi.$id.name")
@@ -656,6 +658,7 @@ object EncoreAuth {
     }
 
     fun saveLogin(context: Context, cookies: String, account: Account, customSpDc: Boolean = false) {
+        AccountEpoch.advance()
         log.i("saveLogin name=${account.name} id=${account.id} product=${account.product} " +
                 "avatar=${account.imageUrl.isNotBlank()} customSpDc=$customSpDc")
         prefs(context).edit()
@@ -737,6 +740,7 @@ object EncoreAuth {
     }
 
     fun logout(context: Context) {
+        AccountEpoch.advance()
         log.i("logout")
         val active = activeAccountId(context)
         if (active.isNotBlank()) {
