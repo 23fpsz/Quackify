@@ -76,8 +76,12 @@ object WidgetSync {
                 var lastKey: String? = null
                 while (isActive) {
                     try {
-                        if (!anyWidgets(app)) {
-                            delay(NO_WIDGET_INTERVAL_MS)
+                        // Most installs have no widget placed: skip the snapshot
+                        // fingerprinting, the store write every 5 s of playback
+                        // and the three provider refreshes entirely.
+                        if (!anyWidgetPlaced(app)) {
+                            lastKey = null
+                            delay(IDLE_INTERVAL_MS)
                             continue
                         }
                         val bridge = PlaybackHost.bridge
@@ -109,11 +113,31 @@ object WidgetSync {
         }
     }
 
-    private fun anyWidgets(context: Context): Boolean {
+    private const val PRESENCE_TTL_MS = 10_000L
+
+    @Volatile
+    private var presenceCheckedAt = 0L
+
+    @Volatile
+    private var widgetsPlaced = true
+
+    /** Cached so the 400 ms loop does not hit AppWidgetManager on every tick. */
+    private fun anyWidgetPlaced(context: Context): Boolean {
+        val now = SystemClock.elapsedRealtime()
+        if (presenceCheckedAt != 0L && now - presenceCheckedAt < PRESENCE_TTL_MS) return widgetsPlaced
         val manager = AppWidgetManager.getInstance(context) ?: return false
-        return manager.getAppWidgetIds(ComponentName(context, HomeWidget::class.java)).isNotEmpty() ||
-            manager.getAppWidgetIds(ComponentName(context, MusicCardWidget::class.java)).isNotEmpty() ||
-            manager.getAppWidgetIds(ComponentName(context, SquareArtWidget::class.java)).isNotEmpty()
+        widgetsPlaced = runCatching {
+            listOf(HomeWidget::class.java, MusicCardWidget::class.java, SquareArtWidget::class.java).any {
+                manager.getAppWidgetIds(ComponentName(context, it)).isNotEmpty()
+            }
+        }.getOrDefault(true)
+        presenceCheckedAt = now
+        return widgetsPlaced
+    }
+
+    /** A provider callback (widget added/updated) re-checks presence on the next tick. */
+    fun invalidatePresence() {
+        presenceCheckedAt = 0L
     }
 
     fun refreshSoon(context: Context) {

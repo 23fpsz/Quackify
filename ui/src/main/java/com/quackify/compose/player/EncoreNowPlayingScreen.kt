@@ -368,6 +368,7 @@ fun EncoreNowPlayingScreen(
     onTitleLongClick: (() -> Unit)? = null,
     onArtistClick: () -> Unit = {},
     onArtistLongClick: (() -> Unit)? = null,
+    onContextClick: (() -> Unit)? = null,
     canvasFilePath: String? = null,
     isCanvasAllowed: Boolean = true,
     isCanvasEnabled: Boolean = false,
@@ -956,7 +957,7 @@ fun EncoreNowPlayingScreen(
         // phone-layout backdrop of its clock, while the tablet fullscreen
         // arrangement below answers its own ambience toggle the same way.
         val phoneMeshClock = if (!isTabletFullscreen && !docked && !videoActive && !canvasImmersive && !isLyricsFullscreen && AmbientOptions.npvMeshShimmer) {
-            rememberNpvBackdropClock("phoneMesh")
+            rememberNpvBackdropClock("phoneMesh", running = isPlaying)
         } else {
             null
         }
@@ -1146,6 +1147,7 @@ fun EncoreNowPlayingScreen(
                     onTitleLongClick = onTitleLongClick,
                     onArtistClick = onArtistClick,
                     onArtistLongClick = onArtistLongClick,
+                    onContextClick = onContextClick,
                     onBanClick = onBanClick,
                     onSwitchVideo = onSwitchVideo,
                     onToggleVideoFullscreen = onToggleVideoFullscreen,
@@ -1255,7 +1257,8 @@ fun EncoreNowPlayingScreen(
                                         onCollapseClick = onCollapseClick,
                                         onMoreClick = onMoreClick,
                                         dominantColor = animatedDominantColor,
-                                        onToggleViewLayout = onToggleViewLayout
+                                        onToggleViewLayout = onToggleViewLayout,
+                                        onContextClick = onContextClick
                                     )
                                 }
                                 }
@@ -1519,7 +1522,8 @@ fun EncoreNowPlayingScreen(
                                     onCollapseClick = onCollapseClick,
                                     onMoreClick = onMoreClick,
                                     dominantColor = animatedDominantColor,
-                                    onToggleViewLayout = onToggleViewLayout
+                                    onToggleViewLayout = onToggleViewLayout,
+                                    onContextClick = onContextClick
                                 )
                             }
 
@@ -2124,7 +2128,8 @@ private fun NowPlayingHeaderRow(
     onCollapseClick: () -> Unit,
     onMoreClick: () -> Unit,
     dominantColor: Color,
-    onToggleViewLayout: (() -> Unit)? = null
+    onToggleViewLayout: (() -> Unit)? = null,
+    onContextClick: (() -> Unit)? = null
 ) {
     val ink = contrastInk(dominantColor)
     Row(
@@ -2169,7 +2174,8 @@ private fun NowPlayingHeaderRow(
         Column(
             modifier = Modifier
                 .weight(1f)
-                .padding(horizontal = 8.dp),
+                .padding(horizontal = 8.dp)
+                .then(if (onContextClick != null) Modifier.clickable(onClick = onContextClick) else Modifier),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
@@ -3798,6 +3804,7 @@ private fun TabletFullscreenNowPlaying(
     onTitleLongClick: (() -> Unit)?,
     onArtistClick: () -> Unit,
     onArtistLongClick: (() -> Unit)?,
+    onContextClick: (() -> Unit)? = null,
     onBanClick: (() -> Unit)?,
     onSwitchVideo: (Boolean) -> Unit,
     onToggleVideoFullscreen: (Boolean) -> Unit,
@@ -3842,7 +3849,8 @@ private fun TabletFullscreenNowPlaying(
                 onCollapseClick = onCollapseClick,
                 onMoreClick = onMoreClick,
                 dominantColor = dominantColor,
-                onToggleViewLayout = onToggleViewLayout
+                onToggleViewLayout = onToggleViewLayout,
+                onContextClick = onContextClick
             )
         }
 
@@ -4146,6 +4154,7 @@ private fun TabletControlCard(
     onTitleLongClick: (() -> Unit)?,
     onArtistClick: () -> Unit,
     onArtistLongClick: (() -> Unit)?,
+    onContextClick: (() -> Unit)? = null,
     onLikeClick: () -> Unit,
     onLikeLongClick: (() -> Unit)? = null,
     onBanClick: (() -> Unit)?,
@@ -4438,6 +4447,7 @@ private fun TabletControlCard(
                     onTitleLongClick = onTitleLongClick,
                     onArtistClick = onArtistClick,
                     onArtistLongClick = onArtistLongClick,
+                    onContextClick = onContextClick,
                     onLikeClick = onLikeClick,
                     onLikeLongClick = onLikeLongClick,
                     onBanClick = onBanClick,
@@ -4508,6 +4518,7 @@ private fun TabletTrackInfo(
     onTitleLongClick: (() -> Unit)?,
     onArtistClick: () -> Unit,
     onArtistLongClick: (() -> Unit)?,
+    onContextClick: (() -> Unit)? = null,
     onLikeClick: () -> Unit,
     onLikeLongClick: (() -> Unit)? = null,
     onBanClick: (() -> Unit)?,

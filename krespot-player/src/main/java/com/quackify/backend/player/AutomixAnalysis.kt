@@ -308,6 +308,13 @@ internal class AutomixAnalysis(private val context: Context) {
         val p = ensurePlayer()
         val item = when (cut) {
             is Cut.Catalogue -> {
+                // Decoding a catalogue window takes a licence of its own; right
+                // after a 429 that request only extends the rate limit, so the
+                // transition falls back to the plain handover instead.
+                if (LicenseGate.cooling()) {
+                    log.i("analysis: skipped for '${cut.uri.takeLast(12)}', the licence endpoint is cooling down")
+                    return@withContext null
+                }
                 val keySetId = runSuspendCatching { offlineKeySetFor(cut.source) }.getOrNull()
                 itemFor(cut.uri, cut.source, keySetId)
             }
