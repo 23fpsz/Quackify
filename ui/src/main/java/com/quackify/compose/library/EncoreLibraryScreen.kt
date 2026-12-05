@@ -92,7 +92,7 @@ data class LibraryItem(
  * - Dynamic List / 2-Column Grid views
  */
 /** The Local Files shelf's own uri — no catalogue ever mints this one. */
-private const val LOCAL_FILES_URI = "quackify:local-files"
+const val LOCAL_FILES_URI = "quackify:local-files"
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable

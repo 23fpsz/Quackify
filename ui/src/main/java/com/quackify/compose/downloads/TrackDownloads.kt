@@ -12,10 +12,13 @@ import android.content.ContextWrapper
 import android.content.pm.PackageManager
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Text
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.Modifier
 import android.net.Uri
@@ -38,6 +41,8 @@ import com.quackify.backend.player.YtMusicStreams
 import com.quackify.compose.playlist.TrackItem
 import com.quackify.compose.R
 import com.quackify.compose.theme.EncoreColors
+import com.quackify.compose.theme.EncoreTheme
+import kotlin.math.roundToInt
 import java.io.File
 import java.io.OutputStream
 import java.net.HttpURLConnection
@@ -245,7 +250,43 @@ object TrackDownloads {
 
     private fun entryExists(context: Context, entry: LocalFileEntry): Boolean {
         if (entry.filePath.isNotBlank() && File(entry.filePath).exists()) return true
+        // Scoped storage keeps its own book: the recorded path is what the
+        // insert-time query said, and a pending row moves once it settles,
+        // so a healthy file can wear a stale path. The row itself is the
+        // second opinion the check deserves before it calls a file missing.
+        if (Build.VERSION.SDK_INT >= 29) {
+            return runSuspendCatching { downloadsRow(context, entry) != null }.getOrDefault(false)
+        }
         return false
+    }
+
+    /**
+     * The Downloads row this entry landed as: by its recorded path or —
+     * when the path trails the truth — by its own name in the folder both
+     * know. Null when MediaStore holds no such row.
+     */
+    private fun downloadsRow(context: Context, entry: LocalFileEntry): Long? {
+        val resolver = context.contentResolver
+        val byPath: Long? = runSuspendCatching {
+            resolver.query(
+                MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+                arrayOf(MediaStore.MediaColumns._ID),
+                "${MediaStore.MediaColumns.DATA}=?",
+                arrayOf(entry.filePath),
+                null,
+            )?.use { cursor -> if (cursor.moveToFirst()) cursor.getLong(0) else null }
+        }.getOrNull()
+        if (byPath != null) return byPath
+        val byName: Long? = runSuspendCatching {
+            resolver.query(
+                MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+                arrayOf(MediaStore.MediaColumns._ID),
+                "${MediaStore.MediaColumns.DISPLAY_NAME}=? AND ${MediaStore.MediaColumns.RELATIVE_PATH} LIKE ?",
+                arrayOf(entry.fileName, "$RELATIVE_DIR/%"),
+                null,
+            )?.use { cursor -> if (cursor.moveToFirst()) cursor.getLong(0) else null }
+        }.getOrNull()
+        return byName
     }
 
     /**
@@ -259,15 +300,8 @@ object TrackDownloads {
         load(context)
         val diskAgreed = runSuspendCatching {
             if (Build.VERSION.SDK_INT >= 29) {
-                val resolver = context.contentResolver
-                val row = resolver.query(
-                    MediaStore.Downloads.EXTERNAL_CONTENT_URI,
-                    arrayOf(MediaStore.MediaColumns._ID),
-                    "${MediaStore.MediaColumns.DATA}=?",
-                    arrayOf(entry.filePath),
-                    null,
-                )?.use { cursor -> if (cursor.moveToFirst()) cursor.getLong(0) else null }
-                row == null || resolver.delete(
+                val row = downloadsRow(context, entry)
+                row == null || context.contentResolver.delete(
                     ContentUris.withAppendedId(MediaStore.Downloads.EXTERNAL_CONTENT_URI, row),
                     null,
                     null,
@@ -343,14 +377,14 @@ object TrackDownloads {
                         title = track.title,
                     ))
                 }
-                settleTarget(context, track.uri)
+                val settledPath = settleTarget(context, track.uri)
                 landed.value = landed.value + LocalFileEntry(
                     uri = track.uri,
                     title = track.title,
                     artist = track.artist,
                     imageUrl = track.imageUrl,
                     fileName = displayName,
-                    filePath = target.second,
+                    filePath = settledPath ?: target.second,
                     bytes = received,
                     downloadedAt = System.currentTimeMillis(),
                 )
@@ -431,18 +465,28 @@ object TrackDownloads {
     /**
      * Publishes a landed MediaStore copy: the pending veil lifts and the
      * file becomes the user's own, visible in `Download/Quackify/Local
-     * Files` for any file browser to see.
+     * Files` for any file browser to see. The settle is also the move —
+     * a pending row lives under its own interim name, so the path is
+     * asked of the row only once the veil has lifted, and the answer is
+     * handed back as the entry's own path.
      */
-    private fun settleTarget(context: Context, trackUri: String) {
-        val uri = pendingByUri.remove(trackUri) ?: return
-        runSuspendCatching {
+    private fun settleTarget(context: Context, trackUri: String): String? {
+        val uri = pendingByUri.remove(trackUri) ?: return null
+        return runSuspendCatching {
             context.contentResolver.update(
                 uri,
                 ContentValues().apply { put(MediaStore.Downloads.IS_PENDING, 0) },
                 null,
                 null,
             )
-        }
+            context.contentResolver.query(
+                uri,
+                arrayOf(MediaStore.MediaColumns.DATA),
+                null,
+                null,
+                null,
+            )?.use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
+        }.getOrNull()
     }
 
     /**
@@ -535,26 +579,40 @@ object TrackDownloads {
 
 /**
  * The thin bar a track row wears while its download runs: two dips tall,
- * glued to the row's bottom edge, filling with the flight's fraction.
- * It rides inside the row's own side inset so it never reads as a strip
+ * glued to the row's bottom edge, filling with the flight's fraction,
+ * with the flight's percent riding at the bar's right end — the same
+ * number the notification carries, where the track itself lives. It
+ * rides inside the row's own side inset so it never reads as a strip
  * laid across the whole screen. A row whose track is not in flight
  * renders nothing at all.
  */
 @Composable
 fun ThinDownloadBar(uri: String?, modifier: Modifier = Modifier) {
     val fraction = TrackDownloads.progressOf(uri) ?: return
-    Box(
+    Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp)
-            .height(2.dp)
-            .background(EncoreColors.TextSecondary.copy(alpha = 0.25f))
+            .padding(horizontal = 16.dp),
+        verticalAlignment = Alignment.Bottom
     ) {
         Box(
             modifier = Modifier
-                .fillMaxWidth(fraction)
-                .fillMaxHeight()
-                .background(EncoreColors.Green)
+                .weight(1f)
+                .height(2.dp)
+                .background(EncoreColors.TextSecondary.copy(alpha = 0.25f))
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(fraction)
+                    .fillMaxHeight()
+                    .background(EncoreColors.Green)
+            )
+        }
+        Text(
+            text = "${(fraction * 100f).roundToInt().coerceIn(0, 100)}%",
+            style = EncoreTheme.typography.bodySmall,
+            color = EncoreColors.Green,
+            modifier = Modifier.padding(start = 8.dp)
         )
     }
 }

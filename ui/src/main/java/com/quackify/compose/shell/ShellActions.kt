@@ -5,6 +5,7 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import com.quackify.backend.api.Search
+import com.quackify.compose.library.LOCAL_FILES_URI
 import com.quackify.compose.library.LibraryItem
 import com.quackify.compose.library.LibraryItemType
 import com.quackify.compose.playlist.TrackItem
@@ -156,6 +157,10 @@ internal class ShellActions(
     }
 
     fun libraryLongPress(item: LibraryItem) {
+        // The Local Files shelf is no catalogue entry: it cannot leave the
+        // library, link anywhere, or be shared — the rows that sheet would
+        // offer are all rows it cannot mean, so the hold stays quiet.
+        if (item.uri == LOCAL_FILES_URI) return
         if (item.type == LibraryItemType.FOLDER) {
             local.activeFolderOptionsNested = navController.currentScreen == ShellScreen.FOLDER
             local.activeFolderOptionsItem = item

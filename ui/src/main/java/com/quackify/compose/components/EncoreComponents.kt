@@ -683,7 +683,8 @@ fun EncoreTrackRow(
             )
         }
         // The flight's thin telltale: two dips of green along the row's
-        // bottom edge, filling as the bytes land. An idle track shows
+        // bottom edge, filling as the bytes land, with the flight's
+        // percent riding at the bar's right end. An idle track shows
         // nothing at all.
         ThinDownloadBar(
             uri = downloadUri,
