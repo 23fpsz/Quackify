@@ -137,8 +137,12 @@ internal class CrossfadeEngine(
 
     private var easeItemIndex = 0
 
-    fun hold(item: MediaItem, durationMs: Long, spec: TransitionSpec?) {
+    private val holdGeneration = java.util.concurrent.atomic.AtomicLong(0)
+
+    fun hold(item: MediaItem, durationMs: Long, spec: TransitionSpec?, stillWanted: () -> Boolean = { true }) {
+        val ticket = holdGeneration.incrementAndGet()
         scope.launch {
+            if (ticket != holdGeneration.get() || !stillWanted()) return@launch
             held = HeldTrack(
                 item = item,
                 durationMs = durationMs,
@@ -156,6 +160,7 @@ internal class CrossfadeEngine(
     }
 
     fun dropHold() {
+        holdGeneration.incrementAndGet()
         scope.launch {
             held = null
             if (phase == Phase.ARMING) finish()
@@ -239,6 +244,7 @@ internal class CrossfadeEngine(
     }
 
     fun stop() {
+        holdGeneration.incrementAndGet()
         ticker?.cancel()
         ticker = null
         easing = null
