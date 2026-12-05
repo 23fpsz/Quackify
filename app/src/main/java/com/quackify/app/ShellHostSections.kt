@@ -56,6 +56,8 @@ import com.quackify.backend.model.EpisodeCommentReplies
 import com.quackify.backend.model.EpisodeCommentReactions
 import com.quackify.backend.model.PlaylistChoice
 import com.quackify.backend.model.TrackLyrics
+import com.quackify.backend.model.LyricLine
+import com.quackify.compose.downloads.TrackDownloads
 import com.quackify.compose.player.LyricsOptions
 import com.quackify.compose.home.HomeShelf
 import com.quackify.compose.home.QuickAccessItem
@@ -326,6 +328,16 @@ internal fun MainActivity.rememberNowPlayingData(
             Krespot.lyrics.lyrics(this@rememberNowPlayingData, uri)
         } else {
             null
+        }
+        if (trackLyrics == null) {
+            val stored = TrackDownloads.storedLyrics(this@rememberNowPlayingData, uri)
+            if (stored.isNotEmpty()) {
+                trackLyrics = TrackLyrics(
+                    lines = stored.map { LyricLine(startTimeMs = it.timeMs, text = it.text) },
+                    provider = this@rememberNowPlayingData.getString(R.string.local_files),
+                    synced = true,
+                )
+            }
         }
         if (trackLyrics != null && LyricsOptions.translationEnabled && LyricsOptions.enabled) {
             val target = LyricsOptions.translationTargetTag(this@rememberNowPlayingData)
