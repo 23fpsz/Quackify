@@ -1592,18 +1592,29 @@ return Podcasts.addEpisodeComment(context, uri, text)
 /** Extracted from the EncoreAppShell wiring to keep the composable
  * method under the JVM 64KB limit. */
 internal fun MainActivity.onLoadMoreAlbumTracksHandler(scope: kotlinx.coroutines.CoroutineScope) {
-val current = albumTracks
-if (!albumLoadingMore && albumHasMore && current != null) {
+    val uri = albumUri
+    val current = albumTracks ?: return
+    if (albumLoading || albumLoadingMore || !albumHasMore || uri.isBlank()) return
+    val offset = albumNextOffset
+    val generation = albumPageGeneration
+    albumLoadingMore = true
     scope.launch {
-        albumLoadingMore = true
-        val page = loadMoreAlbumTracks(current.size, albumDetail?.imageUrl.orEmpty())
-        if (page != null) {
-            albumTracks = current + page.first
-            albumHasMore = page.second
+        try {
+            val page = loadMoreAlbumTracks(uri, offset, albumDetail?.imageUrl.orEmpty())
+            if (page == null) return@launch
+            // Paged rows need the same liked-state decoration as the first page,
+            // or every track past the first page renders as not saved.
+            val rows = withSavedStates(applicationContext, page.rows.map { it.toTrackItem() })
+            if (uri != albumUri || generation != albumPageGeneration) return@launch
+            // A mutation/refresh replacing the baseline also invalidates this response.
+            if (albumTracks !== current) return@launch
+            albumTracks = current + rows
+            albumNextOffset = page.offset + page.fetched
+            albumHasMore = page.hasMore && page.fetched > 0
+        } finally {
+            if (uri == albumUri && generation == albumPageGeneration) albumLoadingMore = false
         }
-        albumLoadingMore = false
     }
-}
 }
 
 
@@ -1637,18 +1648,26 @@ scope.launch {
 /** Extracted from the EncoreAppShell wiring to keep the composable
  * method under the JVM 64KB limit. */
 internal fun MainActivity.onLoadMorePlaylistTracksHandler(scope: kotlinx.coroutines.CoroutineScope) {
-val current = playlistTracks
-if (!playlistLoadingMore && playlistHasMore && current != null) {
+    val uri = playlistUri
+    val current = playlistTracks ?: return
+    if (playlistLoading || playlistLoadingMore || !playlistHasMore || uri.isBlank()) return
+    val offset = playlistNextOffset
+    val generation = playlistPageGeneration
+    playlistLoadingMore = true
     scope.launch {
-        playlistLoadingMore = true
-        val page = loadMorePlaylistTracks(current.size)
-        if (page != null) {
-            playlistTracks = current + page.first
-            playlistHasMore = page.second
+        try {
+            val page = loadMorePlaylistTracks(uri, offset)
+            if (page == null) return@launch
+            if (uri != playlistUri || generation != playlistPageGeneration) return@launch
+            // A mutation/refresh replacing the baseline also invalidates this response.
+            if (playlistTracks !== current) return@launch
+            playlistTracks = current + page.rows.map { it.toTrackItem() }
+            playlistNextOffset = page.offset + page.fetched
+            playlistHasMore = page.hasMore && page.fetched > 0
+        } finally {
+            if (uri == playlistUri && generation == playlistPageGeneration) playlistLoadingMore = false
         }
-        playlistLoadingMore = false
     }
-}
 }
 
 /** Pure mapping helper extracted from the EncoreAppShell wiring. */
