@@ -345,6 +345,7 @@ fun EncoreAppShell(
     addToPlaylistChoices: List<PlaylistChoice>? = null,
     onShowCredits: ((String) -> Unit)? = null,
     onAddToPlaylist: ((TrackItem) -> Unit)? = null,
+    onHeartLike: ((TrackItem) -> Unit)? = null,
     onPickPlaylist: ((PlaylistChoice, TrackItem) -> Unit)? = null,
     onTogglePlaylist: ((PlaylistChoice, TrackItem, Boolean) -> Unit)? = null,
     onCreatePlaylistWith: ((TrackItem) -> Unit)? = null,
@@ -542,6 +543,7 @@ fun EncoreAppShell(
         offlineGate = { offlineNow },
         onBlocked = offlineBlockedToast,
         onAddToPlaylist = onAddToPlaylist,
+        onHeartLike = onHeartLike,
     )
 
     val pushCurrentState: () -> Unit = { navController.pushCurrentState() }

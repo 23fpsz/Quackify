@@ -311,6 +311,8 @@ internal class ShellHosts(
         onArtistFollowToggle = onArtistFollowToggle,
         onShowFollowToggle = onShowFollowToggle,
         onAddToPlaylist = onAddToPlaylist,
+        onHeartTap = { track, liked -> actions.heartTap(track, liked) },
+        onHeartLongPress = { track -> actions.heartLongPress(track) },
         openAlbum = openAlbum,
         openArtist = openArtist,
         openShow = openShow,

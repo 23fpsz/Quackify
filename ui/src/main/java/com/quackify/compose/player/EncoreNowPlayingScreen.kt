@@ -356,6 +356,7 @@ fun EncoreNowPlayingScreen(
     docked: Boolean = false,
     landscapeDual: Boolean = false,
     onLikeClick: () -> Unit,
+    onLikeLongClick: (() -> Unit)? = null,
     onShuffleClick: () -> Unit,
     onRepeatClick: () -> Unit,
     onSeek: (Float) -> Unit,
@@ -1134,6 +1135,7 @@ fun EncoreNowPlayingScreen(
                     onSkipPreviousClick = onSkipPreviousClick,
                     onSkipToPreviousClick = onSkipToPreviousClick,
                     onLikeClick = onLikeClick,
+                    onLikeLongClick = onLikeLongClick,
                     onShuffleClick = onShuffleClick,
                     onRepeatClick = onRepeatClick,
                     onSeek = onSeek,
@@ -1323,6 +1325,7 @@ fun EncoreNowPlayingScreen(
                                         onArtistClick = onArtistClick,
                                         onArtistLongClick = onArtistLongClick,
                                         onLikeClick = onLikeClick,
+                                        onLikeLongClick = onLikeLongClick,
                                         onBanClick = onBanClick
                                     )
 
@@ -1656,6 +1659,7 @@ fun EncoreNowPlayingScreen(
                                 onArtistClick = onArtistClick,
                                 onArtistLongClick = onArtistLongClick,
                                 onLikeClick = onLikeClick,
+                                onLikeLongClick = onLikeLongClick,
                                 onBanClick = onBanClick,
                                 coverUrl = if (canvasImmersive) coverUrl else null
                             )
@@ -3194,6 +3198,7 @@ private fun NowPlayingTrackInfoRow(
     onArtistClick: () -> Unit,
     onArtistLongClick: (() -> Unit)? = null,
     onLikeClick: () -> Unit,
+    onLikeLongClick: (() -> Unit)? = null,
     onBanClick: (() -> Unit)? = null,
     coverUrl: String? = null,
     modifier: Modifier = Modifier
@@ -3297,6 +3302,7 @@ private fun NowPlayingTrackInfoRow(
             EncoreHeartButton(
                 isLiked = isLiked,
                 onLikeToggle = onLikeClick,
+                onLikeLongClick = onLikeLongClick,
                 size = 48.dp,
                 iconSize = 28.dp
             )
@@ -3781,6 +3787,7 @@ private fun TabletFullscreenNowPlaying(
     onSkipPreviousClick: () -> Unit,
     onSkipToPreviousClick: () -> Unit,
     onLikeClick: () -> Unit,
+    onLikeLongClick: (() -> Unit)? = null,
     onShuffleClick: () -> Unit,
     onRepeatClick: () -> Unit,
     onSeek: (Float) -> Unit,
@@ -4092,6 +4099,7 @@ private fun TabletFullscreenNowPlaying(
             onArtistClick = onArtistClick,
             onArtistLongClick = onArtistLongClick,
             onLikeClick = onLikeClick,
+            onLikeLongClick = onLikeLongClick,
             onBanClick = onBanClick,
             onShuffleClick = onShuffleClick,
             onSkipPreviousClick = onSkipPreviousClick,
@@ -4139,6 +4147,7 @@ private fun TabletControlCard(
     onArtistClick: () -> Unit,
     onArtistLongClick: (() -> Unit)?,
     onLikeClick: () -> Unit,
+    onLikeLongClick: (() -> Unit)? = null,
     onBanClick: (() -> Unit)?,
     onShuffleClick: () -> Unit,
     onSkipPreviousClick: () -> Unit,
@@ -4272,12 +4281,14 @@ private fun TabletControlCard(
                             onArtistClick = onArtistClick,
                             onArtistLongClick = onArtistLongClick,
                             onLikeClick = onLikeClick,
+                            onLikeLongClick = onLikeLongClick,
                             onBanClick = onBanClick,
                             modifier = Modifier.weight(1f)
                         )
                         EncoreHeartButton(
                             isLiked = isLiked,
                             onLikeToggle = onLikeClick,
+                            onLikeLongClick = onLikeLongClick,
                             size = 44.dp,
                             iconSize = 26.dp
                         )
@@ -4311,6 +4322,7 @@ private fun TabletControlCard(
                         onArtistClick = onArtistClick,
                         onArtistLongClick = onArtistLongClick,
                         onLikeClick = onLikeClick,
+                        onLikeLongClick = onLikeLongClick,
                         onBanClick = onBanClick,
                         modifier = Modifier.weight(1f)
                     )
@@ -4384,6 +4396,7 @@ private fun TabletControlCard(
                         onArtistClick = onArtistClick,
                         onArtistLongClick = onArtistLongClick,
                         onLikeClick = onLikeClick,
+                        onLikeLongClick = onLikeLongClick,
                         onBanClick = onBanClick,
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -4398,6 +4411,7 @@ private fun TabletControlCard(
                         EncoreHeartButton(
                             isLiked = isLiked,
                             onLikeToggle = onLikeClick,
+                            onLikeLongClick = onLikeLongClick,
                             size = 44.dp,
                             iconSize = 26.dp
                         )
@@ -4425,6 +4439,7 @@ private fun TabletControlCard(
                     onArtistClick = onArtistClick,
                     onArtistLongClick = onArtistLongClick,
                     onLikeClick = onLikeClick,
+                    onLikeLongClick = onLikeLongClick,
                     onBanClick = onBanClick,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -4494,6 +4509,7 @@ private fun TabletTrackInfo(
     onArtistClick: () -> Unit,
     onArtistLongClick: (() -> Unit)?,
     onLikeClick: () -> Unit,
+    onLikeLongClick: (() -> Unit)? = null,
     onBanClick: (() -> Unit)?,
     /** Ambient Focus: the quiet card moves the heart beside the timeline,
      *  so the trailing heart and ban fold out of the info row. */
@@ -4586,6 +4602,7 @@ private fun TabletTrackInfo(
             EncoreHeartButton(
                 isLiked = isLiked,
                 onLikeToggle = onLikeClick,
+                onLikeLongClick = onLikeLongClick,
                 size = 44.dp,
                 iconSize = 26.dp
             )

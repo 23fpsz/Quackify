@@ -245,6 +245,7 @@ fun EncorePlaylistScreen(
     onTrackSelect: (TrackItem) -> Unit,
     onTrackOptionsClick: (TrackItem) -> Unit = {},
     onTrackLikeToggle: (TrackItem) -> Unit = {},
+    onTrackLikeLongPress: ((TrackItem) -> Unit)? = null,
     onTrackAddToQueue: ((TrackItem) -> Unit)? = null,
     onPlaylistOptionsClick: () -> Unit = {},
     onEditModeChange: (Boolean) -> Unit = {},
@@ -679,6 +680,7 @@ fun EncorePlaylistScreen(
                             onMoreClick = { onTrackOptionsClick(track) },
                             saved = track.saved,
                             onLikeToggle = { onTrackLikeToggle(track) },
+                            onLikeLongClick = { onTrackLikeLongPress?.invoke(track) },
                             onAddToQueue = onTrackAddToQueue?.let { handler -> { handler(track) } }
                         )
                     }
@@ -1347,6 +1349,7 @@ fun EncorePlaylistScreen(
                         onMoreClick = { onTrackOptionsClick(track) },
                         saved = track.saved,
                         onLikeToggle = { onTrackLikeToggle(track) },
+                        onLikeLongClick = { onTrackLikeLongPress?.invoke(track) },
                         onAddToQueue = onTrackAddToQueue?.let { handler -> { handler(track) } }
                     )
                 }
@@ -1443,6 +1446,7 @@ fun EncorePlaylistScreen(
                             EncoreHeartButton(
                                 isLiked = recTrack.saved == true,
                                 onLikeToggle = { onTrackLikeToggle(recTrack) },
+                                onLikeLongClick = { onTrackLikeLongPress?.invoke(recTrack) },
                                 size = 34.dp,
                                 iconSize = 18.dp,
                                 modifier = Modifier.padding(end = 8.dp)

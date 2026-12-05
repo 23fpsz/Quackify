@@ -30,6 +30,8 @@ internal class ShellActions(
     private val onBlocked: () -> Unit = {},
     /** Loads the Save-in sheet's playlist choices for a track. */
     private val onAddToPlaylist: ((TrackItem) -> Unit)? = null,
+    /** Saves a track straight into Liked Songs for a first heart tap. */
+    private val onHeartLike: ((TrackItem) -> Unit)? = null,
 ) {
     private val active get() = navController.active
 
@@ -155,6 +157,19 @@ internal class ShellActions(
         local.addTrackTarget = track
         local.addToPlaylistFromHeart = true
         flags.isAddToPlaylistOpen = true
+    }
+
+    fun heartTap(track: TrackItem, liked: Boolean) {
+        if (liked) {
+            openAddToPlaylist(track)
+            return
+        }
+        if (!track.uri.startsWith("spotify:track:")) return
+        onHeartLike?.invoke(track)
+    }
+
+    fun heartLongPress(track: TrackItem) {
+        openAddToPlaylist(track)
     }
 
     fun libraryLongPress(item: LibraryItem) {

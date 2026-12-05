@@ -14,6 +14,7 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -345,6 +346,7 @@ fun EncoreIconButton(
     iconRes: Int,
     contentDescription: String?,
     onClick: () -> Unit,
+    onLongClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
     tint: Color = EncoreColors.TextSecondary,
     size: Dp = 40.dp,
@@ -375,11 +377,12 @@ fun EncoreIconButton(
             .size(size)
             .scale(scale)
             .clip(CircleShape)
-            .clickable(
+            .combinedClickable(
                 enabled = enabled && !isLoading,
                 interactionSource = interactionSource,
                 indication = null,
-                onClick = onClick
+                onClick = onClick,
+                onLongClick = onLongClick
             ),
         contentAlignment = Alignment.Center
     ) {
@@ -547,6 +550,7 @@ fun EncoreTrackRow(
     saved: Boolean? = null,
     artistUri: String = "",
     onLikeToggle: (() -> Unit)? = null,
+    onLikeLongClick: (() -> Unit)? = null,
     onAddToQueue: (() -> Unit)? = null,
     playable: Boolean = true,
     /** The track's uri, so the row can wear its download's thin progress bar. */
@@ -669,6 +673,7 @@ fun EncoreTrackRow(
                 EncoreHeartButton(
                     isLiked = saved == true,
                     onLikeToggle = onLikeToggle,
+                    onLikeLongClick = onLikeLongClick,
                     size = 36.dp,
                     iconSize = 20.dp
                 )
@@ -873,6 +878,7 @@ fun EncoreRepeatButton(
 fun EncoreHeartButton(
     isLiked: Boolean,
     onLikeToggle: () -> Unit,
+    onLikeLongClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
     size: Dp = 40.dp,
     iconSize: Dp = 24.dp
@@ -923,10 +929,11 @@ fun EncoreHeartButton(
             .size(size)
             .scale(totalScale)
             .clip(CircleShape)
-            .clickable(
+            .combinedClickable(
                 interactionSource = interactionSource,
                 indication = null,
-                onClick = onLikeToggle
+                onClick = onLikeToggle,
+                onLongClick = onLikeLongClick
             ),
         contentAlignment = Alignment.Center
     ) {

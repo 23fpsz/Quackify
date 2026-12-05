@@ -526,6 +526,7 @@ internal fun MainActivity.ShellAppHostSection(
     val onAddTrackBound: suspend (String) -> Boolean = { trackUri -> onAddTrackHandler(context, trackUri) }
     val onShowCreditsBound: (String) -> Unit = { uri -> onShowCreditsHandler(scope, uri) }
     val onAddToPlaylistBound: (TrackItem) -> Unit = { track -> onAddToPlaylistHandler(scope, track) }
+    val onHeartLikeBound: (TrackItem) -> Unit = { track -> onHeartLikeHandler(scope, track) }
     val onPickPlaylistBound: (PlaylistChoice, TrackItem) -> Unit = { choice, track -> onPickPlaylistHandler(scope, choice, track) }
     val onTogglePlaylistBound: (PlaylistChoice, TrackItem, Boolean) -> Unit = { choice, track, shouldAdd -> onTogglePlaylistHandler(scope, choice, track, shouldAdd) }
     val onLoadPlaylistFolderBound: suspend (String, String) -> List<PlaylistChoice> = { trackUri, folderUri -> onLoadPlaylistFolderHandler(context, trackUri, folderUri) }
@@ -722,6 +723,7 @@ onCanvasResolution = onCanvasResolutionBound,
         addToPlaylistChoices = addToPlaylistChoices,
 onShowCredits = onShowCreditsBound,
 onAddToPlaylist = onAddToPlaylistBound,
+onHeartLike = onHeartLikeBound,
 onPickPlaylist = onPickPlaylistBound,
 onTogglePlaylist = onTogglePlaylistBound,
 onLoadPlaylistFolder = onLoadPlaylistFolderBound,
@@ -1043,6 +1045,21 @@ scope.launch {
     if (ok) {
         searchSavedOverrides[uri] = next
         searchData = searchData?.withSaved(uri, next)
+    }
+}
+}
+
+
+/** Extracted from the EncoreAppShell wiring to keep the composable
+ * method under the JVM 64KB limit. */
+internal fun MainActivity.onHeartLikeHandler(scope: kotlinx.coroutines.CoroutineScope, track: TrackItem) {
+scope.launch {
+    val ok = toggleSearchSaved(track.uri, true)
+    if (ok) {
+        searchSavedOverrides[track.uri] = true
+        searchData = searchData?.withSaved(track.uri, true)
+        syncPlayingTrackLiked(track.uri, true)
+        refreshLoadedPlaylist(PlaylistChoice.LIKED_SONGS_URI)
     }
 }
 }

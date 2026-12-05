@@ -145,6 +145,7 @@ fun EncoreArtistScreen(
     onTrackSelect: (TrackItem) -> Unit,
     onTrackOptionsClick: (TrackItem) -> Unit = {},
     onTrackLikeToggle: (TrackItem) -> Unit = {},
+    onTrackLikeLongPress: ((TrackItem) -> Unit)? = null,
     onTrackAddToQueue: ((TrackItem) -> Unit)? = null,
     onArtistOptionsClick: () -> Unit = {},
     onReleaseClick: (ArtistRelease) -> Unit = {},
@@ -646,6 +647,7 @@ fun EncoreArtistScreen(
                                 iconRes = if (track.saved == true) R.drawable.encore_icon_heart_active_24 else R.drawable.encore_icon_heart_24,
                                 contentDescription = if (track.saved == true) stringResource(R.string.remove_from_liked_songs) else stringResource(R.string.add_to_liked_songs),
                                 onClick = { onTrackLikeToggle(track) },
+                                onLongClick = { onTrackLikeLongPress?.invoke(track) },
                                 tint = if (track.saved == true) EncoreColors.Green else EncoreColors.TextSecondary,
                                 size = 32.dp,
                                 iconSize = 18.dp

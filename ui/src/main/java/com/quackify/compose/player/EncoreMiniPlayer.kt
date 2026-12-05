@@ -104,6 +104,7 @@ fun EncoreMiniPlayer(
     isLiked: Boolean,
     onPlayPauseClick: () -> Unit,
     onLikeClick: () -> Unit,
+    onLikeLongClick: (() -> Unit)? = null,
     onDeviceClick: () -> Unit,
     onBarClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -375,6 +376,7 @@ fun EncoreMiniPlayer(
                 EncoreHeartButton(
                     isLiked = isLiked,
                     onLikeToggle = onLikeClick,
+                    onLikeLongClick = onLikeLongClick,
                     size = EncoreControlSizes.FloatingPlayerButtonSize,
                     iconSize = 22.dp
                 )
