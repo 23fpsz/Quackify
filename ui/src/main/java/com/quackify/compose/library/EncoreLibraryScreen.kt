@@ -139,9 +139,9 @@ fun EncoreLibraryScreen(
         "Downloaded" to stringResource(R.string.downloaded)
     )
 
-    val allLibraryItems = items.orEmpty()
     // The landed downloads' home shelf, synthesised rather than loaded: it
-    // answers only to the Downloaded chip and opens the Local Files page.
+    // opens the Local Files page and rides the type filters like any other
+    // row, so it shows in the unfiltered list and under the chips that fit.
     val localFilesItem = LibraryItem(
         title = stringResource(R.string.local_files),
         subtitle = stringResource(R.string.downloaded),
@@ -149,6 +149,7 @@ fun EncoreLibraryScreen(
         isDownloaded = true,
         uri = LOCAL_FILES_URI
     )
+    val allLibraryItems = if (isFolder) items.orEmpty() else listOf(localFilesItem) + items.orEmpty()
     val filteredItems = remember(allLibraryItems, selectedFilter, searchFilterText, currentSort, sortDirection) {
         var result = allLibraryItems.filter { item ->
             val matchesFilter = when (selectedFilter) {
@@ -196,17 +197,6 @@ fun EncoreLibraryScreen(
             }
         }
         result = result.sortedBy { !it.isPinned }
-        // The Local Files shelf rides under the Downloaded chip alone: it is
-        // not a library item the catalogue ever loads, so nothing else ever
-        // sees it, and the search column still gets its say.
-        if (selectedFilter == "Downloaded" && (
-                    searchFilterText.isBlank() ||
-                            localFilesItem.title.contains(searchFilterText, ignoreCase = true) ||
-                            localFilesItem.subtitle.contains(searchFilterText, ignoreCase = true)
-                    )
-        ) {
-            result = listOf(localFilesItem) + result
-        }
         result
     }
 
