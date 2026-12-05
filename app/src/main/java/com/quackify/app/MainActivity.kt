@@ -283,6 +283,9 @@ class MainActivity : ComponentActivity() {
     internal var browseCategories by mutableStateOf<List<BrowseCard>>(emptyList())
     internal val homeArtistImages = mutableStateMapOf<String, String>()
     internal val homeArtistImagesPending = mutableStateSetOf<String>()
+
+    /** The artist uris this session has already asked for, picture or no picture. */
+    internal val homeArtistImagesSearched = mutableSetOf<String>()
     internal val artistCache = mutableMapOf<String, ArtistDetail>()
     internal var folderItems by mutableStateOf<List<LibraryItem>?>(null)
     internal var libraryItems by mutableStateOf<List<LibraryItem>?>(null)
@@ -590,27 +593,27 @@ class MainActivity : ComponentActivity() {
                         LaunchedEffect(playHistory, loading) {
                             if (loading) return@LaunchedEffect
                             val favorites = favoriteArtistsOf(playHistory)
-                            // Unresolved covers shimmer instead of flashing
-                            // the fallback glyph: everything this pass is still
-                            // working on is marked up front, and each uri is
-                            // unmarked as its lookup lands, with an image or
-                            // without one.
-                            favorites.forEach { artist ->
-                                if (!homeArtistImages.containsKey(artist.artistUri)) {
-                                    homeArtistImagesPending.add(artist.artistUri)
-                                }
-                            }
                             favorites.forEach { artist ->
                                 val uri = artist.artistUri
-                                if (homeArtistImages.containsKey(uri)) {
-                                    homeArtistImagesPending.remove(uri)
-                                    return@forEach
-                                }
+                                if (homeArtistImages.containsKey(uri)) return@forEach
+                                // A lookup that landed counts as done, picture
+                                // or no picture: without remembering the
+                                // misses, every song the history grows asks
+                                // the catalogue again for an artist it
+                                // already said has nothing to show.
+                                if (uri in homeArtistImagesSearched) return@forEach
+                                // The card goes dark only while its own
+                                // lookup is in flight. Marking the whole
+                                // shelf up front left a cancelled pass
+                                // holding marks that nothing ever came
+                                // back to lift, and the cards shimmered on.
+                                homeArtistImagesPending.add(uri)
                                 val fetched = runCatching {
                                     Search.section(context, com.quackify.backend.model.SearchKind.ARTIST, artist.artist.substringBefore(", "))
                                         .firstOrNull { it.uri == uri }
                                 }.getOrNull()?.imageUrl?.takeIf { it.isNotBlank() }
                                 if (fetched != null) homeArtistImages[uri] = fetched
+                                homeArtistImagesSearched.add(uri)
                                 homeArtistImagesPending.remove(uri)
                             }
                         }
