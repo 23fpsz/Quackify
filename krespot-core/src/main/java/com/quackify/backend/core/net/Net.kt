@@ -21,6 +21,7 @@
 package com.quackify.backend.core.net
 
 import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -357,6 +358,57 @@ object Net {
         }
         outcome.getOrNull()
     }
+
+    /** Bounded, metadata-checked range read. Never truncate a response into a valid chunk. */
+    suspend fun range(url: String, start: Long, end: Long, total: Long,
+                      headers: Map<String, String> = emptyMap(), tag: String = "cdn"): ByteArray? =
+        withContext(Dispatchers.IO) {
+            require(start >= 0 && end >= start && end < total && end - start < 1024 * 1024)
+            try {
+                val sent = headers + mapOf("Range" to "bytes=$start-$end", "Accept-Encoding" to "identity")
+                longClient.newCall(buildRequest("GET", url, sent, null)).await().use { raw ->
+                    when (raw.code) {
+                        206 -> {
+                            val match = Regex("bytes (\\d+)-(\\d+)/(\\d+)")
+                                .matchEntire(raw.header("Content-Range").orEmpty()) ?: return@withContext null
+                            val numbers = match.groupValues.drop(1).map { it.toLongOrNull() }
+                            if (numbers != listOf(start, end, total)) return@withContext null
+                        }
+                        200 -> {
+                            // A server ignoring Range starts its body at zero, not at 'start'.
+                            if (raw.body.contentLength() != total) return@withContext null
+                        }
+                        else -> return@withContext null
+                    }
+                    raw.body.byteStream().use { input ->
+                        if (raw.code == 200) {
+                            var remaining = start
+                            val discard = ByteArray(64 * 1024)
+                            while (remaining > 0) {
+                                kotlinx.coroutines.currentCoroutineContext().ensureActive()
+                                val n = input.read(discard, 0, minOf(remaining, discard.size.toLong()).toInt())
+                                if (n <= 0) return@withContext null
+                                remaining -= n
+                            }
+                        }
+                        val bytes = ByteArray((end - start + 1).toInt())
+                        var at = 0
+                        while (at < bytes.size) {
+                            kotlinx.coroutines.currentCoroutineContext().ensureActive()
+                            val n = input.read(bytes, at, bytes.size - at)
+                            if (n <= 0) return@withContext null
+                            at += n
+                        }
+                        if (raw.code == 206 && input.read() != -1) return@withContext null
+                        bytes
+                    }
+                }
+            } catch (cancelled: CancellationException) { throw cancelled }
+            catch (failure: java.io.IOException) {
+                log.w("$tag range failed: ${failure.javaClass.simpleName}")
+                null
+            }
+        }
 
     suspend fun fetch(
         url: String,
