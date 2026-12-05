@@ -302,8 +302,8 @@ fun EncorePlaylistScreen(
     var isSearching by remember { mutableStateOf(false) }
     var searchQuery by remember { mutableStateOf("") }
     var searchFilters by remember { mutableStateOf(setOf(PlaylistSearchFilter.TRACK)) }
-    var isShuffle by remember { mutableStateOf(false) }
-    val realShuffle = onShuffleToggleClick != null
+    var isShuffle by remember(contextUri) { mutableStateOf(false) }
+    val realShuffle = onShuffleToggleClick != null && rowBelongsToThisList
     val shuffleActive = if (realShuffle) shuffleMode != ShuffleMode.OFF else isShuffle
     val sortContext = LocalContext.current
     // The header's download mark lights once the playlist's leading three
