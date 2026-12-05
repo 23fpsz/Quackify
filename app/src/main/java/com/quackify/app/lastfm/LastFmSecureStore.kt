@@ -2,9 +2,11 @@ package com.quackify.app.lastfm
 
 import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyPermanentlyInvalidatedException
 import android.security.keystore.KeyProperties
 import android.util.Base64
 import java.security.KeyStore
+import javax.crypto.AEADBadTagException
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
@@ -75,12 +77,24 @@ object LastFmSecureStore {
             )
 
             String(cipher.doFinal(encrypted), Charsets.UTF_8)
-        } catch (_: Exception) {
-            prefs.edit()
-                .remove(PREF_CIPHERTEXT)
-                .remove(PREF_IV)
-                .apply()
-            null
+        } catch (unreadable: Exception) {
+            // A failed read used to delete the session outright, so a
+            // keystore that hiccuped — busy, locked, momentarily unresponsive
+            // — signed the listener out for good. Only a ciphertext no key
+            // can ever open again is dropped; anything else keeps both the
+            // session and the question open, and latching the empty answer
+            // here would remember the hiccup for the life of the process.
+            if (unreadable is AEADBadTagException ||
+                unreadable is KeyPermanentlyInvalidatedException
+            ) {
+                prefs.edit()
+                    .remove(PREF_CIPHERTEXT)
+                    .remove(PREF_IV)
+                    .apply()
+                cachedSessionKey = null
+                sessionKeyLoaded = true
+            }
+            return null
         }
         cachedSessionKey = decrypted
         sessionKeyLoaded = true
