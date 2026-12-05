@@ -100,6 +100,7 @@ class PlaybackService : MediaBrowserServiceCompat() {
 
     /** Identity of the last queue pushed to the session; position ticks must not re-push it. */
     private var lastQueueFingerprint = ""
+    private var lastQueueRef: List<*>? = null
 
     /** The track whose playback state last carried the seek action. */
     private var seekShownForTrack = ""
@@ -505,7 +506,13 @@ class PlaybackService : MediaBrowserServiceCompat() {
         log.d("apply: track='${state.title}' playing=${state.isPlaying} buffering=${state.isBuffering} pos=${progress.positionMs}/${progress.durationMs}")
         updatePlaybackState(session, state, progress, hasTrack)
 
-        val queueFingerprint = state.queue.take(50).joinToString("|") { it.uri }
+        val queueChanged = state.queue !== lastQueueRef
+        lastQueueRef = state.queue
+        val queueFingerprint = if (queueChanged) {
+            state.queue.take(50).joinToString("\u0001") { "${it.uri}|${it.title}|${it.artist}|${it.imageUrl}" }
+        } else {
+            lastQueueFingerprint
+        }
         if (queueFingerprint != lastQueueFingerprint) {
             lastQueueFingerprint = queueFingerprint
             val queueItems = state.queue.take(50).mapIndexed { index, track ->
