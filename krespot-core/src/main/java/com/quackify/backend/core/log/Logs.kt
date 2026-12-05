@@ -68,6 +68,7 @@ object Logs {
 
         CONNECT("connect"),
         CLUSTER("cluster"),
+        ZEROCONF("zeroconf"),
         DEALER("dealer"),
         DEALER_HOST("dealer-host"),
         COMMAND("command"),
