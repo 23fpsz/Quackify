@@ -185,7 +185,7 @@
     <string name="delete_local_file_title">Delete local file?</string>
     <string name="delete_local_file_message">%1$s will be permanently deleted from this device.</string>
     <string name="local_file_deleted">Local file deleted</string>
-    <string name="local_file_delete_failed">Couldn't delete the local file</string>
+    <string name="local_file_delete_failed">Couldn\'t delete the local file</string>
     <string name="downloads_channel_name">Downloads</string>
     <string name="download_complete">Download complete</string>
     <string name="download_failed">Download failed</string>
