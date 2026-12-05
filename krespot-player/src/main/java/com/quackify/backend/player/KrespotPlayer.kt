@@ -31,6 +31,7 @@ import com.quackify.backend.core.net.ConnectivityMonitor
 import com.quackify.backend.core.store.AppPrefs
 import com.quackify.backend.core.store.StreamSource
 import com.quackify.backend.core.store.StreamSources
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
@@ -641,7 +642,10 @@ class KrespotPlayer(private val context: Context) {
     fun hasSourceFor(trackUri: String): Boolean = sourceFor(trackUri) != null
     fun prefetch(trackUri: String, spclient: String) {
         if (trackUri.isBlank() || spclient.isBlank()) return
-        if (manifests.containsKey(trackUri)) return
+        manifests[trackUri]?.let { pending ->
+            if (!pending.isCancelled) return
+            manifests.remove(trackUri, pending)
+        }
         if (manifests.size >= MANIFEST_CACHE) {
             manifests.entries.firstOrNull { it.key != trackUri }?.let { (key, pending) ->
                 manifests.remove(key)
@@ -763,14 +767,20 @@ class KrespotPlayer(private val context: Context) {
         spclient: String,
         hintFile: String = "",
         hintFormat: Int = 0,
-    ): AudioSource? =
-        try {
-            warmDeferred(trackUri, spclient, hintFile, hintFormat).await()
-        } catch (cancellation: CancellationException) {
-            throw cancellation
-        } catch (failure: Throwable) {
-            null
+    ): AudioSource? {
+        repeat(2) {
+            val deferred = warmDeferred(trackUri, spclient, hintFile, hintFormat)
+            try {
+                return deferred.await()
+            } catch (cancelled: CancellationException) {
+                kotlinx.coroutines.currentCoroutineContext().ensureActive()
+                resolving.remove(trackUri, deferred)
+            } catch (_: Exception) {
+                return null
+            }
         }
+        return null
+    }
 
     private fun warmDeferred(
         trackUri: String,
@@ -778,7 +788,10 @@ class KrespotPlayer(private val context: Context) {
         hintFile: String = "",
         hintFormat: Int = 0,
     ): Deferred<AudioSource?> {
-        resolving[trackUri]?.let { return it }
+        resolving[trackUri]?.let { pending ->
+            if (!pending.isCancelled) return pending
+            resolving.remove(trackUri, pending)
+        }
         val deferred = scope.async {
             runSuspendCatching {
                 val known = hintFile.ifBlank { fileIds[trackUri].orEmpty() }
@@ -787,6 +800,7 @@ class KrespotPlayer(private val context: Context) {
                 fromKnown
                     ?: SourceResolver.resolve(context, spclient, trackUri, "", 0, manifestFor(trackUri))
             }.getOrNull()?.also { source ->
+                kotlinx.coroutines.currentCoroutineContext().ensureActive()
                 rememberSource(trackUri, source)
                 rememberFile(trackUri, source.fileId)
             }
