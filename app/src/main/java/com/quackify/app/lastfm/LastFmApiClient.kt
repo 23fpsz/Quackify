@@ -16,10 +16,18 @@ class LastFmApiException(
 class LastFmApiClient(
     private val apiKey: String,
     private val sharedSecret: String,
-    private val httpClient: OkHttpClient = OkHttpClient()
+    private val httpClient: OkHttpClient = SHARED_HTTP
 ) {
     companion object {
         private const val API_URL = "https://ws.audioscrobbler.com/2.0/"
+
+        /**
+         * Every client rides one [OkHttpClient]: each carries its own
+         * connection pool and its own dispatcher threads, and a client per
+         * caller — every like, every scrobble — strands a fresh pair behind
+         * it. The pool is shared the way OkHttp means it to be.
+         */
+        private val SHARED_HTTP = OkHttpClient()
     }
 
     init {
