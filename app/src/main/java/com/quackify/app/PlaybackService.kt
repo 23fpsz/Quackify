@@ -70,6 +70,9 @@ class PlaybackService : MediaBrowserServiceCompat() {
     private var session: MediaSessionCompat? = null
 
     private var watcher: Job? = null
+
+    /** The bridge the session and the watcher currently drive. */
+    private var ownedBridge: PlaybackBridge? = null
     private var stampClock = 0
 
     /** When the episode store was last written; the playhead moves, the stamp follows it. */
@@ -178,6 +181,9 @@ class PlaybackService : MediaBrowserServiceCompat() {
             }
         }
         PlaybackHost.ensure(this)
+        // A service kept alive by an Android Auto binding survives
+        // PlaybackHost.reset() (account switch): pick up the new bridge.
+        if (session != null && !finished) currentBridge()
         PlaybackHost.markForeground()
         WidgetSync.start(this)
         return START_NOT_STICKY
@@ -241,9 +247,33 @@ class PlaybackService : MediaBrowserServiceCompat() {
         )
     }
 
-    private fun liveBridge(): PlaybackBridge = PlaybackHost.ensure(this)
+    /**
+     * The bridge every session callback drives. After PlaybackHost.reset()
+     * (account switch) a service still bound by Android Auto kept steering
+     * the released bridge it was set up with, so every control went to a
+     * dead player until Auto reconnected; this resolves (and re-watches) the
+     * live one instead.
+     */
+    private fun currentBridge(): PlaybackBridge? {
+        val owned = ownedBridge
+        if (finished) return owned
+        val live = PlaybackHost.bridge ?: PlaybackHost.ensure(this)
+        if (live !== owned) rebind(live)
+        return live
+    }
 
-    private fun setUpSession(bridge: PlaybackBridge) {
+    private fun liveBridge(): PlaybackBridge = currentBridge() ?: PlaybackHost.ensure(this)
+
+    private fun rebind(bridge: PlaybackBridge) {
+        log.i("session rebound to the live bridge device=${bridge.deviceId}")
+        ownedBridge = bridge
+        watcher?.cancel()
+        lastIdentity = ""
+        watch(bridge)
+    }
+
+    private fun setUpSession(initial: PlaybackBridge) {
+        ownedBridge = initial
         val session = MediaSessionCompat(this, "Quackify")
         this.session = session
         // A new session starts with no queue: send it on the first update.
@@ -252,6 +282,7 @@ class PlaybackService : MediaBrowserServiceCompat() {
         session.setFlags(MediaSessionCompat.FLAG_HANDLES_QUEUE_COMMANDS)
         session.setSessionActivity(contentIntent())
         session.setCallback(object : MediaSessionCompat.Callback() {
+
             override fun onPlay() {
                 log.i("onPlay received")
                 PlaybackHost.startService(this@PlaybackService)
@@ -407,12 +438,12 @@ class PlaybackService : MediaBrowserServiceCompat() {
             putBoolean("android.media.session.extra.SLOT_RESERVATION_SKIP_TO_PREV", true)
             putBoolean("android.media.session.extra.SLOT_RESERVATION_SKIP_TO_NEXT", true)
         })
-        val hasTrack = bridge.state.trackUri.isNotBlank() || bridge.state.title.isNotBlank()
-        updatePlaybackState(session, bridge.state, bridge.progressSnapshot, hasTrack)
-        setMetadata(session, bridge.state, bridge.progressSnapshot)
+        val hasTrack = initial.state.trackUri.isNotBlank() || initial.state.title.isNotBlank()
+        updatePlaybackState(session, initial.state, initial.progressSnapshot, hasTrack)
+        setMetadata(session, initial.state, initial.progressSnapshot)
         if (hasTrack) {
-            val cover = bridge.state.coverUrl.ifBlank { bridge.coverUrlFor(bridge.state.trackUri) }
-            maybeLoadArt(bridge.state.trackUri, cover)
+            val cover = initial.state.coverUrl.ifBlank { initial.coverUrlFor(initial.state.trackUri) }
+            maybeLoadArt(initial.state.trackUri, cover)
         }
     }
 
