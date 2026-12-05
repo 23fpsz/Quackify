@@ -74,7 +74,8 @@ enum class DeviceType {
     COMPUTER,
     CAST,
     CAR,
-    HEADPHONES
+    HEADPHONES,
+    TV
 }
 
 data class EncoreDevice(
@@ -83,7 +84,9 @@ data class EncoreDevice(
     val type: DeviceType,
     val isCurrent: Boolean = false,
     val protocol: String = "",
-    val local: Boolean = false
+    val local: Boolean = false,
+    /** True for a device only the local network browse can see. */
+    val lan: Boolean = false
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -518,6 +521,7 @@ private fun DeviceRow(
         DeviceType.CAST -> R.drawable.encore_icon_chromecast_disconnected_24
         DeviceType.CAR -> R.drawable.encore_icon_device_car_24
         DeviceType.HEADPHONES -> R.drawable.encore_icon_device_headphones_24
+        DeviceType.TV -> R.drawable.encore_icon_device_tv_24
     }
 
     Row(
@@ -557,16 +561,18 @@ fun ConnectDevice.toEncoreDevice(): EncoreDevice = EncoreDevice(
     type = when (kind) {
         DeviceKind.PHONE, DeviceKind.TABLET -> DeviceType.PHONE
         DeviceKind.HEADPHONES -> DeviceType.HEADPHONES
-        DeviceKind.COMPUTER -> DeviceType.COMPUTER
-        DeviceKind.SPEAKER, DeviceKind.RECEIVER, DeviceKind.STICK,
-        DeviceKind.DONGLE, DeviceKind.CONSOLE, DeviceKind.TV -> DeviceType.SPEAKER
+        DeviceKind.COMPUTER, DeviceKind.CONSOLE -> DeviceType.COMPUTER
+        DeviceKind.SPEAKER -> DeviceType.SPEAKER
+        DeviceKind.TV, DeviceKind.RECEIVER, DeviceKind.STICK,
+        DeviceKind.DONGLE -> DeviceType.TV
         DeviceKind.CAR -> DeviceType.CAR
         DeviceKind.CAST -> DeviceType.CAST
         DeviceKind.UNKNOWN -> DeviceType.COMPUTER
     },
     isCurrent = active,
     protocol = brand,
-    local = local
+    local = local,
+    lan = lan
 )
 
 private fun currentDeviceIconRes(kind: DeviceKind?, isLocal: Boolean): Int = when {

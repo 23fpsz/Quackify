@@ -58,6 +58,8 @@ data class ConnectDevice(
     val active: Boolean = false,
     val activating: Boolean = false,
     val local: Boolean = false,
+    /** True for a device that is only known through the local network browse. */
+    val lan: Boolean = false,
 ) {
     val volumeFraction: Float
         get() = if (volumeSteps > 0) (volume.toFloat() / volumeSteps.toFloat()).coerceIn(0f, 1f) else 0f
