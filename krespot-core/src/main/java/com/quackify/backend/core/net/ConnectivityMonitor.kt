@@ -178,11 +178,14 @@ object ConnectivityMonitor {
     }
 
     /**
-     * A network counts as internet only when it carries the INTERNET
-     * capability and the system has actually validated it — that is what
-     * keeps the banner honest on captive portals and half-dead wifi.
+     * A network counts as internet when it carries the INTERNET capability
+     * and is either validated or not flagged as a captive portal: some
+     * working networks never validate (probe blocked by VPNs, DNS filters or
+     * unreachable probe hosts), and an explicit portal is what keeps the
+     * banner honest.
      */
     private fun NetworkCapabilities.hasUsableInternet(): Boolean =
         hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
-            hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+            (hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) ||
+                !hasCapability(NetworkCapabilities.NET_CAPABILITY_CAPTIVE_PORTAL))
 }
