@@ -181,6 +181,7 @@
     <string name="download_complete">Download complete</string>
     <string name="download_failed">Download failed</string>
     <string name="downloading">Downloading…</string>
+    <string name="downloading_percent">Downloading…</string>
     <string name="drag_to_reorder">Drag to reorder</string>
     <string name="explicit_badge">E</string>
     <string name="earlier">Earlier</string>

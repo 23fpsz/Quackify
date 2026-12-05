@@ -531,6 +531,7 @@
     <string name="download_complete">下载完成</string>
     <string name="download_failed">下载失败</string>
     <string name="downloading">正在下载…</string>
+    <string name="downloading_percent">正在下载…</string>
     <string name="drag_to_reorder">拖动以重新排序</string>
     <string name="explicit_badge">E</string>
     <string name="earlier">更早</string>

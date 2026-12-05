@@ -533,6 +533,7 @@
     <string name="download_complete">Download concluído</string>
     <string name="download_failed">Falha no download</string>
     <string name="downloading">Baixando…</string>
+    <string name="downloading_percent">Baixando…</string>
     <string name="drag_to_reorder">Arraste para reordenar</string>
     <string name="explicit_badge">E</string>
     <string name="earlier">Mais antigo</string>
