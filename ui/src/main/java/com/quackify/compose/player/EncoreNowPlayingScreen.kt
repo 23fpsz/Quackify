@@ -681,11 +681,13 @@ fun EncoreNowPlayingScreen(
     // an ambient stage that answers nobody once the screen sleeps under it.
     // While the idle holds the fullscreen player the window holds the screen,
     // and the moment a touch wakes the room the flag comes off with the idle,
-    // handing the window straight back to what held it before. The readers
-    // (lyrics, transcript, the video canvas) govern their own windows
-    // whenever they are the ones open — the idle never arms under them, so
-    // the hands never fight over the same window.
-    val idleKeepsScreen = ambientIdle
+    // handing the window straight back to what held it before. The canvas
+    // holds the screen the whole time it loops in the fullscreen player:
+    // the quiet hand pressing its button (chrome aside, canvas on) must not
+    // drop the flag the loop was holding. The readers (lyrics, transcript)
+    // govern their own windows whenever they are the ones open — the idle
+    // never arms under them, so the hands never fight over the same window.
+    val idleKeepsScreen = ambientIdle || (!docked && canvasImmersive)
     val idleContext = LocalContext.current
     DisposableEffect(idleKeepsScreen) {
         val window = (idleContext as? Activity)?.window
