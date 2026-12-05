@@ -82,7 +82,7 @@ class Dealer {
                     val gzip = json.optJSONObject("headers")
                         ?.optString("Transfer-Encoding").equals("gzip", true)
                     val decoded = runCatching {
-                        val raw = java.util.Base64.getDecoder().decode(compressed)
+                        val raw = android.util.Base64.decode(compressed, android.util.Base64.DEFAULT)
                         val bytes = if (gzip) java.util.zip.GZIPInputStream(raw.inputStream()).readBytes() else raw
                         String(bytes, Charsets.UTF_8)
                     }.getOrNull()
@@ -147,12 +147,12 @@ class Dealer {
     }
 
     private fun decodeGzipBase64(payload: String): String? = runCatching {
-        val raw = java.util.Base64.getDecoder().decode(payload)
+        val raw = android.util.Base64.decode(payload, android.util.Base64.DEFAULT)
         String(java.util.zip.GZIPInputStream(raw.inputStream()).readBytes(), Charsets.UTF_8)
     }.getOrNull()
 
     private fun decodeBase64Utf8(payload: String): String? = runCatching {
-        String(java.util.Base64.getDecoder().decode(payload), Charsets.UTF_8)
+        String(android.util.Base64.decode(payload, android.util.Base64.DEFAULT), Charsets.UTF_8)
     }.getOrNull()
 
     private fun decodePayload(item: String, gzip: Boolean): String {
