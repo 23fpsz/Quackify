@@ -77,6 +77,7 @@ import java.io.InputStreamReader
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.concurrent.atomic.AtomicReference
 
 data class LogcatEntry(
     val raw: String,
@@ -127,19 +128,23 @@ fun LogcatScreen(
     }
 
     DisposableEffect(readerGeneration) {
-        val command = mutableListOf(
-            "logcat", "-v", "threadtime", "--pid", Process.myPid().toString()
-        )
-        // Clearing the system buffer needs a permission the app does not hold,
-        // so a cleared log is a timestamp the reader resumes from instead.
-        val clearedAt = AppPrefs.prefs(context, CLIENT_PREFS).getLong(KEY_LOGCAT_EPOCH_MS, 0L)
-        if (clearedAt in 1 until System.currentTimeMillis()) {
-            command.add("-T")
-            command.add(SimpleDateFormat("MM-dd HH:mm:ss.SSS", Locale.US).format(Date(clearedAt)))
-        }
-        val process = ProcessBuilder(command).redirectErrorStream(true).start()
         val scope = CoroutineScope(Dispatchers.IO)
+        val processRef = AtomicReference<java.lang.Process?>()
         val job = scope.launch {
+            // Clearing the system buffer needs a permission the app does not hold,
+            // so a cleared log is a timestamp the reader resumes from instead.
+            val clearedAt = AppPrefs.prefs(context, CLIENT_PREFS).getLong(KEY_LOGCAT_EPOCH_MS, 0L)
+            val command = mutableListOf(
+                "logcat", "-v", "threadtime", "--pid", Process.myPid().toString()
+            )
+            if (clearedAt in 1 until System.currentTimeMillis()) {
+                command.add("-T")
+                command.add(SimpleDateFormat("MM-dd HH:mm:ss.SSS", Locale.US).format(Date(clearedAt)))
+            }
+            val process = runCatching {
+                ProcessBuilder(command).redirectErrorStream(true).start()
+            }.getOrNull() ?: return@launch
+            processRef.set(process as java.lang.Process)
             try {
                 val reader = BufferedReader(InputStreamReader(process.inputStream), 8192)
                 var pending = mutableListOf<LogcatEntry>()
@@ -147,7 +152,7 @@ fun LogcatScreen(
                     val line = reader.readLine() ?: break
                     val entry = parseLogcatLine(line) ?: continue
                     pending.add(entry)
-                    if (pending.size >= 256) {
+                    if (pending.size >= 256 || !reader.ready()) {
                         val batch = pending
                         pending = mutableListOf()
                         withContext(Dispatchers.Main) {
@@ -169,7 +174,7 @@ fun LogcatScreen(
         }
         onDispose {
             job.cancel()
-            runCatching { process.destroy() }
+            runCatching { processRef.get()?.destroy() }
         }
     }
 
