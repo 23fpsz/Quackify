@@ -34,6 +34,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -122,6 +123,13 @@ fun EncoreMiniPlayer(
     val titleOffsetX = remember { Animatable(0f) }
     var containerWidthPx by remember { mutableFloatStateOf(600f) }
 
+    // The skips the swipe lands on, always the ones the latest composition
+    // handed in: the drag detector holds its block for the life of the
+    // player, and a callback it captured an eternity ago skips whatever
+    // that eternity was pointing at.
+    val skipNext by rememberUpdatedState(onSkipNextClick)
+    val skipPrevious by rememberUpdatedState(onSkipPreviousClick)
+
     val dynamicTint by rememberSmoothColor(
         target = miniPlayerTint(coverColor),
         durationMillis = MINI_PLAYER_TINT_DURATION
@@ -179,12 +187,12 @@ fun EncoreMiniPlayer(
                                         val exitDistance = containerWidthPx.coerceAtLeast(200f)
                                         if (offset < -threshold) {
                                             titleOffsetX.animateTo(-exitDistance, tween(160, easing = FastOutSlowInEasing))
-                                            onSkipNextClick()
+                                            skipNext()
                                             titleOffsetX.snapTo(exitDistance)
                                             titleOffsetX.animateTo(0f, tween(200, easing = FastOutSlowInEasing))
                                         } else if (offset > threshold) {
                                             titleOffsetX.animateTo(exitDistance, tween(160, easing = FastOutSlowInEasing))
-                                            onSkipPreviousClick()
+                                            skipPrevious()
                                             titleOffsetX.snapTo(-exitDistance)
                                             titleOffsetX.animateTo(0f, tween(200, easing = FastOutSlowInEasing))
                                         } else {
