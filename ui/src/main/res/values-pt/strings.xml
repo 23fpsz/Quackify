@@ -529,6 +529,15 @@
     <string name="local_files_empty">Ainda não há arquivos locais</string>
     <string name="local_files_missing_count">%1$d arquivos locais ausentes</string>
     <string name="local_files_all_present">Todos os arquivos locais estão presentes</string>
+    <string name="file_name">Nome do arquivo</string>
+    <string name="file_location">Local</string>
+    <string name="file_format">Formato</string>
+    <string name="file_size">Tamanho</string>
+    <string name="delete_local_file">Excluir arquivo local</string>
+    <string name="delete_local_file_title">Excluir arquivo local?</string>
+    <string name="delete_local_file_message">%1$s será excluído permanentemente deste dispositivo.</string>
+    <string name="local_file_deleted">Arquivo local excluído</string>
+    <string name="local_file_delete_failed">Não foi possível excluir o arquivo local</string>
     <string name="downloads_channel_name">Downloads</string>
     <string name="download_complete">Download concluído</string>
     <string name="download_failed">Falha no download</string>

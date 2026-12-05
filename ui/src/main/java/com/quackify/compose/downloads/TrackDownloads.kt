@@ -5,6 +5,7 @@ import android.app.Activity
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.content.ContentUris
 import android.content.ContentValues
 import android.content.Context
 import android.content.ContextWrapper
@@ -244,6 +245,41 @@ object TrackDownloads {
     private fun entryExists(context: Context, entry: LocalFileEntry): Boolean {
         if (entry.filePath.isNotBlank() && File(entry.filePath).exists()) return true
         return false
+    }
+
+    /**
+     * Takes one landed file off the device and out of the registry: the
+     * MediaStore row (or the plain file on the pre-scoped years) goes first,
+     * and the registry's book follows only once the disk agreed — an entry
+     * whose file had already wandered off still leaves, for the check would
+     * only keep counting it as missing.
+     */
+    fun delete(context: Context, entry: LocalFileEntry): Boolean {
+        load(context)
+        val diskAgreed = runSuspendCatching {
+            if (Build.VERSION.SDK_INT >= 29) {
+                val resolver = context.contentResolver
+                val row = resolver.query(
+                    MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+                    arrayOf(MediaStore.MediaColumns._ID),
+                    "${MediaStore.MediaColumns.DATA}=?",
+                    arrayOf(entry.filePath),
+                    null,
+                )?.use { cursor -> if (cursor.moveToFirst()) cursor.getLong(0) else null }
+                row == null || resolver.delete(
+                    ContentUris.withAppendedId(MediaStore.Downloads.EXTERNAL_CONTENT_URI, row),
+                    null,
+                    null,
+                ) > 0
+            } else {
+                val file = File(entry.filePath)
+                !file.exists() || file.delete()
+            }
+        }.getOrDefault(false)
+        if (!diskAgreed) return false
+        landed.value = landed.value - entry
+        persist(context)
+        return true
     }
 
     private suspend fun run(context: Context, track: TrackItem) {
