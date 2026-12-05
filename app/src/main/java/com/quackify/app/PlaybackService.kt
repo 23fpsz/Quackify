@@ -96,6 +96,7 @@ class PlaybackService : MediaBrowserServiceCompat() {
 
     /** Identity of the last posted notification; position ticks must not repost. */
     private var lastIdentity = ""
+    private var lastRecordedTrack = ""
 
     /** Identity of the last queue pushed to the session; position ticks must not re-push it. */
     private var lastQueueFingerprint = ""
@@ -550,7 +551,8 @@ class PlaybackService : MediaBrowserServiceCompat() {
         }
         if (state.isPlaying) {
             promoteForeground(state)
-            if (hasTrack && state.trackUri.isNotBlank()) {
+            if (hasTrack && state.trackUri.isNotBlank() && state.trackUri != lastRecordedTrack) {
+                lastRecordedTrack = state.trackUri
                 runSuspendCatching {
                     PlayHistory.record(
                         applicationContext,
