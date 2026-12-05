@@ -810,6 +810,14 @@ class PlaybackBridge(private val context: Context) {
             }
         }
 
+        override fun onShufflePlay(contextUri: String, firstUri: String) {
+            val rows = screen.takeIf { firstUri in it }.orEmpty()
+                .filter { it.startsWith("spotify:track:") || it.startsWith("spotify:episode:") }
+            val start = if (rows.isEmpty()) firstUri else rows.random()
+            log.i("shuffle play '${contextUri.takeLast(16)}' starts at '${start.takeLast(12)}' of ${rows.size}")
+            onPlayTrack(start, contextUri, screen.indexOf(start))
+        }
+
         override fun onPlayTrack(uri: String, contextUri: String, index: Int) {
             captureChain(contextUri)
             sessionQueue = emptyList()
