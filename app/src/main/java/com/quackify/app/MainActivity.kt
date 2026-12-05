@@ -237,6 +237,8 @@ class MainActivity : ComponentActivity() {
     internal var playlistLoading by mutableStateOf(false)
     internal var playlistHasMore by mutableStateOf(false)
     internal var playlistLoadingMore by mutableStateOf(false)
+    internal var playlistNextOffset = 0
+    internal var playlistPageGeneration = 0L
     internal var playlistFetch by mutableStateOf(0)
     internal var recommendationsLoading by mutableStateOf(false)
     internal var recommendationsNonce by mutableStateOf(0)
@@ -247,6 +249,8 @@ class MainActivity : ComponentActivity() {
     internal var albumRetry by mutableStateOf(0)
     internal var albumHasMore by mutableStateOf(false)
     internal var albumLoadingMore by mutableStateOf(false)
+    internal var albumNextOffset = 0
+    internal var albumPageGeneration = 0L
     internal var artistUri by mutableStateOf("")
     internal var artistLoading by mutableStateOf(false)
     internal var artistFailed by mutableStateOf(false)
@@ -879,6 +883,9 @@ class MainActivity : ComponentActivity() {
                         }
 
                         LaunchedEffect(playlistUri, playlistFetch) {
+                            playlistPageGeneration++
+                            playlistLoadingMore = false
+                            playlistNextOffset = 0
                             if (playlistUri.isBlank()) return@LaunchedEffect
                             val uri = playlistUri
                             playlistLoading = true
@@ -893,6 +900,7 @@ class MainActivity : ComponentActivity() {
                                 if (uri == playlistUri) {
                                     playlistDetail = detail
                                     playlistTracks = detail?.tracks?.map { it.toTrackItem() }
+                                    playlistNextOffset = (detail?.offset ?: 0) + (detail?.fetched ?: 0)
                                     playlistHasMore = detail?.hasMore == true
                                     playlistLoading = false
                                     playlistSaved = savedDeferred.await()
@@ -932,6 +940,9 @@ class MainActivity : ComponentActivity() {
                         }
 
                         LaunchedEffect(albumUri, albumRetry) {
+                            albumPageGeneration++
+                            albumLoadingMore = false
+                            albumNextOffset = 0
                             if (albumUri.isBlank()) {
                                 albumDetail = null
                                 albumTracks = null
@@ -953,8 +964,8 @@ class MainActivity : ComponentActivity() {
                                 albumDetail = detail
                                 albumTracks = detail?.tracks?.map { it.toTrackItem() }
                                     ?.let { withSavedStates(context, it) }
-                                albumHasMore = detail != null &&
-                                    detail.fetched < detail.total && detail.tracks.isNotEmpty()
+                                albumNextOffset = (detail?.offset ?: 0) + (detail?.fetched ?: 0)
+                                albumHasMore = detail?.hasMore == true
                                 albumFailed = detail == null
                                 val inLibrary = Library.saved(context, listOf(uri))
                                 albumSaved = if (inLibrary.isEmpty()) detail?.saved == true else uri in inLibrary
@@ -1483,24 +1494,11 @@ class MainActivity : ComponentActivity() {
     }
 
 
-    internal suspend fun loadMorePlaylistTracks(currentSize: Int): Pair<List<TrackItem>, Boolean>? {
-        val page = Krespot.collections.collectionMore(applicationContext, playlistUri, currentSize)
-            ?: return null
-        log.i("playlist more '$playlistUri' -> ${page.rows.size} rows hasMore=${page.hasMore}")
-        return page.rows.map { it.toTrackItem() } to page.hasMore
-    }
+    internal suspend fun loadMorePlaylistTracks(uri: String, offset: Int): com.quackify.backend.model.TrackPage? =
+        Krespot.collections.collectionMore(applicationContext, uri, offset)
 
-    internal suspend fun loadMoreAlbumTracks(currentSize: Int, coverUrl: String): Pair<List<TrackItem>, Boolean>? {
-        val page = Krespot.albums.albumMore(
-            applicationContext,
-            albumUri,
-            currentSize,
-            albumDetail?.imageUrl.orEmpty()
-        ) ?: return null
-        val rows = page.rows.map { it.toTrackItem() }
-        log.i("album more '$albumUri' -> ${rows.size} rows hasMore=${page.hasMore}")
-        return withSavedStates(applicationContext, rows) to page.hasMore
-    }
+    internal suspend fun loadMoreAlbumTracks(uri: String, offset: Int, coverUrl: String): com.quackify.backend.model.TrackPage? =
+        Krespot.albums.albumMore(applicationContext, uri, offset, coverUrl)
 
     internal suspend fun addRecommendedToPlaylist(trackUri: String, trackTitle: String): CollectionDetail? {
         val ok = Krespot.playlists.addTrack(applicationContext, playlistUri, trackUri)
@@ -1595,6 +1593,9 @@ class MainActivity : ComponentActivity() {
 
     internal fun refreshLoadedPlaylist(uri: String) {
         if (uri != playlistUri) return
+        playlistPageGeneration++
+        playlistLoadingMore = false
+        playlistNextOffset = 0
         playlistDetail = null
         playlistTracks = null
         playlistHasMore = false
