@@ -185,8 +185,6 @@ internal fun BoxScope.ShellPlayerLayer(
             },
             onPlayPause = env.handlePlayPause,
             onLike = {
-                // Same as the Now Playing heart: open the Save-in sheet and let
-                // the pick do the saving, no instant Liked Songs toggle.
                 val playingUri = playbackState?.trackUri.orEmpty()
                 val playingTrack = TrackItem(
                     title = env.currentTrackTitle,
@@ -197,6 +195,7 @@ internal fun BoxScope.ShellPlayerLayer(
                 )
                 env.local.addTrackTarget = playingTrack
                 env.onAddToPlaylist?.invoke(playingTrack)
+                env.local.addToPlaylistFromHeart = true
                 env.flags.isAddToPlaylistOpen = true
             },
             onDeviceClick = { env.flags.isDeviceSheetOpen = true },
@@ -413,6 +412,7 @@ private fun NowPlayingScreenLayer(
             )
             env.local.addTrackTarget = playingTrack
             env.onAddToPlaylist?.invoke(playingTrack)
+            env.local.addToPlaylistFromHeart = true
             env.flags.isAddToPlaylistOpen = true
         },
         onShuffle = { if (env.playerListener != null) env.playerListener.onShuffleToggle() else env.local.shuffleMode = env.local.shuffleMode.next() },
