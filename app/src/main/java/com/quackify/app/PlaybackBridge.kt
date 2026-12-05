@@ -891,13 +891,23 @@ class PlaybackBridge(private val context: Context) {
                 log.w("like ignored, the state has no track uri")
                 return
             }
+            // The row this like belongs to, frozen: the write flies while
+            // the playhead is free to move on, and a state read after it
+            // lands describes whatever is playing by then.
+            val title = state.title
+            val artist = state.artist
             val next = !state.isLiked
             state = state.copy(isLiked = next)
             scope.launch {
                 val ok = Library.setSaved(context, listOf(uri), next)
                 log.i("like '${uri.takeLast(12)}' -> $next ok=$ok")
                 if (!ok) {
-                    state = state.copy(isLiked = !next)
+                    // The rollback only lands on the row that failed: the
+                    // next track carries its own heart, and flipping it
+                    // unlikes a song nobody touched.
+                    if (state.trackUri == uri) {
+                        state = state.copy(isLiked = !next)
+                    }
                 } else {
                     val lastFmSettings =
                         com.quackify.app.lastfm.LastFmSettings.load(context)
@@ -918,8 +928,8 @@ class PlaybackBridge(private val context: Context) {
                                 lastFmSettings.sharedSecret
                             )
                             com.quackify.app.lastfm.LastFmLikeSync(api).setLoved(
-                                title = state.title,
-                                artist = state.artist,
+                                title = title,
+                                artist = artist,
                                 loved = next,
                                 sessionKey = sessionKey
                             )
