@@ -116,7 +116,7 @@ object AlbumSource {
             rows = rows,
             total = tracks.optInt("totalCount", offset + rows.size),
             offset = offset,
-            fetched = rows.size,
+            fetched = tracks.optJSONArray("items")?.length() ?: 0,
         )
     }
 
