@@ -3416,7 +3416,7 @@ class PlaybackBridge(private val context: Context) {
             // server window only echoes what the last member PUT said, and a
             // stale one would resurrect rows the user just removed.
             sessionQueueContext == contextUri && sessionQueue.isNotEmpty() ->
-                sessionQueue.map { uri -> clusterTrackFor(uri) }
+                sessionQueue.asSequence().take(QUEUE_VIEW_MAX).map { uri -> clusterTrackFor(uri) }.toList()
             follows && serverRows.isNotEmpty() -> {
                 // The echo was computed for the track before this one: rows
                 // the chain already sits past belong behind the playing
@@ -5072,8 +5072,11 @@ class PlaybackBridge(private val context: Context) {
         val serverRows = serverTracks.map { it.asTrackItem() }
         val localRows = sessionQueue
             .takeIf { sessionQueueContext == context && it.isNotEmpty() }
+            ?.asSequence()
+            ?.filterNot { bannedCachedUri(it) }
+            ?.take(QUEUE_VIEW_MAX)
             ?.map { uri -> decorated[uri] ?: TrackItem(title = "", artist = "", uri = uri) }
-            ?.filterNot { bannedCachedUri(it.uri) }
+            ?.toList()
             .orEmpty()
         val contextRows = if (pendingQueueOrder.isNotEmpty()) {
             pendingContextRows
@@ -6470,6 +6473,8 @@ class PlaybackBridge(private val context: Context) {
 
         /** How many context rows ride along on a member PUT as "next from". */
         const val PUBLISH_TAIL_MAX = 20
+        /** How much of the play order the queue sheet and the state reports carry. */
+        const val QUEUE_VIEW_MAX = 100
         const val SHUFFLE_HISTORY_MAX = 64
         const val PREV_HISTORY_MAX = 24
         const val CONTEXT_ROWS_MAX = 500
