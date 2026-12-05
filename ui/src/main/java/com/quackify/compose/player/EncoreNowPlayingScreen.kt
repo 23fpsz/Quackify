@@ -109,10 +109,12 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -734,11 +736,11 @@ fun EncoreNowPlayingScreen(
         animationSpec = tween(AMBIENT_IDLE_FADE_MS, easing = EncoreAnimation.DecelerateInterpolator),
         label = "idleChromeAlpha"
     )
-    // The idle's own light: while the quiet hand holds the player, a thin
-    // wash of the track's backdrop color breathes under the artwork's
-    // bottom edge — the same color the mesh shimmer and the plain
-    // gradient wear — so the dimmed room keeps a breath of the track under
-    // the cover while the chrome sleeps. Where the idle itself does not
+    // The idle's own light: while the quiet hand holds the player, a wash
+    // of the track's backdrop color — the same color the mesh shimmer and
+    // the plain gradient wear — breathes around the artwork's edges, so
+    // the dimmed room keeps a breath of the track around the cover while
+    // the chrome sleeps. Where the idle itself does not
     // hold (the portrait canvas owns the whole screen there), the light
     // stays off.
     val idleArtworkGlowAlpha by animateFloatAsState(
@@ -2206,34 +2208,64 @@ private fun NowPlayingHeaderRow(
  * Reference: revised_template_page_layout.xml (@id/track_carousel) -> bounds [63,308][1017,1262] (24dp margins)
  */
 /**
- * Ambient Focus's own light: while the quiet hand holds the player, a
- * thin wash of the track's backdrop color — the same color the mesh
- * shimmer and the plain gradient wear — breathes just past the
- * artwork's bottom edge, reading as the cover's glow onto the dimmed
- * floor under it. The strip matches the centered square cover itself —
- * its own width, its own bottom — wherever the cover sits inside the
- * box it is handed.
+ * Ambient Focus's own light: while the quiet hand holds the player, the
+ * track's backdrop color — the same color the mesh shimmer and the plain
+ * gradient wear — breathes around the cover on every side. Soft rings
+ * hug the cover's own edge, each fainter than the last, so the light
+ * reads as spilling out of the cover itself rather than cast onto the
+ * floor under it; a lit rim rides just inside the cover's edge, fading
+ * inward, so the cover feels lit from within. The rings track the
+ * centered square cover itself wherever it sits inside the box it is
+ * handed.
  */
 private fun Modifier.idleArtworkGlow(
     color: Color,
     glow: () -> Float,
-): Modifier = drawBehind {
+): Modifier = drawWithContent {
     val alpha = glow()
-    if (alpha <= 0.005f) return@drawBehind
+    if (alpha <= 0.005f) {
+        drawContent()
+        return@drawWithContent
+    }
     val side = minOf(size.width, size.height)
     val left = (size.width - side) / 2f
-    val top = size.height / 2f + side / 2f
-    val depth = 34.dp.toPx()
-    drawRect(
-        brush = Brush.verticalGradient(
-            0f to color.copy(alpha = 0.55f * alpha),
-            0.4f to color.copy(alpha = 0.26f * alpha),
-            1f to Color.Transparent,
-            startY = top,
-            endY = top + depth,
-        ),
-        topLeft = Offset(left, top),
-        size = Size(side, depth),
+    val top = (size.height - side) / 2f
+    val cornerPx = 8.dp.toPx()
+    // halo rings around all four sides: each stroke rides centered on the
+    // cover's own edge — the cover hides its inner half, the outer half
+    // breathes out — and each ring further out is fainter, the same
+    // light on every side instead of a lamp under the cover
+    fun ring(widthPx: Float, ringAlpha: Float) {
+        drawRoundRect(
+            color = color.copy(alpha = ringAlpha * alpha),
+            topLeft = Offset(left, top),
+            size = Size(side, side),
+            cornerRadius = CornerRadius(cornerPx),
+            style = Stroke(widthPx),
+        )
+    }
+    ring(2.dp.toPx(), 0.40f)
+    ring(6.dp.toPx(), 0.22f)
+    ring(14.dp.toPx(), 0.10f)
+    ring(26.dp.toPx(), 0.05f)
+    drawContent()
+    // lit rim just inside the cover's edge, fading inward: the cover's
+    // own border aglow from within, drawn over the cover itself
+    val rim = 3.dp.toPx()
+    drawRoundRect(
+        color = color.copy(alpha = 0.5f * alpha),
+        topLeft = Offset(left + rim / 2f, top + rim / 2f),
+        size = Size(side - rim, side - rim),
+        cornerRadius = CornerRadius((cornerPx - rim / 2f).coerceAtLeast(0f)),
+        style = Stroke(rim),
+    )
+    val rimFade = 7.dp.toPx()
+    drawRoundRect(
+        color = color.copy(alpha = 0.18f * alpha),
+        topLeft = Offset(left + rimFade / 2f, top + rimFade / 2f),
+        size = Size(side - rimFade, side - rimFade),
+        cornerRadius = CornerRadius((cornerPx - rimFade / 2f).coerceAtLeast(0f)),
+        style = Stroke(rimFade),
     )
 }
 
