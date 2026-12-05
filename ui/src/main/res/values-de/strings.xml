@@ -529,6 +529,15 @@
     <string name="local_files_empty">Noch keine lokalen Dateien</string>
     <string name="local_files_missing_count">%1$d lokale Dateien fehlen</string>
     <string name="local_files_all_present">Alle lokalen Dateien sind da</string>
+    <string name="file_name">Dateiname</string>
+    <string name="file_location">Speicherort</string>
+    <string name="file_format">Format</string>
+    <string name="file_size">Größe</string>
+    <string name="delete_local_file">Lokale Datei löschen</string>
+    <string name="delete_local_file_title">Lokale Datei löschen?</string>
+    <string name="delete_local_file_message">%1$s wird dauerhaft von diesem Gerät gelöscht.</string>
+    <string name="local_file_deleted">Lokale Datei gelöscht</string>
+    <string name="local_file_delete_failed">Lokale Datei konnte nicht gelöscht werden</string>
     <string name="downloads_channel_name">Downloads</string>
     <string name="download_complete">Download abgeschlossen</string>
     <string name="download_failed">Download fehlgeschlagen</string>

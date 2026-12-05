@@ -530,6 +530,15 @@
     <string name="local_files_empty">Aucun fichier local pour le moment</string>
     <string name="local_files_missing_count">%1$d fichiers locaux manquants</string>
     <string name="local_files_all_present">Tous les fichiers locaux sont là</string>
+    <string name="file_name">Nom du fichier</string>
+    <string name="file_location">Emplacement</string>
+    <string name="file_format">Format</string>
+    <string name="file_size">Taille</string>
+    <string name="delete_local_file">Supprimer le fichier local</string>
+    <string name="delete_local_file_title">Supprimer le fichier local ?</string>
+    <string name="delete_local_file_message">%1$s sera définitivement supprimé de cet appareil.</string>
+    <string name="local_file_deleted">Fichier local supprimé</string>
+    <string name="local_file_delete_failed">Impossible de supprimer le fichier local</string>
     <string name="downloads_channel_name">Téléchargements</string>
     <string name="download_complete">Téléchargement terminé</string>
     <string name="download_failed">Échec du téléchargement</string>
