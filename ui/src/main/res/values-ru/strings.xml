@@ -539,6 +539,15 @@
     <string name="local_files_empty">Локальных файлов пока нет</string>
     <string name="local_files_missing_count">Отсутствует локальных файлов: %1$d</string>
     <string name="local_files_all_present">Все локальные файлы на месте</string>
+    <string name="file_name">Имя файла</string>
+    <string name="file_location">Расположение</string>
+    <string name="file_format">Формат</string>
+    <string name="file_size">Размер</string>
+    <string name="delete_local_file">Удалить локальный файл</string>
+    <string name="delete_local_file_title">Удалить локальный файл?</string>
+    <string name="delete_local_file_message">%1$s будет навсегда удалён с этого устройства.</string>
+    <string name="local_file_deleted">Локальный файл удалён</string>
+    <string name="local_file_delete_failed">Не удалось удалить локальный файл</string>
     <string name="downloads_channel_name">Загрузки</string>
     <string name="download_complete">Загрузка завершена</string>
     <string name="download_failed">Не удалось загрузить</string>

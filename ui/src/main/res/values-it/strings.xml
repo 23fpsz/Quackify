@@ -144,6 +144,15 @@
     <string name="local_files_empty">Ancora nessun file locale</string>
     <string name="local_files_missing_count">%1$d file locali mancanti</string>
     <string name="local_files_all_present">Tutti i file locali ci sono</string>
+    <string name="file_name">Nome del file</string>
+    <string name="file_location">Posizione</string>
+    <string name="file_format">Formato</string>
+    <string name="file_size">Dimensione</string>
+    <string name="delete_local_file">Elimina file locale</string>
+    <string name="delete_local_file_title">Eliminare il file locale?</string>
+    <string name="delete_local_file_message">%1$s verrà eliminato definitivamente da questo dispositivo.</string>
+    <string name="local_file_deleted">File locale eliminato</string>
+    <string name="local_file_delete_failed">Impossibile eliminare il file locale</string>
     <string name="downloads_channel_name">Download</string>
     <string name="download_complete">Download completato</string>
     <string name="download_failed">Download non riuscito</string>
