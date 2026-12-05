@@ -543,7 +543,7 @@
     <string name="download_complete">Загрузка завершена</string>
     <string name="download_failed">Не удалось загрузить</string>
     <string name="downloading">Загрузка…</string>
-    <string name="downloading_percent">Загрузка…</string>
+    <string name="downloading_percent">Загрузка… %1$d%%</string>
     <string name="drag_to_reorder">Перетащите, чтобы изменить порядок</string>
     <string name="explicit_badge">E</string>
     <string name="earlier">Раньше</string>

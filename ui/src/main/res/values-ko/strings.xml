@@ -531,7 +531,7 @@
     <string name="download_complete">다운로드 완료</string>
     <string name="download_failed">다운로드 실패</string>
     <string name="downloading">다운로드 중…</string>
-    <string name="downloading_percent">다운로드 중…</string>
+    <string name="downloading_percent">다운로드 중… %1$d%%</string>
     <string name="drag_to_reorder">드래그하여 순서 변경</string>
     <string name="explicit_badge">E</string>
     <string name="earlier">이전</string>
