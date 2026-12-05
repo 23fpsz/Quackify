@@ -5471,7 +5471,8 @@ private fun FullscreenLyricsView(
                                     onClick = { LyricsOptions.setDeepFeelEnabled(context, !deepFeel) },
                                     tint = ink,
                                     isActive = deepFeel,
-                                    activeTint = deepFeelPalette.accent
+                                    activeTint = deepFeelPalette.accent,
+                                    enabled = !coolReaderActive
                                 )
                                 EncoreIconButton(
                                     iconRes = R.drawable.encore_icon_more_android_24,
