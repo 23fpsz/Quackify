@@ -14,6 +14,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import com.quackify.backend.model.EpisodeComment
 import com.quackify.backend.model.ShowDetail
 import com.quackify.compose.theme.EncoreColors
@@ -118,6 +119,7 @@ internal fun BoxScope.ShellPlayerLayer(
 ) {
     val bottomBarModifier = Modifier.align(Alignment.BottomCenter)
     val offlineState = rememberIsOffline()
+    val androidContext = LocalContext.current
     val playbackState = env.playbackState
     val progressState = env.progressState
     val currentProgress = progressState?.progress ?: env.local.progress
@@ -275,6 +277,7 @@ private fun NowPlayingScreenLayer(
     landscapeDual: Boolean = false,
     modifier: Modifier
 ) {
+    val androidContext = LocalContext.current
     val playbackState = env.playbackState
     val progressState = env.progressState
     val currentProgress = progressState?.progress ?: env.local.progress
@@ -484,6 +487,37 @@ private fun NowPlayingScreenLayer(
                 env.flags.isArtistOptionsFromPlayer = true
                 env.flags.isArtistOptionsOpen = true
             }
-        }
+        },
+        onContextClick = playbackState?.contextUri
+            ?.takeIf {
+                it.startsWith("spotify:playlist:") ||
+                    it.startsWith("spotify:album:") ||
+                    it.startsWith("spotify:artist:") ||
+                    it.startsWith("spotify:show:") ||
+                    it == "spotify:collection:tracks" ||
+                    (it.startsWith("spotify:user:") && it.endsWith(":collection")) ||
+                    it.startsWith("local:")
+            }
+            ?.let { rawUri ->
+                {
+                    val ctxName = contextSub
+                    val normalizedUri = if (rawUri.startsWith("spotify:user:") && rawUri.endsWith(":collection")) {
+                        "spotify:collection:tracks"
+                    } else {
+                        rawUri
+                    }
+                    env.setIsPlayerExpanded(false)
+                    when {
+                        normalizedUri.startsWith("spotify:album:") ->
+                            env.openAlbum(ctxName.ifBlank { env.currentAlbumName }, env.currentArtist, normalizedUri)
+                        normalizedUri.startsWith("spotify:artist:") ->
+                            env.openArtist(ctxName.ifBlank { env.currentArtist }, normalizedUri)
+                        normalizedUri.startsWith("spotify:show:") ->
+                            env.openShow(normalizedUri)
+                        else ->
+                            env.navController.openPlaylist(androidContext, ctxName, normalizedUri)
+                    }
+                }
+            }
     )
 }

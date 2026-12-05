@@ -121,6 +121,7 @@ internal fun ShellNowPlaying(
     onTitleLongClick: (() -> Unit)? = null,
     onArtistClick: () -> Unit = {},
     onArtistLongClick: (() -> Unit)? = null,
+    onContextClick: (() -> Unit)? = null,
 ) {
     val surface: @Composable () -> Unit = {
         EncoreNowPlayingScreen(
@@ -212,7 +213,8 @@ internal fun ShellNowPlaying(
             onTitleClick = onTitleClick,
             onTitleLongClick = onTitleLongClick,
             onArtistClick = onArtistClick,
-            onArtistLongClick = onArtistLongClick
+            onArtistLongClick = onArtistLongClick,
+            onContextClick = onContextClick
         )
     }
 
