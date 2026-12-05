@@ -99,6 +99,8 @@ internal class ShellPlayerEnv(
     val onArtistFollowToggle: ((String, Boolean) -> Unit)?,
     val onShowFollowToggle: ((String, Boolean) -> Unit)? = null,
     val onAddToPlaylist: ((TrackItem) -> Unit)?,
+    val onHeartTap: ((TrackItem, Boolean) -> Unit)? = null,
+    val onHeartLongPress: ((TrackItem) -> Unit)? = null,
     val openAlbum: (String, String, String) -> Unit,
     val openArtist: (String, String) -> Unit,
     val openShow: (String) -> Unit,
@@ -193,10 +195,18 @@ internal fun BoxScope.ShellPlayerLayer(
                     imageUrl = env.currentCoverUrl.takeIf { it.isNotBlank() },
                     saved = env.isLiked
                 )
-                env.local.addTrackTarget = playingTrack
-                env.onAddToPlaylist?.invoke(playingTrack)
-                env.local.addToPlaylistFromHeart = true
-                env.flags.isAddToPlaylistOpen = true
+                env.onHeartTap?.invoke(playingTrack, env.isLiked)
+            },
+            onLikeLongClick = {
+                val playingUri = playbackState?.trackUri.orEmpty()
+                val playingTrack = TrackItem(
+                    title = env.currentTrackTitle,
+                    artist = env.currentArtist,
+                    uri = playingUri,
+                    imageUrl = env.currentCoverUrl.takeIf { it.isNotBlank() },
+                    saved = env.isLiked
+                )
+                env.onHeartLongPress?.invoke(playingTrack)
             },
             onDeviceClick = { env.flags.isDeviceSheetOpen = true },
             onBarClick = { env.setIsPlayerExpanded(true) },
@@ -410,10 +420,17 @@ private fun NowPlayingScreenLayer(
                 imageUrl = env.currentCoverUrl.takeIf { it.isNotBlank() },
                 saved = env.isLiked
             )
-            env.local.addTrackTarget = playingTrack
-            env.onAddToPlaylist?.invoke(playingTrack)
-            env.local.addToPlaylistFromHeart = true
-            env.flags.isAddToPlaylistOpen = true
+            env.onHeartTap?.invoke(playingTrack, env.isLiked)
+        },
+        onLikeLongClick = {
+            val playingTrack = TrackItem(
+                title = env.currentTrackTitle,
+                artist = env.currentArtist,
+                uri = playbackState?.trackUri.orEmpty(),
+                imageUrl = env.currentCoverUrl.takeIf { it.isNotBlank() },
+                saved = env.isLiked
+            )
+            env.onHeartLongPress?.invoke(playingTrack)
         },
         onShuffle = { if (env.playerListener != null) env.playerListener.onShuffleToggle() else env.local.shuffleMode = env.local.shuffleMode.next() },
         onRepeat = { if (env.playerListener != null) env.playerListener.onRepeatToggle() else env.local.repeatMode = env.local.repeatMode.next() },

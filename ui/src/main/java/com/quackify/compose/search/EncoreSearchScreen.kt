@@ -200,6 +200,7 @@ fun EncoreSearchScreen(
     /** Track hearts open the Save-in sheet; onToggleSaved keeps serving the
      * artist follow and album save hearts, which are not tracks. */
     onTrackHeart: ((TrackItem) -> Unit)? = null,
+    onTrackHeartLong: ((TrackItem) -> Unit)? = null,
     savedOverrides: Map<String, Boolean> = emptyMap(),
     browseCategories: List<CategoryCard> = emptyList(),
     userDisplayName: String = "Duck User",
@@ -813,6 +814,7 @@ fun EncoreSearchScreen(
                                 contentDescription = if (hit.saved) "Remove ${hit.title} from Liked Songs"
                                 else "Save ${hit.title} to Liked Songs",
                                 onClick = { onTrackHeart?.invoke(hit.toTrackItem()) ?: onToggleSaved(hit.uri, hit.saved) },
+                                onLongClick = { onTrackHeartLong?.invoke(hit.toTrackItem()) },
                                 size = 36.dp,
                                 iconSize = 20.dp,
                                 tint = if (hit.saved) EncoreColors.Green else EncoreColors.TextSecondary
@@ -1036,6 +1038,7 @@ fun EncoreSearchScreen(
                                     },
                                     onMoreClick = { onTrackOptionsClick(track) },
                                     onLikeClick = { onTrackHeart?.invoke(track) ?: onToggleSaved(track.uri, track.saved == true) },
+                                    onLikeLongClick = { onTrackHeartLong?.invoke(track) },
                                     onAddToQueue = onTrackAddToQueue?.let { handler -> { handler(track) } }
                                 )
                             }
@@ -1167,6 +1170,7 @@ fun EncoreSearchScreen(
                                     onPlaylistClick = onPlaylistClick,
                                     onToggleSaved = onToggleSaved,
                                     onTrackHeart = onTrackHeart,
+                                    onTrackHeartLong = onTrackHeartLong,
                                     onOpen = { openHit(hit) },
                                     onRecordRecent = onRecordRecent
                                 )
@@ -1233,6 +1237,7 @@ fun EncoreSearchScreen(
                                         onPlaylistClick = onPlaylistClick,
                                         onToggleSaved = onToggleSaved,
                                         onTrackHeart = onTrackHeart,
+                                        onTrackHeartLong = onTrackHeartLong,
                                         onOpen = { openHit(hit) },
                                         onRecordRecent = onRecordRecent
                                     )
@@ -1260,6 +1265,7 @@ fun EncoreSearchScreen(
                                 onPlaylistClick = onPlaylistClick,
                                 onToggleSaved = onToggleSaved,
                                 onTrackHeart = onTrackHeart,
+                                onTrackHeartLong = onTrackHeartLong,
                                 onOpen = { openHit(hit) },
                                 onRecordRecent = onRecordRecent
                             )
@@ -1432,6 +1438,7 @@ private fun SearchTrackRow(
     onClick: () -> Unit,
     onMoreClick: () -> Unit,
     onLikeClick: () -> Unit = {},
+    onLikeLongClick: (() -> Unit)? = null,
     onAddToQueue: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
@@ -1530,6 +1537,7 @@ private fun SearchTrackRow(
                     contentDescription = if (track.saved == true) "Remove ${track.title} from Liked Songs"
                     else "Save ${track.title} to Liked Songs",
                     onClick = onLikeClick,
+                    onLongClick = onLikeLongClick,
                     size = 36.dp,
                     iconSize = 20.dp,
                     tint = if (track.saved == true) EncoreColors.Green else EncoreColors.TextSecondary
@@ -1836,6 +1844,7 @@ private fun SearchHitRow(
     onPlaylistClick: (String, String) -> Unit,
     onToggleSaved: (uri: String, currentlySaved: Boolean) -> Unit,
     onTrackHeart: ((TrackItem) -> Unit)? = null,
+    onTrackHeartLong: ((TrackItem) -> Unit)? = null,
     onOpen: () -> Unit,
     onRecordRecent: (SearchHit) -> Unit = {},
 ) {
@@ -1851,6 +1860,7 @@ private fun SearchHitRow(
                 },
                 onMoreClick = { onTrackOptionsClick(item) },
                 onLikeClick = { onTrackHeart?.invoke(item) ?: onToggleSaved(item.uri, item.saved == true) },
+                onLikeLongClick = { onTrackHeartLong?.invoke(item) },
                 onAddToQueue = onTrackAddToQueue?.let { handler -> { handler(item) } }
             )
         }

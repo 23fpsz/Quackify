@@ -118,6 +118,7 @@ fun EncoreAlbumScreen(
     onTrackSelect: (TrackItem) -> Unit = {},
     onTrackOptionsClick: (TrackItem) -> Unit = {},
     onTrackLikeToggle: (TrackItem) -> Unit = {},
+    onTrackLikeLongPress: ((TrackItem) -> Unit)? = null,
     onTrackAddToQueue: ((TrackItem) -> Unit)? = null,
     onAlbumOptionsClick: () -> Unit = {},
     isSaved: Boolean = false,
@@ -554,6 +555,7 @@ fun EncoreAlbumScreen(
                             onClick = { onTrackSelect(track) },
                             onMoreClick = { onTrackOptionsClick(track) },
                             onLikeToggle = { onTrackLikeToggle(track) },
+                            onLikeLongClick = { onTrackLikeLongPress?.invoke(track) },
                             onAddToQueue = onTrackAddToQueue?.let { handler -> { handler(track) } }
                         )
                     }
@@ -585,6 +587,7 @@ fun EncoreAlbumScreen(
                         onClick = { onTrackSelect(track) },
                         onMoreClick = { onTrackOptionsClick(track) },
                         onLikeToggle = { onTrackLikeToggle(track) },
+                        onLikeLongClick = { onTrackLikeLongPress?.invoke(track) },
                         onAddToQueue = onTrackAddToQueue?.let { handler -> { handler(track) } }
                     )
                 }
@@ -816,6 +819,7 @@ private fun AlbumTrackRow(
     onClick: () -> Unit,
     onMoreClick: () -> Unit,
     onLikeToggle: () -> Unit = {},
+    onLikeLongClick: (() -> Unit)? = null,
     onAddToQueue: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
@@ -905,6 +909,7 @@ private fun AlbumTrackRow(
                 EncoreHeartButton(
                     isLiked = track.saved == true,
                     onLikeToggle = onLikeToggle,
+                    onLikeLongClick = onLikeLongClick,
                     size = 36.dp,
                     iconSize = 20.dp
                 )

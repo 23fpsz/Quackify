@@ -204,7 +204,8 @@ internal fun ShellSearchRoute(
         onPromoteRecentSearch = { item -> onPromoteRecentSearch?.invoke(item) },
         onRecordRecentSearch = { hit -> onRecordRecentSearch?.invoke(hit) },
         onToggleSaved = { uri, currentlySaved -> onToggleSaved?.invoke(uri, currentlySaved) },
-        onTrackHeart = { track -> env.actions.openAddToPlaylist(track) },
+        onTrackHeart = { track -> env.actions.heartTap(track, track.saved == true) },
+        onTrackHeartLong = { track -> env.actions.heartLongPress(track) },
         onLoadSearchSection = onLoadSearchSection,
         onCategoryClick = { category ->
             env.navController.pushCurrentState()
@@ -339,7 +340,8 @@ internal fun ShellPlaylistRoute(
             env.flags.isContributorsOpen = true
             onLoadPlaylistContributors?.invoke()
         },
-        onTrackLikeToggle = { env.actions.openAddToPlaylist(it) },
+        onTrackLikeToggle = { env.actions.heartTap(it, it.saved == true) },
+        onTrackLikeLongPress = { env.actions.heartLongPress(it) },
         onTrackAddToQueue = env.handleTrackAddToQueue,
         handleBack = env.handleBack,
         handleTrackOptions = env.handleTrackOptions,
@@ -408,7 +410,8 @@ internal fun ShellAlbumRoute(
         handleBack = env.handleBack,
         handlePlayPause = env.handlePlayPause,
         handleTrackOptions = env.handleTrackOptions,
-        onTrackLikeToggle = { env.actions.openAddToPlaylist(it) },
+        onTrackLikeToggle = { env.actions.heartTap(it, it.saved == true) },
+        onTrackLikeLongPress = { env.actions.heartLongPress(it) },
         onTrackAddToQueue = env.handleTrackAddToQueue,
         openArtist = env.openArtist,
         openAlbum = env.openAlbum,
@@ -479,7 +482,8 @@ internal fun ShellArtistRoute(
         },
         onTrackSelect = env.handleTrackPlay,
         onTrackOptionsClick = env.handleTrackOptions,
-        onTrackLikeToggle = { env.actions.openAddToPlaylist(it) },
+        onTrackLikeToggle = { env.actions.heartTap(it, it.saved == true) },
+        onTrackLikeLongPress = { env.actions.heartLongPress(it) },
         onTrackAddToQueue = env.handleTrackAddToQueue,
         onFollowToggle = { uri, follow ->
             onArtistFollowToggle?.invoke(uri, follow)
