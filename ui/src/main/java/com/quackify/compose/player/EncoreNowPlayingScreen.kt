@@ -102,6 +102,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
@@ -113,6 +114,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
@@ -732,6 +734,18 @@ fun EncoreNowPlayingScreen(
         animationSpec = tween(AMBIENT_IDLE_FADE_MS, easing = EncoreAnimation.DecelerateInterpolator),
         label = "idleChromeAlpha"
     )
+    // The idle's own light: while the quiet hand holds the player, a thin
+    // wash of the track's backdrop color breathes under the artwork's
+    // bottom edge — the same color the mesh shimmer and the plain
+    // gradient wear — so the dimmed room keeps a breath of the track under
+    // the cover while the chrome sleeps. Where the idle itself does not
+    // hold (the portrait canvas owns the whole screen there), the light
+    // stays off.
+    val idleArtworkGlowAlpha by animateFloatAsState(
+        targetValue = if (ambientIdle) 1f else 0f,
+        animationSpec = tween(AMBIENT_IDLE_FADE_MS, easing = EncoreAnimation.DecelerateInterpolator),
+        label = "idleArtworkGlowAlpha"
+    )
     val screenHeightPx = with(density) { configuration.screenHeightDp.dp.toPx() }
     val dismissThresholdPx = with(density) { DISMISS_THRESHOLD_DP.dp.toPx() }
     val videoTopHeight = (configuration.screenWidthDp * 9f / 16f).dp
@@ -1173,6 +1187,7 @@ fun EncoreNowPlayingScreen(
                                     onToggleVideoFullscreen = { onToggleVideoFullscreen(true) },
                                     modifier = Modifier
                                         .aspectRatio(if (videoActive) 16f / 9f else 1.0f)
+                                        .idleArtworkGlow(animatedDominantColor) { idleArtworkGlowAlpha }
                                 )
                             }
                         } else {
@@ -1192,7 +1207,9 @@ fun EncoreNowPlayingScreen(
                                     canSwipePrevious = canSkipPrevious,
                                     onSwipePrevious = onSkipToPreviousClick,
                                     onSwipeNext = onSkipNextClick,
-                                    modifier = Modifier.fillMaxSize()
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .idleArtworkGlow(animatedDominantColor) { idleArtworkGlowAlpha }
                                 )
                             }
                         }
@@ -1553,6 +1570,7 @@ fun EncoreNowPlayingScreen(
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .height(animatedMediaHeight)
+                                            .idleArtworkGlow(animatedDominantColor) { idleArtworkGlowAlpha }
                                     )
                                 }
                             }
@@ -2187,6 +2205,38 @@ private fun NowPlayingHeaderRow(
  * video (when the track has one) and the CANVAS toggle pill.
  * Reference: revised_template_page_layout.xml (@id/track_carousel) -> bounds [63,308][1017,1262] (24dp margins)
  */
+/**
+ * Ambient Focus's own light: while the quiet hand holds the player, a
+ * thin wash of the track's backdrop color — the same color the mesh
+ * shimmer and the plain gradient wear — breathes just past the
+ * artwork's bottom edge, reading as the cover's glow onto the dimmed
+ * floor under it. The strip matches the centered square cover itself —
+ * its own width, its own bottom — wherever the cover sits inside the
+ * box it is handed.
+ */
+private fun Modifier.idleArtworkGlow(
+    color: Color,
+    glow: () -> Float,
+): Modifier = drawBehind {
+    val alpha = glow()
+    if (alpha <= 0.005f) return@drawBehind
+    val side = minOf(size.width, size.height)
+    val left = (size.width - side) / 2f
+    val top = size.height / 2f + side / 2f
+    val depth = 34.dp.toPx()
+    drawRect(
+        brush = Brush.verticalGradient(
+            0f to color.copy(alpha = 0.55f * alpha),
+            0.4f to color.copy(alpha = 0.26f * alpha),
+            1f to Color.Transparent,
+            startY = top,
+            endY = top + depth,
+        ),
+        topLeft = Offset(left, top),
+        size = Size(side, depth),
+    )
+}
+
 @Composable
 private fun NowPlayingArtworkCard(
     title: String,
@@ -3729,6 +3779,14 @@ private fun TabletFullscreenNowPlaying(
         animationSpec = tween(AMBIENT_IDLE_FADE_MS, easing = EncoreAnimation.DecelerateInterpolator),
         label = "tabletIdleChromeAlpha"
     )
+    // The idle's own light under the cover: the tablet's art pane keeps the
+    // track's backdrop color glowing under the artwork while the quiet hand
+    // holds the arrangement.
+    val idleGlowAlpha by animateFloatAsState(
+        targetValue = if (idle) 1f else 0f,
+        animationSpec = tween(AMBIENT_IDLE_FADE_MS, easing = EncoreAnimation.DecelerateInterpolator),
+        label = "tabletIdleGlowAlpha"
+    )
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -3790,7 +3848,9 @@ private fun TabletFullscreenNowPlaying(
                             onVideoQuality = onVideoQuality,
                             onVideoSurface = onVideoSurface,
                             onToggleVideoFullscreen = { onToggleVideoFullscreen(true) },
-                            modifier = Modifier.aspectRatio(if (videoActive) 16f / 9f else 1.0f)
+                            modifier = Modifier
+                                .aspectRatio(if (videoActive) 16f / 9f else 1.0f)
+                                .idleArtworkGlow(dominantColor) { idleGlowAlpha }
                         )
                     } else {
                         SwipableTrackArtwork(
@@ -3803,7 +3863,9 @@ private fun TabletFullscreenNowPlaying(
                             canSwipePrevious = canSkipPrevious,
                             onSwipePrevious = onSkipToPreviousClick,
                             onSwipeNext = onSkipNextClick,
-                            modifier = Modifier.fillMaxSize()
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .idleArtworkGlow(dominantColor) { idleGlowAlpha }
                         )
                     }
                 }
