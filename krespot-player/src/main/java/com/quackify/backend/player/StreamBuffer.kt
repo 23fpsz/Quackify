@@ -38,6 +38,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.runInterruptible
 import kotlin.time.Duration.Companion.milliseconds
+import com.quackify.backend.core.util.runSuspendCatching
 
 private val log = Logs.of(Logs.Module.MP3)
 
@@ -145,8 +146,8 @@ internal class StreamBuffer private constructor(
             progressed.signalAll()
         }
         scope.cancel()
-        runCatching { body.close() }
-        runCatching { scratch.delete() }
+        runSuspendCatching { body.close() }
+        runSuspendCatching { scratch.delete() }
         log.i("$tag closed at ${have()} of ${total}B")
     }
 
@@ -299,7 +300,7 @@ internal class StreamBuffer private constructor(
                 val spill = cacheDir
                     ?: return null.also { log.w("$tag open: nowhere to spill the seeded stream") }
                 val seeded = runInterruptible(Dispatchers.IO) {
-                    runCatching {
+                    runSuspendCatching {
                         val scratch = File.createTempFile("quackify-", ".stream", spill)
                         val body = RandomAccessFile(scratch, "rw")
                         try {
@@ -307,8 +308,8 @@ internal class StreamBuffer private constructor(
                             body.seek(0)
                             body.write(seed)
                         } catch (failure: Throwable) {
-                            runCatching { body.close() }
-                            runCatching { scratch.delete() }
+                            runSuspendCatching { body.close() }
+                            runSuspendCatching { scratch.delete() }
                             throw failure
                         }
                         log.i("$tag open: ${seedTotal}B streams in ${CHUNK}B pulls, ${seed.size}B seeded")
@@ -346,8 +347,8 @@ internal class StreamBuffer private constructor(
                             body.write(probe.bytes, 0, seeded)
                         }
                     } catch (failure: Throwable) {
-                        runCatching { body.close() }
-                        runCatching { scratch.delete() }
+                        runSuspendCatching { body.close() }
+                        runSuspendCatching { scratch.delete() }
                         throw failure
                     }
                     log.i("$tag open: ${total}B streams in ${CHUNK}B pulls")

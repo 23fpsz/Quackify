@@ -4,6 +4,7 @@ import androidx.compose.ui.graphics.Color
 
 import java.text.NumberFormat
 import java.util.Locale
+import com.quackify.backend.core.util.runSuspendCatching
 
 fun formatDuration(ms: Long): String {
     val seconds = ms / 1000
@@ -46,5 +47,5 @@ fun formatCount(value: Long): String = when {
 
 fun parseHexColor(hex: String?): Color? {
     if (hex == null || hex.length != 7 || hex[0] != '#') return null
-    return runCatching { Color(android.graphics.Color.parseColor(hex)) }.getOrNull()
+    return runSuspendCatching { Color(android.graphics.Color.parseColor(hex)) }.getOrNull()
 }

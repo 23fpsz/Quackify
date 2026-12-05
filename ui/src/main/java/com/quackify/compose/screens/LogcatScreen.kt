@@ -78,6 +78,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.concurrent.atomic.AtomicReference
+import com.quackify.backend.core.util.runSuspendCatching
 
 data class LogcatEntry(
     val raw: String,
@@ -141,7 +142,7 @@ fun LogcatScreen(
                 command.add("-T")
                 command.add(SimpleDateFormat("MM-dd HH:mm:ss.SSS", Locale.US).format(Date(clearedAt)))
             }
-            val process = runCatching {
+            val process = runSuspendCatching {
                 ProcessBuilder(command).redirectErrorStream(true).start()
             }.getOrNull() ?: return@launch
             processRef.set(process as java.lang.Process)
@@ -169,12 +170,12 @@ fun LogcatScreen(
                 }
             } catch (_: Exception) {
             } finally {
-                runCatching { process.destroy() }
+                runSuspendCatching { process.destroy() }
             }
         }
         onDispose {
             job.cancel()
-            runCatching { processRef.get()?.destroy() }
+            runSuspendCatching { processRef.get()?.destroy() }
         }
     }
 
@@ -193,7 +194,7 @@ fun LogcatScreen(
         ActivityResultContracts.CreateDocument("text/plain")
     ) { uri: Uri? ->
         if (uri != null) {
-            runCatching {
+            runSuspendCatching {
                 context.contentResolver.openOutputStream(uri)?.use { stream ->
                     stream.write(entries.joinToString("\n") { it.raw }.toByteArray(Charsets.UTF_8))
                 }

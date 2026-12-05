@@ -29,6 +29,7 @@ import com.quackify.backend.core.log.Logs
 import com.quackify.backend.core.net.Net
 import org.json.JSONArray
 import org.json.JSONObject
+import com.quackify.backend.core.util.runSuspendCatching
 
 private val log = Logs.of(Logs.Module.COMMAND)
 
@@ -425,7 +426,7 @@ object CommandClient {
     private fun commandId(): String = UUID.randomUUID().toString().replace("-", "")
 
     private fun trackNode(track: ClusterTrack): JSONObject {
-        val metadata = runCatching { JSONObject(track.raw) }.getOrElse { JSONObject() }
+        val metadata = runSuspendCatching { JSONObject(track.raw) }.getOrElse { JSONObject() }
         if (metadata.length() == 0) {
             metadata
                 .put("title", track.title)

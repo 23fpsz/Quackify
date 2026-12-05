@@ -14,6 +14,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
+import com.quackify.backend.core.util.runSuspendCatching
 
 /**
  * The download flights' foreground home. The engine still runs the
@@ -80,7 +81,7 @@ class TrackDownloadService : Service() {
                     received = active.value.received,
                     total = active.value.total,
                 )
-                runCatching {
+                runSuspendCatching {
                     NotificationManagerCompat.from(this@TrackDownloadService)
                         .notify(TrackDownloads.FOREGROUND_NOTIFICATION_ID, notification)
                 }
@@ -97,7 +98,7 @@ class TrackDownloadService : Service() {
 
         /** Starts the service, or re-holds it if it already stands. */
         fun start(context: Context) {
-            runCatching {
+            runSuspendCatching {
                 ContextCompat.startForegroundService(
                     context,
                     Intent(context, TrackDownloadService::class.java),

@@ -19,6 +19,7 @@
 
 package com.quackify.backend.player
 
+import com.quackify.backend.core.util.runSuspendCatching
 /**
  * Widevine licence policy reader shared by the online and offline licensing
  * paths. The policy message nests inside a raw license response; its fields
@@ -44,14 +45,14 @@ internal object LicencePolicy {
             values[1] in 0L..1L && (values.containsKey(5) || values.containsKey(6))
         if (looksLikePolicy) return values
         for (child in nested) {
-            val found = runCatching { policyOf(child, depth + 1) }.getOrNull()
+            val found = runSuspendCatching { policyOf(child, depth + 1) }.getOrNull()
             if (found != null) return found
         }
         return null
     }
 
-    fun describe(bytes: ByteArray): String = runCatching {
-        val policy = policyOf(bytes) ?: return@runCatching "policy not found"
+    fun describe(bytes: ByteArray): String = runSuspendCatching {
+        val policy = policyOf(bytes) ?: return@runSuspendCatching "policy not found"
         "play=${policy[1] ?: -1} persist=${policy[2] ?: -1} renew=${policy[3] ?: -1} " +
             "rental=${policy[4] ?: -1}s playbackDur=${policy[5] ?: -1}s licenseDur=${policy[6] ?: -1}s"
     }.getOrElse { "policy unreadable" }

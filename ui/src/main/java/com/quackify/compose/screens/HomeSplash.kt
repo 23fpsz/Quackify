@@ -25,6 +25,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import com.quackify.backend.core.util.runSuspendCatching
 
 private const val SPLASH_TARGETS = 28
 private const val SPLASH_LOADED_FRACTION = 0.9f
@@ -85,7 +86,7 @@ private fun rememberHomeSplashVisible(loading: Boolean, urls: List<String>): Boo
         coroutineScope {
             targets.map { url ->
                 async {
-                    runCatching {
+                    runSuspendCatching {
                         loader.execute(
                             ImageRequest.Builder(context)
                                 .data(url)

@@ -27,6 +27,7 @@ import java.io.File
 import java.io.RandomAccessFile
 import java.security.MessageDigest
 import org.json.JSONObject
+import com.quackify.backend.core.util.runSuspendCatching
 
 private val log = Logs.of(Logs.Module.MP3)
 
@@ -52,10 +53,10 @@ object OfflineSongs {
     /** Hands out the completed copy a track uri has on disk, if it has one. */
     fun open(context: Context, trackUri: String): MediaDataSource? {
         val file = bodyFile(context, trackUri).takeIf { it.exists() } ?: return null
-        val handle = runCatching { RandomAccessFile(file, "r") }.getOrNull() ?: return null
-        val size = runCatching { handle.length() }.getOrDefault(0L)
+        val handle = runSuspendCatching { RandomAccessFile(file, "r") }.getOrNull() ?: return null
+        val size = runSuspendCatching { handle.length() }.getOrDefault(0L)
         if (size <= 0L) {
-            runCatching { handle.close() }
+            runSuspendCatching { handle.close() }
             return null
         }
         return FileSource(handle, size)
@@ -92,7 +93,7 @@ object OfflineSongs {
         if (SongCache.limitMb(context) == 0) return
         val body = bodyFile(context, trackUri)
         val meta = metaFile(context, trackUri)
-        runCatching {
+        runSuspendCatching {
             body.parentFile?.mkdirs()
             if (body.exists()) {
                 // A second landing of the same track only refreshes it.
@@ -129,8 +130,8 @@ object OfflineSongs {
             if (held <= limitBytes && copies <= MAX_COPIES) break
             held -= file.length()
             copies--
-            runCatching { file.delete() }
-            runCatching { metaFile(context, file).delete() }
+            runSuspendCatching { file.delete() }
+            runSuspendCatching { metaFile(context, file).delete() }
         }
     }
 
@@ -149,7 +150,7 @@ object OfflineSongs {
     private fun meta(context: Context, trackUri: String): JSONObject? {
         val file = metaFile(context, trackUri)
         if (!file.exists()) return null
-        return runCatching { JSONObject(file.readText()) }.getOrNull()
+        return runSuspendCatching { JSONObject(file.readText()) }.getOrNull()
     }
 
     private fun sha256(text: String): String {
@@ -182,7 +183,7 @@ object OfflineSongs {
         override fun getSize(): Long = size
 
         override fun close() {
-            runCatching { handle.close() }
+            runSuspendCatching { handle.close() }
         }
     }
 }

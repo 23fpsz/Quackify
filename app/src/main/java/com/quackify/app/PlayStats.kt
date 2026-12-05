@@ -4,6 +4,7 @@ import android.content.Context
 import com.quackify.backend.core.store.AppPrefs
 import org.json.JSONObject
 import java.util.Calendar
+import com.quackify.backend.core.util.runSuspendCatching
 
 data class PlayStatsSnapshot(
     val totalMs: Long = 0L,
@@ -178,7 +179,7 @@ object PlayStats {
 
     private fun read(context: Context): JSONObject {
         val raw = prefs(context).getString(keyFor(context), null) ?: return JSONObject()
-        return runCatching { JSONObject(raw) }.getOrNull() ?: JSONObject()
+        return runSuspendCatching { JSONObject(raw) }.getOrNull() ?: JSONObject()
     }
 
     private fun write(context: Context, root: JSONObject) {

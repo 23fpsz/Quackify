@@ -25,6 +25,7 @@ import com.quackify.backend.core.log.Logs
 import java.io.File
 import java.security.MessageDigest
 import org.json.JSONObject
+import com.quackify.backend.core.util.runSuspendCatching
 
 private val log = Logs.of(Logs.Module.LIBRARY_PAGE)
 
@@ -44,7 +45,7 @@ internal object LibraryPageCache {
     private const val LIMIT = 16
 
     fun store(context: Context, key: String, page: JSONObject) {
-        runCatching {
+        runSuspendCatching {
             val file = fileFor(context, key)
             file.parentFile?.mkdirs()
             file.writeText(page.toString())
@@ -57,7 +58,7 @@ internal object LibraryPageCache {
     fun load(context: Context, key: String): JSONObject? {
         val file = fileFor(context, key)
         if (!file.exists()) return null
-        return runCatching { JSONObject(file.readText()) }
+        return runSuspendCatching { JSONObject(file.readText()) }
             .onFailure {
                 log.w("library cache could not read '$key': ${it.message}")
             }
@@ -69,7 +70,7 @@ internal object LibraryPageCache {
         if (files.size <= LIMIT) return
         files.sortedBy { it.lastModified() }
             .take(files.size - LIMIT)
-            .forEach { file -> runCatching { file.delete() } }
+            .forEach { file -> runSuspendCatching { file.delete() } }
     }
 
     private fun dir(context: Context): File = File(context.filesDir, DIR)

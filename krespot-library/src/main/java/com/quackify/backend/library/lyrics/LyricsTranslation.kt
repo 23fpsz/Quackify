@@ -23,6 +23,7 @@ import java.util.Locale
 import java.util.concurrent.TimeUnit
 import java.util.zip.GZIPInputStream
 import java.util.zip.GZIPOutputStream
+import com.quackify.backend.core.util.runSuspendCatching
 
 /**
  * On-demand lyric translation
@@ -197,7 +198,7 @@ object LyricsTranslation {
      */
     private suspend fun requestBatch(batch: Batch, target: String): BatchAnswer? =
         withContext(Dispatchers.IO) {
-            runCatching {
+            runSuspendCatching {
                 val form = FormBody.Builder()
                     .add("client", "dict-chrome-ex")
                     .add("sl", "auto")
@@ -212,7 +213,7 @@ object LyricsTranslation {
                     .post(form)
                     .build()
                 client.newCall(request).execute().use { response ->
-                    if (!response.isSuccessful) return@runCatching null
+                    if (!response.isSuccessful) return@runSuspendCatching null
                     val body = response.body.string()
                     val root = JSONArray(body)
                     val translatedBody = buildString {
@@ -223,7 +224,7 @@ object LyricsTranslation {
                     val source = root.opt(2)?.let { it as? String ?: "" } ?: ""
                     val parts = translatedBody.split(markerRegex).map(String::trim)
                     if (source.isBlank() || parts.size != batch.slots.size || parts.any { it.isBlank() }) {
-                        return@runCatching null
+                        return@runSuspendCatching null
                     }
                     BatchAnswer(parts, source, batch.payload.length)
                 }
@@ -259,7 +260,7 @@ object LyricsTranslation {
             diskMutex.withLock {
                 val file = File(File(context.cacheDir, CACHE_DIRECTORY), "$key.json.gz")
                 if (!file.isFile) return@withLock null
-                runCatching {
+                runSuspendCatching {
                     GZIPInputStream(FileInputStream(file)).bufferedReader().use { reader ->
                         val root = JSONObject(reader.readText())
                         CachedTranslation(
@@ -282,7 +283,7 @@ object LyricsTranslation {
                 if (!directory.exists() && !directory.mkdirs()) return@withLock
                 val destination = File(directory, "$key.json.gz")
                 val temporary = File(directory, "$key.tmp")
-                runCatching {
+                runSuspendCatching {
                     val json = JSONObject()
                         .put("version", value.version)
                         .put("sourceLanguage", value.sourceLanguage)

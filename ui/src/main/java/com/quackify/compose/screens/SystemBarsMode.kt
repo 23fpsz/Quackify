@@ -26,6 +26,7 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.quackify.compose.theme.EncoreColors
+import com.quackify.backend.core.util.runSuspendCatching
 
 enum class SystemBarsMode(val raw: Int) {
     BOTH(0),
@@ -71,7 +72,7 @@ fun applySystemBars(window: Window, view: View, mode: SystemBarsMode) {
             layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
         }
     }
-    val targetView = runCatching { window.decorView }.getOrNull() ?: view
+    val targetView = runSuspendCatching { window.decorView }.getOrNull() ?: view
     val controller = WindowCompat.getInsetsController(window, targetView)
     controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
     when (mode) {

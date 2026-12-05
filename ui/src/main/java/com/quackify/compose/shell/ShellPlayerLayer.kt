@@ -27,6 +27,7 @@ import com.quackify.compose.util.rememberDominantColor
 import com.quackify.compose.util.rememberIsOffline
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import com.quackify.backend.core.util.runSuspendCatching
 
 
 internal class ShellPlayerEnv(
@@ -168,7 +169,7 @@ internal fun BoxScope.ShellPlayerLayer(
                             env.navBackStack.clear()
                             env.setCurrentScreen(ShellScreen.SEARCH)
                         } else {
-                            runCatching { env.searchFieldFocusRequester.requestFocus() }
+                            runSuspendCatching { env.searchFieldFocusRequester.requestFocus() }
                         }
                         2 -> if (env.currentScreen != ShellScreen.LIBRARY) {
                             env.navBackStack.clear()
@@ -180,7 +181,7 @@ internal fun BoxScope.ShellPlayerLayer(
                 }
             },
             onSearchDoubleTap = {
-                runCatching { env.searchFieldFocusRequester.requestFocus() }
+                runSuspendCatching { env.searchFieldFocusRequester.requestFocus() }
             },
             onPlayPause = env.handlePlayPause,
             onLike = {

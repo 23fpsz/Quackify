@@ -43,6 +43,7 @@ import java.io.IOException
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import com.quackify.backend.core.log.Logs
+import com.quackify.backend.core.util.runSuspendCatching
 
 private val log = Logs.of(Logs.Module.NET)
 
@@ -92,8 +93,8 @@ object Net {
     ) {
         val ok: Boolean get() = code in 200..299
         val bytes: Int get() = body.length
-        fun json(): JSONObject? = runCatching { JSONObject(body) }.getOrNull()
-        fun jsonArray(): JSONArray? = runCatching { JSONArray(body) }.getOrNull()
+        fun json(): JSONObject? = runSuspendCatching { JSONObject(body) }.getOrNull()
+        fun jsonArray(): JSONArray? = runSuspendCatching { JSONArray(body) }.getOrNull()
     }
 
     data class Blob(

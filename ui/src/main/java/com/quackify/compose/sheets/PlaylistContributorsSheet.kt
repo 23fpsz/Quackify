@@ -67,6 +67,7 @@ import com.quackify.compose.theme.EncoreAppTheme
 import com.quackify.compose.theme.EncoreTheme
 import kotlinx.coroutines.delay
 import androidx.compose.ui.res.stringResource
+import com.quackify.backend.core.util.runSuspendCatching
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -118,7 +119,7 @@ fun PlaylistContributorsSheet(
         if (query.trim() != term) return@LaunchedEffect
         val loader = onSearchUsers ?: return@LaunchedEffect
         searching = true
-        val hits = runCatching { loader(term) }.getOrDefault(emptyList())
+        val hits = runSuspendCatching { loader(term) }.getOrDefault(emptyList())
         if (query.trim() == term) {
             searchResults = hits.filter {
                 it.kind == SearchKind.USER && it.uri.startsWith("spotify:user:") && it.uri !in memberUris

@@ -34,6 +34,7 @@ import org.json.JSONObject
 import java.util.concurrent.TimeUnit
 import android.os.SystemClock
 import com.quackify.backend.core.log.Logs
+import com.quackify.backend.core.util.runSuspendCatching
 
 private val log = Logs.of(Logs.Module.DEALER)
 
@@ -67,7 +68,7 @@ class Dealer {
 
             override fun onMessage(webSocket: WebSocket, text: String) {
                 lastReceiveAt = SystemClock.elapsedRealtime()
-                val json = runCatching { JSONObject(text) }.getOrNull() ?: return
+                val json = runSuspendCatching { JSONObject(text) }.getOrNull() ?: return
                 when (json.optString("type")) {
                     "ping" -> {
                         webSocket.send("""{"type":"pong"}""")
@@ -81,7 +82,7 @@ class Dealer {
                     val compressed = json.optJSONObject("payload")?.optString("compressed").orEmpty()
                     val gzip = json.optJSONObject("headers")
                         ?.optString("Transfer-Encoding").equals("gzip", true)
-                    val decoded = runCatching {
+                    val decoded = runSuspendCatching {
                         val raw = android.util.Base64.decode(compressed, android.util.Base64.DEFAULT)
                         val bytes = if (gzip) java.util.zip.GZIPInputStream(raw.inputStream()).readBytes() else raw
                         String(bytes, Charsets.UTF_8)
@@ -146,12 +147,12 @@ class Dealer {
         }
     }
 
-    private fun decodeGzipBase64(payload: String): String? = runCatching {
+    private fun decodeGzipBase64(payload: String): String? = runSuspendCatching {
         val raw = android.util.Base64.decode(payload, android.util.Base64.DEFAULT)
         String(java.util.zip.GZIPInputStream(raw.inputStream()).readBytes(), Charsets.UTF_8)
     }.getOrNull()
 
-    private fun decodeBase64Utf8(payload: String): String? = runCatching {
+    private fun decodeBase64Utf8(payload: String): String? = runSuspendCatching {
         String(android.util.Base64.decode(payload, android.util.Base64.DEFAULT), Charsets.UTF_8)
     }.getOrNull()
 

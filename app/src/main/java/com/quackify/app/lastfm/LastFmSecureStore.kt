@@ -11,6 +11,7 @@ import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
+import com.quackify.backend.core.util.runSuspendCatching
 
 /**
  * Encrypted storage for the Last.fm session key.
@@ -111,7 +112,7 @@ object LastFmSecureStore {
         sessionKeyLoaded = true
         cachedSecretKey = null
 
-        runCatching {
+        runSuspendCatching {
             val keyStore = KeyStore.getInstance("AndroidKeyStore")
             keyStore.load(null)
             keyStore.deleteEntry(KEY_ALIAS)

@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import org.json.JSONArray
 import org.json.JSONObject
+import com.quackify.backend.core.util.runSuspendCatching
 
 object RecentSearches {
 
@@ -135,7 +136,7 @@ object RecentSearches {
 
     private fun keys(context: Context): List<String> {
         val raw = prefs(context).getString(urisKey(context), null) ?: return emptyList()
-        val array = runCatching { JSONArray(raw) }.getOrNull() ?: return emptyList()
+        val array = runSuspendCatching { JSONArray(raw) }.getOrNull() ?: return emptyList()
         return (0 until array.length()).mapNotNull { index ->
             array.optString(index).takeIf { it.isNotBlank() }
         }
@@ -143,14 +144,14 @@ object RecentSearches {
 
     private fun cache(context: Context): JSONObject {
         val raw = prefs(context).getString(cacheKey(context), null) ?: return JSONObject()
-        return runCatching { JSONObject(raw) }.getOrDefault(JSONObject())
+        return runSuspendCatching { JSONObject(raw) }.getOrDefault(JSONObject())
     }
 
     private fun migrate(context: Context) {
         val prefs = prefs(context)
         if (prefs.getString(urisKey(context), null) != null) return
         val legacy = prefs.getString(LEGACY_KEY, null) ?: return
-        val array = runCatching { JSONArray(legacy) }.getOrNull() ?: return
+        val array = runSuspendCatching { JSONArray(legacy) }.getOrNull() ?: return
         val cache = JSONObject()
         val keys = ArrayList<String>(array.length())
         for (i in 0 until array.length()) {

@@ -9,6 +9,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.json.JSONArray
 import org.json.JSONObject
+import com.quackify.backend.core.util.runSuspendCatching
 
 private val log = Logs.of(Logs.Module.YTM)
 
@@ -649,7 +650,7 @@ object YtMusicStreams {
 
     /** Persists the match so a later process start skips the search round trip. */
     private fun rememberVideo(context: Context, uri: String, videoId: String, visitor: String) {
-        runCatching {
+        runSuspendCatching {
             val prefs = AppPrefs.prefs(context, VIDEO_STORE)
             val editor = prefs.edit()
                 .putString(uri, JSONObject().put("v", videoId).put("vis", visitor).toString())
@@ -664,16 +665,16 @@ object YtMusicStreams {
     }
 
     private fun recallVideo(context: Context, uri: String): VideoMatch? {
-        val raw = runCatching {
+        val raw = runSuspendCatching {
             AppPrefs.prefs(context, VIDEO_STORE).getString(uri, null)
         }.getOrNull() ?: return null
-        val json = runCatching { JSONObject(raw) }.getOrNull() ?: return null
+        val json = runSuspendCatching { JSONObject(raw) }.getOrNull() ?: return null
         val videoId = json.optString("v").takeIf { it.isNotBlank() } ?: return null
         return VideoMatch(videoId, json.optString("vis"))
     }
 
     private fun forgetVideo(context: Context, uri: String) {
-        runCatching {
+        runSuspendCatching {
             val prefs = AppPrefs.prefs(context, VIDEO_STORE)
             val keys = prefs.getString(VIDEO_INDEX, "").orEmpty()
                 .split(',').filter { it.isNotBlank() }.toMutableList()
@@ -728,7 +729,7 @@ object YtMusicStreams {
         // the reply's visitor rides along: the device clients borrow it when no
         // attestation session is around to provide one of its own
         val visitor = json.optJSONObject("responseContext")?.text("visitorData")
-            ?.let { runCatching { java.net.URLDecoder.decode(it, "UTF-8") }.getOrNull() }
+            ?.let { runSuspendCatching { java.net.URLDecoder.decode(it, "UTF-8") }.getOrNull() }
             .orEmpty()
         log.i("search '${query.take(48)}' -> ${parsed.size} songs")
         return SearchMatch(parsed, visitor)

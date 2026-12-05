@@ -7,6 +7,7 @@ import com.quackify.backend.model.TrackRow
 import com.quackify.compose.playlist.TrackItem
 import org.json.JSONArray
 import org.json.JSONObject
+import com.quackify.backend.core.util.runSuspendCatching
 
 data class PlayedTrack(
     val item: TrackItem,
@@ -51,7 +52,7 @@ object PlayHistory {
             }
             ?: return emptyList()
 
-        val array = runCatching {
+        val array = runSuspendCatching {
             JSONArray(raw)
         }.getOrNull() ?: return emptyList()
 

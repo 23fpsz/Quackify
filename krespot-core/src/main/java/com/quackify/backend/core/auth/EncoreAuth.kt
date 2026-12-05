@@ -30,6 +30,7 @@ import com.quackify.backend.core.net.Pathfinder
 import com.quackify.backend.core.net.plainText
 import org.json.JSONArray
 import org.json.JSONObject
+import com.quackify.backend.core.util.runSuspendCatching
 
 private val log = Logs.of(Logs.Module.AUTH)
 
@@ -87,7 +88,7 @@ object EncoreAuth {
     /** All accounts the user has logged into on this device. */
     fun savedAccounts(context: Context): List<Account> {
         val p = prefs(context)
-        val ids = runCatching {
+        val ids = runSuspendCatching {
             JSONArray(p.getString(KEY_MULTI_INDEX, "[]"))
         }.getOrNull() ?: JSONArray()
         return (0 until ids.length()).mapNotNull { i ->
@@ -137,7 +138,7 @@ object EncoreAuth {
 
     private fun upsertIndex(context: Context, id: String) {
         val p = prefs(context)
-        val ids = runCatching {
+        val ids = runSuspendCatching {
             JSONArray(p.getString(KEY_MULTI_INDEX, "[]"))
         }.getOrDefault(JSONArray())
         val existing = (0 until ids.length()).map { ids.optString(it) }
@@ -210,7 +211,7 @@ object EncoreAuth {
             .remove("multi.$id.country")
             .remove("multi.$id.color")
             .apply()
-        val ids = runCatching {
+        val ids = runSuspendCatching {
             JSONArray(p.getString(KEY_MULTI_INDEX, "[]"))
         }.getOrDefault(JSONArray())
         val kept = (0 until ids.length()).map { ids.optString(it) }.filter { it != id }
@@ -228,7 +229,7 @@ object EncoreAuth {
      * and their companions — ready to be sent as a Cookie header.
      */
     fun openSessionCookies(session: String): String {
-        val map = runCatching { JSONObject(session) }.getOrNull() ?: return ""
+        val map = runSuspendCatching { JSONObject(session) }.getOrNull() ?: return ""
         val line = map.optString("https://open.spotify.com", "")
             .ifBlank {
                 COOKIE_DOMAINS.firstNotNullOfOrNull { domain ->
@@ -395,7 +396,7 @@ object EncoreAuth {
     private fun jwtExpiryMs(token: String): Long {
         val parts = token.split('.')
         if (parts.size != 3) return 0L
-        return runCatching {
+        return runSuspendCatching {
             val decoded = Base64.decode(
                 parts[1],
                 Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING,
@@ -442,7 +443,7 @@ object EncoreAuth {
         // one domain with nothing but sp_dc cookies, the web login always
         // captures more domains and more cookies than that.
         val session = prefs(context).getString(KEY_SESSION, null) ?: return false
-        val map = runCatching { JSONObject(session) }.getOrNull() ?: return false
+        val map = runSuspendCatching { JSONObject(session) }.getOrNull() ?: return false
         if (map.length() != 1) return false
         val cookies = map.optString("https://open.spotify.com", "")
             .split(";")
@@ -506,7 +507,7 @@ object EncoreAuth {
     }
 
     fun spDcOf(cookies: String): String {
-        val map = runCatching { JSONObject(cookies) }.getOrNull() ?: return ""
+        val map = runSuspendCatching { JSONObject(cookies) }.getOrNull() ?: return ""
         COOKIE_DOMAINS.forEach { domain ->
             val raw = map.optString(domain, "")
             if (raw.isBlank()) return@forEach
@@ -700,7 +701,7 @@ object EncoreAuth {
 
     fun applySession(context: Context) {
         val session = prefs(context).getString(KEY_SESSION, null) ?: return
-        val map = runCatching { JSONObject(session) }.getOrNull() ?: return
+        val map = runSuspendCatching { JSONObject(session) }.getOrNull() ?: return
         val manager = cookieManagerOrNull() ?: run {
             log.w("applySession skipped, the cookie jar is unavailable")
             return

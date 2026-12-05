@@ -62,6 +62,7 @@ import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
 import kotlin.math.min
 import androidx.compose.ui.res.stringResource
+import com.quackify.backend.core.util.runSuspendCatching
 
 private const val NAME_LIMIT = 100
 private const val DESCRIPTION_LIMIT = 300
@@ -364,7 +365,7 @@ fun EditPlaylistSheet(
 }
 
 private fun squareJpeg(context: Context, uri: Uri): ByteArray? {
-    return runCatching {
+    return runSuspendCatching {
         val resolver = context.contentResolver
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }

@@ -51,6 +51,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import kotlin.time.Duration.Companion.milliseconds
+import com.quackify.backend.core.util.runSuspendCatching
 
 private val log = Logs.of(Logs.Module.PLAYER)
 
@@ -141,13 +142,13 @@ internal class AutomixAnalysis(private val context: Context) {
 
     fun interrupt() {
         generation.incrementAndGet()
-        main.post { runCatching { player?.stop() } }
+        main.post { runSuspendCatching { player?.stop() } }
     }
 
     fun release() {
         generation.incrementAndGet()
         main.post {
-            runCatching { player?.release() }
+            runSuspendCatching { player?.release() }
             player = null
             sourceFactory = null
         }
@@ -183,7 +184,7 @@ internal class AutomixAnalysis(private val context: Context) {
         rememberTailSilence(cut, pcm, start, durationSec)
         if (start <= 0.0) rememberHeadSilence(cut, pcm)
         val grid = withContext(Dispatchers.Default) {
-            runCatching { TrackAnalyzer.analyze(pcm.samples, pcm.rate, start) }.getOrNull()
+            runSuspendCatching { TrackAnalyzer.analyze(pcm.samples, pcm.rate, start) }.getOrNull()
         }
         if (grid == null) {
             log.w(
@@ -307,7 +308,7 @@ internal class AutomixAnalysis(private val context: Context) {
         val p = ensurePlayer()
         val item = when (cut) {
             is Cut.Catalogue -> {
-                val keySetId = runCatching { offlineKeySetFor(cut.source) }.getOrNull()
+                val keySetId = runSuspendCatching { offlineKeySetFor(cut.source) }.getOrNull()
                 itemFor(cut.uri, cut.source, keySetId)
             }
             is Cut.Alternate -> {
@@ -370,7 +371,7 @@ internal class AutomixAnalysis(private val context: Context) {
                 null
             }
         } finally {
-            runCatching {
+            runSuspendCatching {
                 p.playWhenReady = false
                 p.stop()
                 p.clearMediaItems()
@@ -597,10 +598,10 @@ private object GridCache {
 
     fun get(context: Context, key: String): TrackGrid? {
         synchronized(lock) { memory[key]?.let { return it } }
-        val raw = runCatching {
+        val raw = runSuspendCatching {
             AppPrefs.prefs(context, STORE).getString(key, null)
         }.getOrNull() ?: return null
-        val grid = runCatching {
+        val grid = runSuspendCatching {
             val json = JSONObject(raw)
             TrackGrid(
                 json.optDouble("bpm", 0.0),
@@ -622,7 +623,7 @@ private object GridCache {
             memory.remove(key)
             memory[key] = grid
         }
-        runCatching {
+        runSuspendCatching {
             val prefs = AppPrefs.prefs(context, STORE)
             val json = JSONObject()
                 .put("bpm", grid.bpm)
@@ -637,7 +638,7 @@ private object GridCache {
 
     fun getSilence(context: Context, uri: String): Double {
         synchronized(lock) { memorySilence[uri]?.let { return it } }
-        val raw = runCatching {
+        val raw = runSuspendCatching {
             AppPrefs.prefs(context, STORE).getString(uri + SILENCE_SUFFIX, null)
         }.getOrNull() ?: return 0.0
         val value = raw.toDoubleOrNull() ?: return 0.0
@@ -648,7 +649,7 @@ private object GridCache {
 
     fun putSilence(context: Context, uri: String, seconds: Double) {
         synchronized(lock) { memorySilence[uri] = seconds }
-        runCatching {
+        runSuspendCatching {
             val key = uri + SILENCE_SUFFIX
             val prefs = AppPrefs.prefs(context, STORE)
             val editor = prefs.edit().putString(key, seconds.toString())
@@ -659,7 +660,7 @@ private object GridCache {
 
     fun getHeadSilence(context: Context, key: String): Double? {
         synchronized(lock) { memoryHeadSilence[key]?.let { return it } }
-        val raw = runCatching {
+        val raw = runSuspendCatching {
             AppPrefs.prefs(context, STORE).getString(key + HEAD_SILENCE_SUFFIX, null)
         }.getOrNull() ?: return null
         val value = raw.toDoubleOrNull() ?: return null
@@ -670,7 +671,7 @@ private object GridCache {
 
     fun putHeadSilence(context: Context, key: String, seconds: Double) {
         synchronized(lock) { memoryHeadSilence[key] = seconds }
-        runCatching {
+        runSuspendCatching {
             val storeKey = key + HEAD_SILENCE_SUFFIX
             val prefs = AppPrefs.prefs(context, STORE)
             val editor = prefs.edit().putString(storeKey, seconds.toString())

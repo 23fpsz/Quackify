@@ -5,6 +5,7 @@ import android.content.res.Configuration
 import android.os.LocaleList
 import com.quackify.backend.core.store.AppPrefs
 import java.util.Locale
+import com.quackify.backend.core.util.runSuspendCatching
 
 /**
  * In-app language override. The chosen tag lives in the client prefs store,
@@ -89,7 +90,7 @@ object AppLocale {
     fun acceptLanguage(context: Context): String {
         val stored = current(context)
         val locale: Locale? = if (stored == SYSTEM) {
-            runCatching { context.resources.configuration.locales[0] }
+            runSuspendCatching { context.resources.configuration.locales[0] }
                 .getOrNull() ?: Locale.getDefault()
         } else {
             localeFor(stored)
@@ -191,10 +192,10 @@ object AppLocale {
     private const val LOGIN_LOCALE = "en-US"
 
     private fun localeFor(tag: String): Locale? {
-        val parsed = runCatching { Locale.forLanguageTag(tag) }.getOrNull()
+        val parsed = runSuspendCatching { Locale.forLanguageTag(tag) }.getOrNull()
             ?.takeIf { it.language.isNotBlank() } ?: return null
         val legacy = LEGACY_LANGUAGES[parsed.language] ?: return parsed
-        return runCatching {
+        return runSuspendCatching {
             Locale.Builder()
                 .setLanguage(legacy)
                 .apply {

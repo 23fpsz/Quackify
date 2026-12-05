@@ -22,6 +22,7 @@ import com.quackify.app.PlaybackHost
 import com.quackify.app.PlaybackService
 import com.quackify.app.R
 import com.quackify.compose.components.resolveRemoteImageUrl
+import com.quackify.backend.core.util.runSuspendCatching
 
 class SquareArtWidget : AppWidgetProvider() {
 
@@ -72,7 +73,7 @@ class SquareArtWidget : AppWidgetProvider() {
 
             if (snapshot.hasTrack) {
                 val artUrl = resolveRemoteImageUrl(snapshot.coverUrl)
-                val art = artUrl?.let { url -> runCatching { WidgetArt.cached(url) }.getOrNull() }
+                val art = artUrl?.let { url -> runSuspendCatching { WidgetArt.cached(url) }.getOrNull() }
                 if (art != null && !art.isRecycled) {
                     try {
                         val side = Math.min(art.width, art.height)

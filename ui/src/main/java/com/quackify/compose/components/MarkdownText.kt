@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.quackify.compose.theme.EncoreColors
 import com.quackify.compose.theme.EncoreTheme
+import com.quackify.backend.core.util.runSuspendCatching
 
 private sealed class Block {
     data class Heading(val level: Int, val text: AnnotatedString) : Block()
@@ -218,7 +219,7 @@ fun MarkdownText(markdown: String, modifier: Modifier = Modifier, compact: Boole
                         style = bodyStyle(compact),
                         onClick = { offset ->
                             block.text.getStringAnnotations(TAG_URL, offset, offset).firstOrNull()?.let { url ->
-                                runCatching {
+                                runSuspendCatching {
                                     context.startActivity(
                                         android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url.item))
                                     )

@@ -31,6 +31,7 @@ import org.json.JSONObject
 import com.quackify.backend.core.net.GraphQl
 import com.quackify.backend.core.net.Pathfinder
 import com.quackify.backend.core.net.plainText
+import com.quackify.backend.core.util.runSuspendCatching
 
 private val log = Logs.of(Logs.Module.HOME)
 
@@ -67,7 +68,7 @@ object HomeFeed {
             return HomeFeedPayload()
         }
         val captured = Pathfinder.variablesOf("home")
-        val base = runCatching { JSONObject(captured) }.getOrNull()
+        val base = runSuspendCatching { JSONObject(captured) }.getOrNull()
         if (base == null && captured.isNotBlank()) {
             log.w("the captured home variables do not parse, running with the defaults")
         }

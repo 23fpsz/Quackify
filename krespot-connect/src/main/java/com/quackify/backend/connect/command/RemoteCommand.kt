@@ -21,6 +21,7 @@
 package com.quackify.backend.connect.command
 
 import org.json.JSONObject
+import com.quackify.backend.core.util.runSuspendCatching
 
 /**
  * A command another player addressed to this device over the dealer, in the
@@ -49,7 +50,7 @@ object RemoteCommandParser {
         optString(name).takeIf { it.isNotBlank() && it != "null" }.orEmpty()
 
     fun parse(payload: String): RemoteCommand? {
-        val root = runCatching { JSONObject(payload) }.getOrNull() ?: return null
+        val root = runSuspendCatching { JSONObject(payload) }.getOrNull() ?: return null
         val command = root.optJSONObject("command") ?: return null
         val endpoint = command.text("endpoint")
         if (endpoint.isBlank()) return null

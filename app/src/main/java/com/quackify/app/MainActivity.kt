@@ -147,6 +147,7 @@ import org.json.JSONObject
 import kotlinx.coroutines.withContext
 import androidx.lifecycle.lifecycleScope
 import java.util.Calendar
+import com.quackify.backend.core.util.runSuspendCatching
 
 private val log = Logs.of(Logs.Module.MAIN)
 
@@ -608,7 +609,7 @@ class MainActivity : ComponentActivity() {
                                 // holding marks that nothing ever came
                                 // back to lift, and the cards shimmered on.
                                 homeArtistImagesPending.add(uri)
-                                val fetched = runCatching {
+                                val fetched = runSuspendCatching {
                                     Search.section(context, com.quackify.backend.model.SearchKind.ARTIST, artist.artist.substringBefore(", "))
                                         .firstOrNull { it.uri == uri }
                                 }.getOrNull()?.imageUrl?.takeIf { it.isNotBlank() }
@@ -706,7 +707,7 @@ class MainActivity : ComponentActivity() {
                             if (missing.isNotEmpty()) {
                                 log.i("backfilling profile colors for ${missing.size} account(s)")
                                 missing.forEach { saved ->
-                                    val color = runCatching {
+                                    val color = runSuspendCatching {
                                         Profile.profile(context, saved.id)
                                     }.getOrNull()?.colorHex.orEmpty()
                                     if (color.isNotBlank()) {
@@ -732,7 +733,7 @@ class MainActivity : ComponentActivity() {
                             if (recentlyPlayedFetch == 0) return@LaunchedEffect
                             recentlyPlayedLoading = true
                             recentlyPlayedFailed = false
-                            val items = runCatching { Recents.recents(context) }.getOrNull()
+                            val items = runSuspendCatching { Recents.recents(context) }.getOrNull()
                             recentlyPlayedFailed = items == null
                             recentlyPlayed = items.orEmpty()
                             recentlyPlayedLoading = false
@@ -744,15 +745,15 @@ class MainActivity : ComponentActivity() {
                             profileFailed = false
                             coroutineScope {
                                 val target = profileUserId
-                                val profile = async { runCatching { Profile.profile(context, target) }.getOrNull() }.await()
+                                val profile = async { runSuspendCatching { Profile.profile(context, target) }.getOrNull() }.await()
                                 val isSelf = target.isBlank() || profile?.isCurrentUser == true
                                 val (top, recent) = if (isSelf) {
-                                    val topJob = async { runCatching { Profile.topContent(context) }.getOrNull() }
-                                    val recentJob = async { runCatching { Profile.recentlyPlayed(context) }.getOrNull() }
+                                    val topJob = async { runSuspendCatching { Profile.topContent(context) }.getOrNull() }
+                                    val recentJob = async { runSuspendCatching { Profile.recentlyPlayed(context) }.getOrNull() }
                                     topJob.await() to recentJob.await()
                                 } else {
                                     val topJob = async {
-                                        runCatching { Profile.topContent(context, target) }.getOrNull()
+                                        runSuspendCatching { Profile.topContent(context, target) }.getOrNull()
                                     }
                                     topJob.await() to null
                                 }
@@ -765,13 +766,13 @@ class MainActivity : ComponentActivity() {
                                     // The follow button must never guess: ask the
                                     // same isFollowingUsers query the web player
                                     // uses before the button first renders.
-                                    profileIsFollowing = runCatching {
+                                    profileIsFollowing = runSuspendCatching {
                                         Profile.isFollowingUser(context, target)
                                     }.getOrDefault(false)
                                     // "Follows you": our uri inside their following
                                     // list is the only public signal for it.
                                     val selfUri = "spotify:user:${EncoreAuth.userId(context)}"
-                                    profileFollowsYou = runCatching {
+                                    profileFollowsYou = runSuspendCatching {
                                         Profile.following(context, target)
                                     }.getOrNull().orEmpty().any { it.uri == selfUri }
                                 }
@@ -804,8 +805,8 @@ class MainActivity : ComponentActivity() {
                             profileFollowLoading = true
                             coroutineScope {
                                 val id = profileUserId
-                                val followersJob = async { runCatching { Profile.followers(context, id) }.getOrNull() }
-                                val followingJob = async { runCatching { Profile.following(context, id) }.getOrNull() }
+                                val followersJob = async { runSuspendCatching { Profile.followers(context, id) }.getOrNull() }
+                                val followingJob = async { runSuspendCatching { Profile.following(context, id) }.getOrNull() }
                                 profileFollowers = followersJob.await().orEmpty()
                                 profileFollowing = followingJob.await().orEmpty()
                             }
@@ -895,7 +896,7 @@ class MainActivity : ComponentActivity() {
                                     Krespot.collections.collection(context, uri, hydrateSaved = false)
                                 }
                                 val savedDeferred = async {
-                                    runCatching { Krespot.rootlist.saved(context, uri) }.getOrDefault(false)
+                                    runSuspendCatching { Krespot.rootlist.saved(context, uri) }.getOrDefault(false)
                                 }
                                 val detail = detailDeferred.await()
                                 if (uri == playlistUri) {
@@ -933,7 +934,7 @@ class MainActivity : ComponentActivity() {
                                 playlistSuggestions = emptyList()
                                 return@LaunchedEffect
                             }
-                            playlistSuggestions = runCatching {
+                            playlistSuggestions = runSuspendCatching {
                                 Krespot.collections.suggestedPlaylists(context, playlistUri)
                             }.getOrDefault(emptyList())
                         }
@@ -1017,7 +1018,7 @@ class MainActivity : ComponentActivity() {
                                 artistReleases = load.releases
                                 artistListeners = load.listeners
                                 artistFollowed = load.followed
-                                artistBanned = runCatching { Collection2.artistBanned(context, uri) }.getOrNull()
+                                artistBanned = runSuspendCatching { Collection2.artistBanned(context, uri) }.getOrNull()
                             } finally {
                                 artistLoading = false
                             }
@@ -1229,7 +1230,7 @@ class MainActivity : ComponentActivity() {
                                 .take(50)
                             if (missing.isEmpty()) return@LaunchedEffect
                             historyAlbumAttempts += missing
-                            val rows = runCatching {
+                            val rows = runSuspendCatching {
                                 TrackSource.decorate(context, missing)
                             }.getOrNull().orEmpty()
                             if (rows.isEmpty()) return@LaunchedEffect
@@ -1734,7 +1735,7 @@ class MainActivity : ComponentActivity() {
         PlayStats.tallyArtist(applicationContext, artistUri, artist)
         if (contextUri.startsWith("spotify:playlist:")) {
             val resolved = contextLabel.ifBlank {
-                playlistNames[contextUri] ?: runCatching {
+                playlistNames[contextUri] ?: runSuspendCatching {
                     Krespot.collections.collection(applicationContext, contextUri)?.title
                 }.getOrNull()?.trim().orEmpty().also { name ->
                     if (name.isNotBlank()) playlistNames[contextUri] = name

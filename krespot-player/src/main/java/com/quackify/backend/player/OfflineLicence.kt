@@ -29,6 +29,7 @@ import com.quackify.backend.core.net.Net
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.IOException
+import com.quackify.backend.core.util.runSuspendCatching
 
 private val log = Logs.of(Logs.Module.DRM)
 
@@ -76,18 +77,18 @@ internal object OfflineLicence {
      */
     suspend fun acquire(context: Context, source: AudioSource): ByteArray? {
         if (disabled(context)) return null
-        val pssh = runCatching { Base64.decode(source.seektable.pssh, Base64.DEFAULT) }
+        val pssh = runSuspendCatching { Base64.decode(source.seektable.pssh, Base64.DEFAULT) }
             .getOrNull()
             ?.takeIf { it.isNotEmpty() }
             ?: return null
         return withContext(Dispatchers.IO) {
-            val drm = runCatching { DrmLevel.provider().acquireExoMediaDrm(C.WIDEVINE_UUID) }
+            val drm = runSuspendCatching { DrmLevel.provider().acquireExoMediaDrm(C.WIDEVINE_UUID) }
                 .getOrNull()
                 ?: return@withContext null
             try {
                 val session = drm.openSession()
                 try {
-                    val request = runCatching {
+                    val request = runSuspendCatching {
                         val initData = listOf(DrmInitData.SchemeData(C.WIDEVINE_UUID, "cenc", pssh))
                         drm.getKeyRequest(session, initData, MediaDrm.KEY_TYPE_OFFLINE, null)
                     }.getOrNull()
@@ -121,7 +122,7 @@ internal object OfflineLicence {
                         }
                         return@withContext null
                     }
-                    val keySetId = runCatching { drm.provideKeyResponse(session, body.bytes) }
+                    val keySetId = runSuspendCatching { drm.provideKeyResponse(session, body.bytes) }
                         .getOrNull()
                         ?.takeIf { it.isNotEmpty() }
                     if (keySetId == null) {
@@ -143,10 +144,10 @@ internal object OfflineLicence {
                     )
                     keySetId
                 } finally {
-                    runCatching { drm.closeSession(session) }
+                    runSuspendCatching { drm.closeSession(session) }
                 }
             } finally {
-                runCatching { drm.release() }
+                runSuspendCatching { drm.release() }
             }
         }
     }
