@@ -270,7 +270,7 @@ class PlaybackBridge(private val context: Context) {
                 contextUri = context,
             )
         }
-        if (sessionQueueContext == context && sessionQueue.isNotEmpty()) {
+        if (sameList(sessionQueueContext, context) && sessionQueue.isNotEmpty()) {
             val rest = if (sessionQueue.firstOrNull() == ended) sessionQueue.drop(1) else sessionQueue
             rest.firstOrNull { it != ended && !bannedCachedUri(it) }?.let { return commandFor(it, context) }
         }
@@ -2128,9 +2128,9 @@ class PlaybackBridge(private val context: Context) {
      * instead of rolling a new one, and rows already left behind stay behind.
      */
     private fun shufflePermutation(context: String, rows: List<String>): List<String> {
-        if (context == shuffleOrderContext && rows == shuffleOrderRows) return shuffleOrder
+        if (sameList(context, shuffleOrderContext) && rows == shuffleOrderRows) return shuffleOrder
         synchronized(shuffleOrderLock) {
-            val grown = if (context == shuffleOrderContext && shuffleOrder.isNotEmpty() &&
+            val grown = if (sameList(context, shuffleOrderContext) && shuffleOrder.isNotEmpty() &&
                 rows.size > shuffleOrderRows.size && shuffleOrder.all { it in rows }
             ) {
                 val list = shuffleOrder.toMutableList()
@@ -3462,7 +3462,7 @@ class PlaybackBridge(private val context: Context) {
             // swipe) is authoritative while this device is the player: the
             // server window only echoes what the last member PUT said, and a
             // stale one would resurrect rows the user just removed.
-            sessionQueueContext == contextUri && sessionQueue.isNotEmpty() ->
+            sameList(sessionQueueContext, contextUri) && sessionQueue.isNotEmpty() ->
                 sessionQueue.asSequence().take(QUEUE_VIEW_MAX).map { uri -> clusterTrackFor(uri) }.toList()
             follows && serverRows.isNotEmpty() -> {
                 // The echo was computed for the track before this one: rows
@@ -3472,7 +3472,7 @@ class PlaybackBridge(private val context: Context) {
                 // moved the row inside the same context.
                 val chain = chainFor()
                 val at = rowOf(chain, state.trackUri)
-                val ahead = if (at > 0 && chainContext == contextUri) {
+                val ahead = if (at > 0 && sameList(chainContext, contextUri)) {
                     serverRows.filterNot { row -> chain.indexOf(row.uri) in 0 until at }
                 } else {
                     serverRows
@@ -3787,7 +3787,7 @@ class PlaybackBridge(private val context: Context) {
                 return
             }
         }
-        if (sessionQueueContext == chainContext.ifBlank { cluster.contextUri } && sessionQueue.isNotEmpty()) {
+        if (sameList(sessionQueueContext, chainContext.ifBlank { cluster.contextUri }) && sessionQueue.isNotEmpty()) {
             if (sessionQueue.firstOrNull() == here) sessionQueue = sessionQueue.drop(1)
             var pick: String? = null
             while (sessionQueue.isNotEmpty()) {
@@ -4651,7 +4651,7 @@ class PlaybackBridge(private val context: Context) {
         publishModes()
         if (moved) {
             if (sessionQueue.firstOrNull() == cluster.track.uri) sessionQueue = sessionQueue.drop(1)
-            if (cluster.contextUri != shuffledContext && shuffleOn(cluster) && !smartOn(cluster)) {
+            if (!sameList(cluster.contextUri, shuffledContext) && shuffleOn(cluster) && !smartOn(cluster)) {
                 scope.launch { applyShuffleOrder(true, cluster.contextUri) }
             }
         }
@@ -5118,7 +5118,7 @@ class PlaybackBridge(private val context: Context) {
         } else emptyList()
         val serverRows = serverTracks.map { it.asTrackItem() }
         val localRows = sessionQueue
-            .takeIf { sessionQueueContext == context && it.isNotEmpty() }
+            .takeIf { sameList(sessionQueueContext, context) && it.isNotEmpty() }
             ?.asSequence()
             ?.filterNot { bannedCachedUri(it) }
             ?.take(QUEUE_VIEW_MAX)
@@ -5270,6 +5270,20 @@ class PlaybackBridge(private val context: Context) {
             uri.startsWith("spotify:album:") ||
             uri.startsWith("spotify:artist:") ||
             uri.startsWith("spotify:show:")
+
+    /**
+     * Whether two context uris name the same list. Liked Songs goes by two
+     * names: the screen plays spotify:collection:tracks and the server answers
+     * with spotify:user:<id>:collection. Compared as plain strings, the order
+     * built for one name was not used under the other: the cluster update
+     * re-shuffled the list under the server's name, and skips, the queue view
+     * and gapless then no longer found the order they were looking for.
+     */
+    private fun sameList(a: String, b: String): Boolean =
+        a == b || (likedSongsContext(a) && likedSongsContext(b))
+
+    private fun likedSongsContext(uri: String): Boolean =
+        uri == "spotify:collection:tracks" || (uri.startsWith("spotify:user:") && uri.endsWith(":collection"))
 
     private fun collectionContext(uri: String): Boolean =
         uri.startsWith("spotify:collection:") ||
@@ -6262,7 +6276,7 @@ class PlaybackBridge(private val context: Context) {
             playTrack(queued.uri, chainContext.ifBlank { server?.contextUri.orEmpty() }, -1)
             return
         }
-        if (sessionQueueContext == chainContext.ifBlank { server?.contextUri.orEmpty() } && sessionQueue.isNotEmpty()) {
+        if (sameList(sessionQueueContext, chainContext.ifBlank { server?.contextUri.orEmpty() }) && sessionQueue.isNotEmpty()) {
             if (sessionQueue.firstOrNull() == endedIn) sessionQueue = sessionQueue.drop(1)
             val pick = sessionQueue.firstOrNull()
             if (!pick.isNullOrBlank()) {
