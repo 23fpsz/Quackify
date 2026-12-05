@@ -129,9 +129,7 @@ object ProfileEditing {
         val profileMessage = protobufField(2, newName)
         val body = ByteArrayOutputStream()
         body.writeAll(varintField(1, 1)) // mask: enum NAME = 1
-        body.writeAll(varintField(2, 1)) // user_profile: tag = field 2, wire type 2
-        body.writeAll(varintLengthPrefix(profileMessage.size))
-        body.writeAll(profileMessage)
+        body.writeAll(protobufMessage(2, profileMessage)) // user_profile
         val response = Net.requestBytes(
             "POST",
             "$IDENTITY/user/username/$username",
@@ -273,6 +271,15 @@ object ProfileEditing {
             }
             out.write(byte or 0x80)
         }
+        return out.toByteArray()
+    }
+
+    /** A length-delimited nested message: its tag, its length, then the payload. */
+    private fun protobufMessage(field: Int, payload: ByteArray): ByteArray {
+        val out = ByteArrayOutputStream()
+        out.writeAll(varintTag(tagOf(field, 2)))
+        out.writeAll(varintLengthPrefix(payload.size))
+        out.writeAll(payload)
         return out.toByteArray()
     }
 
