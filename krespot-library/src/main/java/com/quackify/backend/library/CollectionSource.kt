@@ -370,9 +370,7 @@ object CollectionSource {
                         uri = suggestedUri,
                         name = data.optString("name").plainText(),
                         ownerName = owner?.optString("name").orEmpty(),
-                        imageUrl = data.optJSONArray("images")?.optJSONObject(0)
-                            ?.optJSONArray("sources")?.optJSONObject(0)
-                            ?.optString("url").orEmpty(),
+                        imageUrl = GraphQl.entityImage(data),
                     )
                 }
             }
