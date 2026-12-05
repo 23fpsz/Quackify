@@ -459,7 +459,7 @@ private fun MiniSeekLine(
                         }
                         // Seek before the line goes back to following
                         // playback, so it does not flick back.
-                        if (finished && moved) liveSeek?.invoke(fraction)
+                        if (finished && moved) liveSeek?.let { seek -> seek(fraction) }
                     } finally {
                         seeking = false
                     }
