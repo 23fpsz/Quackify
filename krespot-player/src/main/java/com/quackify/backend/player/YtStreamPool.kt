@@ -90,6 +90,7 @@ internal object YtStreamPool {
 
     /** A reader's handle: drops its reference on [close], nothing more. */
     private class Ref(val entry: Entry) : MediaDataSource() {
+        private val closed = java.util.concurrent.atomic.AtomicBoolean(false)
 
         override fun readAt(position: Long, buffer: ByteArray, offset: Int, size: Int): Int =
             entry.body.readAt(position, buffer, offset, size)
@@ -97,7 +98,7 @@ internal object YtStreamPool {
         override fun getSize(): Long = entry.body.size
 
         override fun close() {
-            YtStreamPool.detach(entry)
+            if (closed.compareAndSet(false, true)) YtStreamPool.detach(entry)
         }
     }
 
