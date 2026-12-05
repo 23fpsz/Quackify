@@ -211,6 +211,8 @@
     <string name="download_failed">Download failed</string>
     <string name="downloading">Downloading…</string>
     <string name="downloading_percent">Downloading… %1$d%%</string>
+    <string name="download_queued">In queue</string>
+    <string name="cancel_download">Cancel download</string>
     <string name="drag_to_reorder">Drag to reorder</string>
     <string name="explicit_badge">E</string>
     <string name="earlier">Earlier</string>

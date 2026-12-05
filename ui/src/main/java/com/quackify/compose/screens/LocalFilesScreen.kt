@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -67,6 +68,7 @@ import com.quackify.compose.theme.EncoreColors
 import com.quackify.compose.theme.EncoreTheme
 import com.quackify.compose.theme.rememberBottomPadding
 import com.quackify.compose.util.rememberIsOffline
+import kotlin.math.roundToInt
 import java.text.DateFormat
 
 @Composable
@@ -96,6 +98,13 @@ fun LocalFilesScreen(onBackClick: () -> Unit) {
         val order = playlists.firstOrNull { it.id == selected }?.trackUris.orEmpty()
         val byUri = allEntries.associateBy { it.uri }
         order.mapNotNull { byUri[it] }
+    }
+
+    val flights by TrackDownloads.flights.collectAsState()
+    val activeFlight by TrackDownloads.active.collectAsState()
+    val flightRows = remember(flights, activeFlight, selectedPlaylistId) {
+        if (selectedPlaylistId != null) emptyList()
+        else flights.entries.toList().sortedBy { it.key != activeFlight }
     }
 
     val importPicker = rememberLauncherForActivityResult(
@@ -202,7 +211,7 @@ fun LocalFilesScreen(onBackClick: () -> Unit) {
                 )
             }
 
-            if (entries.isEmpty()) {
+            if (entries.isEmpty() && flightRows.isEmpty()) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -242,6 +251,13 @@ fun LocalFilesScreen(onBackClick: () -> Unit) {
                         .weight(1f),
                     contentPadding = PaddingValues(bottom = bottomPadding)
                 ) {
+                    items(flightRows, key = { (uri, _) -> "flight:$uri" }) { (uri, progress) ->
+                        LocalFlightRow(
+                            progress = progress,
+                            active = uri == activeFlight,
+                            onCancel = { TrackDownloads.cancel(uri) }
+                        )
+                    }
                     itemsIndexed(entries, key = { _, entry -> entry.uri }) { index, entry ->
                         LocalFileRow(
                             entry = entry,
@@ -565,6 +581,110 @@ private fun LocalFileRow(
                 uri = entry.uri,
                 modifier = Modifier.align(Alignment.BottomCenter)
             )
+        }
+    }
+}
+
+@Composable
+private fun LocalFlightRow(
+    progress: TrackDownloads.LiveProgress,
+    active: Boolean,
+    onCancel: () -> Unit
+) {
+    Box(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(64.dp)
+                .padding(horizontal = 16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(48.dp)
+                    .clip(RoundedCornerShape(4.dp))
+                    .background(EncoreColors.TextSecondary.copy(alpha = 0.2f)),
+                contentAlignment = Alignment.Center
+            ) {
+                if (progress.imageUrl != null) {
+                    EncoreArtworkImage(
+                        imageUrl = progress.imageUrl,
+                        contentDescription = progress.title,
+                        modifier = Modifier.fillMaxSize(),
+                        cornerRadius = 4.dp
+                    )
+                } else {
+                    Icon(
+                        painter = painterResource(R.drawable.encore_icon_track_24),
+                        contentDescription = null,
+                        tint = EncoreColors.TextSecondary,
+                        modifier = Modifier.size(24.dp)
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.width(12.dp))
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(end = 8.dp)
+            ) {
+                Text(
+                    text = progress.title,
+                    style = EncoreTheme.typography.bodyMedium.copy(
+                        fontWeight = FontWeight.SemiBold,
+                        color = EncoreColors.TextPrimary
+                    ),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = when {
+                        !active -> stringResource(R.string.download_queued)
+                        progress.total > 0 -> stringResource(
+                            R.string.downloading_percent,
+                            (progress.fraction * 100).roundToInt().coerceIn(0, 100)
+                        )
+                        else -> stringResource(R.string.downloading)
+                    },
+                    style = EncoreTheme.typography.bodySmall.copy(
+                        color = if (active) EncoreColors.Green else EncoreColors.TextSecondary
+                    ),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            EncoreIconButton(
+                iconRes = R.drawable.encore_icon_x_24,
+                contentDescription = stringResource(R.string.cancel_download),
+                onClick = onCancel,
+                size = 36.dp,
+                iconSize = 20.dp,
+                tint = EncoreColors.TextSecondary
+            )
+        }
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp)
+                .align(Alignment.BottomCenter),
+            verticalAlignment = Alignment.Bottom
+        ) {
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .height(2.dp)
+                    .background(EncoreColors.TextSecondary.copy(alpha = 0.25f))
+            ) {
+                if (active) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(if (progress.total > 0) progress.fraction else 0.04f)
+                            .fillMaxHeight()
+                            .background(EncoreColors.Green)
+                    )
+                }
+            }
         }
     }
 }

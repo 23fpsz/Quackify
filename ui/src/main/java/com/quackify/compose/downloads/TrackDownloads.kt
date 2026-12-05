@@ -49,15 +49,20 @@ import java.io.File
 import java.io.OutputStream
 import java.net.HttpURLConnection
 import java.net.URL
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import java.util.concurrent.ConcurrentHashMap
 import org.json.JSONArray
 import org.json.JSONObject
 import com.quackify.backend.core.util.runSuspendCatching
@@ -104,6 +109,8 @@ object TrackDownloads {
         val received: Long = 0,
         val total: Long = 0,
         val title: String = "",
+        val artist: String = "",
+        val imageUrl: String? = null,
         val failed: Boolean = false,
     ) {
         val fraction: Float
@@ -126,6 +133,8 @@ object TrackDownloads {
     private val flight = MutableStateFlow<Map<String, LiveProgress>>(emptyMap())
     private val landed = MutableStateFlow<List<LocalFileEntry>>(emptyList())
     private val gate = Mutex()
+    private val jobs = ConcurrentHashMap<String, Job>()
+    private val activeFlight = MutableStateFlow<String?>(null)
     private val lyricLines = LinkedHashMap<String, List<StoredLyricLine>>()
 
     @Volatile
@@ -137,6 +146,9 @@ object TrackDownloads {
 
     /** The flights in the air, for the foreground service to show. */
     val flights: StateFlow<Map<String, LiveProgress>> = flight.asStateFlow()
+
+    /** The uri of the flight the gate is currently transferring, if any. */
+    val active: StateFlow<String?> = activeFlight.asStateFlow()
 
     /** Brings the persisted registry in once per process; safe to call often. */
     fun load(context: Context) {
@@ -253,11 +265,28 @@ object TrackDownloads {
         // The seat is claimed on the spot: the service always finds a
         // flight to hold in the foreground, and a queued row shows its
         // waiting sliver before its own bytes ever move.
-        flight.value = flight.value + (track.uri to LiveProgress(title = track.title))
+        flight.value = flight.value + (
+            track.uri to LiveProgress(title = track.title, artist = track.artist, imageUrl = track.imageUrl)
+            )
         val app = context.applicationContext
         TrackDownloadService.start(app)
-        scope.launch {
+        jobs[track.uri] = scope.launch {
             gate.withLock { run(app, track) }
+        }
+    }
+
+    /**
+     * Drops a flight: a queued one never starts, an active one aborts on
+     * the next chunk and discards its partial file. The row leaves the
+     * map at once, so the preview and the service both see it gone.
+     */
+    fun cancel(uri: String) {
+        jobs.remove(uri)?.cancel()
+        if (flight.value.containsKey(uri)) {
+            flight.value = flight.value - uri
+        }
+        if (activeFlight.value == uri) {
+            activeFlight.value = null
         }
     }
 
@@ -469,6 +498,9 @@ object TrackDownloads {
     }
 
     private suspend fun run(context: Context, track: TrackItem) {
+        val job = currentCoroutineContext()[Job]
+        val initial = flight.value[track.uri] ?: LiveProgress(title = track.title)
+        activeFlight.value = track.uri
         ensureChannel(context)
         try {
             val command = CommandTrack(
@@ -505,6 +537,7 @@ object TrackDownloads {
                 val buffer = ByteArray(64 * 1024)
                 target.first.use { out ->
                     while (true) {
+                        currentCoroutineContext().ensureActive()
                         val read = input.read(buffer)
                         if (read < 0) break
                         out.write(buffer, 0, read)
@@ -515,18 +548,12 @@ object TrackDownloads {
                         val now = System.currentTimeMillis()
                         if (now - lastPush > 250) {
                             lastPush = now
-                            flight.value = flight.value + (track.uri to LiveProgress(
-                                received = received,
-                                total = total,
-                                title = track.title,
-                            ))
+                            flight.value = flight.value +
+                                (track.uri to initial.copy(received = received, total = total))
                         }
                     }
-                    flight.value = flight.value + (track.uri to LiveProgress(
-                        received = received,
-                        total = total,
-                        title = track.title,
-                    ))
+                    flight.value = flight.value +
+                        (track.uri to initial.copy(received = received, total = total))
                 }
                 val settledPath = settleTarget(context, track.uri)
                 landed.value = landed.value + LocalFileEntry(
@@ -545,11 +572,20 @@ object TrackDownloads {
             } finally {
                 connection.disconnect()
             }
+        } catch (cancelled: CancellationException) {
+            discardTarget(context, track.uri)
+            throw cancelled
         } catch (error: Exception) {
             discardTarget(context, track.uri)
             notifySettled(context, track.title, false)
         } finally {
-            flight.value = flight.value - track.uri
+            if (jobs[track.uri] === job) {
+                jobs.remove(track.uri)
+                flight.value = flight.value - track.uri
+                if (activeFlight.value == track.uri) {
+                    activeFlight.value = null
+                }
+            }
         }
     }
 
