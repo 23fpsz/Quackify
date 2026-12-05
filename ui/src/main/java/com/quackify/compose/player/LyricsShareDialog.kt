@@ -182,7 +182,7 @@ fun LyricsShareDialog(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(Color(0xFF121212))
+            .background(EncoreColors.Background)
             .statusBarsPadding()
             .navigationBarsPadding()
             .padding(16.dp)

@@ -410,7 +410,7 @@ fun AddToPlaylistSheet(
                                     modifier = Modifier
                                         .size(48.dp)
                                         .clip(RoundedCornerShape(4.dp))
-                                        .background(Color(0xFF282828)),
+                                        .background(EncoreColors.Card),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Icon(
@@ -656,7 +656,7 @@ private fun AddToFolderRow(
             modifier = Modifier
                 .size(48.dp)
                 .clip(RoundedCornerShape(4.dp))
-                .background(Color(0xFF282828)),
+                .background(EncoreColors.Card),
             contentAlignment = Alignment.Center
         ) {
             Icon(

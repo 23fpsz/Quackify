@@ -2866,7 +2866,7 @@ private fun FineTuneSliderSheet(
     LaunchedEffect(value) {
         localValue = value.coerceIn(minValue, maxValue)
     }
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = EncoreColors.Card) {
         Text(
             text = title,
             style = EncoreTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
@@ -2966,7 +2966,7 @@ private fun CachedSongsSheet(
     var rows by remember { mutableStateOf(entries) }
     val clearedLabel = stringResource(R.string.cache_cleared)
     val clearFailedLabel = stringResource(R.string.cache_clear_failed)
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = EncoreColors.Card) {
         Text(
             text = stringResource(R.string.cached_songs),
             style = EncoreTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),

@@ -10,8 +10,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.ColumnScope
 import com.quackify.compose.theme.EncoreColors
+import com.quackify.compose.theme.ThemeOptions
 
 private val MenuContainer = Color(0xE6191919)
+private val MenuContainerBlack = Color(0xE6000000)
 
 @Composable
 fun EncoreMenu(
@@ -25,7 +27,7 @@ fun EncoreMenu(
         onDismissRequest = onDismiss,
         modifier = modifier,
         shape = RoundedCornerShape(16.dp),
-        containerColor = MenuContainer,
+        containerColor = if (ThemeOptions.pureBlack) MenuContainerBlack else MenuContainer,
         content = content,
     )
 }

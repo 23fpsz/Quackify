@@ -193,7 +193,7 @@ private fun ConfigurePlayerButtonsPage(
                         modifier = Modifier
                             .size(48.dp)
                             .clip(RoundedCornerShape(8.dp))
-                            .background(Color(0xFF282828)),
+                            .background(EncoreColors.Card),
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
@@ -272,7 +272,7 @@ private fun ConfigurePlayerButtonsPage(
                                 .weight(1f)
                                 .height(44.dp)
                                 .clip(RoundedCornerShape(8.dp))
-                                .background(if (isNone) Color(0xFF141414) else Color(0xFF282828))
+                                .background(if (isNone) Color(0xFF141414) else EncoreColors.Card)
                                 .border(
                                     width = 1.dp,
                                     color = if (isNone) EncoreColors.Divider else EncoreColors.Green.copy(alpha = 0.6f),
@@ -397,7 +397,7 @@ private fun SlotActionPickerPage(
                             .size(38.dp)
                             .clip(RoundedCornerShape(8.dp))
                             .background(
-                                if (isSelected) EncoreColors.Green.copy(alpha = 0.16f) else Color(0xFF282828)
+                                if (isSelected) EncoreColors.Green.copy(alpha = 0.16f) else EncoreColors.Card
                             ),
                         contentAlignment = Alignment.Center,
                     ) {
