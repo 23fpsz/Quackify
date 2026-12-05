@@ -529,7 +529,7 @@ fun EncoreNowPlayingScreen(
     }
     val lyricClock = rememberLyricClock(
         reportedPositionMs = { currentPositionMs },
-        isPlaying = isPlaying,
+        isPlaying = isPlaying && lyrics.isNotEmpty(),
         trackKey = lyrics.firstOrNull()?.startTimeMs,
         ticking = !readersCoverPlayer,
     )
@@ -539,7 +539,7 @@ fun EncoreNowPlayingScreen(
     // three surfaces instead of jumping a word per position report.
     val transcriptClock = rememberLyricClock(
         reportedPositionMs = { currentPositionMs },
-        isPlaying = isPlaying,
+        isPlaying = isPlaying && transcript.isNotEmpty(),
         trackKey = transcript.firstOrNull()?.startMs,
         offsetMs = { LyricsOptions.transcriptOffsetMs },
         ticking = !readersCoverPlayer,
