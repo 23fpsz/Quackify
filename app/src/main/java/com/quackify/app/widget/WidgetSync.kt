@@ -1,5 +1,7 @@
 package com.quackify.app.widget
 
+import android.appwidget.AppWidgetManager
+import android.content.ComponentName
 import android.content.Context
 import android.os.SystemClock
 import com.quackify.app.PlaybackHost
@@ -17,6 +19,7 @@ object WidgetSync {
 
     private const val ACTIVE_INTERVAL_MS = 400L
     private const val IDLE_INTERVAL_MS = 3000L
+    private const val NO_WIDGET_INTERVAL_MS = 30_000L
     private const val ERROR_BACKOFF_MS = 1000L
     private const val OPTIMISTIC_TTL_MS = 4000L
 
@@ -73,6 +76,10 @@ object WidgetSync {
                 var lastKey: String? = null
                 while (isActive) {
                     try {
+                        if (!anyWidgets(app)) {
+                            delay(NO_WIDGET_INTERVAL_MS)
+                            continue
+                        }
                         val bridge = PlaybackHost.bridge
                         val live = bridge
                             ?.let { WidgetSnapshot.from(it.state, it.progress, WidgetAlbumNames.nameFor(app, it)) }
@@ -100,6 +107,13 @@ object WidgetSync {
                 }
             }
         }
+    }
+
+    private fun anyWidgets(context: Context): Boolean {
+        val manager = AppWidgetManager.getInstance(context) ?: return false
+        return manager.getAppWidgetIds(ComponentName(context, HomeWidget::class.java)).isNotEmpty() ||
+            manager.getAppWidgetIds(ComponentName(context, MusicCardWidget::class.java)).isNotEmpty() ||
+            manager.getAppWidgetIds(ComponentName(context, SquareArtWidget::class.java)).isNotEmpty()
     }
 
     fun refreshSoon(context: Context) {
