@@ -923,6 +923,8 @@
     <string name="cache_clear_failed">Couldn\'t clear the cache</string>
     <string name="pure_black_mode">Pure black mode</string>
     <string name="pure_black_mode_subtitle">A true black background that turns pixels off on AMOLED displays</string>
+    <string name="hide_blocked_artists">Hide blocked artists</string>
+    <string name="hide_blocked_artists_subtitle">Their songs disappear from lists instead of dimming</string>
     <string name="ambient_frame_rate">Ambient frame rate</string>
     <string name="ambient_frame_rate_subtitle">Frame cap for the animated player backgrounds; lower is easier on the battery</string>
     <string name="ambient_fps_match_display">Match display</string>

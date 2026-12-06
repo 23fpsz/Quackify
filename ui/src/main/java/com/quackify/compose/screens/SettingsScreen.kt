@@ -1052,6 +1052,15 @@ fun SettingsScreen(
                                 PlayerViewOptions.setIdleMode(context, on)
                             }
                         )
+                        SettingsToggleRow(
+                            title = stringResource(R.string.hide_blocked_artists),
+                            subtitle = stringResource(R.string.hide_blocked_artists_subtitle),
+                            isChecked = com.quackify.compose.bans.ArtistBans.hideBlocked,
+                            enabled = true,
+                            onCheckedChange = { on ->
+                                com.quackify.compose.bans.ArtistBans.setHideBlocked(context, on)
+                            }
+                        )
                     }
                     }
                     if (signedIn) {

@@ -2133,6 +2133,8 @@ private fun AddTrackRow(
     onAdd: () -> Unit
 ) {
     val isBanned = com.quackify.compose.bans.ArtistBans.isBanned(item.artistUri)
+    // The hide-blocked setting drops the row outright instead of dimming it.
+    if (isBanned && com.quackify.compose.bans.ArtistBans.hideBlocked) return@AddTrackRow
     Row(
         modifier = Modifier
             .fillMaxWidth()

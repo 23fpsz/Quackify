@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.quackify.backend.api.ArtistBanStore
 import com.quackify.backend.core.auth.AccountEpoch
+import com.quackify.backend.core.store.AppPrefs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -15,6 +16,11 @@ import kotlinx.coroutines.launch
 
 object ArtistBans {
     var uris by mutableStateOf<Set<String>>(emptySet())
+        private set
+
+    /** Whether banned artists' rows leave their lists instead of dimming;
+     *  loaded once at startup, flipped from Settings. */
+    var hideBlocked by mutableStateOf(false)
         private set
     private var loaded = false
     private var lastRefreshAt = 0L
@@ -57,5 +63,20 @@ object ArtistBans {
     fun isBanned(artistUri: String): Boolean =
         artistUri.startsWith("spotify:artist:") && artistUri in uris
 
+    /** True when the artist is banned and the user chose hiding over
+     *  dimming — the rows reading it stop emitting entirely. */
+    fun isHidden(artistUri: String): Boolean = hideBlocked && isBanned(artistUri)
+
+    fun load(context: Context) {
+        hideBlocked = AppPrefs.prefs(context, CLIENT_PREFS).getBoolean(HIDE_BLOCKED_PREF, false)
+    }
+
+    fun setHideBlocked(context: Context, value: Boolean) {
+        hideBlocked = value
+        AppPrefs.edit(context, CLIENT_PREFS).putBoolean(HIDE_BLOCKED_PREF, value).apply()
+    }
+
     private const val REFRESH_THROTTLE_MS = 30_000L
+    private const val CLIENT_PREFS = "quackify.client"
+    private const val HIDE_BLOCKED_PREF = "hideBlockedArtists"
 }
