@@ -979,4 +979,12 @@
     <string name="system_bars_desc_status">Только панель уведомлений</string>
     <string name="system_bars_desc_nav">Только панель навигации</string>
     <string name="system_bars_desc_none">Скрыты (во весь экран)</string>
+    <string name="volume_normalization">Нормализация громкости</string>
+    <string name="volume_normalization_subtitle">Приводит каждый трек к одинаковой воспринимаемой громкости, как глобальные плееры.</string>
+    <string name="volume_normalization_target_subtitle">Громкость, к которой приводится каждый трек.</string>
+    <string name="target_loudness">Целевая громкость</string>
+    <string name="loudness_target_loud">Громко</string>
+    <string name="loudness_target_balanced">Сбалансированно</string>
+    <string name="loudness_target_quiet">Тихо</string>
+    <string name="loudness_target_very_quiet">Очень тихо</string>
 </resources>

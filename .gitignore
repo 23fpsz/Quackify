@@ -35,7 +35,8 @@ keystore/
 keystore.properties
 SpotiDuck.png
 
-# Automix host harness binaries & generated fixtures
+# Host harness binaries & generated fixtures
 tools/automix/fixtures/
 tools/automix/host_bench
 tools/automix/host_regression
+tools/loudness/host_bench

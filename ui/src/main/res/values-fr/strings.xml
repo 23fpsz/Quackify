@@ -970,4 +970,12 @@
     <string name="system_bars_desc_status">Barre d\'état uniquement</string>
     <string name="system_bars_desc_nav">Barre de navigation uniquement</string>
     <string name="system_bars_desc_none">Masquées (plein écran)</string>
+    <string name="volume_normalization">Normalisation du volume</string>
+    <string name="volume_normalization_subtitle">Met chaque titre au même volume perçu, comme les lecteurs du marché.</string>
+    <string name="volume_normalization_target_subtitle">Le volume auquel chaque titre est ramené.</string>
+    <string name="target_loudness">Volume cible</string>
+    <string name="loudness_target_loud">Fort</string>
+    <string name="loudness_target_balanced">Équilibré</string>
+    <string name="loudness_target_quiet">Calme</string>
+    <string name="loudness_target_very_quiet">Très calme</string>
 </resources>

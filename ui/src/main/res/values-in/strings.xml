@@ -971,4 +971,12 @@
     <string name="system_bars_desc_status">Hanya bilah status</string>
     <string name="system_bars_desc_nav">Hanya bilah navigasi</string>
     <string name="system_bars_desc_none">Tersembunyi (layar penuh)</string>
+    <string name="volume_normalization">Normalisasi volume</string>
+    <string name="volume_normalization_subtitle">Menyamakan persepsi kenyaringan antar track, seperti player global.</string>
+    <string name="volume_normalization_target_subtitle">Kenyaringan yang dituju setiap track.</string>
+    <string name="target_loudness">Kenyaringan target</string>
+    <string name="loudness_target_loud">Keras</string>
+    <string name="loudness_target_balanced">Seimbang</string>
+    <string name="loudness_target_quiet">Pelankan</string>
+    <string name="loudness_target_very_quiet">Sangat pelan</string>
 </resources>

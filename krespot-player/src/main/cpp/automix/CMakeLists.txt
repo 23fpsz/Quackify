@@ -1,6 +1,3 @@
-cmake_minimum_required(VERSION 3.22.1)
-project(automixnative C CXX)
-
 # Foundation of the on-device automix analysis engine. The heavy DSP
 # (beat grid, key, sections, loudness) lands in later stages on this same
 # library; today it carries the arena, the vendored kissfft, the NEON /

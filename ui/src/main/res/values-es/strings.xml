@@ -971,4 +971,12 @@
     <string name="system_bars_desc_status">Solo barra de estado</string>
     <string name="system_bars_desc_nav">Solo barra de navegación</string>
     <string name="system_bars_desc_none">Ocultas (pantalla completa)</string>
+    <string name="volume_normalization">Normalización de volumen</string>
+    <string name="volume_normalization_subtitle">Lleva cada canción al mismo volumen percibido, como los reproductores globales.</string>
+    <string name="volume_normalization_target_subtitle">El volumen al que se lleva cada canción.</string>
+    <string name="target_loudness">Volumen objetivo</string>
+    <string name="loudness_target_loud">Alto</string>
+    <string name="loudness_target_balanced">Equilibrado</string>
+    <string name="loudness_target_quiet">Bajo</string>
+    <string name="loudness_target_very_quiet">Muy bajo</string>
 </resources>

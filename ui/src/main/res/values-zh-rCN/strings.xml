@@ -967,4 +967,12 @@
     <string name="system_bars_desc_status">仅状态栏</string>
     <string name="system_bars_desc_nav">仅导航栏</string>
     <string name="system_bars_desc_none">隐藏（全屏）</string>
+    <string name="volume_normalization">音量标准化</string>
+    <string name="volume_normalization_subtitle">让每首歌保持相同的感知响度，就像主流播放器那样。</string>
+    <string name="volume_normalization_target_subtitle">每首歌被调整到的响度。</string>
+    <string name="target_loudness">目标响度</string>
+    <string name="loudness_target_loud">响亮</string>
+    <string name="loudness_target_balanced">均衡</string>
+    <string name="loudness_target_quiet">安静</string>
+    <string name="loudness_target_very_quiet">非常安静</string>
 </resources>
