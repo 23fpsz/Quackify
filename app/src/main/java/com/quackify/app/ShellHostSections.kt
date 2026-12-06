@@ -1767,6 +1767,8 @@ scope.launch {
         val detail = Krespot.collections.collection(context, uri)
         playlistDetail = detail
         playlistTracks = detail?.tracks?.map { it.toTrackItem() }
+        playlistNextOffset = (detail?.offset ?: 0) + (detail?.fetched ?: 0)
+        playlistHasMore = detail?.hasMore == true
     }
 }
 }
@@ -1776,10 +1778,13 @@ scope.launch {
  * method under the JVM 64KB limit. */
 internal fun MainActivity.onAddRecommendedHandler(scope: kotlinx.coroutines.CoroutineScope, track: com.quackify.compose.playlist.TrackItem) {
 scope.launch {
+    val uri = playlistUri
     val detail = addRecommendedToPlaylist(track.uri, track.title)
-    if (detail != null) {
+    if (detail != null && uri == playlistUri) {
         playlistDetail = detail
         playlistTracks = detail.tracks.map { it.toTrackItem() }
+        playlistNextOffset = detail.offset + detail.fetched
+        playlistHasMore = detail.hasMore
     }
 }
 }
