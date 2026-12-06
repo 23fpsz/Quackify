@@ -271,6 +271,7 @@ class ShellRouteData(
     val episodeLoading: Boolean,
     val folderItems: List<LibraryItem>?,
     val folderLoading: Boolean,
+    val onFolderPlayAll: ((playlists: List<LibraryItem>, title: String) -> Unit)? = null,
 )
 
 /**
@@ -1383,6 +1384,7 @@ fun EncoreAppShell(
                         env = hosts.route(),
                         items = routeData.folderItems,
                         loading = routeData.folderLoading,
+                        onFolderPlayAll = routeData.onFolderPlayAll,
                     )
     
                     ShellScreen.PROFILE -> ShellProfileRoute(
