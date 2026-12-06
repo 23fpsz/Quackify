@@ -200,6 +200,8 @@
     <string name="file_location">Location</string>
     <string name="file_format">Format</string>
     <string name="file_size">Size</string>
+    <string name="file_source">Source</string>
+    <string name="file_source_imported">Imported</string>
     <string name="delete_local_file">Delete local file</string>
     <string name="delete_local_file_title">Delete local file?</string>
     <string name="delete_local_file_message">%1$s will be permanently deleted from this device.</string>
