@@ -2222,13 +2222,14 @@ private fun NowPlayingHeaderRow(
 /**
  * Ambient Focus's own light: while the quiet hand holds the player, the
  * track's backdrop color — the same color the mesh shimmer and the plain
- * gradient wear — breathes around the cover on every side. Soft rings
- * hug the cover's own edge, each fainter than the last, so the light
- * reads as spilling out of the cover itself rather than cast onto the
- * floor under it; a lit rim rides just inside the cover's edge, fading
- * inward, so the cover feels lit from within. The rings track the
- * centered square cover itself wherever it sits inside the box it is
- * handed.
+ * gradient wear — breathes around the cover on every side. The halo is
+ * stacked from many thin layered rounds whose brightness falls off on a
+ * continuous curve, so there is no ring edge for the eye to catch, and
+ * each layer's corner rounds grow with its reach so the light keeps the
+ * cover's own soft shape instead of reading as a box. A gentle rim rides
+ * just inside the cover's edge, tinted in the same way over its own short
+ * band. The layers track the centered square cover itself wherever it
+ * sits inside the box it is handed.
  */
 private fun Modifier.idleArtworkGlow(
     color: Color,
@@ -2243,48 +2244,35 @@ private fun Modifier.idleArtworkGlow(
     val left = (size.width - side) / 2f
     val top = (size.height - side) / 2f
     val cornerPx = 8.dp.toPx()
-    // halo rings around all four sides: each stroke rides centered on the
-    // cover's own edge — the cover hides its inner half, the outer half
-    // breathes out — and each ring further out is fainter, the same
-    // light on every side instead of a lamp under the cover. The steps
-    // stay close enough that the halo reads as one breath fading out
-    // rather than a ladder of separate rings, and the whole reach is
-    // strong enough to survive a dark dominant color sinking into a
-    // dark room behind it.
-    fun ring(widthPx: Float, ringAlpha: Float) {
+    val reachPx = 30.dp.toPx()
+    val steps = 26
+    val peak = 0.5f
+    for (step in steps downTo 1) {
+        val t = step.toFloat() / steps
+        val grow = reachPx * t
         drawRoundRect(
-            color = color.copy(alpha = ringAlpha * alpha),
-            topLeft = Offset(left, top),
-            size = Size(side, side),
-            cornerRadius = CornerRadius(cornerPx),
-            style = Stroke(widthPx),
+            color = color.copy(alpha = 2f * peak * (1f - t) / steps * alpha),
+            topLeft = Offset(left - grow, top - grow),
+            size = Size(side + 2f * grow, side + 2f * grow),
+            cornerRadius = CornerRadius(cornerPx + grow),
         )
     }
-    ring(2.dp.toPx(), 0.48f)
-    ring(5.dp.toPx(), 0.34f)
-    ring(9.dp.toPx(), 0.24f)
-    ring(14.dp.toPx(), 0.16f)
-    ring(21.dp.toPx(), 0.10f)
-    ring(30.dp.toPx(), 0.06f)
     drawContent()
-    // lit rim just inside the cover's edge, fading inward: the cover's
-    // own border aglow from within, drawn over the cover itself
-    val rim = 3.dp.toPx()
-    drawRoundRect(
-        color = color.copy(alpha = 0.62f * alpha),
-        topLeft = Offset(left + rim / 2f, top + rim / 2f),
-        size = Size(side - rim, side - rim),
-        cornerRadius = CornerRadius((cornerPx - rim / 2f).coerceAtLeast(0f)),
-        style = Stroke(rim),
-    )
-    val rimFade = 7.dp.toPx()
-    drawRoundRect(
-        color = color.copy(alpha = 0.28f * alpha),
-        topLeft = Offset(left + rimFade / 2f, top + rimFade / 2f),
-        size = Size(side - rimFade, side - rimFade),
-        cornerRadius = CornerRadius((cornerPx - rimFade / 2f).coerceAtLeast(0f)),
-        style = Stroke(rimFade),
-    )
+    val rimReachPx = 10.dp.toPx()
+    val rimSteps = 10
+    val rimPeak = 0.34f
+    val rimWidth = rimReachPx / rimSteps
+    for (step in 0 until rimSteps) {
+        val inset = rimWidth * (step + 0.5f)
+        val t = (step + 0.5f) / rimSteps
+        drawRoundRect(
+            color = color.copy(alpha = 2f * rimPeak * (1f - t) / rimSteps * alpha),
+            topLeft = Offset(left + inset, top + inset),
+            size = Size(side - 2f * inset, side - 2f * inset),
+            cornerRadius = CornerRadius((cornerPx - inset).coerceAtLeast(0f)),
+            style = Stroke(rimWidth),
+        )
+    }
 }
 
 @Composable
