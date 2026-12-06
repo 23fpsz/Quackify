@@ -624,7 +624,7 @@ fun ConnectDevice.toEncoreDevice(): EncoreDevice = EncoreDevice(
     protocol = brand,
     local = local,
     lan = lan,
-    volume = volumeFraction(),
+    volume = volumeFraction,
     canControlVolume = canControlVolume
 )
 
