@@ -707,6 +707,21 @@ class MainActivity : ComponentActivity() {
                             settingsLoading = false
                         }
 
+                        // The same switches live on the profile edit sheet, and
+                        // saving them there used to leave these rows on their
+                        // own stale snapshot until the pane reloaded: both
+                        // surfaces now ride the one cache the store feeds.
+                        LaunchedEffect(Unit) {
+                            Settings.privacyCache.collect { fresh ->
+                                if (fresh != null) {
+                                    settingsSwitches = settingsSwitches.copy(
+                                        showFollows = fresh.showFollows,
+                                        showPlaylists = fresh.showPublishedPlaylists,
+                                    )
+                                }
+                            }
+                        }
+
                         val activeAccountId = remember { EncoreAuth.activeAccountId(context) }
                         LaunchedEffect(Unit) {
                             if (EncoreAuth.activeAccountId(context).isBlank()) {
