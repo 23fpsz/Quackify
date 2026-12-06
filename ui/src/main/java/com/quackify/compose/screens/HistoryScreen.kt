@@ -52,15 +52,18 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.quackify.backend.model.RecentAction
 import com.quackify.backend.model.RecentItem
 import com.quackify.backend.model.RecentItemKind
 import com.quackify.compose.R
 import com.quackify.compose.components.EncoreChip
+import com.quackify.compose.components.EncoreExplicitTag
 import com.quackify.compose.components.EncoreIconButton
 import com.quackify.compose.components.EncoreTrackRow
 import com.quackify.compose.components.EncoreArtworkImage
 import com.quackify.compose.components.TrackListSkeleton
 import com.quackify.compose.format.formatCount
+import com.quackify.compose.format.formatTrackLength
 import com.quackify.compose.playlist.TrackItem
 import com.quackify.compose.theme.EncoreColors
 import com.quackify.compose.theme.EncoreAppTheme
@@ -1247,61 +1250,46 @@ private fun RecentlyPlayedSection(
 }
 
 /**
- * One rendered recents row: a lone entry, or a run of consecutive entries
- * from the same source (playlist, album, liked songs) collapsed behind an
- * expandable header naming that source — the same shape the local tab uses
- * for artist runs, so both tabs teach one interaction.
+ * One rendered recents row: a lone entry, or a parent source (a playlist,
+ * Liked Songs, an artist) with the tracks the partner list nested under it —
+ * collapsed behind an expandable header until tapped, the same shape the
+ * local tab uses for artist runs, so both tabs teach one interaction.
  */
 private sealed interface RecentEntry
 
 private class RecentSingle(val item: RecentItem) : RecentEntry
 
 private class RecentContextGroup(
-    val title: String,
-    val kind: RecentItemKind,
-    val imageUrl: String,
+    val parent: RecentItem,
     val items: List<RecentItem>,
 ) : RecentEntry
 
-/** The source a recents row belongs to: its own identity for playlists and artists, the parent album for tracks. */
-private fun recentContextKey(item: RecentItem): String = when (item.kind) {
-    RecentItemKind.PLAYLIST, RecentItemKind.ARTIST -> item.uri
-    RecentItemKind.TRACK -> item.albumUri.takeIf { it.isNotBlank() }
-        ?: item.artistUris.firstOrNull().orEmpty().ifBlank { item.uri }
-}
-
-private fun recentContextTitle(item: RecentItem): String = when (item.kind) {
-    RecentItemKind.PLAYLIST -> item.title
-    RecentItemKind.ARTIST -> item.title
-    RecentItemKind.TRACK -> item.subtitle
-}
-
 /**
- * Runs of 2+ consecutive entries from one source become a group headed by
- * that source; anything else stays a plain row. Playlist plays of one list
- * collapse together, and a run of tracks from one album reads as that album
- * rather than five look-alike rows.
+ * Runs of the partner list's own grouping: a parent row heads a group and
+ * the entries carrying its `group_id_N` belong to it. The parser already
+ * lifted those attributes into `isGroupParent` and `groupKey`, so the walk
+ * here only follows them — no more guessing contexts from album runs.
  */
 private fun groupRecentsByContext(items: List<RecentItem>): List<RecentEntry> {
     val out = ArrayList<RecentEntry>(items.size)
     var i = 0
     while (i < items.size) {
         val head = items[i]
-        val key = recentContextKey(head)
-        var j = i + 1
-        if (key.isNotBlank()) {
-            while (j < items.size && recentContextKey(items[j]) == key) j++
-        }
-        val run = items.subList(i, j)
-        if (run.size >= 2) {
-            out += RecentContextGroup(
-                title = recentContextTitle(head).ifBlank { head.title },
-                kind = if (head.kind == RecentItemKind.ARTIST) RecentItemKind.ARTIST else RecentItemKind.PLAYLIST,
-                imageUrl = head.imageUrl,
-                items = run.toList(),
-            )
-        } else {
+        if (!head.isGroupParent) {
             out += RecentSingle(head)
+            i++
+            continue
+        }
+        val children = ArrayList<RecentItem>()
+        var j = i + 1
+        while (j < items.size && items[j].groupKey == head.groupKey) {
+            children += items[j]
+            j++
+        }
+        if (children.isEmpty()) {
+            out += RecentSingle(head)
+        } else {
+            out += RecentContextGroup(head, children)
         }
         i = j
     }
@@ -1310,8 +1298,9 @@ private fun groupRecentsByContext(items: List<RecentItem>): List<RecentEntry> {
 
 /**
  * An expandable source header in the recents tab: artwork, the source name,
- * how many entries it holds, and the same chevron flip the artist groups use.
- * Expanded, it lists the entries the way they appeared before grouping.
+ * what happened under it — kind, saved or played, how many entries — and the
+ * same chevron flip the artist groups use. Expanded, it lists the entries
+ * the partner list nested under that source.
  */
 @Composable
 private fun RecentContextGroupRow(
@@ -1335,14 +1324,14 @@ private fun RecentContextGroupRow(
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             EncoreArtworkImage(
-                imageUrl = group.imageUrl.takeIf { it.isNotBlank() },
-                contentDescription = group.title,
+                imageUrl = group.parent.imageUrl.takeIf { it.isNotBlank() },
+                contentDescription = group.parent.title,
                 modifier = Modifier.size(48.dp),
-                shape = if (group.kind == RecentItemKind.ARTIST) CircleShape else RoundedCornerShape(4.dp)
+                shape = if (group.parent.kind == RecentItemKind.ARTIST) CircleShape else RoundedCornerShape(4.dp)
             )
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = group.title,
+                    text = group.parent.title,
                     style = EncoreTheme.typography.bodyMediumBold.copy(
                         color = EncoreColors.TextPrimary
                     ),
@@ -1350,7 +1339,19 @@ private fun RecentContextGroupRow(
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = pluralStringResource(R.plurals.song_count, group.items.size, group.items.size),
+                    text = listOfNotNull(
+                        if (group.parent.kind == RecentItemKind.ARTIST) {
+                            stringResource(R.string.artist)
+                        } else {
+                            stringResource(R.string.playlist)
+                        },
+                        when (group.parent.action) {
+                            RecentAction.SAVED -> stringResource(R.string.recent_saved)
+                            RecentAction.PLAYED -> stringResource(R.string.played)
+                            null -> null
+                        },
+                        pluralStringResource(R.plurals.song_count, group.items.size, group.items.size),
+                    ).joinToString(" • "),
                     style = EncoreTheme.typography.bodySmall.copy(color = EncoreColors.TextSecondary),
                     maxLines = 1
                 )
@@ -1361,9 +1362,9 @@ private fun RecentContextGroupRow(
                     else R.drawable.encore_icon_chevron_down_24
                 ),
                 contentDescription = if (isExpanded) {
-                    stringResource(R.string.collapse_group, group.title)
+                    stringResource(R.string.collapse_group, group.parent.title)
                 } else {
-                    stringResource(R.string.expand_group, group.title)
+                    stringResource(R.string.expand_group, group.parent.title)
                 },
                 tint = EncoreColors.TextSecondary,
                 modifier = Modifier.size(20.dp)
@@ -1409,12 +1410,17 @@ private fun RecentEntityRow(
             shape = if (item.kind == RecentItemKind.ARTIST) CircleShape else RoundedCornerShape(4.dp)
         )
         Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = item.title,
-                style = EncoreTheme.typography.bodyMediumBold.copy(color = EncoreColors.TextPrimary),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (item.kind == RecentItemKind.TRACK && item.explicit) {
+                    EncoreExplicitTag(modifier = Modifier.padding(end = 4.dp))
+                }
+                Text(
+                    text = item.title,
+                    style = EncoreTheme.typography.bodyMediumBold.copy(color = EncoreColors.TextPrimary),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
             if (subtitle.isNotBlank()) {
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
@@ -1424,6 +1430,12 @@ private fun RecentEntityRow(
                     overflow = TextOverflow.Ellipsis
                 )
             }
+        }
+        if (item.kind == RecentItemKind.TRACK && item.durationMs > 0L) {
+            Text(
+                text = formatTrackLength(item.durationMs),
+                style = EncoreTheme.typography.bodySmall.copy(color = EncoreColors.TextSecondary)
+            )
         }
     }
 }

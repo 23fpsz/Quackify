@@ -4,6 +4,7 @@ import android.content.Context
 import com.quackify.backend.core.auth.EncoreAuth
 import com.quackify.backend.core.log.Logs
 import com.quackify.backend.core.net.Pathfinder
+import com.quackify.backend.model.RecentAction
 import com.quackify.backend.model.RecentItem
 import com.quackify.backend.model.RecentItemKind
 import org.json.JSONArray
@@ -39,7 +40,12 @@ object Recents {
         val out = ArrayList<RecentItem>(rows.length())
         for (i in 0 until rows.length()) {
             val parsed = parseRow(rows.optJSONObject(i)) ?: continue
-            if (seen.add(parsed.uri)) out += parsed
+            // The same entity legitimately returns several times — one track
+            // saved into two playlists, Liked Songs played one day and saved
+            // another — so identity includes the group slot it occupies.
+            if (seen.add("${parsed.uri}|${parsed.groupKey}|${parsed.isGroupParent}|${parsed.action}")) {
+                out += parsed
+            }
         }
         log.i("recents rows=${rows.length()} parsed=${out.size}")
         return out
@@ -64,6 +70,33 @@ object Recents {
                 ?.optJSONArray("sources")
         )
         val consumption = data.optJSONObject("consumptionExperienceTrait")
+        // The partner list tells its own grouping story in the row's format
+        // attributes: a parent (a playlist, Liked Songs, an artist) carries
+        // `children_group_id`, its tracks carry the matching `group_id_N`,
+        // and the entry says whether it was saved or played. That is the
+        // shape the real Recents list renders, so it is kept as-is.
+        val attributes = HashMap<String, String>()
+        val attributeList = node.optJSONArray("formatListAttributes")
+        if (attributeList != null) {
+            for (i in 0 until attributeList.length()) {
+                val attribute = attributeList.optJSONObject(i) ?: continue
+                attributes[attribute.optString("key")] = attribute.optString("value")
+            }
+        }
+        val childrenGroupId = attributes["children_group_id"]?.toIntOrNull() ?: -1
+        val groupKey = if (childrenGroupId >= 0) {
+            childrenGroupId
+        } else {
+            attributes.entries.firstNotNullOfOrNull { (key, _) ->
+                key.takeIf { it.startsWith("group_id_") && it != "group_id_0" }
+                    ?.removePrefix("group_id_")?.toIntOrNull()
+            } ?: -1
+        }
+        val action = when {
+            attributes.containsKey("recent_type_saved") -> RecentAction.SAVED
+            attributes.containsKey("recent_type_played") -> RecentAction.PLAYED
+            else -> null
+        }
         return RecentItem(
             uri = uri,
             kind = kind,
@@ -82,6 +115,9 @@ object Recents {
                 ?.optJSONObject("contentHierarchyParent")
                 ?.optString("uri").orEmpty(),
             artistUris = contributors.mapNotNull { it.second },
+            groupKey = groupKey,
+            isGroupParent = childrenGroupId >= 0,
+            action = action,
         )
     }
 
