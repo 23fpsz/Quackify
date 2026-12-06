@@ -804,13 +804,21 @@ object TrackDownloads {
     private fun pendingFlags(): Int =
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
 
-    /** The body tap: into the app and straight onto the Local Files page. */
+    /** The body tap: into the app and straight onto the Local Files page.
+     * An implicit MAIN/LAUNCHER shape leaves the system to resolve the
+     * app's launcher entry at fire time — and that entry is an
+     * activity-alias, which at least one OEM stack declines to resolve,
+     * so the tap died in "unable to resolve Intent" with nothing
+     * happening on screen. The launch intent carries its resolved
+     * component explicitly instead, which never needs resolving; the
+     * implicit shape stays only as the last-resort fallback. */
     private fun openLocalFilesPending(context: Context): PendingIntent {
-        val open = Intent(Intent.ACTION_MAIN)
-            .setPackage(context.packageName)
-            .addCategory(Intent.CATEGORY_LAUNCHER)
-            .putExtra(EXTRA_OPEN_LOCAL_FILES, true)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        val open = context.packageManager.getLaunchIntentForPackage(context.packageName)
+            ?: Intent(Intent.ACTION_MAIN)
+                .setPackage(context.packageName)
+                .addCategory(Intent.CATEGORY_LAUNCHER)
+        open.putExtra(EXTRA_OPEN_LOCAL_FILES, true)
+        open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
         return PendingIntent.getActivity(context, 0, open, pendingFlags())
     }
 
