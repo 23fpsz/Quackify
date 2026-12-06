@@ -12,6 +12,24 @@ android {
 
     defaultConfig {
         minSdk = 24
+        externalNativeBuild {
+            cmake {
+                arguments("-DCMAKE_BUILD_TYPE=Release")
+            }
+        }
+        ndk {
+            // arm64 carries the NEON kernels; armeabi-v7a keeps the scalar
+            // halves for the low-end devices still on it; x86_64 serves the
+            // emulator and the host harness.
+            abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64")
+        }
+    }
+
+    externalNativeBuild {
+        cmake {
+            path = file("src/main/cpp/automix/CMakeLists.txt")
+            version = "3.22.1"
+        }
     }
 
     compileOptions {
