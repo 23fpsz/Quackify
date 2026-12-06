@@ -1217,7 +1217,14 @@ private fun RecentlyPlayedSection(
                     )
                 }
                 val entries = groupRecentsByContext(dayItems)
-                entries.forEach { entry ->
+                // The partner list keeps every play as its own row, so one
+                // track can appear several times over a day — its uri alone
+                // is not a unique key, and a second copy of the same track
+                // in one list would crash the LazyColumn on the next fling.
+                // The row's place in the list makes the key unique; the
+                // list itself only ever grows from the top, so a row's key
+                // stays put from the moment it is first composed.
+                entries.forEachIndexed { entryIndex, entry ->
                     when (entry) {
                         is RecentContextGroup -> {
                             val groupIndex = groupSeq++
@@ -1232,7 +1239,7 @@ private fun RecentlyPlayedSection(
                                 )
                             }
                         }
-                        is RecentSingle -> item(key = "recent:${entry.item.uri}") {
+                        is RecentSingle -> item(key = "recent:$entryIndex:${entry.item.uri}") {
                             RecentEntityRow(
                                 item = entry.item,
                                 onClick = { onSelect(entry.item) },
