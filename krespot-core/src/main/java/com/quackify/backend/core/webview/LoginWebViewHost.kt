@@ -63,6 +63,7 @@ const val PLAYER_URL = "https://open.spotify.com/"
 
 private val log = Logs.of(Logs.Module.WEBVIEW)
 private const val SPOTIFY_ORIGIN = "https://open.spotify.com"
+private const val ACCOUNTS_ORIGIN = "https://accounts.spotify.com"
 
 private val LOGIN_PATH = Regex("^/(?:[a-zA-Z0-9]{2,8}(?:-[a-zA-Z0-9]{2,8})?/)?login/?$")
 
@@ -128,6 +129,12 @@ class LoginWebViewHost(val context: Context, private val startUrl: String = LOGI
     private val webContext: Context = AppLocale.loginContext(context)
 
     val webView: WebView = buildWebView(webContext, container)
+
+    /** Whether the login scripts (the analytics neutralizer and the signup
+     *  month picker) ride document-start; when the WebView provider does not
+     *  support it, the page-start paths in both WebViewClients evaluate them
+     *  instead. */
+    private val loginScriptsAtDocumentStart = installLoginScripts(webView)
 
     private var tokenResult: CompletableDeferred<String>? = null
 
@@ -259,6 +266,12 @@ class LoginWebViewHost(val context: Context, private val startUrl: String = LOGI
                 if (url.startsWith(SPOTIFY_ORIGIN)) {
                     view?.evaluateJavascript(BrowserSpoof.CONTENT, null)
                 }
+                if (!loginScriptsAtDocumentStart) {
+                    view?.evaluateJavascript(GaNeutralizer.CONTENT, null)
+                    if (url.startsWith(ACCOUNTS_ORIGIN)) {
+                        view?.evaluateJavascript(SignupMonthPicker.CONTENT, null)
+                    }
+                }
             }
 
             override fun onPageFinished(view: WebView?, url: String?) {
@@ -370,6 +383,9 @@ class LoginWebViewHost(val context: Context, private val startUrl: String = LOGI
                         if (url.startsWith(SPOTIFY_ORIGIN)) {
                             v?.evaluateJavascript(BrowserSpoof.CONTENT, null)
                         }
+                        if (!loginScriptsAtDocumentStart) {
+                            v?.evaluateJavascript(GaNeutralizer.CONTENT, null)
+                        }
                     }
 
                     override fun onPageFinished(v: WebView?, url: String?) {
@@ -396,6 +412,7 @@ class LoginWebViewHost(val context: Context, private val startUrl: String = LOGI
                     }
                 }
                 installSpoofScripts(child)
+                installLoginScripts(child)
                 NetworkTap.install(child, context)
                 container.addView(
                     child,
@@ -648,6 +665,21 @@ class LoginWebViewHost(val context: Context, private val startUrl: String = LOGI
         runSuspendCatching {
             WebViewCompat.addDocumentStartJavaScript(view, BrowserSpoof.CONTENT, setOf(SPOTIFY_ORIGIN))
         }.onFailure { log.e("installSpoofScripts failed", it) }
+    }
+
+    /**
+     * The login flow's own scripts: the analytics neutralizer across the
+     * accounts and player origins, and the signup month picker on the
+     * accounts origin. Returns whether document-start registration held —
+     * when it cannot, both WebViewClients evaluate the scripts from
+     * onPageStarted instead (the popup skips the picker: its windows are
+     * SSO forms, never the signup page).
+     */
+    private fun installLoginScripts(view: WebView): Boolean {
+        val neutralizer = GaNeutralizer.install(view, setOf(ACCOUNTS_ORIGIN, SPOTIFY_ORIGIN))
+        val picker = SignupMonthPicker.install(view)
+        log.i("installLoginScripts neutralizer=$neutralizer picker=$picker")
+        return neutralizer && picker
     }
 
     companion object {
