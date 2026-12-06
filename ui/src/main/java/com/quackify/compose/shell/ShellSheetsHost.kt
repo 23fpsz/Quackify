@@ -311,15 +311,13 @@ internal fun ShellSheetsHost(env: ShellSheetsEnv) {
                     ArtistBanStore.invalidate()
                     com.quackify.compose.bans.ArtistBans.setBanned(sheetArtistUri, next)
                 }
-                Toast.makeText(
-                    env.context,
+                env.toastState?.show(
                     when {
                         ok && next -> artistBlockedMsg
                         ok -> artistUnblockedMsg
                         else -> artistUpdateFailedMsg
-                    },
-                    Toast.LENGTH_SHORT
-                ).show()
+                    }
+                )
             }
         },
         onArtistRadio = {
