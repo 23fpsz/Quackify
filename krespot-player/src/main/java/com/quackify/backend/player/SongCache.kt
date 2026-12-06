@@ -177,13 +177,15 @@ object SongCache {
      *  index's own cacheSpace answers zero until its background load has
      *  landed, so a fresh process that asked before the load read an empty
      *  label over a directory full of spans — while the sheet a tap later
-     *  listed them all. The directory has no such settling to wait for. */
-    fun sizeBytes(context: Context): Long {
-        val spans = File(context.cacheDir, DIR).listFiles() ?: return 0L
-        return spans.asSequence()
+     *  listed them all. The directory has no such settling to wait for.
+     *  The walk goes all the way down because media3 files every resource
+     *  under its own subdirectory — a flat pass over the root only ever
+     *  met the index files and read a stubborn "0 B" over a full cache. */
+    fun sizeBytes(context: Context): Long =
+        File(context.cacheDir, DIR)
+            .walkTopDown()
             .filter { it.isFile && !it.name.startsWith(".") }
             .sumOf { it.length() }
-    }
 
     private fun metaOf(context: Context): JSONObject {
         val raw = AppPrefs.prefs(context, META_PREFS).getString("meta", null) ?: return JSONObject()
