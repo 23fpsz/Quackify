@@ -189,7 +189,6 @@
     <string name="imported_from_device">Imported from device</string>
     <string name="local_files_imported_count">Imported %1$d files</string>
     <string name="local_files_import_none">Nothing new to import</string>
-    <string name="local_files_offline_only">Local files play only while offline</string>
     <string name="local_playlist_empty">No tracks in this playlist yet</string>
     <string name="local_playlist_track_count">%1$d tracks</string>
     <string name="new_local_playlist">New local playlist</string>
