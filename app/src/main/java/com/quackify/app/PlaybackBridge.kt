@@ -486,6 +486,19 @@ class PlaybackBridge(private val context: Context) {
     private var shuffleSourceAt = 0L
 
     /**
+     * The whole-list download in progress, shared by every caller for that
+     * list. A tap, the cluster echo of that tap and a mode change each
+     * started their own walk before, so one shuffled play of a long playlist
+     * could run the same 100+ page download two or three times at once, and
+     * every other request in the app queued behind them.
+     */
+    private var shuffleRowsLoad: kotlinx.coroutines.Deferred<List<String>?>? = null
+    private var shuffleRowsLoadContext = ""
+
+    /** The list and song a kept list was already fetched again for. */
+    private var shuffleRefetchedFor = ""
+
+    /**
      * Whether [shuffleOrder] covers the whole list (the order this phone
      * plays from). Otherwise it is the fallback permutation of the part of
      * the list on hand, and Spotify's server picks what follows a song.
@@ -2166,10 +2179,30 @@ class PlaybackBridge(private val context: Context) {
         // Shuffle orders the whole list, and this phone then plays that order
         // (see shuffleOwnsOrder). The part of the list on screen or in the
         // chain is only a fallback, for a list that cannot be loaded in full.
-        val fullRows = if (turnOn) shuffleRows(context) else null
+        var fullRows = if (turnOn) shuffleRows(context) else null
         if (request != shuffleRequestSerial) {
             log.i("shuffle order: a newer request for '${context.takeLast(16)}' took over")
             return
+        }
+        // The list is kept for SHUFFLE_SOURCE_MS. A song added since then is
+        // missing from it: fetch the list again once for that song, instead
+        // of falling back to the part on screen. Only for a song the list on
+        // screen shows: a queued song from elsewhere is never in the list.
+        val wanted = anchorUri.ifBlank {
+            pendingTrack.takeIf { pendingActive() } ?: (connect.cluster.value?.let { playingUri(it) } ?: "")
+        }
+        if (fullRows != null && wanted.isNotBlank() && wanted !in fullRows &&
+            sameList(chainContext, context) && wanted in chainRows &&
+            shuffleRefetchedFor != "$context|$wanted" &&
+            System.currentTimeMillis() - shuffleSourceAt > SHUFFLE_REFETCH_AFTER_MS
+        ) {
+            shuffleRefetchedFor = "$context|$wanted"
+            log.i("shuffle: '${wanted.takeLast(12)}' is not in the kept list, fetching it again")
+            fullRows = shuffleRows(context, fresh = true) ?: fullRows
+            if (request != shuffleRequestSerial) {
+                log.i("shuffle order: a newer request for '${context.takeLast(16)}' took over")
+                return
+            }
         }
         if (turnOn && fullRows == null) {
             // Returning here instead left the shuffle button lit over an
@@ -2295,23 +2328,41 @@ class PlaybackBridge(private val context: Context) {
      * shuffle of part of a playlist would never play the rest. Pages carry
      * their own `fetched` offset, which can differ from the playable row count.
      */
-    private suspend fun shuffleRows(contextUri: String): List<String>? {
+    private suspend fun shuffleRows(contextUri: String, fresh: Boolean = false): List<String>? {
+        if (!fresh && sameList(shuffleSourceContext, contextUri) &&
+            System.currentTimeMillis() - shuffleSourceAt < SHUFFLE_SOURCE_MS &&
+            shuffleSourceRows.isNotEmpty()) return shuffleSourceRows
+        if (!fresh && sameList(shuffleLoadFailedContext, contextUri) &&
+            System.currentTimeMillis() - shuffleLoadFailedAt < SHUFFLE_RETRY_MS) return null
+        // Join a download of this list that is already running instead of
+        // starting a second one beside it.
+        val running = shuffleRowsLoad
+        if (running != null && running.isActive && sameList(shuffleRowsLoadContext, contextUri)) {
+            return loadOrNull { running.await() }
+        }
+        // The download belongs to the bridge, not to the caller: a newer
+        // request leaves it to finish and fill the cache for whoever asks next.
+        val load = scope.async { loadShuffleRows(contextUri) }
+        shuffleRowsLoad = load
+        shuffleRowsLoadContext = contextUri
+        return loadOrNull { load.await() }
+    }
+
+    private suspend fun loadShuffleRows(contextUri: String): List<String>? {
+        val startedAt = SystemClock.elapsedRealtime()
         if (!contextUri.startsWith("spotify:playlist:") &&
             !contextUri.startsWith("spotify:collection:") &&
             !(contextUri.startsWith("spotify:user:") && contextUri.endsWith(":collection"))) {
-            return loadOrNull { rowsOf(contextUri) }
-        }
-        if (shuffleSourceContext == contextUri &&
-            System.currentTimeMillis() - shuffleSourceAt < SHUFFLE_SOURCE_MS &&
-            shuffleSourceRows.isNotEmpty()) return shuffleSourceRows
-        if (shuffleLoadFailedContext == contextUri &&
-            System.currentTimeMillis() - shuffleLoadFailedAt < SHUFFLE_RETRY_MS) return null
-        if (shuffleSourceContext != contextUri) {
-            shuffleSourceContext = ""
-            shuffleSourceRows = emptyList()
+            // Albums, artists and shows are one request; kept like a playlist
+            // so a cluster update or a mode change does not fetch them again.
+            val rows = loadOrNull { rowsOf(contextUri) }
+            if (!rows.isNullOrEmpty()) rememberShuffleRows(contextUri, rows)
+            return rows
         }
 
-        val first = loadOrNull { Krespot.collections.collection(context, contextUri) }
+        // Only the song ids are needed: no saved-in-library lookups, which
+        // were a second request for every page of a playlist.
+        val first = loadOrNull { Krespot.collections.collection(context, contextUri, hydrateSaved = false) }
             ?: return shuffleLoadFailed(contextUri)
         if (first.total > SHUFFLE_ROWS_MAX) return shuffleLoadFailed(contextUri)
         val result = ArrayList<String>(maxOf(first.total, first.tracks.size))
@@ -2322,19 +2373,28 @@ class PlaybackBridge(private val context: Context) {
         }
         first.tracks.forEach { keep(it.uri) }
         var offset = if (first.fetched > 0) first.fetched else first.tracks.size
+        var pages = 1
         while (offset < first.total) {
             val page = loadOrNull {
-                Krespot.collections.collectionMore(context, contextUri, offset)
+                Krespot.collections.collectionMore(context, contextUri, offset, hydrateSaved = false)
             } ?: return shuffleLoadFailed(contextUri)
             if (page.fetched <= 0) return shuffleLoadFailed(contextUri)
             page.rows.forEach { keep(it.uri) }
             offset += page.fetched
+            pages++
         }
         if (result.isEmpty()) return shuffleLoadFailed(contextUri)
-        shuffleSourceContext = contextUri
-        shuffleSourceRows = result
-        shuffleSourceAt = System.currentTimeMillis()
+        rememberShuffleRows(contextUri, result)
+        log.i("shuffle: loaded ${result.size} song(s) of '${contextUri.takeLast(16)}' in $pages page(s), " +
+            "${SystemClock.elapsedRealtime() - startedAt}ms")
         return result
+    }
+
+    private fun rememberShuffleRows(contextUri: String, rows: List<String>) {
+        shuffleSourceContext = contextUri
+        shuffleSourceRows = rows
+        shuffleSourceAt = System.currentTimeMillis()
+        if (sameList(shuffleLoadFailedContext, contextUri)) shuffleLoadFailedContext = ""
     }
 
     /** Whether this phone's True Random order decides what follows the current song. */
@@ -3546,7 +3606,7 @@ class PlaybackBridge(private val context: Context) {
         primeJob = scope.launch {
             val station = runSuspendCatching { Krespot.artists.artistRadio(context, seed) }.getOrNull()
             if (station.isNullOrBlank()) return@launch
-            val rows = runSuspendCatching { Krespot.collections.collection(context, station) }.getOrNull()
+            val rows = runSuspendCatching { Krespot.collections.collection(context, station, hydrateSaved = false) }.getOrNull()
                 ?.tracks
                 ?.map { it.uri }
                 ?.filter { it.startsWith("spotify:track:") || it.startsWith("spotify:episode:") }
@@ -5553,7 +5613,7 @@ class PlaybackBridge(private val context: Context) {
         if (playlistNameTried.add(contextUri)) {
             scope.launch {
                 val name = runSuspendCatching {
-                    Krespot.collections.collection(context, contextUri)?.title
+                    Krespot.collections.collection(context, contextUri, hydrateSaved = false)?.title
                 }.getOrNull()?.trim().orEmpty()
                 if (name.isBlank()) return@launch
                 playlistNames[contextUri] = name
@@ -5764,7 +5824,9 @@ class PlaybackBridge(private val context: Context) {
     private suspend fun rowsOf(contextUri: String): List<String> = when {
         contextUri.startsWith("spotify:collection:") ||
             contextUri.startsWith("spotify:user:") -> {
-            val detail = Krespot.collections.collection(context, contextUri) ?: return emptyList()
+            // Song ids only: no saved-in-library lookups for these pages.
+            val detail = Krespot.collections.collection(context, contextUri, hydrateSaved = false)
+                ?: return emptyList()
             fullRows(contextUri, detail.tracks.map { it.uri }, detail.total, detail.fetched)
         }
         contextUri.startsWith("spotify:album:") -> {
@@ -5776,7 +5838,9 @@ class PlaybackBridge(private val context: Context) {
             detail.topTracks.map { it.uri }
         }
         contextUri.startsWith("spotify:playlist:") -> {
-            val detail = Krespot.collections.collection(context, contextUri) ?: return emptyList()
+            // Song ids only: no saved-in-library lookups for these pages.
+            val detail = Krespot.collections.collection(context, contextUri, hydrateSaved = false)
+                ?: return emptyList()
             fullRows(contextUri, detail.tracks.map { it.uri }, detail.total, detail.fetched)
         }
         contextUri.startsWith("spotify:show:") -> {
@@ -5802,7 +5866,9 @@ class PlaybackBridge(private val context: Context) {
         val all = ArrayList<String>(minOf(total, CONTEXT_ROWS_MAX))
         all += first
         while (offset < total && all.size < CONTEXT_ROWS_MAX) {
-            val page = runSuspendCatching { Krespot.collections.collectionMore(context, contextUri, offset) }
+            val page = runSuspendCatching {
+                Krespot.collections.collectionMore(context, contextUri, offset, hydrateSaved = false)
+            }
                 .getOrNull() ?: break
             if (page.fetched <= 0) break
             all += page.rows.map { it.uri }.filter { it.isNotBlank() }
@@ -6668,7 +6734,7 @@ class PlaybackBridge(private val context: Context) {
             log.w("autoplay: no station for '${seed.takeLast(12)}', staying quiet")
             return
         }
-        val rows = runSuspendCatching { Krespot.collections.collection(context, station) }.getOrNull()
+        val rows = runSuspendCatching { Krespot.collections.collection(context, station, hydrateSaved = false) }.getOrNull()
             ?.tracks
             ?.map { it.uri }
             ?.filter { it.startsWith("spotify:track:") || it.startsWith("spotify:episode:") }
@@ -6821,8 +6887,15 @@ class PlaybackBridge(private val context: Context) {
         const val CONTEXT_ROWS_MAX = 500
         /** The largest list shuffle loads in full; a bigger one falls back to Spotify's order. */
         const val SHUFFLE_ROWS_MAX = 10_000
-        /** How long a fully loaded list is reused before it is fetched again. */
-        const val SHUFFLE_SOURCE_MS = 5 * 60_000L
+        /**
+         * How long a fully loaded list is reused before it is fetched again.
+         * Was 5 minutes: a tap in a long playlist more than 5 minutes after
+         * the last one downloaded the whole list again. A song added since is
+         * caught by SHUFFLE_REFETCH_AFTER_MS.
+         */
+        const val SHUFFLE_SOURCE_MS = 30 * 60_000L
+        /** A kept list older than this is fetched again for a song it lacks. */
+        const val SHUFFLE_REFETCH_AFTER_MS = 60_000L
         /** How long a list that failed to load in full is left alone. */
         const val SHUFFLE_RETRY_MS = 5 * 60_000L
     }

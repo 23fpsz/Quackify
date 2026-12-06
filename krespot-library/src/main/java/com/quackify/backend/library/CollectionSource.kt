@@ -70,7 +70,18 @@ object CollectionSource {
         }
     }
 
-    suspend fun collectionMore(context: Context, uri: String, offset: Int): TrackPage? {
+    /**
+     * The next page of a list. [hydrateSaved] = false skips the "saved in your
+     * library" lookup, a second request per page: the play queue and shuffle
+     * only need the song ids, and a long playlist walked page by page sent
+     * one of those for every 50 songs.
+     */
+    suspend fun collectionMore(
+        context: Context,
+        uri: String,
+        offset: Int,
+        hydrateSaved: Boolean = true,
+    ): TrackPage? {
         val token = EncoreAuth.token(context)
         if (token.isBlank()) return null
         val target = canonical(uri)
@@ -90,7 +101,7 @@ object CollectionSource {
                     rows = RadioStations.inGenerationOrder(
                         context,
                         uri,
-                        withSaved(context, playlistRows(content)),
+                        if (hydrateSaved) withSaved(context, playlistRows(content)) else playlistRows(content),
                     ),
                     total = content?.optInt("totalCount", 0) ?: 0,
                     offset = offset,
