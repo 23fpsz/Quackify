@@ -531,6 +531,7 @@ fun EncoreArtistScreen(
                                     EncorePlayButton(
                                         isPlaying = isPlaying,
                                         onClick = onPlayPauseClick,
+                                        enabled = !isBanned,
                                         size = playButtonSize,
                                         iconSize = 24.dp,
                                         onLongClick = if (hasDiscography) {
@@ -983,6 +984,7 @@ fun EncoreArtistScreen(
                 EncorePlayButton(
                     isPlaying = isPlaying,
                     onClick = onPlayPauseClick,
+                    enabled = !isBanned,
                     size = playButtonSize,
                     iconSize = 24.dp,
                     onLongClick = if (hasDiscography) {

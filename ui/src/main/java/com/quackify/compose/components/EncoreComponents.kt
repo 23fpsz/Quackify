@@ -114,6 +114,7 @@ fun EncorePlayButton(
     backgroundColor: Color = EncoreColors.Green,
     iconColor: Color = EncoreColors.PureBlack,
     isLoading: Boolean = false,
+    enabled: Boolean = true,
     onLongClick: (() -> Unit)? = null
 ) {
     val interactionSource = remember { MutableInteractionSource() }
@@ -126,10 +127,11 @@ fun EncorePlayButton(
         ),
         label = "playBtnScale"
     )
-    val effectiveBackground = if (isLoading) backgroundColor.copy(alpha = 0.32f) else backgroundColor
+    val effectiveBackground =
+        if (!enabled || isLoading) backgroundColor.copy(alpha = 0.32f) else backgroundColor
 
     val holdProgress = remember { Animatable(0f) }
-    val holdable = onLongClick != null && !isLoading
+    val holdable = onLongClick != null && !isLoading && enabled
     val haptics = LocalHapticFeedback.current
     // The callbacks are read through rememberUpdatedState so the hold
     // gesture below is never restarted (and a held press never dropped)
@@ -273,7 +275,7 @@ fun EncorePlayButton(
                         // A hold exists but the button is loading: inert.
                         onLongClick != null -> Modifier
                         else -> Modifier.clickable(
-                            enabled = !isLoading,
+                            enabled = !isLoading && enabled,
                             interactionSource = interactionSource,
                             indication = null,
                             onClick = onClick
@@ -299,7 +301,7 @@ fun EncorePlayButton(
                 Icon(
                     painter = painterResource(id = targetIcon),
                     contentDescription = if (isPlaying) "Pause" else stringResource(R.string.play),
-                    tint = iconColor,
+                    tint = if (enabled) iconColor else iconColor.copy(alpha = 0.4f),
                     modifier = Modifier.size(iconSize)
                 )
             }
@@ -309,7 +311,7 @@ fun EncorePlayButton(
         // album badge sits at its corner so the extra gesture is visible
         // before it is found by accident. Held a beat, the badge itself
         // leans in.
-        if (onLongClick != null && !isLoading) {
+        if (onLongClick != null && !isLoading && enabled) {
             val badgeScale by animateFloatAsState(
                 targetValue = if (isPressed) 1.15f else 1f,
                 animationSpec = tween(
