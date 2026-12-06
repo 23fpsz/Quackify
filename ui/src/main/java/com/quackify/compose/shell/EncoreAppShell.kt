@@ -292,6 +292,8 @@ fun EncoreAppShell(
     queueEditResult: QueueEditResult = QueueEditResult(),
     licenceRateLimitedSignal: Int = 0,
     lockedStreamFailedSignal: Int = 0,
+    playAllBuildingSignal: Int = 0,
+    playAllEmptySignal: Int = 0,
     isComposeUiEnabled: Boolean = true,
     onToggleComposeUi: (Boolean) -> Unit = {},
     onOpenQuackifySettings: (() -> Unit)? = null,
@@ -1020,6 +1022,16 @@ fun EncoreAppShell(
     val licenseRateLimitedLabel = stringResource(R.string.license_rate_limited)
     LaunchedEffect(licenceRateLimitedSignal) {
         if (licenceRateLimitedSignal > 0) toast.show(licenseRateLimitedLabel)
+    }
+
+    val playAllBuildingLabel = stringResource(R.string.play_all_building_queue)
+    LaunchedEffect(playAllBuildingSignal) {
+        if (playAllBuildingSignal > 0) toast.show(playAllBuildingLabel)
+    }
+
+    val playAllEmptyLabel = stringResource(R.string.play_all_nothing_to_play)
+    LaunchedEffect(playAllEmptySignal) {
+        if (playAllEmptySignal > 0) toast.show(playAllEmptyLabel)
     }
 
     LaunchedEffect(flags.isTrackOptionsOpen, selectedTrackForOptions?.uri) {

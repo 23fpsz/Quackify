@@ -305,6 +305,10 @@ class MainActivity : ComponentActivity() {
     // "Play all" builds its queue from the discography / What's New feed, which
     // takes a few network round-trips: the pill spins while that runs.
     internal var playAllBusy by mutableStateOf(false)
+    // The play-all answers ride the shell's own toast: a tick on the right
+    // counter becomes the in-app bar, the same one the bridge's signals feed.
+    internal var playAllBuildingSignal by mutableStateOf(0)
+    internal var playAllEmptySignal by mutableStateOf(0)
     internal var recentlyPlayed by mutableStateOf<List<RecentItem>>(emptyList())
     internal var profileDetail by mutableStateOf<UserProfile?>(null)
     internal var profileTop by mutableStateOf<ProfileTopContent?>(null)

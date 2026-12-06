@@ -697,6 +697,8 @@ internal fun MainActivity.ShellAppHostSection(
     queueEditResult = bridge.queueEditResult,
     licenceRateLimitedSignal = bridge.licenceRateLimitedSignal,
     lockedStreamFailedSignal = bridge.lockedStreamFailedSignal,
+    playAllBuildingSignal = playAllBuildingSignal,
+    playAllEmptySignal = playAllEmptySignal,
         nowPlayingArtistBio = nowPlayingArtist?.biography.orEmpty(),
         nowPlayingArtistLoading = nowPlayingArtistLoading,
         nowPlayingMonthlyListeners = nowPlayingArtist?.monthlyListeners
@@ -1248,13 +1250,13 @@ internal fun MainActivity.onArtistPlayAllHandler(
 ) {
     if (playAllBusy) return
     playAllBusy = true
-    Toast.makeText(context, context.getString(R.string.play_all_building_queue), Toast.LENGTH_SHORT).show()
+    playAllBuildingSignal++
     scope.launch {
         try {
             val order = if (newestFirst) ArtistPlayAllOrder.NEWEST_FIRST else ArtistPlayAllOrder.MOST_POPULAR
             val queue = buildArtistPlayAllQueue(context, uri, order)
             if (queue.isEmpty()) {
-                Toast.makeText(context, context.getString(R.string.play_all_nothing_to_play), Toast.LENGTH_SHORT).show()
+                playAllEmptySignal++
             } else {
                 val name = artistDetail?.name?.takeIf { it.isNotBlank() } ?: artistUri
                 bridge.playCustomQueue(queue, name)
@@ -1275,7 +1277,7 @@ internal fun MainActivity.onFolderPlayAllHandler(
     if (playAllBusy) return
     if (playlists.isEmpty()) return
     playAllBusy = true
-    Toast.makeText(context, context.getString(R.string.play_all_building_queue), Toast.LENGTH_SHORT).show()
+    playAllBuildingSignal++
     scope.launch {
         try {
             val queue = ArrayList<String>()
@@ -1299,7 +1301,7 @@ internal fun MainActivity.onFolderPlayAllHandler(
                 }
             }
             if (queue.isEmpty()) {
-                Toast.makeText(context, context.getString(R.string.play_all_nothing_to_play), Toast.LENGTH_SHORT).show()
+                playAllEmptySignal++
             } else {
                 bridge.playCustomQueue(queue, title)
             }
@@ -1388,11 +1390,11 @@ internal fun MainActivity.onWhatsNewPlayAllHandler(
     if (playAllBusy) return
     val albums = items.filter { it.isMusic && it.uri.startsWith("spotify:album:") }
     if (albums.isEmpty()) {
-        Toast.makeText(context, context.getString(R.string.play_all_nothing_to_play), Toast.LENGTH_SHORT).show()
+        playAllEmptySignal++
         return
     }
     playAllBusy = true
-    Toast.makeText(context, context.getString(R.string.play_all_building_queue), Toast.LENGTH_SHORT).show()
+    playAllBuildingSignal++
     scope.launch {
         try {
             val queue = ArrayList<String>()
@@ -1403,7 +1405,7 @@ internal fun MainActivity.onWhatsNewPlayAllHandler(
                 }
             }
             if (queue.isEmpty()) {
-                Toast.makeText(context, context.getString(R.string.play_all_nothing_to_play), Toast.LENGTH_SHORT).show()
+                playAllEmptySignal++
             } else {
                 bridge.playCustomQueue(queue, context.getString(R.string.whats_new))
             }
