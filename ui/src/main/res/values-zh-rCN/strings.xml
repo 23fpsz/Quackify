@@ -536,6 +536,7 @@
     <string name="delete_local_file_message">%1$s 将从此设备中永久删除。</string>
     <string name="local_file_deleted">本地文件已删除</string>
     <string name="local_file_delete_failed">无法删除本地文件</string>
+    <string name="local_file_play_failed">无法播放此文件——它可能已丢失或访问权限被撤销。请尝试重新导入。</string>
     <string name="downloads_channel_name">下载</string>
     <string name="download_complete">下载完成</string>
     <string name="download_failed">下载失败</string>

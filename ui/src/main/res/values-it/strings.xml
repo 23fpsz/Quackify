@@ -153,6 +153,7 @@
     <string name="delete_local_file_message">%1$s verrà eliminato definitivamente da questo dispositivo.</string>
     <string name="local_file_deleted">File locale eliminato</string>
     <string name="local_file_delete_failed">Impossibile eliminare il file locale</string>
+    <string name="local_file_play_failed">Impossibile riprodurre questo file: potrebbe mancare o il suo accesso è stato revocato. Reimportalo.</string>
     <string name="downloads_channel_name">Download</string>
     <string name="download_complete">Download completato</string>
     <string name="download_failed">Download non riuscito</string>

@@ -536,6 +536,7 @@
     <string name="delete_local_file_message">%1$sはこの端末から完全に削除されます。</string>
     <string name="local_file_deleted">ローカルファイルを削除しました</string>
     <string name="local_file_delete_failed">ローカルファイルを削除できませんでした</string>
+    <string name="local_file_play_failed">このファイルを再生できませんでした。見つからないか、アクセスが取り消された可能性があります。再インポートしてください。</string>
     <string name="downloads_channel_name">ダウンロード</string>
     <string name="download_complete">ダウンロード完了</string>
     <string name="download_failed">ダウンロードに失敗しました</string>

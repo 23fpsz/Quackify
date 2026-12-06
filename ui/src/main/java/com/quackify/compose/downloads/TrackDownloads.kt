@@ -341,6 +341,12 @@ object TrackDownloads {
         return landed.value.count { !entryExists(context, it) }
     }
 
+    /** Whether the entry's own copy still opens: an imported SAF grant the
+     *  provider took back, a moved file — the same checks [missingCount]
+     *  tallies, answered for one entry. */
+    internal fun entryOpens(context: Context, entry: LocalFileEntry): Boolean =
+        entryExists(context, entry)
+
     private fun entryExists(context: Context, entry: LocalFileEntry): Boolean {
         if (entry.imported) {
             return runSuspendCatching {

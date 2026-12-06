@@ -538,6 +538,7 @@
     <string name="delete_local_file_message">%1$s wird dauerhaft von diesem Gerät gelöscht.</string>
     <string name="local_file_deleted">Lokale Datei gelöscht</string>
     <string name="local_file_delete_failed">Lokale Datei konnte nicht gelöscht werden</string>
+    <string name="local_file_play_failed">Diese Datei konnte nicht abgespielt werden – sie fehlt vielleicht oder der Zugriff wurde entzogen. Importiere sie erneut.</string>
     <string name="downloads_channel_name">Downloads</string>
     <string name="download_complete">Download abgeschlossen</string>
     <string name="download_failed">Download fehlgeschlagen</string>

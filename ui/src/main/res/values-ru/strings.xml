@@ -548,6 +548,7 @@
     <string name="delete_local_file_message">%1$s будет навсегда удалён с этого устройства.</string>
     <string name="local_file_deleted">Локальный файл удалён</string>
     <string name="local_file_delete_failed">Не удалось удалить локальный файл</string>
+    <string name="local_file_play_failed">Не удалось воспроизвести этот файл — возможно, он отсутствует или доступ к нему отозван. Импортируйте его заново.</string>
     <string name="downloads_channel_name">Загрузки</string>
     <string name="download_complete">Загрузка завершена</string>
     <string name="download_failed">Не удалось загрузить</string>

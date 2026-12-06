@@ -538,6 +538,7 @@
     <string name="delete_local_file_message">%1$s será excluído permanentemente deste dispositivo.</string>
     <string name="local_file_deleted">Arquivo local excluído</string>
     <string name="local_file_delete_failed">Não foi possível excluir o arquivo local</string>
+    <string name="local_file_play_failed">Não foi possível reproduzir este arquivo — ele pode estar ausente ou com o acesso revogado. Tente importá-lo de novo.</string>
     <string name="downloads_channel_name">Downloads</string>
     <string name="download_complete">Download concluído</string>
     <string name="download_failed">Falha no download</string>
