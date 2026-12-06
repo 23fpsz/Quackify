@@ -3,6 +3,7 @@ package com.quackify.backend.api
 import android.content.Context
 import android.os.SystemClock
 import kotlinx.coroutines.sync.Mutex
+import com.quackify.backend.core.auth.AccountEpoch
 import com.quackify.backend.core.util.runSuspendCatching
 
 object ArtistBanStore {
@@ -10,10 +11,27 @@ object ArtistBanStore {
     private var fetchedAt = 0L
     private val TTL_MS = 5 * 60 * 1000L
     private var lastRefreshOk = false
+    private var epoch = 0L
     private val refreshGate = Mutex()
+
+    /** True when the cached set still belongs to the signed-in account. A
+     * stale set belongs to whoever was signed in before and is dropped, not
+     * served: one account's bans must not leak into the next. */
+    private fun epochFresh(): Boolean {
+        val now = AccountEpoch.current()
+        if (epoch == now) return true
+        uris = emptySet()
+        fetchedAt = 0L
+        epoch = now
+        return false
+    }
 
     suspend fun banned(context: Context, artistUri: String): Boolean {
         if (!artistUri.startsWith("spotify:artist:")) return false
+        if (!epochFresh()) {
+            warm(context)
+            return artistUri in uris
+        }
         if (artistUri in uris) {
             val fresh = runSuspendCatching { Collection2.contains(context, Collection2.ARTIST_BAN, listOf(artistUri)) }.getOrNull()
             if (fresh != null) {
@@ -27,7 +45,9 @@ object ArtistBanStore {
     }
 
     suspend fun warm(context: Context) {
-        if (SystemClock.elapsedRealtime() - fetchedAt <= TTL_MS) return
+        // A stale epoch drops the set; falling through to the fetch below
+        // is what reloads it for the account signed in now.
+        if (epochFresh() && SystemClock.elapsedRealtime() - fetchedAt <= TTL_MS) return
         if (!refreshGate.tryLock()) {
             // A concurrent warm is already fetching the set; wait for its
             // result instead of posting a duplicate paging request.
@@ -66,9 +86,9 @@ object ArtistBanStore {
     }
 
     fun bannedCached(artistUri: String): Boolean =
-        artistUri.startsWith("spotify:artist:") && artistUri in uris
+        epochFresh() && artistUri.startsWith("spotify:artist:") && artistUri in uris
 
-    fun snapshot(): Set<String> = uris
+    fun snapshot(): Set<String> = if (epochFresh()) uris else emptySet()
 
     fun invalidate() {
         uris = emptySet()
