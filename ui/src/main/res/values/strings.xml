@@ -368,6 +368,7 @@
     <string name="lyrics_offset_value">%1$.1f s</string>
     <string name="lyrics_provided_by">Lyrics provided by %1$s</string>
     <string name="share_lyrics_desc">Share the lyrics of this track</string>
+    <string name="skip">Skip</string>
     <string name="share_card_profile">Profile</string>
     <string name="share_card_datetime">Date &amp; time</string>
     <string name="share_card_note">Note</string>

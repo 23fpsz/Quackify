@@ -90,6 +90,7 @@ import com.quackify.compose.R as ComposeR
 import com.quackify.compose.components.QuackifyToastHost
 import com.quackify.compose.components.QuackifyToastState
 import com.quackify.compose.components.rememberQuackifyToastState
+import com.quackify.compose.downloads.TrackDownloads
 import com.quackify.compose.format.formatCount
 import com.quackify.compose.format.parseHexColor
 import com.quackify.app.widget.WidgetSync
@@ -166,6 +167,10 @@ class MainActivity : ComponentActivity() {
      * shell watches it and slides the Now Playing view over whatever is
      * on screen. */
     internal var openPlayerSignal by mutableStateOf(0)
+
+    /** Bumped every time the download notification's body is tapped; the
+     * shell watches it and opens the Local Files page. */
+    internal var openLocalFilesSignal by mutableStateOf(0)
     private var pausedAt = 0L
     private var sawStop = false
 
@@ -358,6 +363,9 @@ class MainActivity : ComponentActivity() {
         }
         if (intent?.getBooleanExtra(PlaybackService.EXTRA_OPEN_PLAYER, false) == true) {
             openPlayerSignal++
+        }
+        if (intent?.getBooleanExtra(TrackDownloads.EXTRA_OPEN_LOCAL_FILES, false) == true) {
+            openLocalFilesSignal++
         }
         pendingLink = SpotLinks.parse(intent?.data)
         enableEdgeToEdge(
@@ -2083,6 +2091,9 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         if (intent.getBooleanExtra(PlaybackService.EXTRA_OPEN_PLAYER, false)) {
             openPlayerSignal++
+        }
+        if (intent.getBooleanExtra(TrackDownloads.EXTRA_OPEN_LOCAL_FILES, false)) {
+            openLocalFilesSignal++
         }
         SpotLinks.parse(intent.data)?.let { pendingLink = it }
     }
