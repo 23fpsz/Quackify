@@ -162,6 +162,7 @@ class MainActivity : ComponentActivity() {
     internal var pendingLink by mutableStateOf<SpotLink?>(null)
     internal var videoFullscreen by mutableStateOf(false)
     internal var videoAutoExitSignal by mutableStateOf(0)
+    internal var heartLikeSignal by mutableStateOf(0)
 
     /** Bumped every time the playback notification's body is tapped; the
      * shell watches it and slides the Now Playing view over whatever is
@@ -1650,6 +1651,7 @@ class MainActivity : ComponentActivity() {
             val saved = Library.setSaved(applicationContext, listOf(trackUri), true)
             log.i("add '$trackTitle' to Liked Songs ok=$saved")
             if (saved) {
+                searchSavedOverrides[trackUri] = true
                 syncPlayingTrackLiked(trackUri, true)
                 refreshLoadedPlaylist(choice.uri)
             }
@@ -1670,6 +1672,7 @@ class MainActivity : ComponentActivity() {
             val saved = Library.setSaved(applicationContext, listOf(trackUri), shouldAdd)
             log.i("${if (shouldAdd) "add" else "remove"} '$trackTitle' to/from Liked Songs ok=$saved")
             if (saved) {
+                searchSavedOverrides[trackUri] = shouldAdd
                 syncPlayingTrackLiked(trackUri, shouldAdd)
                 refreshLoadedPlaylist(choice.uri)
             }

@@ -274,6 +274,7 @@
 <string name="later">Nanti</string>
 <string name="latest_version">Versi terbaru</string>
 <string name="liked_songs">Lagu yang Disukai</string>
+    <string name="added_to_liked_songs">Ditambahkan ke Lagu yang Disukai</string>
 <string name="links">Tautan</string>
 <string name="listening_history">Riwayat Mendengarkan</string>
 <string name="listening_history_lowercase">Riwayat mendengarkan</string>

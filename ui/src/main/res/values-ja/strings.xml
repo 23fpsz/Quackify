@@ -145,6 +145,7 @@
     <string name="copy_selected_lyrics">選択した歌詞をコピー</string>
     <string name="track_link">曲のリンク</string>
     <string name="liked_songs">お気に入りの曲</string>
+    <string name="added_to_liked_songs">お気に入りの曲に追加しました</string>
     <string name="songs">曲</string>
     <string name="albums">アルバム</string>
     <string name="artists">アーティスト</string>

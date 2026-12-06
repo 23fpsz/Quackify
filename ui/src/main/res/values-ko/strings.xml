@@ -145,6 +145,7 @@
     <string name="copy_selected_lyrics">선택한 가사 복사</string>
     <string name="track_link">곡 링크</string>
     <string name="liked_songs">좋아요한 곡</string>
+    <string name="added_to_liked_songs">좋아요한 곡에 추가했습니다</string>
     <string name="songs">곡</string>
     <string name="albums">앨범</string>
     <string name="artists">아티스트</string>

@@ -312,6 +312,7 @@
     <string name="later">Later</string>
     <string name="latest_version">Latest version</string>
     <string name="liked_songs">Liked Songs</string>
+    <string name="added_to_liked_songs">Added to Liked Songs</string>
     <string name="links">Links</string>
     <string name="listening_history">Listening History</string>
     <string name="listening_history_lowercase">Listening history</string>

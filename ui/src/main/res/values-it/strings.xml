@@ -218,6 +218,7 @@
     <string name="later">Più tardi</string>
     <string name="latest_version">Ultima versione</string>
     <string name="liked_songs">Brani preferiti</string>
+    <string name="added_to_liked_songs">Aggiunto ai brani preferiti</string>
     <string name="links">Link</string>
     <string name="listening_history">Cronologia di ascolto</string>
     <string name="collapse_group">Comprimi %1$s</string>
