@@ -110,6 +110,28 @@ private fun spotifyIdentityRequest(request: WebResourceRequest?): WebResourceRes
         ?: return null
     val body = response.body ?: run { response.close(); return null }
     val mime = response.header("Content-Type")?.substringBefore(';') ?: "text/plain"
+    // The response's own headers ride along. Only Content-Type used to
+    // survive the hop, so every cross-origin check the login page makes —
+    // its fonts on encore.scdn.co, the apresolve and consent fetches, the
+    // recaptcha script — saw "No 'Access-Control-Allow-Origin' header"
+    // and came back blocked. Hop-by-hop and body-describing headers stay
+    // behind: OkHttp negotiated its own encoding and hands the body back
+    // already decompressed, so the wire's length and encoding no longer
+    // describe the stream being handed over.
+    val carried = LinkedHashMap<String, String>()
+    val raw = response.headers
+    for (index in 0 until raw.size) {
+        val name = raw.name(index)
+        val kind = name.lowercase()
+        if (kind == "content-length" || kind == "content-encoding" ||
+            kind == "transfer-encoding" || kind == "connection" ||
+            kind == "keep-alive" || kind == "te" || kind == "trailer" ||
+            kind == "upgrade" || kind == "proxy-authenticate" ||
+            kind == "proxy-authorization"
+        ) continue
+        carried[name] = (carried[name]?.plus(", ") ?: "") + raw.value(index)
+    }
+    if (!carried.containsKey("Content-Type")) carried["Content-Type"] = mime
     // An interceptor crash takes the whole app down with it — Chromium
     // re-throws the exception on the UI thread — so anything surprising
     // below degrades to null and the webview loads the request through
@@ -123,7 +145,7 @@ private fun spotifyIdentityRequest(request: WebResourceRequest?): WebResourceRes
             // refuses an empty one — and never looks past the status
             // code, so a stand-in is free.
             response.message.ifBlank { "OK" },
-            mapOf("Content-Type" to (response.header("Content-Type") ?: "text/plain")),
+            carried,
             body.byteStream(),
         )
     }.onFailure { response.close() }.getOrNull()
