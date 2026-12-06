@@ -40,6 +40,8 @@ internal data class TrackGrid(
     val beatStarts: DoubleArray,
     val barStarts: DoubleArray,
     val confidence: Double,
+    val energyQuarter: DoubleArray = DoubleArray(0),
+    val energyBar: DoubleArray = DoubleArray(0),
 ) {
     override fun equals(other: Any?): Boolean {
         if (this === other) return true
@@ -47,7 +49,9 @@ internal data class TrackGrid(
         return bpm == other.bpm &&
             beatStarts.contentEquals(other.beatStarts) &&
             barStarts.contentEquals(other.barStarts) &&
-            confidence == other.confidence
+            confidence == other.confidence &&
+            energyQuarter.contentEquals(other.energyQuarter) &&
+            energyBar.contentEquals(other.energyBar)
     }
 
     override fun hashCode(): Int {
@@ -55,6 +59,8 @@ internal data class TrackGrid(
         result = 31 * result + beatStarts.contentHashCode()
         result = 31 * result + barStarts.contentHashCode()
         result = 31 * result + confidence.hashCode()
+        result = 31 * result + energyQuarter.contentHashCode()
+        result = 31 * result + energyBar.contentHashCode()
         return result
     }
 }

@@ -11,6 +11,7 @@
 set(SOURCES
     automix_jni.cpp
     automix_native.cpp
+    beat_engine.cpp
     arena.cpp
     kissfft/kiss_fft.c
     kissfft/kiss_fftr.c

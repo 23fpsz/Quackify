@@ -26,12 +26,11 @@ private val log = Logs.of(Logs.Module.PLAYER)
 
 /**
  * The JNI face of the native analysis engine: one call per decoded window,
- * the whole window handed over in a single pass and answered as one packed
- * probe. The library carries the arena, the vendored kissfft and the NEON
- * kernels today; the beat grid, key, section and loudness stages land on the
- * same entry in later stages. Nothing calls this yet — the analysis still
- * runs its Kotlin path — and the native flag keeps the door shut until the
- * native grid is proven against the analyzer's own output.
+ * the whole window handed over in a single pass. The library carries the
+ * arena, the vendored kissfft and the NEON kernels, and the native beat core
+ * answers the beat grid, the energy curves and both silence measurements in
+ * one call. [probe] stays as the light foundation probe; windows that want
+ * the grid go through [analyze]; short head windows take [measureSilence].
  */
 internal object AutomixNative {
 
@@ -50,6 +49,29 @@ internal object AutomixNative {
     ) {
         fun ok(): Boolean = status == 0
     }
+
+    data class WindowAnalysis(
+        val status: Int,
+        val bpm: Double,
+        val confidence: Double,
+        val beatStarts: DoubleArray,
+        val barStarts: DoubleArray,
+        val beatsPerBar: Int,
+        val energyQuarter: DoubleArray,
+        val energyBar: DoubleArray,
+        val headSilenceSec: Double,
+        val tailSilenceSec: Double,
+        val stageMs: DoubleArray,
+    ) {
+        fun gridUsable(): Boolean = status == 0 && beatStarts.size >= 2 && bpm > 0.0
+    }
+
+    data class WindowSilence(
+        val headSilenceSec: Double,
+        val tailSilenceSec: Double,
+    )
+
+    const val FLAG_BEAT = 1
 
     @Volatile
     private var available: Boolean? = null
@@ -96,6 +118,75 @@ internal object AutomixNative {
         )
     }
 
+    /**
+     * The full native analysis of one window: the beat grid, the energy curves
+     * and both silence measurements cross the bridge in a single call. Null
+     * means the arguments never reached the core; a returned analysis with
+     * [WindowAnalysis.gridUsable] false carries only the measurements.
+     */
+    fun analyze(
+        pcm: FloatArray,
+        sampleRate: Int,
+        startOffsetSeconds: Double,
+        trackDurationSeconds: Double,
+        flags: Int,
+    ): WindowAnalysis? {
+        if (!available()) return null
+        if (sampleRate <= 0 || pcm.size < sampleRate) return null
+        val packed = runCatching {
+            automixAnalyze(pcm, sampleRate, startOffsetSeconds, trackDurationSeconds, flags)
+        }.onFailure { error -> log.w("automix native analysis failed: ${error.message}") }.getOrNull()
+            ?: return null
+        if (packed.size < ANALYSIS_HEADER_DOUBLES || packed[1].toInt() != ANALYSIS_HEADER_DOUBLES) {
+            log.w("automix native analysis answered with a foreign layout")
+            return null
+        }
+        val nBeats = packed[4].toInt()
+        val nBars = packed[5].toInt()
+        val nQuarter = packed[7].toInt()
+        val nBarEnergy = packed[8].toInt()
+        var cursor = ANALYSIS_HEADER_DOUBLES
+        if (packed.size != cursor + nBeats + nBars + nQuarter + nBarEnergy) return null
+        fun take(count: Int): DoubleArray {
+            val slice = packed.copyOfRange(cursor, cursor + count)
+            cursor += count
+            return slice
+        }
+        return WindowAnalysis(
+            status = packed[0].toInt(),
+            bpm = packed[2],
+            confidence = packed[3],
+            beatStarts = take(nBeats),
+            barStarts = take(nBars),
+            beatsPerBar = packed[6].toInt(),
+            energyQuarter = take(nQuarter),
+            energyBar = take(nBarEnergy),
+            headSilenceSec = packed[9],
+            tailSilenceSec = packed[10],
+            stageMs = doubleArrayOf(packed[11], packed[12], packed[13], packed[14], packed[15]),
+        )
+    }
+
+    /**
+     * The silence-only measurement for short head windows that never earn a
+     * full grid: one call answers both sides with the full entry's thresholds.
+     */
+    fun measureSilence(
+        pcm: FloatArray,
+        sampleRate: Int,
+        windowStartSeconds: Double,
+        trackDurationSeconds: Double,
+    ): WindowSilence? {
+        if (!available()) return null
+        if (sampleRate <= 0 || pcm.isEmpty()) return null
+        val packed = runCatching {
+            automixSilence(pcm, sampleRate, windowStartSeconds, trackDurationSeconds)
+        }.onFailure { error -> log.w("automix native silence failed: ${error.message}") }.getOrNull()
+            ?: return null
+        if (packed.size != 3 || packed[0].toInt() != 0) return null
+        return WindowSilence(packed[1], packed[2])
+    }
+
     private external fun automixProbe(
         pcm: FloatArray,
         sampleRate: Int,
@@ -103,5 +194,22 @@ internal object AutomixNative {
         flags: Int,
     ): FloatArray
 
+    private external fun automixAnalyze(
+        pcm: FloatArray,
+        sampleRate: Int,
+        startOffsetSeconds: Double,
+        trackDurationSeconds: Double,
+        flags: Int,
+    ): DoubleArray
+
+    private external fun automixSilence(
+        pcm: FloatArray,
+        sampleRate: Int,
+        windowStartSeconds: Double,
+        trackDurationSeconds: Double,
+    ): DoubleArray
+
     private const val PROBE_FLOATS = 11
+
+    private const val ANALYSIS_HEADER_DOUBLES = 16
 }

@@ -137,7 +137,15 @@ internal class AutomixAnalysis(private val context: Context) {
         val pcm = mutex.withLock {
             decodeWindow(cut, 0.0, windowSec, budgetMs, token, stillWanted)
         } ?: return null
-        return rememberHeadSilence(cut, pcm)
+        val nativeSilence = withContext(Dispatchers.Default) {
+            runSuspendCatching {
+                AutomixNative.measureSilence(pcm.samples, pcm.rate, 0.0, windowSec)
+            }.getOrNull()
+        }
+        if (nativeSilence != null) {
+            return rememberHeadSilence(cut, nativeSilence.headSilenceSec)
+        }
+        return rememberHeadSilence(cut, leadingSilenceSec(pcm.samples, pcm.rate))
     }
 
     fun interrupt() {
@@ -181,8 +189,46 @@ internal class AutomixAnalysis(private val context: Context) {
         val pcm = mutex.withLock {
             decodeWindow(cut, start, windowSec, budgetMs, token, stillWanted)
         } ?: return null
+        if (AutomixToggles.nativePreferred(context)) {
+            val analysis = withContext(Dispatchers.Default) {
+                runSuspendCatching {
+                    AutomixNative.analyze(
+                        pcm.samples,
+                        pcm.rate,
+                        start,
+                        durationSec,
+                        AutomixNative.FLAG_BEAT,
+                    )
+                }.getOrNull()
+            }
+            if (analysis != null) {
+                rememberTailSilenceNative(cut, analysis, start, windowSec, durationSec)
+                if (start <= 0.0) rememberHeadSilence(cut, analysis.headSilenceSec)
+                if (analysis.gridUsable() && analysis.confidence > 0.0) {
+                    val nativeGrid = TrackGrid(
+                        analysis.bpm,
+                        analysis.beatStarts,
+                        analysis.barStarts,
+                        analysis.confidence,
+                        analysis.energyQuarter,
+                        analysis.energyBar,
+                    )
+                    GridCache.put(context, cacheKey, nativeGrid)
+                    log.i(
+                        "grid '${cut.uri.takeLast(12)}' ${"%.1f".format(nativeGrid.bpm)}bpm " +
+                            "conf=${"%.2f".format(nativeGrid.confidence)} beats=${nativeGrid.beatStarts.size} " +
+                            "bars=${nativeGrid.barStarts.size} native in ${"%.0f".format(analysis.stageMs.sum())}ms"
+                    )
+                    return nativeGrid
+                }
+                log.w(
+                    "native grid declined for '${cut.uri.takeLast(12)}' at ${"%.0f".format(start)}s, " +
+                        "falling back to the Kotlin analyzer"
+                )
+            }
+        }
         rememberTailSilence(cut, pcm, start, durationSec)
-        if (start <= 0.0) rememberHeadSilence(cut, pcm)
+        if (start <= 0.0) rememberHeadSilence(cut, leadingSilenceSec(pcm.samples, pcm.rate))
         val grid = withContext(Dispatchers.Default) {
             runSuspendCatching { TrackAnalyzer.analyze(pcm.samples, pcm.rate, start) }.getOrNull()
         }
@@ -200,6 +246,34 @@ internal class AutomixAnalysis(private val context: Context) {
                 "in ${SystemClock.elapsedRealtime() - startedAt}ms"
         )
         return grid
+    }
+
+    private fun rememberTailSilenceNative(
+        cut: Cut,
+        analysis: AutomixNative.WindowAnalysis,
+        windowStartSec: Double,
+        windowSec: Double,
+        durationSec: Double,
+    ) {
+        if (durationSec - (windowStartSec + windowSec) > END_COVER_TOLERANCE_SECONDS) return
+        GridCache.putSilence(context, cut.cacheKey, analysis.tailSilenceSec)
+        if (analysis.tailSilenceSec >= MIN_TAIL_SILENCE_SECONDS) {
+            log.i(
+                "automix: '${cut.uri.takeLast(12)}' runs silent for the last " +
+                    "${"%.1f".format(analysis.tailSilenceSec)}s, blends will stop at the audible end"
+            )
+        }
+    }
+
+    private fun rememberHeadSilence(cut: Cut, silence: Double): Double {
+        GridCache.putHeadSilence(context, cut.cacheKey, silence)
+        if (silence >= MIN_HEAD_SILENCE_SECONDS) {
+            log.i(
+                "automix: '${cut.uri.takeLast(12)}' opens silent for the first " +
+                    "${"%.1f".format(silence)}s, blends will cue past it"
+            )
+        }
+        return silence
     }
 
     private fun rememberTailSilence(cut: Cut, pcm: Pcm, windowStartSec: Double, durationSec: Double) {
@@ -615,6 +689,8 @@ private object GridCache {
                 csvToDoubles(json.optString("beats")),
                 csvToDoubles(json.optString("bars")),
                 json.optDouble("conf", 0.0),
+                csvToDoubles(json.optString("eq")),
+                csvToDoubles(json.optString("eb")),
             )
         }.getOrNull() ?: return null
         if (!grid.bpm.isFinite() || grid.bpm <= 0.0 || grid.beatStarts.size < 2) return null
@@ -633,10 +709,13 @@ private object GridCache {
         runSuspendCatching {
             val prefs = AppPrefs.prefs(context, STORE)
             val json = JSONObject()
+                .put("v", 2)
                 .put("bpm", grid.bpm)
                 .put("conf", grid.confidence)
                 .put("beats", doublesToCsv(grid.beatStarts))
                 .put("bars", doublesToCsv(grid.barStarts))
+                .put("eq", doublesToCsv(grid.energyQuarter))
+                .put("eb", doublesToCsv(grid.energyBar))
             val editor = prefs.edit().putString(key, json.toString())
             touchIndex(prefs, editor, key)
             editor.apply()

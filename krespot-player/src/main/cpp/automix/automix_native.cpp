@@ -5,6 +5,7 @@
 #include <cstring>
 
 #include "arena.h"
+#include "beat_engine.h"
 #include "neon_kernels.h"
 #include "kissfft/kiss_fft.h"
 #include "kissfft/kiss_fftr.h"
@@ -153,4 +154,111 @@ extern "C" const char* automix_status_name(int status) {
         case AMX_ERR_ARGUMENT: return "bad argument";
         default: return "unknown";
     }
+}
+
+extern "C" int automix_analyze_full(
+    const struct AutomixAnalysisRequest* request,
+    double* beats,
+    long beats_capacity,
+    double* bars,
+    long bars_capacity,
+    double* energy_quarter,
+    long energy_quarter_capacity,
+    double* energy_bar,
+    long energy_bar_capacity,
+    struct AutomixAnalysisReport* out,
+    char* log_buffer,
+    size_t log_capacity) {
+    if (out == nullptr) {
+        report(log_buffer, log_capacity, "the report destination is null");
+        return AMX_ERR_NULL;
+    }
+    std::memset(out, 0, sizeof(*out));
+    if (request == nullptr || request->pcm == nullptr) {
+        report(log_buffer, log_capacity, "the pcm window is null");
+        return AMX_ERR_NULL;
+    }
+    if (request->sample_rate <= 0) {
+        report(log_buffer, log_capacity, "the sample rate must be positive");
+        return AMX_ERR_RATE;
+    }
+    if (request->frames < request->sample_rate) {
+        report(log_buffer, log_capacity, "the window is shorter than one second");
+        return AMX_ERR_FRAMES;
+    }
+    if (beats == nullptr || bars == nullptr || energy_quarter == nullptr || energy_bar == nullptr) {
+        report(log_buffer, log_capacity, "the result arrays must all be present");
+        return AMX_ERR_NULL;
+    }
+
+    struct AutomixArena* arena = automix_arena_create(
+        automix::beat_core_arena_bytes(request->frames));
+    if (arena == nullptr) {
+        report(log_buffer, log_capacity, "the arena could not be carved");
+        return AMX_ERR_OOM;
+    }
+
+    automix::BeatCoreOutput core;
+    std::memset(&core, 0, sizeof(core));
+    core.beats = beats;
+    core.bars = bars;
+    core.energy_quarter = energy_quarter;
+    core.energy_bar = energy_bar;
+
+    struct automix::BeatCoreInput input;
+    input.pcm = request->pcm;
+    input.frames = request->frames;
+    input.sample_rate = request->sample_rate;
+    input.start_offset_seconds = request->start_offset_seconds;
+    input.track_duration_seconds = request->track_duration_seconds;
+    input.flags = request->flags;
+    input.beats_capacity = beats_capacity;
+    input.bars_capacity = bars_capacity;
+    input.energy_quarter_capacity = energy_quarter_capacity;
+    input.energy_bar_capacity = energy_bar_capacity;
+
+    double stage_ms[automix::STAGE_COUNT];
+    const bool ok = automix::run_beat_core(&input, arena, &core, stage_ms, log_buffer, log_capacity);
+    out->status = AMX_OK;
+    out->bpm = core.bpm;
+    out->confidence = core.confidence;
+    out->n_beats = core.n_beats;
+    out->n_bars = core.n_bars;
+    out->beats_per_bar = core.beats_per_bar;
+    out->n_energy_quarter = core.n_energy_quarter;
+    out->n_energy_bar = core.n_energy_bar;
+    out->head_silence_sec = core.head_silence_sec;
+    out->tail_silence_sec = core.tail_silence_sec;
+    for (int i = 0; i < automix::STAGE_COUNT; ++i) out->stage_ms[i] = stage_ms[i];
+    out->arena_bytes = static_cast<double>(automix_arena_capacity(arena));
+    automix_arena_destroy(arena);
+    return ok ? AMX_OK : AMX_ERR_FRAMES;
+}
+
+extern "C" int automix_measure_silence(
+    const float* pcm,
+    long frames,
+    int sample_rate,
+    double window_start_seconds,
+    double track_duration_seconds,
+    double* out_head_silence_sec,
+    double* out_tail_silence_sec,
+    char* log_buffer,
+    size_t log_capacity) {
+    if (pcm == nullptr || out_head_silence_sec == nullptr || out_tail_silence_sec == nullptr) {
+        report(log_buffer, log_capacity, "the silence measurement needs its destinations");
+        return AMX_ERR_NULL;
+    }
+    if (sample_rate <= 0) {
+        report(log_buffer, log_capacity, "the sample rate must be positive");
+        return AMX_ERR_RATE;
+    }
+    if (frames <= 0) {
+        report(log_buffer, log_capacity, "the window carries no samples");
+        return AMX_ERR_FRAMES;
+    }
+    *out_head_silence_sec = automix::measure_head_silence(pcm, frames, sample_rate);
+    *out_tail_silence_sec = automix::measure_tail_silence(
+        pcm, frames, sample_rate, window_start_seconds, track_duration_seconds);
+    return AMX_OK;
 }

@@ -13,6 +13,7 @@ g++ -std=c++17 -O3 -Wall -Wextra -Wno-unused-parameter \
     -I"$CORE" -I"$ROOT/krespot-player/src/main/cpp" \
     "$HOST/automix_host_bench.cpp" \
     "$CORE/automix_native.cpp" \
+    "$CORE/beat_engine.cpp" \
     "$CORE/arena.cpp" \
     "$CORE/neon_kernels_scalar.cpp" \
     "$CORE/kissfft/kiss_fft.c" \
