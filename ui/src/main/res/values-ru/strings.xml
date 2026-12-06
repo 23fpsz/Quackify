@@ -543,6 +543,12 @@
     <string name="local_files_empty">Локальных файлов пока нет</string>
     <string name="local_files_missing_count">Отсутствует локальных файлов: %1$d</string>
     <string name="local_files_all_present">Все локальные файлы на месте</string>
+    <string name="local_files_restore">Восстановить индекс</string>
+    <string name="local_files_restore_desc">Очистка данных приложения опустошает этот список, а загруженные файлы остаются на устройстве в папке Download/Quackify/Local Files. Восстановление пересоберёт список из этих файлов; выбранные с устройства файлы так не вернутся.</string>
+    <string name="local_files_restore_confirm">Восстановить</string>
+    <string name="local_files_restoring">Восстановление…</string>
+    <string name="local_files_restored_count">Восстановлено локальных файлов: %1$d</string>
+    <string name="local_files_restore_none">Нет локальных файлов для восстановления</string>
     <string name="file_name">Имя файла</string>
     <string name="file_location">Расположение</string>
     <string name="file_format">Формат</string>

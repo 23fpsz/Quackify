@@ -531,6 +531,12 @@
     <string name="local_files_empty">暂无本地文件</string>
     <string name="local_files_missing_count">%1$d 个本地文件缺失</string>
     <string name="local_files_all_present">所有本地文件完好</string>
+    <string name="local_files_restore">恢复索引</string>
+    <string name="local_files_restore_desc">清除应用数据会清空此列表，但已下载的文件仍保留在设备的 Download/Quackify/Local Files 文件夹中。恢复将从这些文件重建列表；从设备选择的文件无法通过此方式找回。</string>
+    <string name="local_files_restore_confirm">恢复</string>
+    <string name="local_files_restoring">恢复中…</string>
+    <string name="local_files_restored_count">已恢复 %1$d 个本地文件</string>
+    <string name="local_files_restore_none">没有可恢复的本地文件</string>
     <string name="file_name">文件名</string>
     <string name="file_location">位置</string>
     <string name="file_format">格式</string>

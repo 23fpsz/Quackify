@@ -189,6 +189,12 @@
     <string name="imported_from_device">Imported from device</string>
     <string name="local_files_imported_count">Imported %1$d files</string>
     <string name="local_files_import_none">Nothing new to import</string>
+    <string name="local_files_restore">Restore index</string>
+    <string name="local_files_restore_desc">Clearing app data wiped this list, while the downloaded files stayed on the device in Download/Quackify/Local Files. Restoring rebuilds the list from those files; ones picked from the device can\'t return this way.</string>
+    <string name="local_files_restore_confirm">Restore</string>
+    <string name="local_files_restoring">Restoring…</string>
+    <string name="local_files_restored_count">Restored %1$d local files</string>
+    <string name="local_files_restore_none">No local files found to restore</string>
     <string name="local_playlist_empty">No tracks in this playlist yet</string>
     <string name="local_playlist_track_count">%1$d tracks</string>
     <string name="new_local_playlist">New local playlist</string>

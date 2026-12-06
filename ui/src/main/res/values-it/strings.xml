@@ -144,6 +144,12 @@
     <string name="local_files_empty">Ancora nessun file locale</string>
     <string name="local_files_missing_count">%1$d file locali mancanti</string>
     <string name="local_files_all_present">Tutti i file locali ci sono</string>
+    <string name="local_files_restore">Ripristina indice</string>
+    <string name="local_files_restore_desc">Cancellare i dati dell\'app svuota questo elenco, mentre i file scaricati restano sul dispositivo in Download/Quackify/Local Files. Il ripristino ricostruisce l\'elenco da quei file; quelli scelti dal dispositivo non tornano in questo modo.</string>
+    <string name="local_files_restore_confirm">Ripristina</string>
+    <string name="local_files_restoring">Ripristino…</string>
+    <string name="local_files_restored_count">Ripristinati %1$d file locali</string>
+    <string name="local_files_restore_none">Nessun file locale da ripristinare</string>
     <string name="file_name">Nome del file</string>
     <string name="file_location">Posizione</string>
     <string name="file_format">Formato</string>

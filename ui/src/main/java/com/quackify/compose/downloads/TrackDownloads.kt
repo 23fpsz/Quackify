@@ -60,6 +60,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -121,6 +122,7 @@ object TrackDownloads {
     private const val STORE = "local_files.json"
     private const val LYRICS_STORE = "local_lyrics.json"
     private const val IMPORT_URI_PREFIX = "local:import:"
+    private const val RESTORE_URI_PREFIX = "local:restore:"
     private const val CHANNEL_ID = "quackify.downloads"
 
     /** The foreground service's own face: the active flight's live progress. */
@@ -502,6 +504,74 @@ object TrackDownloads {
         }
         if (added > 0) persist(app)
         return added
+    }
+
+    suspend fun restoreFromDisk(context: Context): Int = withContext(Dispatchers.IO) {
+        load(context)
+        val resolver = context.contentResolver
+        var restored = 0
+        if (Build.VERSION.SDK_INT >= 29) {
+            runSuspendCatching {
+                resolver.query(
+                    MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+                    arrayOf(
+                        MediaStore.MediaColumns._ID,
+                        MediaStore.MediaColumns.DISPLAY_NAME,
+                        MediaStore.MediaColumns.DATA,
+                        MediaStore.MediaColumns.SIZE,
+                        MediaStore.MediaColumns.DATE_MODIFIED,
+                    ),
+                    "${MediaStore.MediaColumns.RELATIVE_PATH} LIKE ? AND ${MediaStore.MediaColumns.IS_PENDING}=0",
+                    arrayOf("$RELATIVE_DIR/%"),
+                    "${MediaStore.MediaColumns.DATE_MODIFIED} ASC",
+                )
+            }.getOrNull()?.use { cursor ->
+                while (cursor.moveToNext()) {
+                    val rowId = cursor.getLong(0)
+                    val name = cursor.getString(1).orEmpty()
+                    val path = cursor.getString(2).orEmpty()
+                    if (name.isBlank()) continue
+                    if (landed.value.any { it.fileName == name || (path.isNotBlank() && it.filePath == path) }) continue
+                    val contentUri = ContentUris.withAppendedId(MediaStore.Downloads.EXTERNAL_CONTENT_URI, rowId)
+                    val meta = readAudioMeta(context, contentUri, name)
+                    landed.value = landed.value + LocalFileEntry(
+                        uri = "$RESTORE_URI_PREFIX$rowId",
+                        title = meta.first,
+                        artist = meta.second,
+                        imageUrl = null,
+                        fileName = name,
+                        filePath = path,
+                        bytes = cursor.getLong(3),
+                        downloadedAt = cursor.getLong(4) * 1000L,
+                    )
+                    restored++
+                }
+            }
+        } else {
+            val dir = File(
+                Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
+                "Quackify/Local Files",
+            )
+            runSuspendCatching { dir.listFiles().orEmpty().filter { it.isFile } }
+                .getOrDefault(emptyList())
+                .forEach { file ->
+                    if (landed.value.any { it.fileName == file.name || it.filePath == file.absolutePath }) return@forEach
+                    val meta = readAudioMeta(context, Uri.fromFile(file), file.name)
+                    landed.value = landed.value + LocalFileEntry(
+                        uri = "$RESTORE_URI_PREFIX${file.name.hashCode()}",
+                        title = meta.first,
+                        artist = meta.second,
+                        imageUrl = null,
+                        fileName = file.name,
+                        filePath = file.absolutePath,
+                        bytes = file.length(),
+                        downloadedAt = file.lastModified(),
+                    )
+                    restored++
+                }
+        }
+        if (restored > 0) persist(context)
+        restored
     }
 
     private fun readAudioMeta(context: Context, uri: Uri, displayName: String): Pair<String, String> {

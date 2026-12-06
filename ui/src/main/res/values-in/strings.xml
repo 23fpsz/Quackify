@@ -206,6 +206,12 @@
     <string name="local_files_empty">Belum ada file lokal</string>
     <string name="local_files_missing_count">%1$d file lokal hilang</string>
     <string name="local_files_all_present">Semua file lokal aman</string>
+    <string name="local_files_restore">Pulihkan indeks</string>
+    <string name="local_files_restore_desc">Menghapus data aplikasi memboroskan daftar ini, sementara file unduhan tetap ada di perangkat dalam Download/Quackify/Local Files. Memulihkan akan membangun ulang daftar dari file-file itu; file yang dipilih dari perangkat tidak bisa kembali dengan cara ini.</string>
+    <string name="local_files_restore_confirm">Pulihkan</string>
+    <string name="local_files_restoring">Memulihkan…</string>
+    <string name="local_files_restored_count">%1$d file lokal dipulihkan</string>
+    <string name="local_files_restore_none">Tidak ada file lokal untuk dipulihkan</string>
     <string name="file_name">Nama file</string>
     <string name="file_location">Lokasi</string>
     <string name="file_format">Format</string>

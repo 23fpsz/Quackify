@@ -39,6 +39,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -67,6 +68,7 @@ import com.quackify.compose.sheets.EncoreModalBottomSheet
 import com.quackify.compose.theme.EncoreColors
 import com.quackify.compose.theme.EncoreTheme
 import com.quackify.compose.theme.rememberBottomPadding
+import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 import java.text.DateFormat
 
@@ -74,9 +76,12 @@ import java.text.DateFormat
 fun LocalFilesScreen(onBackClick: () -> Unit) {
     val context = LocalContext.current
     val toast = rememberQuackifyToastState()
+    val restoreScope = rememberCoroutineScope()
     val allEntries = TrackDownloads.rememberRegistry(context)
     val bottomPadding = rememberBottomPadding()
     var openEntry by remember { mutableStateOf<TrackDownloads.LocalFileEntry?>(null) }
+    var restoreSheetOpen by remember { mutableStateOf(false) }
+    var restoreBusy by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf<TrackDownloads.LocalFileEntry?>(null) }
     var addToPlaylist by remember { mutableStateOf<TrackDownloads.LocalFileEntry?>(null) }
     var selectedPlaylistId by remember { mutableStateOf<String?>(null) }
@@ -183,6 +188,12 @@ fun LocalFilesScreen(onBackClick: () -> Unit) {
                             }
                         }
                         .padding(horizontal = 12.dp, vertical = 8.dp)
+                )
+                EncoreIconButton(
+                    iconRes = R.drawable.encore_icon_reload_24,
+                    contentDescription = stringResource(R.string.local_files_restore),
+                    onClick = { if (!restoreBusy) restoreSheetOpen = true },
+                    tint = EncoreColors.TextPrimary
                 )
             }
 
@@ -415,6 +426,29 @@ fun LocalFilesScreen(onBackClick: () -> Unit) {
                 )
             },
             onDismiss = { confirmDelete = null }
+        )
+    }
+
+    if (restoreSheetOpen) {
+        LocalRestoreSheet(
+            busy = restoreBusy,
+            onDismiss = { if (!restoreBusy) restoreSheetOpen = false },
+            onRestore = {
+                if (restoreBusy) return@LocalRestoreSheet
+                restoreBusy = true
+                restoreScope.launch {
+                    val restored = TrackDownloads.restoreFromDisk(context)
+                    restoreBusy = false
+                    restoreSheetOpen = false
+                    toast.show(
+                        if (restored > 0) {
+                            context.getString(R.string.local_files_restored_count, restored)
+                        } else {
+                            context.getString(R.string.local_files_restore_none)
+                        }
+                    )
+                }
+            }
         )
     }
 }
@@ -1086,6 +1120,91 @@ private fun LocalPlaylistOptionsSheet(
                         color = EncoreColors.Error
                     )
                 )
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun LocalRestoreSheet(
+    busy: Boolean,
+    onDismiss: () -> Unit,
+    onRestore: () -> Unit,
+) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    EncoreModalBottomSheet(
+        onDismissRequest = onDismiss,
+        properties = DarkSystemBarsSheet,
+        sheetState = sheetState,
+        containerColor = EncoreColors.Card,
+        dragHandle = {
+            Box(
+                modifier = Modifier
+                    .padding(vertical = 10.dp)
+                    .width(36.dp)
+                    .height(4.dp)
+                    .clip(RoundedCornerShape(2.dp))
+                    .background(Color.White.copy(alpha = 0.3f))
+            )
+        }
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(horizontal = 16.dp, vertical = 8.dp)
+        ) {
+            Text(
+                text = stringResource(R.string.local_files_restore),
+                style = EncoreTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
+            )
+            Text(
+                text = stringResource(R.string.local_files_restore_desc),
+                style = EncoreTheme.typography.bodySmall.copy(color = EncoreColors.TextSecondary),
+                modifier = Modifier.padding(top = 8.dp, bottom = 20.dp)
+            )
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(24.dp))
+                        .clickable(enabled = !busy, onClick = onDismiss)
+                        .padding(horizontal = 28.dp, vertical = 12.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = stringResource(R.string.cancel),
+                        style = EncoreTheme.typography.bodyMedium.copy(
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White,
+                            fontSize = 14.sp
+                        )
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(24.dp))
+                        .background(EncoreColors.Green.copy(alpha = if (busy) 0.4f else 1f))
+                        .clickable(enabled = !busy, onClick = onRestore)
+                        .padding(horizontal = 32.dp, vertical = 12.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = stringResource(
+                            if (busy) R.string.local_files_restoring
+                            else R.string.local_files_restore_confirm
+                        ),
+                        style = EncoreTheme.typography.bodyMedium.copy(
+                            fontWeight = FontWeight.Bold,
+                            color = Color.Black,
+                            fontSize = 14.sp
+                        )
+                    )
+                }
             }
             Spacer(modifier = Modifier.height(8.dp))
         }
