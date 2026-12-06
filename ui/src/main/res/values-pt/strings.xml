@@ -328,6 +328,8 @@
     <string name="settings_and_privacy">Configurações e privacidade</string>
     <string name="artist_blocked">Artista bloqueado</string>
     <string name="artist_unblocked">Artista desbloqueado</string>
+    <string name="banned_artists_empty">Nenhum artista bloqueado</string>
+    <string name="artist_banned_in_this_account">Artistas bloqueados nesta conta</string>
     <string name="allow_this_artist_to_play">Permitir que este artista toque</string>
     <string name="dont_play_this_artist">Não tocar este artista</string>
     <string name="exclude_from_taste_profile">Excluir do seu perfil de gosto</string>

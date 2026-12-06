@@ -109,6 +109,7 @@ import com.quackify.backend.core.log.Logs
 import com.quackify.backend.core.store.StreamSource
 import com.quackify.backend.core.store.StreamSources
 import com.quackify.backend.player.SongCache
+import com.quackify.compose.bans.ArtistBans
 import com.quackify.compose.components.EncoreIconButton
 import com.quackify.compose.components.QuackifyToastState
 import com.quackify.compose.components.StartupNoticeDialog
@@ -126,6 +127,7 @@ import com.quackify.compose.player.LYRICS_OFFSET_TENTHS_MIN
 import com.quackify.compose.player.TRANSLATION_DEVICE_LANGUAGE
 import com.quackify.compose.player.WordSyncEffect
 import com.quackify.compose.sheets.AppLanguageSheet
+import com.quackify.compose.sheets.ArtistBansSheet
 import com.quackify.compose.sheets.DeleteConfirmDialog
 import com.quackify.compose.sheets.LyricsProviderSheet
 import com.quackify.compose.sheets.PlayerButtonsConfigSheet
@@ -394,6 +396,7 @@ fun SettingsScreen(
     var lyricsProviderSheetOpen by remember { mutableStateOf(false) }
     var translationLanguageSheetOpen by remember { mutableStateOf(false) }
     var appLanguageSheetOpen by remember { mutableStateOf(false) }
+    var artistBansSheetOpen by remember { mutableStateOf(false) }
     var streamSources by remember { mutableStateOf(StreamSources.order(context)) }
     var streamSourcesLock by remember { mutableStateOf(StreamSources.locked(context)) }
     var streamSourcesSheetOpen by remember { mutableStateOf(openStreamSourcesDirect) }
@@ -554,6 +557,41 @@ fun SettingsScreen(
                         ).joinToString(" · ")
                         if (detail.isNotBlank()) {
                             SettingsInfoRow(title = stringResource(R.string.plan), value = detail)
+                        }
+                        // The account's own ban list: every artist banned
+                        // through their page collects here — one tap opens
+                        // the list, and the sheet lifts a ban without going
+                        // back to the artist's page. No session, no list:
+                        // the row waits for a login like the Log out row
+                        // beside it.
+                        if (signedIn) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .clickable { artistBansSheetOpen = true }
+                                    .padding(vertical = 12.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.artist_banned_in_this_account),
+                                    style = EncoreTheme.typography.bodyMedium.copy(
+                                        fontWeight = FontWeight.Medium,
+                                        color = EncoreColors.TextPrimary
+                                    )
+                                )
+                                Text(
+                                    text = ArtistBans.uris.size.toString(),
+                                    style = EncoreTheme.typography.bodySmallBold.copy(color = EncoreColors.Green)
+                                )
+                            }
+                            if (artistBansSheetOpen) {
+                                ArtistBansSheet(
+                                    onDismiss = { artistBansSheetOpen = false },
+                                    toastState = toastState
+                                )
+                            }
                         }
                         // With no session there is nothing to log out of, so
                         // the row stays visible but grey and inert; a custom

@@ -794,6 +794,8 @@
     <string name="playing_from_home">Playing from home</string>
     <string name="artist_blocked">Artist blocked</string>
     <string name="artist_unblocked">Artist unblocked</string>
+    <string name="banned_artists_empty">No banned artists</string>
+    <string name="artist_banned_in_this_account">Artist banned in this account</string>
     <string name="couldnt_update_this_artist">Couldn\'t update this artist</string>
     <string name="excluded_from_taste_profile">Excluded from your taste profile</string>
     <string name="included_in_taste_profile">Included in your taste profile</string>
