@@ -681,6 +681,9 @@ internal fun MainActivity.ShellAppHostSection(
             episodeLoading = episodeLoading,
             folderItems = folderItems,
             folderLoading = folderItems == null,
+            onFolderPlayAll = { playlists, title ->
+                onFolderPlayAllHandler(scope, context, bridge, playlists, title)
+            },
         ),
         onHomeEntered = updates::onHomeEntered,
         userDisplayName = account?.name?.takeIf { it.isNotBlank() } ?: "Quackify",
@@ -1255,6 +1258,50 @@ internal fun MainActivity.onArtistPlayAllHandler(
             } else {
                 val name = artistDetail?.name?.takeIf { it.isNotBlank() } ?: artistUri
                 bridge.playCustomQueue(queue, name)
+            }
+        } finally {
+            playAllBusy = false
+        }
+    }
+}
+
+internal fun MainActivity.onFolderPlayAllHandler(
+    scope: kotlinx.coroutines.CoroutineScope,
+    context: Context,
+    bridge: PlaybackBridge,
+    playlists: List<com.quackify.compose.library.LibraryItem>,
+    title: String,
+) {
+    if (playAllBusy) return
+    if (playlists.isEmpty()) return
+    playAllBusy = true
+    Toast.makeText(context, context.getString(R.string.play_all_building_queue), Toast.LENGTH_SHORT).show()
+    scope.launch {
+        try {
+            val queue = ArrayList<String>()
+            for (playlist in playlists) {
+                val detail = runSuspendCatching {
+                    Krespot.collections.collection(context, playlist.uri, hydrateSaved = false)
+                }.getOrNull() ?: continue
+                for (track in detail.tracks) {
+                    if (track.uri.isNotBlank()) queue += track.uri
+                }
+                var offset = detail.offset + detail.fetched
+                while (detail.hasMore) {
+                    val page = runSuspendCatching {
+                        Krespot.collections.collectionMore(context, playlist.uri, offset)
+                    }.getOrNull() ?: break
+                    for (track in page.rows) {
+                        if (track.uri.isNotBlank()) queue += track.uri
+                    }
+                    if (!page.hasMore) break
+                    offset += page.fetched
+                }
+            }
+            if (queue.isEmpty()) {
+                Toast.makeText(context, context.getString(R.string.play_all_nothing_to_play), Toast.LENGTH_SHORT).show()
+            } else {
+                bridge.playCustomQueue(queue, title)
             }
         } finally {
             playAllBusy = false

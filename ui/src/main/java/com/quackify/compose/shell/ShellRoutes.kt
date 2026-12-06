@@ -967,6 +967,7 @@ internal fun ShellFolderRoute(
     env: ShellRouteEnv,
     items: List<LibraryItem>?,
     loading: Boolean,
+    onFolderPlayAll: ((playlists: List<LibraryItem>, title: String) -> Unit)? = null,
 ) {
     ShellFolderPane(
         items = items,
@@ -1000,9 +1001,10 @@ internal fun ShellFolderRoute(
             )
         },
         onPlayClick = {
-            val firstItem = items?.firstOrNull()
-            if (firstItem != null && firstItem.type == LibraryItemType.PLAYLIST) {
-                env.openPlaylist(firstItem.title, firstItem.uri, firstItem.imageUrl)
+            val playlists = items.orEmpty()
+                .filter { it.type == LibraryItemType.PLAYLIST && it.uri.startsWith("spotify:playlist:") }
+            if (playlists.isNotEmpty()) {
+                onFolderPlayAll?.invoke(playlists, env.active.folderTitle)
             }
         }
     )
