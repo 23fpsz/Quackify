@@ -2246,7 +2246,11 @@ private fun Modifier.idleArtworkGlow(
     // halo rings around all four sides: each stroke rides centered on the
     // cover's own edge — the cover hides its inner half, the outer half
     // breathes out — and each ring further out is fainter, the same
-    // light on every side instead of a lamp under the cover
+    // light on every side instead of a lamp under the cover. The steps
+    // stay close enough that the halo reads as one breath fading out
+    // rather than a ladder of separate rings, and the whole reach is
+    // strong enough to survive a dark dominant color sinking into a
+    // dark room behind it.
     fun ring(widthPx: Float, ringAlpha: Float) {
         drawRoundRect(
             color = color.copy(alpha = ringAlpha * alpha),
@@ -2256,16 +2260,18 @@ private fun Modifier.idleArtworkGlow(
             style = Stroke(widthPx),
         )
     }
-    ring(2.dp.toPx(), 0.40f)
-    ring(6.dp.toPx(), 0.22f)
-    ring(14.dp.toPx(), 0.10f)
-    ring(26.dp.toPx(), 0.05f)
+    ring(2.dp.toPx(), 0.48f)
+    ring(5.dp.toPx(), 0.34f)
+    ring(9.dp.toPx(), 0.24f)
+    ring(14.dp.toPx(), 0.16f)
+    ring(21.dp.toPx(), 0.10f)
+    ring(30.dp.toPx(), 0.06f)
     drawContent()
     // lit rim just inside the cover's edge, fading inward: the cover's
     // own border aglow from within, drawn over the cover itself
     val rim = 3.dp.toPx()
     drawRoundRect(
-        color = color.copy(alpha = 0.5f * alpha),
+        color = color.copy(alpha = 0.62f * alpha),
         topLeft = Offset(left + rim / 2f, top + rim / 2f),
         size = Size(side - rim, side - rim),
         cornerRadius = CornerRadius((cornerPx - rim / 2f).coerceAtLeast(0f)),
@@ -2273,7 +2279,7 @@ private fun Modifier.idleArtworkGlow(
     )
     val rimFade = 7.dp.toPx()
     drawRoundRect(
-        color = color.copy(alpha = 0.18f * alpha),
+        color = color.copy(alpha = 0.28f * alpha),
         topLeft = Offset(left + rimFade / 2f, top + rimFade / 2f),
         size = Size(side - rimFade, side - rimFade),
         cornerRadius = CornerRadius((cornerPx - rimFade / 2f).coerceAtLeast(0f)),
