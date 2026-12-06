@@ -483,6 +483,7 @@ internal class ShellLocalState {
     var isPlaying by mutableStateOf(false)
     var trackTitle by mutableStateOf("")
     var artist by mutableStateOf("")
+    val lyricsFullscreen = mutableStateOf(false)
     var progress by mutableFloatStateOf(0f)
     var positionMs by mutableLongStateOf(0L)
     var isLiked by mutableStateOf(false)

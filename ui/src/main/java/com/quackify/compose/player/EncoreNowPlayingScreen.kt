@@ -426,9 +426,10 @@ fun EncoreNowPlayingScreen(
     showLyricsCard: Boolean = true,
     previousTrack: TrackItem? = null,
     nextTrack: TrackItem? = null,
-    onSkipToPreviousClick: () -> Unit = {}
+    onSkipToPreviousClick: () -> Unit = {},
+    lyricsFullscreenState: androidx.compose.runtime.MutableState<Boolean> = remember { mutableStateOf(false) },
 ) {
-    var isLyricsFullscreen by remember { mutableStateOf(false) }
+    var isLyricsFullscreen by lyricsFullscreenState
     var isLyricsShareOpen by remember { mutableStateOf(false) }
     var isLyricsMenuOpen by remember { mutableStateOf(false) }
     var isTranslationLanguageSheetOpen by remember { mutableStateOf(false) }
@@ -5314,6 +5315,11 @@ private fun FullscreenLyricsView(
     val deepFeelPalette = rememberDeepFeelPalette(artworkColor)
     val coolReaderActive = LyricsOptions.coolLyricsEnabled && !handoffExit &&
         sheetLyrics.any { it.isWordSynced }
+    val coolReaderHolds = LyricsOptions.coolLyricsEnabled && sheetLyrics.any { it.isWordSynced }
+    DisposableEffect(coolReaderHolds) {
+        LyricsOptions.coolReaderHoldsWindow = coolReaderHolds
+        onDispose { LyricsOptions.coolReaderHoldsWindow = false }
+    }
     val deepVisuals = deepFeel || coolReaderActive
     val glowPhases = if (deepVisuals) rememberDeepFeelGlowPhases() else null
     val flowPhases = if (deepVisuals) rememberDeepFeelFlowPhases() else null

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.Alignment
@@ -313,11 +314,15 @@ private fun NowPlayingScreenLayer(
     val effectiveCanSkipPrevious = if (remoteCtl) playbackState?.remoteCanSkipPrev ?: true else true
     val effectiveCanSeek = if (remoteCtl) playbackState?.remoteCanSeek ?: true else true
 
+    LaunchedEffect(visible, docked, landscapeDual) {
+        if (!visible && !docked && !landscapeDual) env.local.lyricsFullscreen.value = false
+    }
     ShellNowPlaying(
         visible = visible,
         docked = docked,
         landscapeDual = landscapeDual,
         modifier = modifier,
+        lyricsFullscreenState = env.local.lyricsFullscreen,
         title = env.playerIdentity.title,
         artist = env.playerIdentity.artist,
         contextHeader = contextHeader,
