@@ -54,6 +54,8 @@ import org.json.JSONTokener
 import kotlin.coroutines.resume
 import com.quackify.backend.core.log.Logs
 import com.quackify.backend.core.util.runSuspendCatching
+import okhttp3.OkHttpClient
+import okhttp3.Request
 
 const val LOGIN_URL =
     "https://accounts.spotify.com/login?continue=https%3A%2F%2Fopen.spotify.com%2F"
@@ -76,6 +78,45 @@ data class LoginWebError(
     /** True when the failure looks like a missing/flaky connection, which the
      * error view can auto-retry as soon as the network watchdog says we are back. */
     val causedByNetwork: Boolean get() = kind == Kind.OFFLINE
+}
+
+private val spotifyIdentityClient by lazy {
+    OkHttpClient.Builder().followRedirects(true).followSslRedirects(true).build()
+}
+
+/** The webview stamps the flavor's applicationId into X-Requested-With on
+ *  every request, and the accounts risk engine only accepts Spotify's own
+ *  com.spotify.music — the exact reason login works only on the spotify
+ *  flavor and fails on standard. Interception re-issues GETs with Spotify's
+ *  package stamped in; POST bodies are not reachable from
+ *  WebResourceRequest, so non-GETs keep flowing through the webview's own
+ *  stack. Accept-Encoding is dropped so OkHttp negotiates its own and
+ *  hands the body back already decompressed. */
+private fun spotifyIdentityRequest(request: WebResourceRequest?): WebResourceResponse? {
+    if (request == null) return null
+    val url = request.url ?: return null
+    val scheme = url.scheme ?: return null
+    if (!scheme.equals("http", ignoreCase = true) && !scheme.equals("https", ignoreCase = true)) return null
+    if (!request.method.equals("GET", ignoreCase = true)) return null
+    val headers = request.requestHeaders.toMutableMap()
+    headers["X-Requested-With"] = "com.spotify.music"
+    headers.remove("Accept-Encoding")
+    val forwarded = Request.Builder()
+        .url(url.toString())
+        .apply { headers.forEach { (name, value) -> header(name, value) } }
+        .build()
+    val response = runCatching { spotifyIdentityClient.newCall(forwarded).execute() }.getOrNull()
+        ?: return null
+    val body = response.body ?: run { response.close(); return null }
+    val mime = response.header("Content-Type")?.substringBefore(';') ?: "text/plain"
+    return WebResourceResponse(
+        mime,
+        null,
+        response.code,
+        response.message,
+        mapOf("Content-Type" to (response.header("Content-Type") ?: "text/plain")),
+        body.byteStream(),
+    )
 }
 
 class LoginWebViewHost(val context: Context, private val startUrl: String = LOGIN_URL) {
@@ -199,6 +240,11 @@ class LoginWebViewHost(val context: Context, private val startUrl: String = LOGI
         )
         webView.addJavascriptInterface(bridge, "AndLogin")
         webView.webViewClient = object : WebViewClient() {
+            override fun shouldInterceptRequest(
+                view: WebView?,
+                request: WebResourceRequest?,
+            ): WebResourceResponse? = spotifyIdentityRequest(request)
+
             override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
                 super.onPageStarted(view, url, favicon)
                 log.i("onPageStarted $url")
@@ -311,6 +357,11 @@ class LoginWebViewHost(val context: Context, private val startUrl: String = LOGI
                 log.i("onCreateWindow dialog=$isDialog gesture=$isUserGesture")
                 val child = buildWebView(webContext, container)
                 child.webViewClient = object : WebViewClient() {
+                    override fun shouldInterceptRequest(
+                        view: WebView?,
+                        request: WebResourceRequest?,
+                    ): WebResourceResponse? = spotifyIdentityRequest(request)
+
                     override fun onPageStarted(v: WebView?, url: String?, favicon: Bitmap?) {
                         super.onPageStarted(v, url, favicon)
                         log.i("popup.onPageStarted $url")
