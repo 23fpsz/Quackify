@@ -1,6 +1,7 @@
 package com.quackify.compose.screens
 
 import android.annotation.SuppressLint
+import android.graphics.Bitmap
 import android.view.ViewGroup
 import android.webkit.JsResult
 import android.webkit.WebChromeClient
@@ -25,6 +26,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.viewinterop.AndroidView
+import com.quackify.backend.core.webview.GaNeutralizer
 import com.quackify.compose.R
 import com.quackify.compose.sheets.WebViewReloadSheet
 import com.quackify.compose.theme.EncoreColors
@@ -60,6 +62,9 @@ private const val TOKEN_PROBE = """
 /** The store only holds the credential once the client has finished booting. */
 private const val MAX_PROBES = 12
 private const val PROBE_RETRY_MS = 500L
+
+/** The only origin the Discord sign-in flow lives on. */
+private const val DISCORD_ORIGIN = "https://discord.com"
 
 /** Marks a WebView as an "Android Browser 4.0" the page refuses to serve. */
 private val WEBVIEW_UA_TOKEN = Regex("""Version/\d+(\.\d+)*\s*""")
@@ -170,6 +175,14 @@ fun PresenceLoginScreen(
                         settings.domStorageEnabled = true
                         settings.userAgentString = presenceUserAgent(settings.userAgentString)
 
+                        // The page's trackers never see the sign-in: the
+                        // neutralizer stands at document-start when the
+                        // WebView provider allows it, and the page-start
+                        // path in the client below takes over when it
+                        // cannot.
+                        val gaAtDocumentStart =
+                            GaNeutralizer.install(this, setOf(DISCORD_ORIGIN))
+
                         var captured = false
                         var probes = 0
 
@@ -181,6 +194,16 @@ fun PresenceLoginScreen(
                         }
 
                         webViewClient = object : WebViewClient() {
+                            override fun onPageStarted(
+                                view: WebView?,
+                                url: String?,
+                                favicon: Bitmap?,
+                            ) {
+                                if (!gaAtDocumentStart) {
+                                    view?.evaluateJavascript(GaNeutralizer.CONTENT, null)
+                                }
+                            }
+
                             @Deprecated("Deprecated in Java")
                             override fun shouldOverrideUrlLoading(
                                 view: WebView,
