@@ -509,7 +509,6 @@ internal class ShellLocalState {
     var creditsTrack by mutableStateOf<TrackItem?>(null)
     var artistListTrack by mutableStateOf<TrackItem?>(null)
     var addTrackTarget by mutableStateOf<TrackItem?>(null)
-    var addToPlaylistFromHeart by mutableStateOf(false)
     var sleepTimer by mutableStateOf<SleepTimerOption?>(null)
     var sleepTimerEndsAtMs by mutableLongStateOf(0L)
 }
