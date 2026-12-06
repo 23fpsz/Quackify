@@ -227,14 +227,22 @@ object CollectionSource {
         else -> 0L
     }
 
+    // One set of formatters per thread (SimpleDateFormat is not thread-safe)
+    // instead of a new one for every row of every page.
+    private val isoFormats = object : ThreadLocal<List<java.text.SimpleDateFormat>>() {
+        override fun initialValue(): List<java.text.SimpleDateFormat> = ISO_PATTERNS.map { pattern ->
+            java.text.SimpleDateFormat(pattern, java.util.Locale.US).apply {
+                timeZone = java.util.TimeZone.getTimeZone("UTC")
+                isLenient = false
+            }
+        }
+    }
+
     private fun parseIso(text: String): Long {
         if (text.isBlank()) return 0L
-        for (pattern in ISO_PATTERNS) {
+        for (format in isoFormats.get().orEmpty()) {
             val parsed = runSuspendCatching {
-                java.text.SimpleDateFormat(pattern, java.util.Locale.US).apply {
-                    timeZone = java.util.TimeZone.getTimeZone("UTC")
-                    isLenient = false
-                }.parse(text)
+                format.parse(text)
             }.getOrNull()
             if (parsed != null) return parsed.time
         }
