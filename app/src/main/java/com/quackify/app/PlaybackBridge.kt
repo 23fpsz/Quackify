@@ -585,10 +585,19 @@ class PlaybackBridge(private val context: Context) {
         java.util.concurrent.ConcurrentHashMap<String, Boolean>()
     )
 
-    private var decorateJob: Job? = null
+    /**
+     * Songs whose metadata request is still out. A new queue update asks only
+     * for the songs not already in flight and leaves running requests alone:
+     * it used to cancel the running one and start over, so with the queue
+     * changing every few seconds the titles could take a long time to land.
+     */
+    private val decorateInFlight = java.util.Collections.newSetFromMap(
+        java.util.concurrent.ConcurrentHashMap<String, Boolean>()
+    )
 
+    /** Bumped when the metadata cache is dropped (account change, stop). */
     @Volatile
-    private var decoratePending: List<String> = emptyList()
+    private var decorateGeneration = 0L
 
     @Volatile
     private var resumeRow = -1
@@ -1582,6 +1591,8 @@ class PlaybackBridge(private val context: Context) {
         queuedTail = emptyList()
         rearrangedUris = emptyList()
         decorated.clear()
+        decorateGeneration++
+        decorateInFlight.clear()
         undecoratable.clear()
         resumeRow = -1
         advancing = false
@@ -1639,6 +1650,8 @@ class PlaybackBridge(private val context: Context) {
         queuedTail = emptyList()
         rearrangedUris = emptyList()
         decorated.clear()
+        decorateGeneration++
+        decorateInFlight.clear()
         undecoratable.clear()
         resumeRow = -1
         advancing = false
@@ -5566,15 +5579,18 @@ class PlaybackBridge(private val context: Context) {
     }
 
     private fun scheduleDecorate(uris: List<String>) {
-        if (uris.isEmpty()) return
-        if (uris == decoratePending && decorateJob?.isActive == true) return
-        decoratePending = uris
-        decorateJob?.cancel()
-        decorateJob = scope.launch {
-            val rows = runSuspendCatching { TrackSource.decorate(context, uris) }.getOrDefault(emptyMap())
-            decoratePending = emptyList()
-            if (!isActive) return@launch
-            uris.forEach { uri -> if (rows[uri] == null) undecoratable += uri }
+        val wanted = uris.filter { it.isNotBlank() && it !in decorateInFlight }.distinct()
+        if (wanted.isEmpty()) return
+        decorateInFlight += wanted
+        val generation = decorateGeneration
+        scope.launch {
+            val rows = try {
+                runSuspendCatching { TrackSource.decorate(context, wanted) }.getOrDefault(emptyMap())
+            } finally {
+                decorateInFlight -= wanted.toSet()
+            }
+            if (!isActive || generation != decorateGeneration) return@launch
+            wanted.forEach { uri -> if (rows[uri] == null) undecoratable += uri }
             rows.forEach { (uri, track) ->
                 decorated[uri] = TrackItem(
                     title = track.title,
@@ -5605,7 +5621,7 @@ class PlaybackBridge(private val context: Context) {
                     )
                 }
             }
-            log.i("decorated ${rows.size} of ${uris.size} upcoming row(s)")
+            log.i("decorated ${rows.size} of ${wanted.size} upcoming row(s)")
             publishQueue(connect.cluster.value)
             refreshVideoFlags()
         }
