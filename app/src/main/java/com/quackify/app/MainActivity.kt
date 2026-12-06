@@ -1077,7 +1077,19 @@ class MainActivity : ComponentActivity() {
         val libraryRevision by Krespot.library.revision.collectAsState()
 
         LaunchedEffect(libraryRevision) {
-            val page = Krespot.library.page(context)
+            var page = Krespot.library.page(context)
+            // A fresh login lands here with no shelf cache behind it, and the
+            // one shot can die on the young token's first moments — the
+            // revision only bumps on an explicit invalidate, so a failure used
+            // to leave the library tab spinning for the rest of the run. A
+            // short ladder of retries closes the gap; a revision change while
+            // waiting cancels this run for the newer one.
+            var retries = 0
+            while (page == null && retries < 3 && EncoreAuth.isLoggedIn(context)) {
+                delay(2_000L * (retries + 1))
+                page = Krespot.library.page(context)
+                retries++
+            }
             libraryItems = page?.items?.map { item ->
                 LibraryItem(
                     title = item.title,
