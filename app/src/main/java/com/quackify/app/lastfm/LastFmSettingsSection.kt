@@ -52,6 +52,7 @@ import com.quackify.compose.R
 import com.quackify.compose.sheets.FineTuneSliderSheet
 import com.quackify.compose.theme.EncoreColors
 import com.quackify.compose.theme.EncoreTheme
+import com.quackify.compose.theme.encoreCardSurface
 import kotlinx.coroutines.launch
 
 @Composable
@@ -109,7 +110,7 @@ fun LastFmSettingsSection(
                 modifier = Modifier
                     .size(48.dp)
                     .clip(RoundedCornerShape(10.dp))
-                    .background(EncoreColors.CardElevated),
+                    .encoreCardSurface(RoundedCornerShape(10.dp), elevated = true),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
@@ -253,7 +254,7 @@ fun LastFmSettingsSection(
                     .fillMaxWidth()
                     .padding(vertical = 4.dp)
                     .clip(RoundedCornerShape(24.dp))
-                    .background(EncoreColors.Card)
+                    .encoreCardSurface(RoundedCornerShape(24.dp))
                     .border(1.dp, EncoreColors.Error.copy(alpha = 0.35f), RoundedCornerShape(24.dp))
                     .clickable {
                         LastFmSecureStore.clearSessionKey(context)
@@ -307,7 +308,7 @@ fun LastFmSettingsSection(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(10.dp))
-                    .background(EncoreColors.Card)
+                    .encoreCardSurface(RoundedCornerShape(10.dp))
                     .padding(horizontal = 12.dp, vertical = 10.dp)
             )
         }

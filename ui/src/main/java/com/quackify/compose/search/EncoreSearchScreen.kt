@@ -99,6 +99,7 @@ import com.quackify.compose.theme.EncoreColors
 import com.quackify.compose.theme.EncoreAppTheme
 import com.quackify.compose.theme.EncoreTheme
 import com.quackify.compose.theme.rememberBottomPadding
+import com.quackify.compose.theme.encoreCardSurface
 import com.quackify.compose.util.rememberIsOffline
 import kotlinx.coroutines.delay
 import androidx.compose.ui.res.stringResource
@@ -936,7 +937,7 @@ fun EncoreSearchScreen(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .clip(RoundedCornerShape(8.dp))
-                                        .background(EncoreColors.Card)
+                                        .encoreCardSurface(RoundedCornerShape(8.dp))
                                         .combinedClickable(
                                             onClick = { openTopResult() },
                                             onLongClick = topLongPress
@@ -1464,7 +1465,7 @@ private fun SearchTrackRow(
                 modifier = Modifier
                     .size(48.dp)
                     .clip(RoundedCornerShape(4.dp))
-                    .background(EncoreColors.Card)
+                    .encoreCardSurface(RoundedCornerShape(4.dp))
                     .graphicsLayer { alpha = if (isBanned) 0.4f else 1f },
                 contentAlignment = Alignment.Center
             ) {

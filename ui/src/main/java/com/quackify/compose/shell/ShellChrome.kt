@@ -43,6 +43,7 @@ import com.quackify.compose.player.EncoreMiniPlayer
 import com.quackify.compose.theme.EncoreAnimation
 import com.quackify.compose.theme.EncoreColors
 import com.quackify.compose.theme.EncoreTheme
+import com.quackify.compose.theme.encoreCardSurface
 import com.quackify.compose.util.rememberIsOffline
 import androidx.compose.ui.res.stringResource
 
@@ -105,7 +106,7 @@ internal fun ShellBottomBar(
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 6.dp)
                     .clip(RoundedCornerShape(8.dp))
-                    .background(EncoreColors.CardElevated)
+                    .encoreCardSurface(RoundedCornerShape(8.dp), elevated = true)
                     .padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {

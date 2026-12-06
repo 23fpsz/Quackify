@@ -49,6 +49,7 @@ import androidx.compose.ui.unit.sp
 import com.quackify.compose.R
 import com.quackify.compose.theme.EncoreColors
 import com.quackify.compose.theme.EncoreTheme
+import com.quackify.compose.theme.pureBlackEdge
 import kotlinx.coroutines.delay
 import java.util.Date
 
@@ -355,6 +356,7 @@ private fun CustomTimerInput(
                     .width(96.dp)
                     .clip(RoundedCornerShape(8.dp))
                     .background(EncoreColors.Surface)
+                    .pureBlackEdge(RoundedCornerShape(8.dp))
                     .padding(horizontal = 12.dp, vertical = 10.dp)
             ) {
                 BasicTextField(

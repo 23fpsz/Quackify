@@ -70,6 +70,7 @@ import com.quackify.compose.theme.EncoreAppTheme
 import com.quackify.compose.theme.EncoreTheme
 import com.quackify.compose.theme.EncoreCornerRadii
 import com.quackify.compose.theme.rememberBottomPadding
+import com.quackify.compose.theme.encoreCardSurface
 import com.quackify.compose.sheets.DarkSystemBarsSheet
 import com.quackify.compose.sheets.EncoreModalBottomSheet
 import com.quackify.compose.util.rememberIsOffline
@@ -667,7 +668,7 @@ private fun HistoryStatCard(
     Row(
         modifier = modifier
             .fillMaxHeight()
-            .background(EncoreColors.Card, RoundedCornerShape(EncoreCornerRadii.Larger2))
+            .encoreCardSurface(RoundedCornerShape(EncoreCornerRadii.Larger2))
             // The hold is the tap's twin: a press held down reads as nothing
             // until the finger lifted, so a held card answered only after
             // release and read as dead. The long click fires the same detail

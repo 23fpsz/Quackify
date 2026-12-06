@@ -56,6 +56,7 @@ import coil.compose.AsyncImage
 import com.quackify.compose.R
 import com.quackify.compose.theme.EncoreColors
 import com.quackify.compose.theme.EncoreTheme
+import com.quackify.compose.theme.encoreCardSurface
 
 /** One preview row of the startup notice popup. */
 data class StartupNoticeItem(
@@ -132,7 +133,7 @@ fun StartupNoticeDialog(
                     alpha = if (gone) 0f else 1f
                 }
                 .clip(RoundedCornerShape(18.dp))
-                .background(EncoreColors.CardElevated)
+                .encoreCardSurface(RoundedCornerShape(18.dp), elevated = true)
                 .pointerInput(Unit) {
                     detectHorizontalDragGestures(
                         onHorizontalDrag = { change, amount ->
@@ -199,7 +200,7 @@ fun StartupNoticeDialog(
                     modifier = Modifier
                         .size(30.dp)
                         .clip(CircleShape)
-                        .background(EncoreColors.Card),
+                        .encoreCardSurface(CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(

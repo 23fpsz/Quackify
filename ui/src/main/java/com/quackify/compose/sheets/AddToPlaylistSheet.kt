@@ -55,6 +55,7 @@ import com.quackify.compose.components.InlineLoadingDots
 import com.quackify.compose.components.EncoreArtworkImage
 import com.quackify.compose.theme.EncoreColors
 import com.quackify.compose.theme.EncoreTheme
+import com.quackify.compose.theme.encoreCardSurface
 import com.quackify.compose.util.search.GenericSearchEngine
 import com.quackify.compose.util.search.SearchableFieldExtractor
 import com.quackify.backend.model.PlaylistChoice
@@ -410,7 +411,7 @@ fun AddToPlaylistSheet(
                                     modifier = Modifier
                                         .size(48.dp)
                                         .clip(RoundedCornerShape(4.dp))
-                                        .background(EncoreColors.Card),
+                                        .encoreCardSurface(RoundedCornerShape(4.dp)),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Icon(
@@ -656,7 +657,7 @@ private fun AddToFolderRow(
             modifier = Modifier
                 .size(48.dp)
                 .clip(RoundedCornerShape(4.dp))
-                .background(EncoreColors.Card),
+                .encoreCardSurface(RoundedCornerShape(4.dp)),
             contentAlignment = Alignment.Center
         ) {
             Icon(

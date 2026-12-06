@@ -130,6 +130,7 @@ import com.quackify.compose.sheets.SortDirection
 import com.quackify.compose.theme.EncoreColors
 import com.quackify.compose.theme.EncoreAppTheme
 import com.quackify.compose.theme.EncoreTheme
+import com.quackify.compose.theme.encoreCardSurface
 import com.quackify.compose.util.rememberDominantColor
 import com.quackify.compose.util.rememberIsOffline
 import com.quackify.backend.player.OfflineSongs
@@ -1864,7 +1865,7 @@ internal fun ShellAddTracksPane(
                     .fillMaxWidth()
                     .height(48.dp)
                     .clip(CircleShape)
-                    .background(EncoreColors.Card)
+                    .encoreCardSurface(CircleShape)
                     .border(1.dp, Color.White.copy(alpha = 0.08f), CircleShape)
                     .clickable { isSearchMode = true }
                     .padding(horizontal = 16.dp),
@@ -1901,7 +1902,7 @@ internal fun ShellAddTracksPane(
                     .fillMaxWidth()
                     .height(48.dp)
                     .clip(CircleShape)
-                    .background(EncoreColors.Card)
+                    .encoreCardSurface(CircleShape)
                     .border(1.dp, Color.White.copy(alpha = 0.08f), CircleShape)
                     .padding(horizontal = 16.dp),
                 contentAlignment = Alignment.CenterStart

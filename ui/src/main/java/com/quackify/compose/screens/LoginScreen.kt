@@ -60,6 +60,7 @@ import com.quackify.backend.core.auth.LoginFlow
 import com.quackify.backend.core.webview.LoginWebError
 import com.quackify.compose.theme.EncoreColors
 import com.quackify.compose.theme.EncoreTheme
+import com.quackify.compose.theme.encoreCardSurface
 import com.quackify.compose.util.rememberIsOffline
 import com.quackify.backend.core.webview.LOGIN_URL
 import com.quackify.backend.core.webview.LoginWebViewHost
@@ -381,7 +382,7 @@ fun LoginScreen(
                         Row(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(999.dp))
-                                .background(EncoreColors.Card)
+                                .encoreCardSurface(RoundedCornerShape(999.dp))
                                 .clickable { onSwitchAccount(account) }
                                 .padding(horizontal = 12.dp, vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically,

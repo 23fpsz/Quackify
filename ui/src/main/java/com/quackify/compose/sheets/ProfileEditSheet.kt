@@ -55,6 +55,7 @@ import com.quackify.compose.R
 import com.quackify.compose.components.EncoreArtworkImage
 import com.quackify.compose.theme.EncoreColors
 import com.quackify.compose.theme.EncoreTheme
+import com.quackify.compose.theme.encoreCardSurface
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -186,7 +187,7 @@ fun ProfileEditSheet(
                 modifier = Modifier
                     .size(96.dp)
                     .clip(CircleShape)
-                    .background(EncoreColors.CardElevated)
+                    .encoreCardSurface(CircleShape, elevated = true)
                     .clickable {
                         pickImage.launch(
                             PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)

@@ -66,6 +66,7 @@ import com.quackify.compose.components.EncoreIconButton
 import com.quackify.compose.theme.DmMono
 import com.quackify.compose.theme.EncoreColors
 import com.quackify.compose.theme.EncoreTheme
+import com.quackify.compose.theme.encoreCardSurface
 import com.quackify.backend.core.store.AppPrefs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -240,7 +241,7 @@ fun LogcatScreen(
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp)
                 .clip(RoundedCornerShape(10.dp))
-                .background(EncoreColors.Card)
+                .encoreCardSurface(RoundedCornerShape(10.dp))
                 .clickable { }
                 .padding(horizontal = 14.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -303,7 +304,7 @@ fun LogcatScreen(
                     ),
                     modifier = Modifier
                         .clip(RoundedCornerShape(8.dp))
-                        .background(EncoreColors.Card)
+                        .encoreCardSurface(RoundedCornerShape(8.dp))
                         .clickable {
                             selectedLevels = when (level) {
                                 in selectedLevels -> selectedLevels - level

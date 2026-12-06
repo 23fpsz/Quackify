@@ -65,6 +65,7 @@ import com.quackify.compose.theme.EncoreAnimation
 import com.quackify.compose.theme.EncoreColors
 import com.quackify.compose.theme.EncoreAppTheme
 import com.quackify.compose.theme.EncoreTheme
+import com.quackify.compose.theme.encoreCardSurface
 import kotlinx.coroutines.delay
 import androidx.compose.ui.res.stringResource
 import com.quackify.backend.core.util.runSuspendCatching
@@ -358,7 +359,7 @@ fun PlaylistContributorsSheet(
                                         modifier = Modifier
                                             .size(48.dp)
                                             .clip(CircleShape)
-                                            .background(EncoreColors.CardElevated),
+                                            .encoreCardSurface(CircleShape, elevated = true),
                                         contentAlignment = Alignment.Center
                                     ) {
                                         Icon(
@@ -529,7 +530,7 @@ private fun ContributorActionsPage(
                 .fillMaxWidth()
                 .padding(horizontal = 24.dp)
                 .clip(RoundedCornerShape(12.dp))
-                .background(EncoreColors.CardElevated)
+                .encoreCardSurface(RoundedCornerShape(12.dp), elevated = true)
                 .padding(16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {

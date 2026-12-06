@@ -48,6 +48,7 @@ import com.quackify.compose.shell.ComposePlaybackState
 import com.quackify.compose.shell.PlaybackProgress
 import com.quackify.compose.theme.EncoreColors
 import com.quackify.compose.theme.EncoreTheme
+import com.quackify.compose.theme.encoreCardSurface
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -211,7 +212,7 @@ internal fun PresenceSettingsPane(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(12.dp))
-                    .background(EncoreColors.Card)
+                    .encoreCardSurface(RoundedCornerShape(12.dp))
                     .padding(16.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -361,7 +362,7 @@ private fun PresenceCardPreview(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
-            .background(EncoreColors.Card)
+            .encoreCardSurface(RoundedCornerShape(12.dp))
             .padding(12.dp)
     ) {
         BasicText(
@@ -590,7 +591,7 @@ private fun TokenPasteField(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(10.dp))
-                    .background(EncoreColors.Card)
+                    .encoreCardSurface(RoundedCornerShape(10.dp))
                     .border(
                         width = 1.dp,
                         color = when {
@@ -662,7 +663,7 @@ private fun SettingsActionCard(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
-            .background(EncoreColors.Card)
+            .encoreCardSurface(RoundedCornerShape(12.dp))
             .clickable(enabled = enabled) { onClick() }
             .padding(16.dp)
     ) {
