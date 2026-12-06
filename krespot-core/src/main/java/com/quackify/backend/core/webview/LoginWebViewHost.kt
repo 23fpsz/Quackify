@@ -40,6 +40,7 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
+import androidx.webkit.WebSettingsCompat
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 import com.quackify.backend.core.auth.EncoreAuth
@@ -810,6 +811,12 @@ class LoginWebViewHost(val context: Context, private val startUrl: String = LOGI
                 // always stamps its own client hints and x-requested-with onto
                 // every request, and a spoofed UA contradicts them into a bot
                 // signature the accounts risk engine rejects.
+                if (WebViewFeature.isFeatureSupported(WebViewFeature.REQUESTED_WITH_HEADER_ALLOW_LIST)) {
+                    WebSettingsCompat.setRequestedWithHeaderOriginAllowList(
+                        this,
+                        emptySet<String>(),
+                    )
+                }
             }
             view.setBackgroundColor(0xFF000000.toInt())
             return view
