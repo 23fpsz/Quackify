@@ -32,6 +32,7 @@ import com.quackify.compose.R
 import com.quackify.compose.shell.PipelineInfo
 import com.quackify.compose.theme.EncoreColors
 import com.quackify.compose.theme.EncoreTheme
+import com.quackify.compose.theme.ThemeOptions
 import java.util.Locale
 
 /**
@@ -52,7 +53,7 @@ fun AudioPipelineSheet(
         onDismissRequest = onDismiss,
         properties = DarkSystemBarsSheet,
         sheetState = sheetState,
-        containerColor = Color(0xFF242424),
+        containerColor = if (ThemeOptions.pureBlack) EncoreColors.PureBlack else Color(0xFF242424),
         dragHandle = {
             Box(
                 modifier = Modifier
