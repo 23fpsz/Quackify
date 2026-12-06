@@ -806,6 +806,10 @@ class MainActivity : ComponentActivity() {
                                         log.i("profile identity synced for '${profile.name}'")
                                     }
                                 }
+                                if (isSelf) {
+                                    profileIsFollowing = false
+                                    profileFollowsYou = false
+                                }
                                 if (!isSelf && profile != null) {
                                     // The follow button must never guess: ask the
                                     // same isFollowingUsers query the web player
