@@ -534,11 +534,19 @@ private fun LocalFileRow(
                     tint = EncoreColors.Green,
                     modifier = Modifier.size(20.dp)
                 )
-            } else if (!entry.imported) {
+            } else {
                 Icon(
-                    painter = painterResource(R.drawable.encore_icon_downloaded_24),
-                    contentDescription = stringResource(R.string.downloaded),
-                    tint = EncoreColors.Green,
+                    painter = painterResource(
+                        if (entry.imported) {
+                            R.drawable.encore_icon_device_mobile_24
+                        } else {
+                            R.drawable.encore_icon_downloaded_24
+                        }
+                    ),
+                    contentDescription = stringResource(
+                        if (entry.imported) R.string.file_source_imported else R.string.downloaded
+                    ),
+                    tint = if (entry.imported) EncoreColors.TextSecondary else EncoreColors.Green,
                     modifier = Modifier.size(20.dp)
                 )
             }
@@ -764,6 +772,12 @@ private fun LocalFileInfoSheet(
                 value = entry.fileName
             )
             LocalFileDetailRow(
+                label = stringResource(R.string.file_source),
+                value = stringResource(
+                    if (entry.imported) R.string.file_source_imported else R.string.downloaded
+                )
+            )
+            LocalFileDetailRow(
                 label = stringResource(R.string.file_location),
                 value = if (entry.imported) {
                     stringResource(R.string.imported_from_device)
@@ -783,7 +797,9 @@ private fun LocalFileInfoSheet(
                 )
             }
             LocalFileDetailRow(
-                label = stringResource(R.string.downloaded),
+                label = stringResource(
+                    if (entry.imported) R.string.file_source_imported else R.string.downloaded
+                ),
                 value = landedAt
             )
             Spacer(modifier = Modifier.height(8.dp))
