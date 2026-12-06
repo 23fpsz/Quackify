@@ -287,6 +287,7 @@ fun EncoreAppShell(
     progressState: PlaybackProgress? = null,
     playerListener: ComposePlayerListener? = null,
     expandPlayerSignal: Int = 0,
+    openLocalFilesSignal: Int = 0,
     queueEditResult: QueueEditResult = QueueEditResult(),
     licenceRateLimitedSignal: Int = 0,
     lockedStreamFailedSignal: Int = 0,
@@ -935,6 +936,18 @@ fun EncoreAppShell(
 
     LaunchedEffect(expandPlayerSignal) {
         if (expandPlayerSignal > 0) isPlayerExpanded = true
+    }
+
+    // The download notification's body tap: land on the Local Files page,
+    // wherever in the shell the user stood. A tap while already there is
+    // a no-op — the push would only stack a second copy of the screen.
+    LaunchedEffect(openLocalFilesSignal) {
+        if (openLocalFilesSignal > 0) {
+            val env = hosts.route()
+            if (env.navController.currentScreen != ShellScreen.LOCAL_FILES) {
+                env.navController.openLocalFiles()
+            }
+        }
     }
 
     var trackOptionsPlays by local::trackOptionsPlays

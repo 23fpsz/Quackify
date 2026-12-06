@@ -36,6 +36,14 @@ class TrackDownloadService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        // The notification's own buttons land here: Cancel empties the whole
+        // queue, Skip drops only the flight the gate is on. The rebuild below
+        // then shows the queue as it stands — or the collector sends the
+        // service home once no flight is left.
+        when (intent?.action) {
+            ACTION_CANCEL_ALL -> TrackDownloads.cancelAll()
+            ACTION_SKIP -> TrackDownloads.skipCurrent()
+        }
         val active = TrackDownloads.flights.value.entries.firstOrNull()
         val notification = TrackDownloads.progressNotification(
             this,
@@ -95,6 +103,14 @@ class TrackDownloadService : Service() {
     }
 
     companion object {
+
+        /** Notification action: drop every flight, active and queued. */
+        const val ACTION_CANCEL_ALL =
+            "com.quackify.compose.downloads.TrackDownloadService.action.CANCEL_ALL"
+
+        /** Notification action: drop the flight the gate is on. */
+        const val ACTION_SKIP =
+            "com.quackify.compose.downloads.TrackDownloadService.action.SKIP"
 
         /** Starts the service, or re-holds it if it already stands. */
         fun start(context: Context) {

@@ -5,6 +5,7 @@ import android.app.Activity
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.app.PendingIntent
 import android.content.ContentUris
 import android.content.ContentValues
 import android.content.Context
@@ -128,6 +129,9 @@ object TrackDownloads {
     /** The settled notices ride apart, so the service's stop never wipes them. */
     private const val SETTLED_NOTIFICATION_ID = 2002
     private const val RELATIVE_DIR = "Download/Quackify/Local Files"
+
+    /** The notification's content tap: open the app straight to Local Files. */
+    const val EXTRA_OPEN_LOCAL_FILES = "quackify.extra.OPEN_LOCAL_FILES"
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val flight = MutableStateFlow<Map<String, LiveProgress>>(emptyMap())
@@ -288,6 +292,25 @@ object TrackDownloads {
         if (activeFlight.value == uri) {
             activeFlight.value = null
         }
+    }
+
+    /**
+     * The notification's Cancel: every flight drops at once — the active one
+     * aborts on its next chunk and discards its partial file, and the queued
+     * ones never start. The queue empties in one move.
+     */
+    fun cancelAll() {
+        flight.value.keys.toList().forEach(::cancel)
+    }
+
+    /**
+     * The notification's Skip: only the flight the gate is currently on drops,
+     * and the queue moves straight to the next track.
+     */
+    fun skipCurrent(): Boolean {
+        val active = flight.value.entries.firstOrNull()?.key ?: return false
+        cancel(active)
+        return true
     }
 
     /** The row items' read: the track's live fraction, or null when idle. */
@@ -726,6 +749,10 @@ object TrackDownloads {
      * the track's title over the flight's own percent — "Downloading… 42%"
      * — with the bar riding the same fraction. A flight still resolving
      * has no total, so the text stays bare and the bar indeterminate.
+     *
+     * The body tap opens Local Files, Cancel drops the whole queue, and
+     * Skip — only offered with another flight waiting behind the active
+     * one — hands the gate to the next track instead.
      */
     internal fun progressNotification(
         context: Context,
@@ -739,15 +766,63 @@ object TrackDownloads {
         } else {
             context.getString(R.string.downloading)
         }
-        return NotificationCompat.Builder(context, CHANNEL_ID)
+        // The flights keep their queueing order, so the first entry is the
+        // one the gate is on: Skip needs a later flight to hand the gate to,
+        // and never makes sense on the queue's last item.
+        val queue = flight.value.entries.toList()
+        val activeKey = queue.firstOrNull()?.key
+        val canSkip = queue.size > 1 && activeKey != null && activeKey != queue.last().key
+        val builder = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.encore_icon_download_24)
             .setContentTitle(title)
             .setContentText(text)
             .setProgress(100, (fraction * 100).toInt(), total <= 0)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
-            .build()
+            .setContentIntent(openLocalFilesPending(context))
+            .addAction(
+                R.drawable.encore_icon_x_24,
+                context.getString(R.string.cancel),
+                cancelAllPending(context),
+            )
+        if (canSkip) {
+            builder.addAction(
+                R.drawable.encore_icon_skip_forward_24,
+                context.getString(R.string.skip),
+                skipPending(context),
+            )
+        }
+        return builder.build()
     }
+
+    private fun pendingFlags(): Int =
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+
+    /** The body tap: into the app and straight onto the Local Files page. */
+    private fun openLocalFilesPending(context: Context): PendingIntent {
+        val open = Intent(Intent.ACTION_MAIN)
+            .setPackage(context.packageName)
+            .addCategory(Intent.CATEGORY_LAUNCHER)
+            .putExtra(EXTRA_OPEN_LOCAL_FILES, true)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        return PendingIntent.getActivity(context, 0, open, pendingFlags())
+    }
+
+    private fun cancelAllPending(context: Context): PendingIntent = PendingIntent.getService(
+        context,
+        1,
+        Intent(context, TrackDownloadService::class.java)
+            .setAction(TrackDownloadService.ACTION_CANCEL_ALL),
+        pendingFlags(),
+    )
+
+    private fun skipPending(context: Context): PendingIntent = PendingIntent.getService(
+        context,
+        2,
+        Intent(context, TrackDownloadService::class.java)
+            .setAction(TrackDownloadService.ACTION_SKIP),
+        pendingFlags(),
+    )
 
     private fun notifySettled(context: Context, title: String, ok: Boolean) {
         val manager = NotificationManagerCompat.from(context)

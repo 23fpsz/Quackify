@@ -688,6 +688,7 @@ internal fun MainActivity.ShellAppHostSection(
     progressState = bridge.progress,
     playerListener = bridge.listener,
     expandPlayerSignal = if (loggedIn) openPlayerSignal else 0,
+    openLocalFilesSignal = if (loggedIn) openLocalFilesSignal else 0,
     queueEditResult = bridge.queueEditResult,
     licenceRateLimitedSignal = bridge.licenceRateLimitedSignal,
     lockedStreamFailedSignal = bridge.lockedStreamFailedSignal,
