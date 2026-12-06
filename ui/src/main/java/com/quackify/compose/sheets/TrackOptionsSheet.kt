@@ -112,7 +112,7 @@ fun TrackOptionsSheet(
         onDismissRequest = onDismiss,
         properties = BackNotDismissSheet,
         sheetState = sheetState,
-        containerColor = Color(0xFF242424),
+        containerColor = EncoreColors.Card,
         dragHandle = {
             Box(
                 modifier = Modifier
