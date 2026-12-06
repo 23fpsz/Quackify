@@ -169,6 +169,7 @@ internal fun ShellSheets(
     onCreatePlaylist: () -> Unit,
     onCreateFolder: () -> Unit = {},
     onSelectDevice: (String) -> Unit,
+    onVolumeChange: (String, Float) -> Unit = { _, _ -> },
     onDeviceVisible: (Boolean) -> Unit,
     onQueueTrackSelect: (TrackItem) -> Unit,
     onRemoveFromQueue: (TrackItem) -> Unit,
@@ -327,6 +328,7 @@ internal fun ShellSheets(
         onCreateFolder = onCreateFolder,
         onSortSelected = onSortSelected,
         onSelectDevice = onSelectDevice,
+        onVolumeChange = onVolumeChange,
         onDeviceVisible = onDeviceVisible,
         onQueueTrackSelect = onQueueTrackSelect,
         onRemoveFromQueue = onRemoveFromQueue,
@@ -623,6 +625,7 @@ private fun ShellLibrarySheets(
     onCreateFolder: () -> Unit,
     onSortSelected: (LibrarySortOption, SortDirection) -> Unit,
     onSelectDevice: (String) -> Unit,
+    onVolumeChange: (String, Float) -> Unit = { _, _ -> },
     onDeviceVisible: (Boolean) -> Unit,
     onQueueTrackSelect: (TrackItem) -> Unit,
     onRemoveFromQueue: (TrackItem) -> Unit,
@@ -659,7 +662,10 @@ private fun ShellLibrarySheets(
             currentDeviceKind = devices.firstOrNull { it.active }?.kind,
             currentDeviceLocal = devices.firstOrNull { it.active }?.local ?: true,
             devices = mapped,
-            onSelectDevice = { device -> onSelectDevice(device.id) }
+            onSelectDevice = { device -> onSelectDevice(device.id) },
+            onVolumeChange = { level ->
+                devices.firstOrNull { it.active }?.let { onVolumeChange(it.id, level) }
+            }
         )
     }
 

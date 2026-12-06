@@ -320,6 +320,7 @@ interface ComposePlayerListener {
     fun onQueueAddNext(uri: String) {}
     fun onQueueHideRecommendation(uri: String) {}
     fun onSelectDevice(deviceId: String) {}
+    fun onVolumeChange(deviceId: String, level: Float) {}
     fun onDeviceSheetVisible(visible: Boolean) {}
     fun onQueueSet(uris: List<String>) {}
     fun onSearch(query: String) {}

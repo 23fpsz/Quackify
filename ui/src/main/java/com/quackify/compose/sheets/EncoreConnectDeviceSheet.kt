@@ -36,10 +36,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -86,7 +88,11 @@ data class EncoreDevice(
     val protocol: String = "",
     val local: Boolean = false,
     /** True for a device only the local network browse can see. */
-    val lan: Boolean = false
+    val lan: Boolean = false,
+    /** The device's own volume as a 0..1 fraction of its steps. */
+    val volume: Float = 0f,
+    /** True when the Connect target accepts volume commands. */
+    val canControlVolume: Boolean = false
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -98,6 +104,7 @@ fun EncoreConnectDeviceSheet(
     currentDeviceKind: DeviceKind?,
     currentDeviceLocal: Boolean,
     onSelectDevice: (EncoreDevice) -> Unit,
+    onVolumeChange: (Float) -> Unit = {},
     devices: List<EncoreDevice> = emptyList(),
     modifier: Modifier = Modifier
 ) {
@@ -247,6 +254,50 @@ fun EncoreConnectDeviceSheet(
                         contentDescription = stringResource(R.string.active_device),
                         tint = EncoreColors.TextPrimary,
                         modifier = Modifier.size(36.dp)
+                    )
+                }
+
+                // The active device is a remote Connect target: surface its
+                // native volume here. The slider follows the cluster's pushes
+                // of the target's own volume changes, except mid-drag, so a
+                // push does not yank the thumb out from under the finger.
+                val volumeDevice = devices.firstOrNull { it.isCurrent && !it.local }
+                if (volumeDevice != null && volumeDevice.canControlVolume) {
+                    var volumeLevel by remember(volumeDevice.id) { mutableStateOf(volumeDevice.volume) }
+                    var volumeDragging by remember { mutableStateOf(false) }
+                    LaunchedEffect(volumeDevice.volume) {
+                        if (!volumeDragging) volumeLevel = volumeDevice.volume
+                    }
+                    Spacer(modifier = Modifier.height(EncoreSpacers.Base))
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = EncoreSpacers.Base),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = stringResource(R.string.volume),
+                            style = EncoreTheme.typography.bodyMediumBold.copy(color = EncoreColors.TextPrimary)
+                        )
+                        Text(
+                            text = "${(volumeLevel * 100).toInt()}%",
+                            style = EncoreTheme.typography.marginal.copy(color = EncoreColors.TextSecondary)
+                        )
+                    }
+                    Slider(
+                        value = volumeLevel,
+                        onValueChange = {
+                            volumeDragging = true
+                            volumeLevel = it
+                        },
+                        onValueChangeFinished = {
+                            volumeDragging = false
+                            onVolumeChange(volumeLevel)
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = EncoreSpacers.Base)
                     )
                 }
 
@@ -572,7 +623,9 @@ fun ConnectDevice.toEncoreDevice(): EncoreDevice = EncoreDevice(
     isCurrent = active,
     protocol = brand,
     local = local,
-    lan = lan
+    lan = lan,
+    volume = volumeFraction,
+    canControlVolume = canControlVolume
 )
 
 private fun currentDeviceIconRes(kind: DeviceKind?, isLocal: Boolean): Int = when {

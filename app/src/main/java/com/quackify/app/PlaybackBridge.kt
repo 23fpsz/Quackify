@@ -917,6 +917,15 @@ class PlaybackBridge(private val context: Context) {
             }
         }
 
+        override fun onVolumeChange(deviceId: String, level: Float) {
+            val clamped = level.coerceIn(0f, 1f)
+            log.i("volume change: ${(clamped * 100).toInt()}% on '$deviceId'")
+            scope.launch {
+                val ok = connect.setVolumeOn(deviceId, (clamped * 65535).toInt())
+                if (!ok) log.w("volume change: the command for '$deviceId' was refused")
+            }
+        }
+
         override fun onSelectDevice(deviceId: String) {
             scope.launch {
                 val target = connect.cluster.value?.devices?.firstOrNull { it.id == deviceId }
