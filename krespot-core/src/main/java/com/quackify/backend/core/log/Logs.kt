@@ -92,6 +92,7 @@ object Logs {
         SHELL("shell"),
         SHARE("share"),
         PRESENCE("presence"),
+        DOWNLOADS("downloads"),
     }
 
     enum class Level(val rank: Int) {
