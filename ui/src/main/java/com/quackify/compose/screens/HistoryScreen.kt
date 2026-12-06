@@ -1204,6 +1204,7 @@ private fun RecentlyPlayedSection(
             )
         ) {
             var groupSeq = 0
+            var rowSeq = 0
             groups.forEach { (label, dayItems) ->
                 item(key = "recent-section-$label") {
                     Text(
@@ -1219,13 +1220,15 @@ private fun RecentlyPlayedSection(
                 }
                 val entries = groupRecentsByContext(dayItems)
                 // The partner list keeps every play as its own row, so one
-                // track can appear several times over a day — its uri alone
-                // is not a unique key, and a second copy of the same track
-                // in one list would crash the LazyColumn on the next fling.
-                // The row's place in the list makes the key unique; the
-                // list itself only ever grows from the top, so a row's key
-                // stays put from the moment it is first composed.
-                entries.forEachIndexed { entryIndex, entry ->
+                // track can appear several times over a day — and the same
+                // track played on two different days lands the same place in
+                // two different day lists, so its uri alone is not a unique
+                // key, and the day-local index is not either: both would
+                // crash the LazyColumn on the next fling. The row's place in
+                // the whole list makes the key unique; the list itself only
+                // ever grows from the top, so a row's key stays put from the
+                // moment it is first composed.
+                entries.forEach { entry ->
                     when (entry) {
                         is RecentContextGroup -> {
                             val groupIndex = groupSeq++
@@ -1240,12 +1243,15 @@ private fun RecentlyPlayedSection(
                                 )
                             }
                         }
-                        is RecentSingle -> item(key = "recent:$entryIndex:${entry.item.uri}") {
-                            RecentEntityRow(
-                                item = entry.item,
-                                onClick = { onSelect(entry.item) },
-                                modifier = Modifier.animateItem()
-                            )
+                        is RecentSingle -> {
+                            val rowIndex = rowSeq++
+                            item(key = "recent:$rowIndex:${entry.item.uri}") {
+                                RecentEntityRow(
+                                    item = entry.item,
+                                    onClick = { onSelect(entry.item) },
+                                    modifier = Modifier.animateItem()
+                                )
+                            }
                         }
                     }
                 }
@@ -1418,25 +1424,25 @@ private fun RecentEntityRow(
             shape = if (item.kind == RecentItemKind.ARTIST) CircleShape else RoundedCornerShape(4.dp)
         )
         Column(modifier = Modifier.weight(1f)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (item.kind == RecentItemKind.TRACK && item.explicit) {
-                    EncoreExplicitTag(modifier = Modifier.padding(end = 4.dp))
-                }
-                Text(
-                    text = item.title,
-                    style = EncoreTheme.typography.bodyMediumBold.copy(color = EncoreColors.TextPrimary),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
+            Text(
+                text = item.title,
+                style = EncoreTheme.typography.bodyMediumBold.copy(color = EncoreColors.TextPrimary),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
             if (subtitle.isNotBlank()) {
                 Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    text = subtitle,
-                    style = EncoreTheme.typography.bodySmall.copy(color = EncoreColors.TextSecondary),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (item.kind == RecentItemKind.TRACK && item.explicit) {
+                        EncoreExplicitTag(modifier = Modifier.padding(end = 4.dp))
+                    }
+                    Text(
+                        text = subtitle,
+                        style = EncoreTheme.typography.bodySmall.copy(color = EncoreColors.TextSecondary),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
         }
         if (item.kind == RecentItemKind.TRACK && item.durationMs > 0L) {
