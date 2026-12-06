@@ -475,9 +475,6 @@ private fun ShareCardPreview(
         contentAlignment = Alignment.Center
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState()),
             horizontalAlignment = when (textAlignIndex) {
                 0 -> Alignment.Start
                 1 -> Alignment.CenterHorizontally
