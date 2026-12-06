@@ -3219,6 +3219,10 @@ private fun LyricsAlignPick(
                     else -> EncoreColors.Background
                 }
             )
+            .then(
+                if (!active) Modifier.border(1.dp, Color.White, RoundedCornerShape(10.dp))
+                else Modifier
+            )
             .clickable(enabled = enabled, onClick = onClick)
             .padding(vertical = 10.dp),
         contentAlignment = Alignment.Center

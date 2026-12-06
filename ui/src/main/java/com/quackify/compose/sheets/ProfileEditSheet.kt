@@ -6,6 +6,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -280,6 +281,7 @@ fun ProfileEditSheet(
                             .fillMaxWidth()
                             .clip(androidx.compose.foundation.shape.RoundedCornerShape(10.dp))
                             .background(EncoreColors.Background)
+                            .border(1.dp, Color.White, androidx.compose.foundation.shape.RoundedCornerShape(10.dp))
                             .padding(horizontal = 14.dp, vertical = 12.dp)
                     ) {
                         if (name.isBlank()) {
