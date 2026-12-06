@@ -91,6 +91,17 @@ fun LocalFilesScreen(onBackClick: () -> Unit) {
     val playerPosition by LocalFilesPlayer.positionMs.collectAsState()
     val playerDuration by LocalFilesPlayer.durationMs.collectAsState()
 
+    // A refused tap used to be a silent one: the file would not open and
+    // nothing anywhere said so. The player now reports the refusal; the
+    // toast says it out loud and the row keeps its place.
+    val playError by LocalFilesPlayer.error.collectAsState()
+    LaunchedEffect(playError) {
+        if (playError != null) {
+            toast.show(playError!!)
+            LocalFilesPlayer.consumeError()
+        }
+    }
+
     val entries = remember(allEntries, selectedPlaylistId, playlists) {
         val selected = selectedPlaylistId ?: return@remember allEntries
         val order = playlists.firstOrNull { it.id == selected }?.trackUris.orEmpty()

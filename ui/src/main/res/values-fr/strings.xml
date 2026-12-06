@@ -539,6 +539,7 @@
     <string name="delete_local_file_message">%1$s sera définitivement supprimé de cet appareil.</string>
     <string name="local_file_deleted">Fichier local supprimé</string>
     <string name="local_file_delete_failed">Impossible de supprimer le fichier local</string>
+    <string name="local_file_play_failed">Impossible de lire ce fichier : il est peut-être manquant ou son accès a été révoqué. Réimportez-le.</string>
     <string name="downloads_channel_name">Téléchargements</string>
     <string name="download_complete">Téléchargement terminé</string>
     <string name="download_failed">Échec du téléchargement</string>
