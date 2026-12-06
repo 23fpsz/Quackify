@@ -531,6 +531,12 @@
     <string name="local_files_empty">아직 로컬 파일이 없습니다</string>
     <string name="local_files_missing_count">로컬 파일 %1$d개가 없습니다</string>
     <string name="local_files_all_present">모든 로컬 파일이 있습니다</string>
+    <string name="local_files_restore">인덱스 복원</string>
+    <string name="local_files_restore_desc">앱 데이터를 지우면 이 목록은 비워지지만, 다운로드한 파일은 기기의 Download/Quackify/Local Files 폴더에 그대로 남습니다. 복원하면 해당 폴더에서 목록을 다시 만듭니다. 기기에서 직접 선택한 파일은 이 방법으로 돌아오지 않습니다.</string>
+    <string name="local_files_restore_confirm">복원</string>
+    <string name="local_files_restoring">복원 중…</string>
+    <string name="local_files_restored_count">로컬 파일 %1$d개를 복원했습니다</string>
+    <string name="local_files_restore_none">복원할 로컬 파일이 없습니다</string>
     <string name="file_name">파일 이름</string>
     <string name="file_location">위치</string>
     <string name="file_format">형식</string>

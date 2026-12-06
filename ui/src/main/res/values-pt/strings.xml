@@ -533,6 +533,12 @@
     <string name="local_files_empty">Ainda não há arquivos locais</string>
     <string name="local_files_missing_count">%1$d arquivos locais ausentes</string>
     <string name="local_files_all_present">Todos os arquivos locais estão presentes</string>
+    <string name="local_files_restore">Restaurar índice</string>
+    <string name="local_files_restore_desc">Apagar os dados do app esvazia esta lista, enquanto os arquivos baixados ficam no aparelho em Download/Quackify/Local Files. Restaurar reconstrói a lista a partir desses arquivos; os escolhidos do aparelho não voltam assim.</string>
+    <string name="local_files_restore_confirm">Restaurar</string>
+    <string name="local_files_restoring">Restaurando…</string>
+    <string name="local_files_restored_count">%1$d arquivos locais restaurados</string>
+    <string name="local_files_restore_none">Nenhum arquivo local para restaurar</string>
     <string name="file_name">Nome do arquivo</string>
     <string name="file_location">Local</string>
     <string name="file_format">Formato</string>
