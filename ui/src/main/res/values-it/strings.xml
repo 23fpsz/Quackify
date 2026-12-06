@@ -969,4 +969,12 @@
     <string name="system_bars_desc_status">Solo barra di stato</string>
     <string name="system_bars_desc_nav">Solo barra di navigazione</string>
     <string name="system_bars_desc_none">Nascoste (schermo intero)</string>
+    <string name="volume_normalization">Normalizzazione del volume</string>
+    <string name="volume_normalization_subtitle">Porta ogni brano allo stesso volume percepito, come i lettori globali.</string>
+    <string name="volume_normalization_target_subtitle">Il volume a cui ogni brato viene portato.</string>
+    <string name="target_loudness">Volume di destinazione</string>
+    <string name="loudness_target_loud">Alto</string>
+    <string name="loudness_target_balanced">Equilibrato</string>
+    <string name="loudness_target_quiet">Basso</string>
+    <string name="loudness_target_very_quiet">Molto basso</string>
 </resources>

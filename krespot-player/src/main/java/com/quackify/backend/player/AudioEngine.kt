@@ -29,7 +29,10 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
+import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.audio.AudioSink
+import androidx.media3.exoplayer.audio.DefaultAudioSink
 import androidx.media3.exoplayer.drm.DefaultDrmSessionManager
 import androidx.media3.exoplayer.drm.DrmSessionManagerProvider
 import androidx.media3.exoplayer.drm.ExoMediaDrm
@@ -37,6 +40,8 @@ import androidx.media3.exoplayer.drm.FrameworkMediaDrm
 import androidx.media3.exoplayer.drm.MediaDrmCallback
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import com.quackify.backend.core.log.Logs
+import com.quackify.backend.player.loudness.GainProcessor
+import com.quackify.backend.player.loudness.LoudnessNormalizer
 import com.quackify.backend.core.net.Net
 import com.quackify.backend.core.store.AppPrefs
 import kotlinx.coroutines.CoroutineScope
@@ -229,6 +234,18 @@ internal class AudioEngine(
 
     private var crossfade: CrossfadeEngine? = null
 
+    /** The volume normalizer's session-side voice, riding its own sink slot. */
+    private var sessionGain: GainProcessor? = null
+
+    /** The spare player's own voice, for the track it holds in the wings. */
+    private var spareGain: GainProcessor? = null
+
+    /** The correction a plain playlist advance will inherit, by uri. */
+    @Volatile
+    private var pendingGain: Pair<String, Double>? = null
+
+    private val loudness = LoudnessNormalizer(context, scope)
+
     @Volatile
     private var loaded = false
 
@@ -349,13 +366,12 @@ internal class AudioEngine(
             // The player instance survives track changes: swapping the media
             // source keeps the renderers, the codec and the audio sink warm, so
             // only the first play pays the ExoPlayer build cost.
-            val live = player ?: ExoPlayer.Builder(context)
-                .setMediaSourceFactory(factory)
-                .build()
-                .also {
-                    it.addListener(listener)
-                    player = it
-                }
+            val live = player ?: buildPlayer(factory).let { built ->
+                player = built.first
+                sessionGain = built.second
+                built.first.addListener(listener)
+                built.first
+            }
             live.setMediaSource(factory.createMediaSource(itemFor(uri, source, keySetId)))
             live.prepare()
             live.seekTo(fromMs.coerceIn(0L, (totalMs - 1000L).coerceAtLeast(0L)))
@@ -363,6 +379,7 @@ internal class AudioEngine(
             started = autoplay
             loaded = true
             if (started) startProgress()
+            normalize(Cut.Catalogue(source, uri), totalMs, sessionGain)
             log.i("audio engine ready '${source.fileId.take(12)}' ${totalMs}ms at ${fromMs}ms " +
                     "autoplay=$autoplay reused=${player !== live}"
             )
@@ -450,12 +467,18 @@ internal class AudioEngine(
         if (uri.isNotBlank()) itemDurations[uri] = totalMs
         if (heldForFade) {
             spareGainFactor = 10.0.pow(gainDb / 20.0).toFloat().coerceIn(0f, 1f)
+            normalizeQueued(Cut.Catalogue(source, uri), totalMs, whileOn) { db ->
+                spareGain?.setTargetDb(db)
+            }
             crossfadeEngine()?.hold(item, totalMs, spec, stillWanted)
             log.i(
                 "audio held next '$uri' '${source.fileId.take(12)}' for a crossfade " +
                     if (source.seektable.pssh.isNotBlank()) "drm" else "clear"
             )
         } else {
+            normalizeQueued(Cut.Catalogue(source, uri), totalMs, whileOn) { db ->
+                pendingGain = uri to db
+            }
             log.i("audio queued next '$uri' '${source.fileId.take(12)}' " +
                     if (source.seektable.pssh.isNotBlank()) "drm" else "clear"
             )
@@ -526,13 +549,12 @@ internal class AudioEngine(
             // The player instance survives track changes: swapping the media
             // source keeps the renderers, the codec and the audio sink warm, so
             // only the first play pays the ExoPlayer build cost.
-            val live = player ?: ExoPlayer.Builder(context)
-                .setMediaSourceFactory(ensureSessionKit().factory)
-                .build()
-                .also {
-                    it.addListener(listener)
-                    player = it
-                }
+            val live = player ?: buildPlayer(ensureSessionKit().factory).let { built ->
+                player = built.first
+                sessionGain = built.second
+                built.first.addListener(listener)
+                built.first
+            }
             live.setMediaSource(ensureSessionKit().factory.createMediaSource(itemForAlternate(uri, stream)))
             live.prepare()
             live.seekTo(fromMs.coerceIn(0L, (totalMs - 1000L).coerceAtLeast(0L)))
@@ -541,6 +563,7 @@ internal class AudioEngine(
             loaded = true
             if (started) startProgress()
             applyVolume()
+            normalize(Cut.Alternate(stream, uri), totalMs, sessionGain)
             log.i("audio engine ready on the alternate '${stream.videoId}' ${totalMs}ms at ${fromMs}ms " +
                     "autoplay=$autoplay reused=${player !== live}"
             )
@@ -582,9 +605,15 @@ internal class AudioEngine(
         if (uri.isNotBlank()) itemDurations[uri] = totalMs
         if (heldForFade) {
             spareGainFactor = 1f
+            normalizeQueued(Cut.Alternate(stream, uri), totalMs, whileOn) { db ->
+                spareGain?.setTargetDb(db)
+            }
             crossfadeEngine()?.hold(item, totalMs, spec, stillWanted)
             log.i("audio held next '$uri' on the alternate stream for a crossfade")
         } else {
+            normalizeQueued(Cut.Alternate(stream, uri), totalMs, whileOn) { db ->
+                pendingGain = uri to db
+            }
             log.i("audio queued next '$uri' on the alternate stream")
         }
         return true
@@ -619,6 +648,8 @@ internal class AudioEngine(
             crossfade?.stop()
             spareGainFactor = 1f
             gainFactor = 1f
+            pendingGain = null
+            loudness.cancel()
             durationMs = trackDurationMs
             announced = false
             lastItemUri = uri
@@ -628,13 +659,12 @@ internal class AudioEngine(
             // The player instance survives track changes: swapping the media
             // source keeps the renderers, the codec and the audio sink warm, so
             // only the first play pays the ExoPlayer build cost.
-            val live = player ?: ExoPlayer.Builder(context)
-                .setMediaSourceFactory(ensureSessionKit().factory)
-                .build()
-                .also {
-                    it.addListener(listener)
-                    player = it
-                }
+            val live = player ?: buildPlayer(ensureSessionKit().factory).let { built ->
+                player = built.first
+                sessionGain = built.second
+                built.first.addListener(listener)
+                built.first
+            }
             live.setMediaSource(ensureSessionKit().factory.createMediaSource(itemForDirect(uri, url)))
             live.prepare()
             val bounded = if (trackDurationMs > 1_000L) {
@@ -648,6 +678,7 @@ internal class AudioEngine(
             loaded = true
             if (started) startProgress()
             applyVolume()
+            sessionGain?.resetGain()
             log.i("audio engine ready on the direct url at ${bounded}ms " +
                     "autoplay=$autoplay reused=${player !== live}"
             )
@@ -730,6 +761,8 @@ internal class AudioEngine(
         durationMs = 0L
         lastItemUri = ""
         tailSilence = null
+        pendingGain = null
+        loudness.cancel()
         resetStall()
         progressJob?.cancel()
         progressJob = null
@@ -746,6 +779,8 @@ internal class AudioEngine(
         durationMs = 0L
         lastItemUri = ""
         tailSilence = null
+        pendingGain = null
+        loudness.cancel()
         progressJob?.cancel()
         progressJob = null
         runOnMain {
@@ -757,6 +792,8 @@ internal class AudioEngine(
             sparePlayer = null
             sessionKit = null
             spareKit = null
+            sessionGain = null
+            spareGain = null
             licensedFiles.clear()
             offlineKeySets.clear()
         }
@@ -785,12 +822,68 @@ internal class AudioEngine(
     private fun ensureSparePlayer(): ExoPlayer {
         sparePlayer?.let { return it }
         val kit = ensureSpareKit()
-        val built = ExoPlayer.Builder(context)
-            .setMediaSourceFactory(kit.factory)
-            .build()
-        sparePlayer = built
+        val built = buildPlayer(kit.factory)
+        sparePlayer = built.first
+        spareGain = built.second
         log.i("spare player built for crossfades")
-        return built
+        return built.first
+    }
+
+    /**
+     * One player with the normalizer's own processor riding its sink:
+     * the player and the processor are born together and travel
+     * together, so the session's gain and the spare's never cross.
+     */
+    private fun buildPlayer(factory: DefaultMediaSourceFactory): Pair<ExoPlayer, GainProcessor> {
+        val gain = GainProcessor()
+        val renderersFactory = object : DefaultRenderersFactory(context) {
+            override fun buildAudioSink(
+                context: Context,
+                enableFloatOutput: Boolean,
+                enableAudioOutputPlaybackParams: Boolean,
+            ): AudioSink = DefaultAudioSink.Builder(context)
+                .setEnableFloatOutput(enableFloatOutput)
+                .setEnableAudioOutputPlaybackParameters(enableAudioOutputPlaybackParams)
+                .setAudioProcessors(arrayOf(gain))
+                .build()
+        }
+        val built = ExoPlayer.Builder(context, renderersFactory)
+            .setMediaSourceFactory(factory)
+            .build()
+        return built to gain
+    }
+
+    /**
+     * The cut's loudness correction for whichever slot is about to carry
+     * it: a cache hit answers at once, a miss rides unity first and the
+     * measurement lands while the cut is still the one being played (or
+     * the one waiting in the wings).
+     */
+    private fun normalize(cut: Cut, durationMs: Long, slot: GainProcessor?) {
+        if (slot == null) return
+        val uri = cut.uri
+        loudness.prepare(
+            cut = cut,
+            durationMs = durationMs,
+            stillWanted = { lastItemUri == uri },
+            onGain = { db -> slot.setTargetDb(db) },
+        )
+    }
+
+    /**
+     * The queued cut's correction, measured while the current track
+     * plays: the answer lands on the spare when a crossfade holds it,
+     * or parks as a pending gain for the plain playlist advance to pick
+     * up the moment the item becomes the one playing.
+     */
+    private fun normalizeQueued(cut: Cut, durationMs: Long, whileOn: String, onGain: (Double) -> Unit) {
+        val uri = cut.uri
+        loudness.prepare(
+            cut = cut,
+            durationMs = durationMs,
+            stillWanted = { lastItemUri == whileOn || lastItemUri == uri },
+            onGain = onGain,
+        )
     }
 
     private fun crossfadeEngine(): CrossfadeEngine? {
@@ -829,6 +922,9 @@ internal class AudioEngine(
         }
         gainFactor = spareGainFactor
         spareGainFactor = 1f
+        val handedGain = sessionGain
+        sessionGain = spareGain
+        spareGain = handedGain
         log.i("crossfade handed the session to '${uri.takeLast(12)}'")
     }
 
@@ -965,6 +1061,16 @@ internal class AudioEngine(
                 itemDurations[newUri]?.let { durationMs = it }
             }
             if (auto) {
+                // A plain playlist advance inherits nothing of the track
+                // before it: the parked correction takes over at once and a
+                // track with nothing parked settles at unity until measured.
+                val parked = pendingGain
+                if (parked != null && parked.first == newUri) {
+                    sessionGain?.setTargetDb(parked.second)
+                    pendingGain = null
+                } else {
+                    sessionGain?.resetGain()
+                }
                 val ready = runOnMain { player?.playbackState == Player.STATE_READY } ?: false
                 if (ready && !announced) {
                     announced = true

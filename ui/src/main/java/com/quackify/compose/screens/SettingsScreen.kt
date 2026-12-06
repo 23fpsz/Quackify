@@ -310,6 +310,16 @@ fun SettingsScreen(
     var automix by remember {
         mutableStateOf(clientPrefs.getBoolean("automix", false))
     }
+    var loudnessNormalize by remember {
+        mutableStateOf(clientPrefs.getBoolean("loudnessNormalizeEnabled", true))
+    }
+    var loudnessTarget by remember {
+        mutableStateOf(
+            clientPrefs.getString("loudnessTargetLufs", null)?.toDoubleOrNull()
+                ?.takeIf { it.isFinite() } ?: -16.0
+        )
+    }
+    var loudnessTargetSheetOpen by remember { mutableStateOf(false) }
     var pauseOnDisconnect by remember {
         mutableStateOf(clientPrefs.getBoolean("pauseOnDisconnect", true))
     }
@@ -1314,6 +1324,42 @@ fun SettingsScreen(
                             }
                         )
                         SettingsToggleRow(
+                            title = stringResource(R.string.volume_normalization),
+                            subtitle = stringResource(R.string.volume_normalization_subtitle),
+                            isChecked = loudnessNormalize,
+                            enabled = true,
+                            onCheckedChange = { on ->
+                                loudnessNormalize = on
+                                clientPrefs.edit().putBoolean("loudnessNormalizeEnabled", on).apply()
+                            }
+                        )
+                        if (loudnessNormalize) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .clickable { loudnessTargetSheetOpen = true }
+                                    .padding(vertical = 12.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column {
+                                    Text(
+                                        text = stringResource(R.string.target_loudness),
+                                        style = EncoreTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium)
+                                    )
+                                    Text(
+                                        text = stringResource(R.string.volume_normalization_target_subtitle),
+                                        style = EncoreTheme.typography.bodySmall.copy(color = EncoreColors.TextSecondary)
+                                    )
+                                }
+                                Text(
+                                    text = loudnessTargetLabel(loudnessTarget),
+                                    style = EncoreTheme.typography.bodySmall.copy(color = EncoreColors.TextSecondary)
+                                )
+                            }
+                        }
+                        SettingsToggleRow(
                             title = stringResource(R.string.autoplay),
                             subtitle = stringResource(R.string.keep_playing_a_station_when_the_album_or_playlis),
                             isChecked = autoplayOnEnd,
@@ -1811,6 +1857,18 @@ fun SettingsScreen(
                 clientPrefs.edit().putInt("crossfadeMs", 0).apply()
             },
             onDismiss = { crossfadeFineTuneOpen = false },
+        )
+    }
+
+    if (loudnessTargetSheetOpen) {
+        LoudnessTargetSheet(
+            current = loudnessTarget,
+            onPick = { lufs ->
+                loudnessTarget = lufs
+                clientPrefs.edit().putString("loudnessTargetLufs", lufs.toString()).apply()
+                loudnessTargetSheetOpen = false
+            },
+            onDismiss = { loudnessTargetSheetOpen = false },
         )
     }
 
@@ -3004,6 +3062,77 @@ private fun FineTuneSliderSheet(
                 .padding(vertical = 12.dp),
             textAlign = TextAlign.Center
         )
+        Spacer(modifier = Modifier.height(20.dp))
+    }
+}
+
+/**
+ * The label a loudness target wears in the row and the sheet: the
+ * choice's own name beside the number it stands for.
+ */
+@Composable
+private fun loudnessTargetLabel(lufs: Double): String {
+    val name = stringResource(
+        when (lufs) {
+            -14.0 -> R.string.loudness_target_loud
+            -18.0 -> R.string.loudness_target_quiet
+            -23.0 -> R.string.loudness_target_very_quiet
+            else -> R.string.loudness_target_balanced
+        }
+    )
+    return "$name (${lufs.toInt()} LUFS)"
+}
+
+/**
+ * The volume normalizer's target: the four loudnesses the correction
+ * aims every track at, one pick away, the current one marked.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun LoudnessTargetSheet(
+    current: Double,
+    onPick: (Double) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = EncoreColors.Card) {
+        Text(
+            text = stringResource(R.string.target_loudness),
+            style = EncoreTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+        )
+        Text(
+            text = stringResource(R.string.volume_normalization_target_subtitle),
+            style = EncoreTheme.typography.bodyMedium.copy(color = EncoreColors.TextSecondary),
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp)
+        )
+        listOf(
+            -14.0 to R.string.loudness_target_loud,
+            -16.0 to R.string.loudness_target_balanced,
+            -18.0 to R.string.loudness_target_quiet,
+            -23.0 to R.string.loudness_target_very_quiet,
+        ).forEach { (lufs, label) ->
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { onPick(lufs) }
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = stringResource(label) + "  (${lufs.toInt()} LUFS)",
+                    style = EncoreTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium)
+                )
+                if (lufs == current) {
+                    Icon(
+                        painter = painterResource(R.drawable.encore_icon_check_24),
+                        contentDescription = stringResource(R.string.check),
+                        tint = EncoreColors.Green,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+            }
+        }
         Spacer(modifier = Modifier.height(20.dp))
     }
 }

@@ -34,3 +34,4 @@ log.log
 keystore/
 keystore.properties
 SpotiDuck.png
+tools/loudness/host_bench

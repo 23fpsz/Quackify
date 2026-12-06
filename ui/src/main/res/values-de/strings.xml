@@ -969,4 +969,12 @@
     <string name="system_bars_desc_status">Nur Statusleiste</string>
     <string name="system_bars_desc_nav">Nur Navigationsleiste</string>
     <string name="system_bars_desc_none">Ausgeblendet (Vollbild)</string>
+    <string name="volume_normalization">Lautstärke-Normalisierung</string>
+    <string name="volume_normalization_subtitle">Bringt jeden Song auf denselben empfundenen Pegel, wie die großen Player.</string>
+    <string name="volume_normalization_target_subtitle">Der Zielpegel, auf den jeder Song gebracht wird.</string>
+    <string name="target_loudness">Ziel-Lautstärke</string>
+    <string name="loudness_target_loud">Laut</string>
+    <string name="loudness_target_balanced">Ausgeglichen</string>
+    <string name="loudness_target_quiet">Leise</string>
+    <string name="loudness_target_very_quiet">Sehr leise</string>
 </resources>

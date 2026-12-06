@@ -967,4 +967,12 @@
     <string name="system_bars_desc_status">상태 표시줄만</string>
     <string name="system_bars_desc_nav">탐색 표시줄만</string>
     <string name="system_bars_desc_none">숨김 (전체 화면)</string>
+    <string name="volume_normalization">볼륨 정규화</string>
+    <string name="volume_normalization_subtitle">글로벌 플레이어처럼 모든 트랙을 같은 지각 볼륨으로 맞춥니다.</string>
+    <string name="volume_normalization_target_subtitle">모든 트랙이 맞춰지는 볼륨.</string>
+    <string name="target_loudness">목표 볼륨</string>
+    <string name="loudness_target_loud">크게</string>
+    <string name="loudness_target_balanced">균형</string>
+    <string name="loudness_target_quiet">조용히</string>
+    <string name="loudness_target_very_quiet">아주 조용히</string>
 </resources>
