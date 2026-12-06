@@ -1000,4 +1000,12 @@
     <string name="system_bars_desc_status">Status bar only</string>
     <string name="system_bars_desc_nav">Navigation bar only</string>
     <string name="system_bars_desc_none">Hidden (fullscreen)</string>
+    <string name="volume_normalization">Volume normalization</string>
+    <string name="volume_normalization_subtitle">Sets every track to the same perceived loudness, the way the global players do.</string>
+    <string name="volume_normalization_target_subtitle">The loudness every track is brought to.</string>
+    <string name="target_loudness">Target loudness</string>
+    <string name="loudness_target_loud">Loud</string>
+    <string name="loudness_target_balanced">Balanced</string>
+    <string name="loudness_target_quiet">Quiet</string>
+    <string name="loudness_target_very_quiet">Very quiet</string>
 </resources>

@@ -969,4 +969,12 @@
     <string name="system_bars_desc_status">Apenas barra de status</string>
     <string name="system_bars_desc_nav">Apenas barra de navegação</string>
     <string name="system_bars_desc_none">Ocultas (tela cheia)</string>
+    <string name="volume_normalization">Normalização de volume</string>
+    <string name="volume_normalization_subtitle">Coloca cada faixa na mesma altura percebida, como os players globais.</string>
+    <string name="volume_normalization_target_subtitle">A altura à qual cada faixa é levada.</string>
+    <string name="target_loudness">Altura-alvo</string>
+    <string name="loudness_target_loud">Alto</string>
+    <string name="loudness_target_balanced">Equilibrado</string>
+    <string name="loudness_target_quiet">Baixo</string>
+    <string name="loudness_target_very_quiet">Muito baixo</string>
 </resources>
