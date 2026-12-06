@@ -2,6 +2,9 @@ package com.quackify.compose.shell
 
 import android.content.Context
 import android.widget.Toast
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import com.quackify.backend.model.SearchResults
 import com.quackify.compose.library.LibraryItem
 import com.quackify.compose.screens.getCategoryColor
@@ -187,7 +190,28 @@ internal class ShellNavController(
         onOpenShow?.invoke(uri)
     }
 
-    fun openPlaylist(context: Context, title: String, uri: String, coverUrl: String? = null) {
+    /** The playlist opened through a "You might also like" card, while its
+     *  first track list is still on its way: the playlist route consumes
+     *  the mark the moment the list lands, to speak up when the playlist
+     *  turns out to carry tracks by a banned artist. A regular open
+     *  clears it. */
+    var suggestedPlaylistOpening by mutableStateOf<String?>(null)
+        private set
+
+    /** The playlist route's receipt: the suggested-open mark only ever
+     *  speaks once, so the watchdog hands it back here once its track
+     *  list has been judged. */
+    fun consumeSuggestedPlaylistOpening(uri: String) {
+        if (suggestedPlaylistOpening == uri) suggestedPlaylistOpening = null
+    }
+
+    fun openPlaylist(
+        context: Context,
+        title: String,
+        uri: String,
+        coverUrl: String? = null,
+        fromSuggestion: Boolean = false,
+    ) {
         if (uri.isBlank()) {
             Toast.makeText(context, context.getString(R.string.couldnt_open, title), Toast.LENGTH_SHORT).show()
             return
@@ -196,6 +220,7 @@ internal class ShellNavController(
         active.playlistTitle = title
         active.playlistUri = uri
         active.playlistCoverUrl = coverUrl
+        suggestedPlaylistOpening = if (fromSuggestion) uri else null
         nav.openScreen(ShellScreen.PLAYLIST, "playlist_$uri")
         if (onLoadPlaylist != null) onLoadPlaylist.invoke(uri) else playerListener?.onLoadPlaylist(uri)
     }
