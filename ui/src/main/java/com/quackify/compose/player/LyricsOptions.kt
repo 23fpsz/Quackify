@@ -132,6 +132,8 @@ object LyricsOptions {
     var coolLyricsEnabled by mutableStateOf(false)
         private set
 
+    var coolReaderHoldsWindow by mutableStateOf(false)
+
     var nextTrackPeek by mutableStateOf(true)
         private set
 

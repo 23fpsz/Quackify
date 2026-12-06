@@ -1132,7 +1132,8 @@ fun EncoreAppShell(
     val rootContent: @Composable BoxScope.() -> Unit = {
     shellPrepContent()
         val splitPlayer = isSplitPlayerLayout() &&
-            com.quackify.compose.player.PlayerViewOptions.landscapeDualView
+            com.quackify.compose.player.PlayerViewOptions.landscapeDualView &&
+            !com.quackify.compose.player.LyricsOptions.coolReaderHoldsWindow
         val splitFraction = splitPlayerWidthFraction()
         val splitGap = LocalConfiguration.current.screenWidthDp * SPLIT_PLAYER_GAP_FRACTION
         val contentFraction = if (splitPlayer) 1f - splitFraction - SPLIT_PLAYER_GAP_FRACTION else 1f
@@ -1140,7 +1141,8 @@ fun EncoreAppShell(
         val landscapeDualPlayer = !splitPlayer &&
             LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE &&
             isPlayerExpanded && !flags.isLogcatOpen &&
-            com.quackify.compose.player.PlayerViewOptions.landscapeDualView
+            com.quackify.compose.player.PlayerViewOptions.landscapeDualView &&
+            !com.quackify.compose.player.LyricsOptions.coolReaderHoldsWindow
         val screenHost: @Composable () -> Unit = {
             ShellScreenSlot(
                 screen = currentScreen,
