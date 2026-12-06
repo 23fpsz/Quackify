@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -174,7 +175,12 @@ fun LyricsShareDialog(
     if (noteOpen) {
         ShareNoteDialog(
             initialNote = note,
-            onSave = { note = it },
+            // Saving is the popup's own last act: the note is taken and
+            // the editor closes itself, back to the card it now stamps.
+            onSave = {
+                note = it
+                noteOpen = false
+            },
             onDismiss = { noteOpen = false }
         )
     }
@@ -271,6 +277,11 @@ fun LyricsShareDialog(
                     modifier = Modifier
                         .width(300.dp)
                         .fillMaxHeight()
+                        // A short landscape screen used to clip the
+                        // controls' bottom rows out of reach; the column
+                        // now scrolls whenever its content outgrows the
+                        // room it got.
+                        .verticalScroll(rememberScrollState())
                 ) {
                     ShareFormatControls(
                         textAlignIndex = textAlignIndex,
@@ -303,77 +314,94 @@ fun LyricsShareDialog(
                                 selectedIndices.add(idx)
                             }
                         },
+                        // Weighted heights collapse inside a scrollable
+                        // column — the unbounded room gives a weight
+                        // nothing to share — so the selector carries the
+                        // same fixed height the portrait layout gives it.
                         modifier = Modifier
                             .fillMaxWidth()
-                            .weight(1f)
+                            .height(160.dp)
                     )
                 }
             }
         } else {
-            ShareCardPreview(
-                title = title,
-                artist = artist,
-                lyrics = lyrics,
-                selectedIndices = selectedIndices,
-                selectedColor = selectedColor,
-                ink = ink,
-                textAlign = textAlign,
-                textAlignIndex = textAlignIndex,
-                stamp = stamp,
-                showDateTime = showDateTime,
-                showProfile = showProfile,
-                profileName = account?.name.orEmpty(),
-                profileAvatarUrl = account?.imageUrl.orEmpty(),
-                note = note,
-                styleIndex = styleIndex,
+            // The portrait stack scrolls as one piece: a short screen
+            // used to squeeze the card flat while the controls stayed
+            // pinned at the bottom, and everything below the fold was
+            // out of reach. The card keeps a floor under its height and
+            // the page itself scrolls whenever the stack outgrows the
+            // screen.
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f)
-                    .drawWithContent {
-                        cardLayer.record(IntSize(size.width.toInt(), size.height.toInt())) {
-                            this@drawWithContent.drawContent()
+                    .verticalScroll(rememberScrollState())
+            ) {
+                ShareCardPreview(
+                    title = title,
+                    artist = artist,
+                    lyrics = lyrics,
+                    selectedIndices = selectedIndices,
+                    selectedColor = selectedColor,
+                    ink = ink,
+                    textAlign = textAlign,
+                    textAlignIndex = textAlignIndex,
+                    stamp = stamp,
+                    showDateTime = showDateTime,
+                    showProfile = showProfile,
+                    profileName = account?.name.orEmpty(),
+                    profileAvatarUrl = account?.imageUrl.orEmpty(),
+                    note = note,
+                    styleIndex = styleIndex,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 240.dp)
+                        .drawWithContent {
+                            cardLayer.record(IntSize(size.width.toInt(), size.height.toInt())) {
+                                this@drawWithContent.drawContent()
+                            }
+                            drawContent()
                         }
-                        drawContent()
-                    }
-            )
+                )
 
-            Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(16.dp))
 
-            ShareFormatControls(
-                textAlignIndex = textAlignIndex,
-                onCycleAlignment = { textAlignIndex = (textAlignIndex + 1) % 3 },
-                palette = palette,
-                selectedColor = selectedColor,
-                onSelectColor = { selectedColor = it },
-                selectedCount = selectedIndices.size,
-                showProfile = showProfile,
-                profileAvailable = account != null,
-                onToggleProfile = { showProfile = !showProfile },
-                showDateTime = showDateTime,
-                onToggleDateTime = { showDateTime = !showDateTime },
-                noteActive = note.isNotBlank(),
-                onEditNote = { noteOpen = true },
-                styleIndex = styleIndex,
-                onSelectStyle = { styleIndex = it }
-            )
+                ShareFormatControls(
+                    textAlignIndex = textAlignIndex,
+                    onCycleAlignment = { textAlignIndex = (textAlignIndex + 1) % 3 },
+                    palette = palette,
+                    selectedColor = selectedColor,
+                    onSelectColor = { selectedColor = it },
+                    selectedCount = selectedIndices.size,
+                    showProfile = showProfile,
+                    profileAvailable = account != null,
+                    onToggleProfile = { showProfile = !showProfile },
+                    showDateTime = showDateTime,
+                    onToggleDateTime = { showDateTime = !showDateTime },
+                    noteActive = note.isNotBlank(),
+                    onEditNote = { noteOpen = true },
+                    styleIndex = styleIndex,
+                    onSelectStyle = { styleIndex = it }
+                )
 
-            Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(12.dp))
 
-            ShareLineSelector(
-                lyrics = lyrics,
-                selectedIndices = selectedIndices,
-                selectedColor = selectedColor,
-                onToggleLine = { idx ->
-                    if (selectedIndices.contains(idx)) {
-                        selectedIndices.remove(idx)
-                    } else if (selectedIndices.size < 5) {
-                        selectedIndices.add(idx)
-                    }
-                },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(160.dp)
-            )
+                ShareLineSelector(
+                    lyrics = lyrics,
+                    selectedIndices = selectedIndices,
+                    selectedColor = selectedColor,
+                    onToggleLine = { idx ->
+                        if (selectedIndices.contains(idx)) {
+                            selectedIndices.remove(idx)
+                        } else if (selectedIndices.size < 5) {
+                            selectedIndices.add(idx)
+                        }
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(160.dp)
+                )
+            }
         }
     }
 }
@@ -879,6 +907,11 @@ private fun ShareNoteDialog(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 40.dp)
+                    // A squeezed screen (the keyboard holding most of a
+                    // short landscape) used to push the counter and the
+                    // buttons out of reach; the editor now shrinks to
+                    // the room it gets and scrolls inside what remains.
+                    .verticalScroll(rememberScrollState())
                     .clip(RoundedCornerShape(16.dp))
                     .background(Color(0xFF242424))
                     .padding(24.dp)
