@@ -5,6 +5,7 @@ import com.quackify.backend.api.HomeFeed
 import com.quackify.backend.model.HomeItem
 import com.quackify.backend.model.TrackRow
 import com.quackify.backend.model.ShelfItem
+import com.quackify.compose.bans.ArtistBans
 import com.quackify.compose.format.parseHexColor
 import com.quackify.compose.playlist.TrackItem
 import com.quackify.compose.screens.ArtistRelease
@@ -63,7 +64,10 @@ fun List<HomeSection>.toShelves(): List<HomeShelf> {
     val out = ArrayList<HomeShelf>()
     var run: MutableList<HomeItem>? = null
     var runIndex = -1
-    for (section in this) {
+    for (raw in this) {
+        // A banned artist has no place in the feed: blocking is how the
+        // feed is supposed to clear them out for better ones.
+        val section = raw.copy(items = raw.items.filterNot { ArtistBans.isBanned(it.uri) })
         if (section.kind == HomeFeed.SHORTS || section.kind == HomeFeed.RECENT) continue
         if (section.kind == HomeFeed.BASELINE) {
             if (section.items.isEmpty()) continue
