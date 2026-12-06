@@ -88,7 +88,6 @@ fun AddToPlaylistSheet(
     isOpen: Boolean,
     trackTitle: String,
     isTargetLiked: Boolean = false,
-    preselectLikedSongs: Boolean = false,
     choices: List<PlaylistChoice>,
     isLoading: Boolean,
     onPick: (PlaylistChoice) -> Unit,
@@ -182,17 +181,6 @@ fun AddToPlaylistSheet(
             onToggle(choice, next)
         } else {
             onPick(choice)
-        }
-    }
-
-    var likedSongsPreselected by remember { mutableStateOf(false) }
-    LaunchedEffect(preselectLikedSongs, choices) {
-        if (!preselectLikedSongs || choices.isEmpty() || likedSongsPreselected) return@LaunchedEffect
-        likedSongsPreselected = true
-        val liked = choices.firstOrNull { it.uri == PlaylistChoice.LIKED_SONGS_URI }
-            ?: return@LaunchedEffect
-        if (selectionState[liked.uri] != true) {
-            handleToggle(liked)
         }
     }
 
