@@ -200,6 +200,11 @@ private const val LANDSCAPE_CONTROLS_PANE_WEIGHT = 0.60f
 private const val TABLET_FULLSCREEN_MIN_WIDTH_DP = 600
 private const val TABLET_ARTWORK_PANE_WEIGHT = 0.44f
 private const val TABLET_CONTENT_PANE_WEIGHT = 0.56f
+
+// A weight of exactly zero reads as unweighted in a Row, so a pane that folds
+// away animates down to this hair above it and stays a weighted slot that
+// never pops out of the row in a single frame.
+private const val TABLET_CONTENT_PANE_FLOOR_WEIGHT = 0.001f
 // The yield test only: how far the drag must lean sideways (or upward)
 // before the vertical claim gives up on this gesture. The vertical claim
 // itself waits for the platform's touch slop, so a scrollable child wins
@@ -3858,11 +3863,18 @@ private fun TabletFullscreenNowPlaying(
         ) {
             // Ambient idle frees the content pane and the art takes the whole
             // row: the cover and the line under it settle dead-centre of the
-            // screen instead of leaning left of the cards.
+            // screen instead of leaning left of the cards. Both panes hand the
+            // space over on the same clock, so the row's split glides the whole
+            // way instead of jumping at either end.
             val artPaneWeight by animateFloatAsState(
                 targetValue = if (idle) 1f else TABLET_ARTWORK_PANE_WEIGHT,
                 animationSpec = tween(AMBIENT_IDLE_FADE_MS, easing = EncoreAnimation.DecelerateInterpolator),
                 label = "tabletArtPaneWeight"
+            )
+            val contentPaneWeight by animateFloatAsState(
+                targetValue = if (idle) TABLET_CONTENT_PANE_FLOOR_WEIGHT else TABLET_CONTENT_PANE_WEIGHT,
+                animationSpec = tween(AMBIENT_IDLE_FADE_MS, easing = EncoreAnimation.DecelerateInterpolator),
+                label = "tabletContentPaneWeight"
             )
             Column(
                 modifier = Modifier
@@ -3961,12 +3973,17 @@ private fun TabletFullscreenNowPlaying(
 
             // Ambient idle folds the reading pane away — the lyrics and about
             // cards fade with the rest of the chrome anyway, and their slot is
-            // what the freed artwork weight claims.
+            // what the freed artwork weight claims. The pane's own weight
+            // animates on the art's clock down to a hair above zero: a fixed
+            // weight made the slot pop out in one frame when the visibility
+            // dropped its node at the exit's end, and pop back in at full size
+            // on the wake — the artwork snapped the last stretch to the centre
+            // instead of gliding there, and jumped the same way on the way out.
             AnimatedVisibility(
                 visible = !idle,
-                modifier = Modifier.weight(TABLET_CONTENT_PANE_WEIGHT),
-                enter = fadeIn(tween(200)) + expandHorizontally(tween(300, easing = EncoreAnimation.DecelerateInterpolator)),
-                exit = fadeOut(tween(200)) + shrinkHorizontally(tween(300))
+                modifier = Modifier.weight(contentPaneWeight),
+                enter = fadeIn(tween(200)) + expandHorizontally(tween(AMBIENT_IDLE_FADE_MS, easing = EncoreAnimation.DecelerateInterpolator)),
+                exit = fadeOut(tween(200)) + shrinkHorizontally(tween(AMBIENT_IDLE_FADE_MS, easing = EncoreAnimation.DecelerateInterpolator))
             ) {
             Column(
                 modifier = Modifier
