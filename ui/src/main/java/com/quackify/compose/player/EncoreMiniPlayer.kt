@@ -132,10 +132,16 @@ fun EncoreMiniPlayer(
     val skipNext by rememberUpdatedState(onSkipNextClick)
     val skipPrevious by rememberUpdatedState(onSkipPreviousClick)
 
+    // Pure black deepens the bar's tint only while the mesh shimmer plays
+    // on top of it — the moving pools keep the bar readable against an
+    // equally black background. Without the shimmer the bar keeps its
+    // regular gray base, so it still reads as a card floating on the pure
+    // black background instead of sinking into it.
+    val pureBlackTint = ThemeOptions.pureBlack && AmbientOptions.miniMeshShimmer
     val dynamicTint by rememberSmoothColor(
         target = miniPlayerTint(
             coverColor,
-            if (ThemeOptions.pureBlack) EncoreColors.PureBlack else MINI_PLAYER_BASE,
+            if (pureBlackTint) EncoreColors.PureBlack else MINI_PLAYER_BASE,
         ),
         durationMillis = MINI_PLAYER_TINT_DURATION
     )
