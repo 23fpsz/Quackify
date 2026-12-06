@@ -10,7 +10,6 @@ import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import com.quackify.compose.R
 import com.quackify.compose.downloads.TrackDownloads.LocalFileEntry
-import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -60,7 +59,9 @@ object LocalFilesPlayer {
     fun play(context: Context, entries: List<LocalFileEntry>, startIndex: Int) {
         val tapped = entries.getOrNull(startIndex)
         if (entries.isEmpty() || tapped == null) return
-        val playable = entries.mapNotNull { entry -> mediaItemOf(entry)?.let { entry to it } }
+        val playable = entries.mapNotNull { entry ->
+            mediaItemOf(context, entry)?.let { entry to it }
+        }
         // The tapped row must stay the row that plays: rows that cannot be
         // played would otherwise shift the queue under the tapped index and
         // land a neighbouring track in its place.
@@ -159,13 +160,8 @@ object LocalFilesPlayer {
         )
     }
 
-    private fun mediaItemOf(entry: LocalFileEntry): MediaItem? = when {
-        entry.contentUri.isNotBlank() -> runCatching {
-            MediaItem.fromUri(android.net.Uri.parse(entry.contentUri))
-        }.getOrNull()
-        entry.filePath.isNotBlank() && File(entry.filePath).exists() -> MediaItem.fromUri(
-            android.net.Uri.fromFile(File(entry.filePath))
-        )
-        else -> null
+    private fun mediaItemOf(context: Context, entry: LocalFileEntry): MediaItem? {
+        val source = TrackDownloads.playableSource(context, entry) ?: return null
+        return runCatching { MediaItem.fromUri(source) }.getOrNull()
     }
 }

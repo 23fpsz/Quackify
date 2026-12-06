@@ -347,6 +347,28 @@ object TrackDownloads {
     internal fun entryOpens(context: Context, entry: LocalFileEntry): Boolean =
         entryExists(context, entry)
 
+    /** The entry's playable source as a Uri: the imported grant as it
+     *  stands, the plain file while the filesystem still answers for it,
+     *  and otherwise the MediaStore Downloads row the download landed
+     *  as — scoped storage keeps the raw path unreadable while a row the
+     *  app itself inserted stays open through the content resolver. Null
+     *  when nothing plays. */
+    internal fun playableSource(context: Context, entry: LocalFileEntry): Uri? {
+        if (entry.imported) {
+            return runSuspendCatching { Uri.parse(entry.contentUri) }.getOrNull()
+        }
+        if (entry.filePath.isNotBlank() && File(entry.filePath).exists()) {
+            return Uri.fromFile(File(entry.filePath))
+        }
+        if (Build.VERSION.SDK_INT >= 29) {
+            val row = runSuspendCatching { downloadsRow(context, entry) }.getOrNull()
+            if (row != null) {
+                return ContentUris.withAppendedId(MediaStore.Downloads.EXTERNAL_CONTENT_URI, row)
+            }
+        }
+        return null
+    }
+
     private fun entryExists(context: Context, entry: LocalFileEntry): Boolean {
         if (entry.imported) {
             return runSuspendCatching {
