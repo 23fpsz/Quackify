@@ -354,7 +354,13 @@ internal fun MainActivity.rememberNowPlayingData(
                     lines = trackLyrics.lines.mapIndexed { index, line ->
                         val slotIndex = translatedSlotIndex(trackLyrics.lines, index)
                         line.copy(
-                            translation = slotIndex?.let { texts.getOrNull(it) }.orEmpty(),
+                            translation = slotIndex
+                                ?.let { texts.getOrNull(it) }
+                                ?.takeUnless {
+                                    it.isBlank() || com.quackify.backend.library.lyrics.LyricsTranslation
+                                        .translationIdentical(it, line.text)
+                                }
+                                .orEmpty(),
                         )
                     },
                 )
@@ -438,7 +444,14 @@ internal fun MainActivity.rememberNowPlayingData(
                     transcript = transcript.copy(
                         lines = transcript.lines.map { line ->
                             if (!line.speaker && line.text.isNotBlank()) {
-                                line.copy(translation = texts.getOrNull(slot++).orEmpty())
+                                line.copy(
+                                    translation = texts.getOrNull(slot++)
+                                        ?.takeUnless {
+                                            it.isBlank() || com.quackify.backend.library.lyrics.LyricsTranslation
+                                                .translationIdentical(it, line.text)
+                                        }
+                                        .orEmpty()
+                                )
                             } else {
                                 line
                             }

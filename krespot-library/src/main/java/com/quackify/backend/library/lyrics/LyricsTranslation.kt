@@ -34,6 +34,14 @@ import com.quackify.backend.core.util.runSuspendCatching
  * and two requests run at a time so a long lyric stays fast without
  * competing with playback for every connection.
  *
+ * A lyric may carry more than one language at once, and one auto-detected
+ * source for the whole payload would translate the minority tongues through
+ * the majority's grammar. The lines are therefore split by the script each
+ * one is written in — kana, hangul, han, thai, arabic and friends each take a
+ * batch pinned to that script's language, and the Latin remainder keeps the
+ * auto detect — so every line is translated from the language it is actually
+ * in, and the answers merge back into the original line order.
+ *
  * Results are kept in a bounded cache (memory + gzipped files under the
  * app's cache directory, capped at [MAX_CACHE_BYTES]) so repeat listens
  * don't pay for the same translation again and Android may reclaim the
@@ -54,7 +62,7 @@ object LyricsTranslation {
 
     private const val ENDPOINT = "https://translate.googleapis.com/translate_a/single"
     private const val CACHE_DIRECTORY = "lyrics_translation_v1"
-    private const val CACHE_VERSION = 1
+    private const val CACHE_VERSION = 2
     private const val MAX_CACHE_BYTES = 2L * 1024L * 1024L
     private const val MAX_BATCH_CHARS = 3_500
     private const val MAX_PARALLEL_REQUESTS = 2
@@ -92,7 +100,7 @@ object LyricsTranslation {
 
     private data class Slot(val lineIndex: Int, val text: String)
 
-    private data class Batch(val slots: List<Slot>, val payload: String)
+    private data class Batch(val slots: List<Slot>, val payload: String, val sourceLanguage: String)
 
     private data class BatchAnswer(
         val translations: List<String>,
@@ -117,7 +125,7 @@ object LyricsTranslation {
             memory.put(cacheKey, it)
         }
         if (cached != null && cached.version == CACHE_VERSION && cached.texts.size == slots.size) {
-            return if (sameLanguage(cached.sourceLanguage, target)) {
+            return if (cached.texts.indices.all { translationIdentical(cached.texts[it], slots[it].text) }) {
                 Result.SameLanguage(cached.sourceLanguage)
             } else {
                 Result.Translated(cached.texts, cached.sourceLanguage, fromCache = true)
@@ -139,46 +147,53 @@ object LyricsTranslation {
             .orEmpty()
         if (source.isBlank()) return Result.Unavailable
 
-        val translated = complete.flatMap { it.translations }
-        if (translated.size != slots.size) return Result.Unavailable
-        if (translated.any { it.isBlank() }) return Result.Unavailable
+        val translated = arrayOfNulls<String>(slots.size)
+        batches.forEachIndexed { index, batch ->
+            val answer = answers[index] ?: return Result.Unavailable
+            answer.translations.forEachIndexed { position, text ->
+                translated[batch.slots[position].lineIndex] = text
+            }
+        }
+        val texts = translated.map { it.orEmpty() }
+        if (texts.any { it.isBlank() }) return Result.Unavailable
 
         val entry = CachedTranslation(
             sourceLanguage = source,
             targetLanguage = target,
-            texts = translated,
+            texts = texts,
         )
         memory.put(cacheKey, entry)
         writeCache(context, cacheKey, entry)
 
-        return if (sameLanguage(source, target)) {
+        return if (texts.indices.all { translationIdentical(texts[it], slots[it].text) }) {
             Result.SameLanguage(source)
         } else {
-            Result.Translated(translated, source, fromCache = false)
+            Result.Translated(texts, source, fromCache = false)
         }
     }
 
-    private fun batches(slots: List<Slot>): List<Batch> {
-        val result = mutableListOf<Batch>()
-        var current = mutableListOf<Slot>()
-        var length = 0
+    private fun batches(slots: List<Slot>): List<Batch> =
+        slots.groupBy { scriptLanguage(it.text) }.flatMap { (language, bucketed) ->
+            val result = mutableListOf<Batch>()
+            var current = mutableListOf<Slot>()
+            var length = 0
 
-        fun flush() {
-            if (current.isEmpty()) return
-            result += Batch(current.toList(), payload(current))
-            current = mutableListOf()
-            length = 0
-        }
+            fun flush() {
+                if (current.isEmpty()) return
+                result += Batch(current.toList(), payload(current), language)
+                current = mutableListOf()
+                length = 0
+            }
 
-        slots.forEach { slot ->
-            val added = slot.text.length + if (current.isEmpty()) 0 else 8
-            if (current.isNotEmpty() && length + added > MAX_BATCH_CHARS) flush()
-            current += slot
-            length += added
+            bucketed.forEach { slot ->
+                val added = slot.text.length + if (current.isEmpty()) 0 else 8
+                if (current.isNotEmpty() && length + added > MAX_BATCH_CHARS) flush()
+                current += slot
+                length += added
+            }
+            flush()
+            result
         }
-        flush()
-        return result
-    }
 
     private fun payload(slots: List<Slot>): String = buildString {
         slots.forEachIndexed { index, slot ->
@@ -201,7 +216,7 @@ object LyricsTranslation {
             runSuspendCatching {
                 val form = FormBody.Builder()
                     .add("client", "dict-chrome-ex")
-                    .add("sl", "auto")
+                    .add("sl", batch.sourceLanguage)
                     .add("tl", target)
                     .add("dt", "t")
                     .add("q", batch.payload)
@@ -244,6 +259,39 @@ object LyricsTranslation {
 
     fun sameLanguage(first: String, second: String): Boolean =
         canonicalLanguage(first) == canonicalLanguage(second)
+
+    /** Whether a translated line still reads as the original: such a line
+     * carries nothing new for the reader, so the answer decides both the
+     * whole-lyric same-language verdict and the per-line display. */
+    fun translationIdentical(translated: String, original: String): Boolean {
+        fun fold(text: String) = text.trim().lowercase().replace(Regex("\\s+"), " ")
+        return fold(translated) == fold(original)
+    }
+
+    /** The translate-side language for a line's own script: kana answers
+     * Japanese even over kanji, hangul answers Korean, bare han answers
+     * Chinese, and the rest of the scripts each claim their own; the Latin
+     * pool stays on auto, where the detector is already good at its own. */
+    private fun scriptLanguage(text: String): String {
+        var han = false
+        var index = 0
+        while (index < text.length) {
+            val code = text.codePointAt(index)
+            when {
+                code in 0x3040..0x30FF || code in 0x31F0..0x31FF || code in 0xFF66..0xFF9D -> return "ja"
+                code in 0xAC00..0xD7A3 || code in 0x1100..0x11FF || code in 0x3130..0x318F -> return "ko"
+                code in 0x4E00..0x9FFF || code in 0x3400..0x4DBF || code in 0xF900..0xFAFF -> han = true
+                code in 0x0E00..0x0E7F -> return "th"
+                code in 0x0600..0x06FF || code in 0x0750..0x077F -> return "ar"
+                code in 0x0590..0x05FF -> return "he"
+                code in 0x0400..0x04FF -> return "ru"
+                code in 0x0370..0x03FF -> return "el"
+                code in 0x0900..0x097F -> return "hi"
+            }
+            index += Character.charCount(code)
+        }
+        return if (han) "zh-CN" else "auto"
+    }
 
     private fun cacheKey(trackId: String, target: String, slots: List<Slot>): String {
         val source = buildString {
