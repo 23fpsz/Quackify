@@ -22,8 +22,8 @@ import androidx.compose.ui.unit.dp
  * the artwork's colour (and the mesh shimmer's pools), so it never
  * collapses into the background and keeps its clean edge.
  */
-private val PureBlackStrokeWidth = 1.dp
-private val PureBlackStrokeTone = Color(0x1AFFFFFF)
+private val PureBlackStrokeWidth = 2.dp
+private val PureBlackStrokeTone = Color(0xCCFFFFFF)
 
 /**
  * The card surface's own fill plus the pure-black hairline. A drop-in for
