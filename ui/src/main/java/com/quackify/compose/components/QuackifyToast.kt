@@ -1,9 +1,15 @@
 package com.quackify.compose.components
 
 import android.content.res.Configuration
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -38,6 +44,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.quackify.compose.theme.EncoreAnimation
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
@@ -48,6 +55,12 @@ private const val TOAST_DURATION_MS = 2400L
 
 /** Toasts with an action stay a little longer so the button can be reached. */
 private const val TOAST_ACTION_DURATION_MS = 4000L
+
+/** How long the toast takes to fade and rise in when it lands. */
+private const val TOAST_ENTER_MS = 240
+
+/** How long the toast takes to fade and sink out when its time is up. */
+private const val TOAST_EXIT_MS = 200
 
 /** How many toasts may be stacked above the player at the same time. */
 private const val TOAST_MAX_STACK = 3
@@ -163,7 +176,10 @@ fun QuackifyToastHost(
                 entry = entry,
                 state = state,
                 isLandscape = isLandscape,
-                modifier = Modifier.animateItem(),
+                modifier = Modifier.animateItem(
+                    fadeInSpec = null,
+                    fadeOutSpec = null,
+                ),
             )
         }
     }
@@ -176,8 +192,18 @@ private fun QuackifyToastRow(
     isLandscape: Boolean,
     modifier: Modifier = Modifier,
 ) {
+    // The row arrives composed with the flag down so the enter transition
+    // runs for every arrival, and the flag rises on the next frame; the
+    // timer brings it back down and only then drops the entry, so the exit
+    // transition finishes inside the still-composed row.
+    var visible by remember(entry.id) { mutableStateOf(false) }
+    LaunchedEffect(entry.id) {
+        visible = true
+    }
     LaunchedEffect(entry.id, entry.count) {
         delay(if (entry.action != null) TOAST_ACTION_DURATION_MS else TOAST_DURATION_MS)
+        visible = false
+        delay(TOAST_EXIT_MS.toLong())
         state.dismiss(entry.id)
     }
 
@@ -185,82 +211,98 @@ private fun QuackifyToastRow(
     val xOffset = remember(entry.id) { Animatable(0f) }
     val scope = rememberCoroutineScope()
 
-    Row(
-        modifier = modifier
-            .then(
-                if (isLandscape) Modifier.wrapContentWidth()
-                else Modifier.fillMaxWidth()
-            )
-            .offset { IntOffset(xOffset.value.roundToInt(), 0) }
-            .pointerInput(entry.id) {
-                detectHorizontalDragGestures(
-                    onHorizontalDrag = { change, dragAmount ->
-                        change.consume()
-                        scope.launch { xOffset.snapTo(xOffset.value + dragAmount) }
-                    },
-                    onDragEnd = {
-                        if (abs(xOffset.value) > swipeThresholdPx) {
-                            val direction = if (xOffset.value > 0f) 1f else -1f
-                            scope.launch {
-                                xOffset.animateTo(direction * size.width.toFloat(), tween(180))
-                                state.dismiss(entry.id)
-                            }
-                        } else {
-                            scope.launch { xOffset.animateTo(0f, spring()) }
-                        }
-                    },
-                )
-            }
-            .background(
-                QuackifyToastBackground,
-                if (isLandscape) RoundedCornerShape(12.dp) else RoundedCornerShape(6.dp)
-            )
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = if (isLandscape) Arrangement.Center else Arrangement.Start,
+    AnimatedVisibility(
+        visible = visible,
+        enter = fadeIn(
+            tween(TOAST_ENTER_MS, easing = EncoreAnimation.DecelerateInterpolator)
+        ) + slideInVertically(
+            animationSpec = tween(TOAST_ENTER_MS, easing = EncoreAnimation.DecelerateInterpolator),
+            initialOffsetY = { it / 2 },
+        ),
+        exit = fadeOut(
+            tween(TOAST_EXIT_MS, easing = LinearOutSlowInEasing)
+        ) + slideOutVertically(
+            animationSpec = tween(TOAST_EXIT_MS, easing = LinearOutSlowInEasing),
+            targetOffsetY = { it / 2 },
+        ),
     ) {
         Row(
-            modifier = if (isLandscape) Modifier else Modifier.weight(1f),
+            modifier = modifier
+                .then(
+                    if (isLandscape) Modifier.wrapContentWidth()
+                    else Modifier.fillMaxWidth()
+                )
+                .offset { IntOffset(xOffset.value.roundToInt(), 0) }
+                .pointerInput(entry.id) {
+                    detectHorizontalDragGestures(
+                        onHorizontalDrag = { change, dragAmount ->
+                            change.consume()
+                            scope.launch { xOffset.snapTo(xOffset.value + dragAmount) }
+                        },
+                        onDragEnd = {
+                            if (abs(xOffset.value) > swipeThresholdPx) {
+                                val direction = if (xOffset.value > 0f) 1f else -1f
+                                scope.launch {
+                                    xOffset.animateTo(direction * size.width.toFloat(), tween(180))
+                                    state.dismiss(entry.id)
+                                }
+                            } else {
+                                scope.launch { xOffset.animateTo(0f, spring()) }
+                            }
+                        },
+                    )
+                }
+                .background(
+                    QuackifyToastBackground,
+                    if (isLandscape) RoundedCornerShape(12.dp) else RoundedCornerShape(6.dp)
+                )
+                .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = if (isLandscape) Arrangement.Center else Arrangement.Start,
         ) {
-            Text(
-                text = entry.message,
-                color = QuackifyToastTextColor,
-                fontSize = 15.sp,
-                fontWeight = FontWeight.Medium,
-                textAlign = if (isLandscape) TextAlign.Center else TextAlign.Start,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                modifier = if (isLandscape) Modifier else Modifier.weight(1f, fill = false),
-            )
-            if (entry.count > 1) {
-                Spacer(modifier = Modifier.width(6.dp))
+            Row(
+                modifier = if (isLandscape) Modifier else Modifier.weight(1f),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 Text(
-                    text = "x${entry.count}",
-                    color = QuackifyToastTextColor.copy(alpha = 0.6f),
-                    fontSize = 13.sp,
+                    text = entry.message,
+                    color = QuackifyToastTextColor,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Medium,
+                    textAlign = if (isLandscape) TextAlign.Center else TextAlign.Start,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = if (isLandscape) Modifier else Modifier.weight(1f, fill = false),
+                )
+                if (entry.count > 1) {
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = "x${entry.count}",
+                        color = QuackifyToastTextColor.copy(alpha = 0.6f),
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                    )
+                }
+            }
+            val currentAction = entry.action
+            if (currentAction != null) {
+                Spacer(modifier = Modifier.width(TOAST_ACTION_SPACING))
+                Text(
+                    text = currentAction.label,
+                    color = QuackifyToastActionColor,
+                    fontSize = 15.sp,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier
+                        .clickable {
+                            currentAction.onClick()
+                            state.dismiss(entry.id)
+                        }
+                        .padding(vertical = 2.dp),
                 )
             }
-        }
-        val currentAction = entry.action
-        if (currentAction != null) {
-            Spacer(modifier = Modifier.width(TOAST_ACTION_SPACING))
-            Text(
-                text = currentAction.label,
-                color = QuackifyToastActionColor,
-                fontSize = 15.sp,
-                fontWeight = FontWeight.Bold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier
-                    .clickable {
-                        currentAction.onClick()
-                        state.dismiss(entry.id)
-                    }
-                    .padding(vertical = 2.dp),
-            )
         }
     }
 }
