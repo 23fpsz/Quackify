@@ -141,7 +141,7 @@ fun ProfileDrawerSheet(
                 )
             }
             HorizontalDivider(
-                color = EncoreColors.PureBlack.copy(alpha = 0.5f),
+                color = Color.White.copy(alpha = 0.1f),
                 thickness = 1.dp,
                 modifier = Modifier.padding(vertical = 8.dp)
             )
