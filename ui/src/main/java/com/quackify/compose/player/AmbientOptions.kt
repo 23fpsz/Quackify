@@ -27,31 +27,31 @@ object AmbientOptions {
     private const val KEY_TABLET_NPV_AMBIENCE = "tabletNpvAmbienceEnabled"
 
     /**
-     * The cap the shipped tuning settled on: the backdrops are slow,
-     * blurred ambient motion, so 40 ticks per second read the same at a
-     * far lower sustained GPU load than the full frame rate, which
-     * throttled mid-range devices into idle jank.
+     * The cap a fresh install settles on: the backdrops are slow, blurred
+     * ambient motion, so 24 ticks per second read the same at a far lower
+     * sustained GPU load than the full frame rate, which throttled
+     * mid-range devices into idle jank.
      */
-    const val DEFAULT_FPS_CAP = 40
+    const val DEFAULT_FPS_CAP = 24
 
     /** Stands in for "no cap" in [FPS_CHOICES]: follow the display rate. */
     const val FPS_DISPLAY = 0
 
     /**
      * The frame caps offered, in cycling order. 12 leans on the battery the
-     * hardest for the slowest backdrops, 24 leans less, 40 is the tuned
-     * default, 60 reads silky on high-refresh panels, and [FPS_DISPLAY]
-     * uncaps to whatever the display runs at.
+     * hardest for the slowest backdrops, 24 leans less and is the tuned
+     * default, 40 reads smoother, 60 silky on high-refresh panels, and
+     * [FPS_DISPLAY] uncaps to whatever the display runs at.
      */
     val FPS_CHOICES = listOf(12, 24, 30, 40, 60, FPS_DISPLAY)
 
     var fpsCap by mutableIntStateOf(DEFAULT_FPS_CAP)
         private set
 
-    var miniMeshShimmer by mutableStateOf(true)
+    var miniMeshShimmer by mutableStateOf(false)
         private set
 
-    var npvMeshShimmer by mutableStateOf(true)
+    var npvMeshShimmer by mutableStateOf(false)
         private set
 
     var tabletNpvAmbience by mutableStateOf(true)
@@ -60,8 +60,8 @@ object AmbientOptions {
     fun load(context: Context) {
         val prefs = AppPrefs.prefs(context, PREFS)
         fpsCap = prefs.getInt(KEY_FPS_CAP, DEFAULT_FPS_CAP)
-        miniMeshShimmer = prefs.getBoolean(KEY_MINI_MESH, true)
-        npvMeshShimmer = prefs.getBoolean(KEY_NPV_MESH, true)
+        miniMeshShimmer = prefs.getBoolean(KEY_MINI_MESH, false)
+        npvMeshShimmer = prefs.getBoolean(KEY_NPV_MESH, false)
         tabletNpvAmbience = prefs.getBoolean(KEY_TABLET_NPV_AMBIENCE, true)
     }
 
