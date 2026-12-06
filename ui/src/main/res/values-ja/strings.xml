@@ -328,6 +328,8 @@
     <string name="settings_and_privacy">設定とプライバシー</string>
     <string name="artist_blocked">アーティストをブロックしました</string>
     <string name="artist_unblocked">アーティストのブロックを解除しました</string>
+    <string name="banned_artists_empty">ブロックしたアーティストはいません</string>
+    <string name="artist_banned_in_this_account">このアカウントでブロックしたアーティスト</string>
     <string name="allow_this_artist_to_play">このアーティストの再生を許可</string>
     <string name="dont_play_this_artist">このアーティストを再生しない</string>
     <string name="exclude_from_taste_profile">好みのプロファイルから除外</string>

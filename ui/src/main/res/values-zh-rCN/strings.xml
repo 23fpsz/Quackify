@@ -328,6 +328,8 @@
     <string name="settings_and_privacy">设置与隐私</string>
     <string name="artist_blocked">已屏蔽该艺人</string>
     <string name="artist_unblocked">已取消屏蔽该艺人</string>
+    <string name="banned_artists_empty">暂无已屏蔽的艺人</string>
+    <string name="artist_banned_in_this_account">此账号中已屏蔽的艺人</string>
     <string name="allow_this_artist_to_play">允许播放该艺人</string>
     <string name="dont_play_this_artist">不播放该艺人</string>
     <string name="exclude_from_taste_profile">从口味档案中排除</string>

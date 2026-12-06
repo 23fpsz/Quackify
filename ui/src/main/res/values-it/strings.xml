@@ -694,6 +694,8 @@
     <string name="playing_from_home">Riproduzione da Home</string>
     <string name="artist_blocked">Artista bloccato</string>
     <string name="artist_unblocked">Artista sbloccato</string>
+    <string name="banned_artists_empty">Nessun artista bloccato</string>
+    <string name="artist_banned_in_this_account">Artisti bloccati in questo account</string>
     <string name="couldnt_update_this_artist">Impossibile aggiornare questo artista</string>
     <string name="excluded_from_taste_profile">Escluso dal tuo gusto</string>
     <string name="included_in_taste_profile">Incluso nel tuo gusto</string>

@@ -328,6 +328,8 @@
     <string name="settings_and_privacy">Настройки и конфиденциальность</string>
     <string name="artist_blocked">Исполнитель заблокирован</string>
     <string name="artist_unblocked">Исполнитель разблокирован</string>
+    <string name="banned_artists_empty">Нет заблокированных исполнителей</string>
+    <string name="artist_banned_in_this_account">Заблокированные исполнители в этом аккаунте</string>
     <string name="allow_this_artist_to_play">Разрешить воспроизведение исполнителя</string>
     <string name="dont_play_this_artist">Не воспроизводить этого исполнителя</string>
     <string name="exclude_from_taste_profile">Исключить из профиля вкусов</string>

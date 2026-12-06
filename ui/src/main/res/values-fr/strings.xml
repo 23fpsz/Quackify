@@ -328,6 +328,8 @@
     <string name="settings_and_privacy">Paramètres et confidentialité</string>
     <string name="artist_blocked">Artiste bloqué</string>
     <string name="artist_unblocked">Artiste débloqué</string>
+    <string name="banned_artists_empty">Aucun artiste bloqué</string>
+    <string name="artist_banned_in_this_account">Artistes bloqués sur ce compte</string>
     <string name="allow_this_artist_to_play">Autoriser la lecture de cet artiste</string>
     <string name="dont_play_this_artist">Ne pas lire cet artiste</string>
     <string name="exclude_from_taste_profile">Exclure de ton profil de goûts</string>

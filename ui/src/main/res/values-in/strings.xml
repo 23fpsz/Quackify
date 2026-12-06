@@ -650,6 +650,8 @@
 <string name="playing_from_home">Diputar dari Beranda</string>
 <string name="artist_blocked">Artis diblokir</string>
 <string name="artist_unblocked">Artis tidak lagi diblokir</string>
+<string name="banned_artists_empty">Belum ada artis yang diblokir</string>
+<string name="artist_banned_in_this_account">Artis yang diblokir di akun ini</string>
 <string name="couldnt_update_this_artist">Tidak dapat memperbarui artis ini</string>
 <string name="excluded_from_taste_profile">Dikecualikan dari profil selera Anda</string>
 <string name="included_in_taste_profile">Disertakan dalam profil selera Anda</string>

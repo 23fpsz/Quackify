@@ -328,6 +328,8 @@
     <string name="settings_and_privacy">설정 및 개인정보 보호</string>
     <string name="artist_blocked">아티스트 차단됨</string>
     <string name="artist_unblocked">아티스트 차단 해제됨</string>
+    <string name="banned_artists_empty">차단한 아티스트 없음</string>
+    <string name="artist_banned_in_this_account">이 계정에서 차단한 아티스트</string>
     <string name="allow_this_artist_to_play">이 아티스트 재생 허용</string>
     <string name="dont_play_this_artist">이 아티스트 재생하지 않기</string>
     <string name="exclude_from_taste_profile">취향 프로필에서 제외</string>
