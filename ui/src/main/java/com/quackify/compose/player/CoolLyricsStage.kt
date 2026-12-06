@@ -9,8 +9,8 @@ import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -35,6 +35,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -355,14 +356,16 @@ private fun CoolWordReveal(
     style: TextStyle,
 ) {
     val revealed by remember(startMs) { derivedStateOf { clockMs.value >= startMs } }
-    val progress by animateFloatAsState(
-        targetValue = if (revealed) 1f else 0f,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
-            stiffness = Spring.StiffnessMedium,
-        ),
-        label = "coolWordReveal",
-    )
+    val progress = remember { Animatable(0f) }
+    LaunchedEffect(revealed) {
+        progress.animateTo(
+            targetValue = if (revealed) 1f else 0f,
+            animationSpec = spring(
+                dampingRatio = Spring.DampingRatioMediumBouncy,
+                stiffness = Spring.StiffnessMedium,
+            ),
+        )
+    }
     Text(
         text = text,
         style = style.copy(color = ink),
@@ -370,12 +373,13 @@ private fun CoolWordReveal(
         maxLines = 1,
         overflow = TextOverflow.Visible,
         modifier = Modifier.graphicsLayer {
-            alpha = progress
-            translationY = (1f - progress) * size.height * 0.20f
+            val current = progress.value
+            alpha = current
+            translationY = (1f - current) * size.height * 0.20f
             // The spring's overshoot carries the scale past 1.0 for a beat
             // before it settles — the pegas the Scale effect plays with —
             // so the delta stays deep enough for the bounce to read.
-            val scale = 0.78f + 0.22f * progress
+            val scale = 0.78f + 0.22f * current
             scaleX = scale
             scaleY = scale
         },
