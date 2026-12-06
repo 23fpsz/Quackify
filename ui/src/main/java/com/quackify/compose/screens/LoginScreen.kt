@@ -33,6 +33,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -142,6 +143,10 @@ fun LoginScreen(
     var splash by remember { mutableStateOf(false) }
     var canGoBack by remember { mutableStateOf(false) }
     var webError by remember { mutableStateOf<LoginWebError?>(null) }
+    // The thin bottom bar's driver: the page's own 0-100 load progress,
+    // straight from the webview's chrome client. Starts at 100 so a bar
+    // never flashes before a navigation begins.
+    var pageProgress by remember { mutableIntStateOf(100) }
     val navSignal = remember { Channel<Unit>(Channel.CONFLATED) }
     val webAlpha by animateFloatAsState(
         targetValue = if (splash) 0f else 1f,
@@ -156,11 +161,14 @@ fun LoginScreen(
         host.onPlayerReached = { navSignal.trySend(Unit) }
         host.onBackAvailableChanged = { canGoBack = it }
         host.onError = { webError = it }
+        host.onProgressChanged = { pageProgress = it }
         canGoBack = host.goBackAvailable()
+        pageProgress = host.webView.progress
         onDispose {
             host.onPlayerReached = null
             host.onBackAvailableChanged = null
             host.onError = null
+            host.onProgressChanged = null
             host.destroy()
         }
     }
@@ -280,6 +288,28 @@ fun LoginScreen(
                 .alpha(webAlpha),
             factory = { host.container },
         )
+
+        // A thin green strip along the very bottom of the screen while the
+        // page is still coming in — the webview's own loading state made
+        // visible. The error view covers the page while it owns the screen,
+        // so the strip stands down for it.
+        val webProgress by animateFloatAsState(
+            targetValue = pageProgress / 100f,
+            animationSpec = tween(durationMillis = 240),
+            label = "webProgress",
+        )
+        if (webError == null && pageProgress < 100) {
+            LinearProgressIndicator(
+                progress = { webProgress },
+                color = EncoreColors.Green,
+                trackColor = Color.Transparent,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .height(2.dp),
+            )
+        }
 
         if (settingsShortcutAllowed) {
             EncoreIconButton(

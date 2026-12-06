@@ -8,12 +8,17 @@ import android.webkit.WebChromeClient
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -23,8 +28,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.quackify.backend.core.webview.GaNeutralizer
 import com.quackify.compose.R
@@ -108,6 +116,10 @@ fun PresenceLoginScreen(
 ) {
     var webView by remember { mutableStateOf<WebView?>(null) }
     var canGoBack by remember { mutableStateOf(false) }
+    // The thin bottom bar's driver: the page's own 0-100 load progress,
+    // straight from the webview's chrome client. Starts at 100 so a bar
+    // never flashes before a navigation begins.
+    var pageProgress by remember { mutableStateOf(100) }
     // The reload door: a native reload button over the page's own chrome,
     // asking its question in a sheet before the cache goes and the page
     // loads fresh — the same door the login webview wears.
@@ -229,6 +241,10 @@ fun PresenceLoginScreen(
                         }
 
                         webChromeClient = object : WebChromeClient() {
+                            override fun onProgressChanged(view: WebView?, newProgress: Int) {
+                                pageProgress = newProgress
+                            }
+
                             override fun onJsAlert(
                                 view: WebView,
                                 url: String,
@@ -259,6 +275,26 @@ fun PresenceLoginScreen(
                     }
                 },
             )
+
+            // A thin green strip along the very bottom of the screen while
+            // the page is still coming in — the same loading tell the login
+            // webview wears.
+            val webProgress by animateFloatAsState(
+                targetValue = pageProgress / 100f,
+                animationSpec = tween(durationMillis = 240),
+                label = "presenceWebProgress",
+            )
+            if (pageProgress < 100) {
+                LinearProgressIndicator(
+                    progress = { webProgress },
+                    color = EncoreColors.Green,
+                    trackColor = Color.Transparent,
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .height(2.dp),
+                )
+            }
         }
     }
 

@@ -178,11 +178,16 @@ class LoginWebViewHost(val context: Context, private val startUrl: String = LOGI
     var onBackAvailableChanged: ((Boolean) -> Unit)? = null
 
     /** Fired with a non-null [LoginWebError] when the main frame fails to load
-     * (no internet, HTTP error, bad certificate…) and with null as soon as a
-     * fresh navigation starts making progress again. The login screen renders
-     * its Spotify-style error view from this. */
+     *  (no internet, HTTP error, bad certificate…) and with null as soon as a
+     *  fresh navigation starts making progress again. The login screen renders
+     *  its Spotify-style error view from this. */
     @Volatile
     var onError: ((LoginWebError?) -> Unit)? = null
+
+    /** Fired with the main frame's load progress (0-100) throughout every
+     *  navigation — the login screen draws its thin bottom bar from this. */
+    @Volatile
+    var onProgressChanged: ((Int) -> Unit)? = null
 
     private var errorSeq = 0L
 
@@ -386,6 +391,10 @@ class LoginWebViewHost(val context: Context, private val startUrl: String = LOGI
             }
         }
         webView.webChromeClient = object : WebChromeClient() {
+            override fun onProgressChanged(view: WebView?, newProgress: Int) {
+                onProgressChanged?.invoke(newProgress)
+            }
+
             override fun onPermissionRequest(request: PermissionRequest?) {
                 log.i("onPermissionRequest ${request?.origin} ${request?.resources?.joinToString(",")}"
                 )
