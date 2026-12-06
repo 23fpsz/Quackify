@@ -30,7 +30,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.DropdownMenu
@@ -82,7 +81,6 @@ import com.quackify.compose.theme.EncoreColors
 import com.quackify.compose.theme.EncoreCornerRadii
 import com.quackify.compose.theme.EncoreSpacers
 import com.quackify.compose.theme.EncoreAppTheme
-import com.quackify.compose.theme.pureBlackSheetEdge
 import com.quackify.compose.theme.EncoreTheme
 import com.quackify.compose.theme.rememberBottomPadding
 import androidx.compose.ui.res.stringResource
@@ -1001,7 +999,6 @@ fun EncoreArtistScreen(
             ModalBottomSheet(
                 onDismissRequest = { playAllSheetOpen = false },
                 sheetState = sheetState,
-                modifier = Modifier.pureBlackSheetEdge(BottomSheetDefaults.ExpandedShape),
                 containerColor = EncoreColors.Card
             ) {
                 Column(

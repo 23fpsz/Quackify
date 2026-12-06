@@ -16,7 +16,6 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.window.SecureFlagPolicy
 import com.quackify.compose.screens.SyncDialogSystemBars
-import com.quackify.compose.theme.pureBlackSheetEdge
 
 /**
  * A modal sheet is its own window, so the Activity's edge-to-edge setup does
@@ -60,10 +59,6 @@ fun EncoreModalBottomSheet(
 
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
-        // Pure Black Mode turns the sheet the same black as everything
-        // behind it; the hairline around its silhouette keeps the sheet's
-        // edge readable without lifting it off the AMOLED black.
-        modifier = modifier.pureBlackSheetEdge(shape),
         sheetState = sheetState,
         sheetMaxWidth = sheetMaxWidth,
         shape = shape,
