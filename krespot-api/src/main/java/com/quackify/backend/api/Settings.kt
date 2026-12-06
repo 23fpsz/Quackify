@@ -27,6 +27,9 @@ import com.quackify.backend.core.net.Net
 import com.quackify.backend.core.net.Pathfinder
 import com.quackify.backend.model.AccountAttributes
 import com.quackify.backend.model.ProfilePrivacy
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import org.json.JSONObject
 
 private val log = Logs.of(Logs.Module.SETTINGS)
@@ -38,6 +41,13 @@ object Settings {
     private const val PRIVACY_HOST = "https://spclient.wg.spotify.com"
     private const val PRIVACY_READ = "/profile-privacy/v2/read-settings"
     private const val PRIVACY_STORE = "/profile-privacy/v2/store-settings"
+
+    /** The account's privacy switches as the app last knew them: both
+     *  surfaces that show them — the settings screen and the profile edit
+     *  sheet — read and write through this one flow, so a change landed
+     *  from either side is seen from the other without a reload. */
+    private val privacyKnown = MutableStateFlow<ProfilePrivacy?>(null)
+    val privacyCache: StateFlow<ProfilePrivacy?> = privacyKnown.asStateFlow()
 
     suspend fun attributes(context: Context): AccountAttributes? {
         val token = EncoreAuth.token(context)
@@ -107,7 +117,12 @@ object Settings {
             log.w("privacy read http=${answer.code}, the settings are unknown")
             return null
         }
+        if (answer.bytes.isEmpty()) {
+            log.w("privacy read came back empty, the settings are unknown")
+            return null
+        }
         val result = readPrivacy(answer)
+        privacyKnown.value = result
         log.i("privacy showFollows=${result.showFollows} playlists=${result.showPublishedPlaylists} " +
                 "allowFollows=${result.allowFollows}"
         )
@@ -146,7 +161,17 @@ object Settings {
             "privacy-store",
         )
         log.i("store ${mask.joinToString(",")} -> http=${response?.code ?: 0}")
-        return response != null && response.code in 200..299
+        val ok = response != null && response.code in 200..299
+        if (ok) {
+            privacyKnown.value?.let { before ->
+                privacyKnown.value = before.copy(
+                    showFollows = showFollows ?: before.showFollows,
+                    showPublishedPlaylists = showPublishedPlaylists ?: before.showPublishedPlaylists,
+                    allowFollows = allowFollows ?: before.allowFollows,
+                )
+            }
+        }
+        return ok
     }
 
     private fun authHeader(token: String): Map<String, String> = mapOf(

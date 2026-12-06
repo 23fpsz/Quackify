@@ -145,44 +145,27 @@ object ProfileEditing {
         return ok
     }
 
-    /** Reads the three privacy switches; null when the call fails. */
+    /**
+     * Reads the three privacy switches; null when the call fails or the
+     * server answers nothing. The read rides the same request the settings
+     * screen's own privacy section sends, and lands in the same cache, so
+     * the profile sheet and the settings screen never disagree about the
+     * account's switches.
+     */
     suspend fun privacySettings(context: Context): PrivacySettings? {
         val username = username(context) ?: return null
-        // ReadSettingsRequest { username }
-        val body = protobufField(1, username)
-        val response = Net.requestBytes(
-            "POST",
-            "$PRIVACY/read-settings",
-            headers(context) + mapOf(
-                "Content-Type" to "application/x-protobuf",
-                "Accept" to "application/x-protobuf",
-            ),
-            body,
-            tag = "profile/privacy-read",
+        val read = Settings.privacy(context, username) ?: return null
+        return PrivacySettings(
+            allowFollows = read.allowFollows,
+            showFollows = read.showFollows,
+            showPublishedPlaylists = read.showPublishedPlaylists,
         )
-        if (response == null || !response.ok) {
-            log.w("privacy read http=${response?.code ?: -1}")
-            return null
-        }
-        // ReadSettingsResponse { allow_follows: 3 show_follows: 4 show_published_playlists: 5 }
-        var allowFollows = false
-        var showFollows = false
-        var showPlaylists = false
-        decodeFields(response.body.toByteArray(Charsets.ISO_8859_1)) { number, value ->
-            when (number) {
-                3 -> allowFollows = value != 0L
-                4 -> showFollows = value != 0L
-                5 -> showPlaylists = value != 0L
-            }
-        }
-        return PrivacySettings(allowFollows, showFollows, showPlaylists)
     }
 
     /**
-     * Writes whichever privacy switches are not null, in one call: each
-     * present switch lands in both the mask and the body, exactly the pair
-     * the service expects. The mask is a repeated enum that names the
-     * fields the values in the body belong to.
+     * Writes whichever privacy switches are not null, in one call through
+     * the settings screen's own store, so both surfaces stay on the same
+     * wire and the same cache.
      */
     suspend fun setPrivacySettings(
         context: Context,
@@ -191,34 +174,13 @@ object ProfileEditing {
         showPublishedPlaylists: Boolean? = null,
     ): Boolean {
         val username = username(context) ?: return false
-        // StoreSettingsRequest field numbers: username(1) mask(3, FieldMask
-        // of field names) allow_follows(4) show_follows(5)
-        // show_published_playlists(6).
-        val mask = ArrayList<String>()
-        if (showFollows != null) mask += "show_follows"
-        if (showPublishedPlaylists != null) mask += "show_published_playlists"
-        if (allowFollows != null) mask += "allow_follows"
-        val body = ByteArrayOutputStream()
-        body.writeAll(protobufField(1, username))
-        body.writeAll(fieldMaskMessage(3, mask))
-        if (allowFollows != null) body.writeAll(varintField(4, if (allowFollows) 1L else 0L))
-        if (showFollows != null) body.writeAll(varintField(5, if (showFollows) 1L else 0L))
-        if (showPublishedPlaylists != null) {
-            body.writeAll(varintField(6, if (showPublishedPlaylists) 1L else 0L))
-        }
-        val response = Net.requestBytes(
-            "POST",
-            "$PRIVACY/store-settings",
-            headers(context) + mapOf(
-                "Content-Type" to "application/x-protobuf",
-                "Accept" to "application/x-protobuf",
-            ),
-            body.toByteArray(),
-            tag = "profile/privacy-store",
+        return Settings.setPrivacy(
+            context,
+            username,
+            showFollows = showFollows,
+            showPublishedPlaylists = showPublishedPlaylists,
+            allowFollows = allowFollows,
         )
-        val ok = response?.ok == true
-        if (!ok) log.w("privacy store http=${response?.code ?: -1}")
-        return ok
     }
 
     private suspend fun username(context: Context): String? {
@@ -261,23 +223,6 @@ object ProfileEditing {
         out.writeAll(varintTag(tagOf(field, 2)))
         out.writeAll(varintLengthPrefix(payload.size))
         out.writeAll(payload)
-        return out.toByteArray()
-    }
-
-    /** A varint field: tag then value, both bare varints. */
-    private fun varintField(field: Int, value: Long): ByteArray {
-        val out = ByteArrayOutputStream()
-        out.writeAll(varintTag(tagOf(field, 0)))
-        var v = value
-        while (true) {
-            val byte = (v and 0x7F).toInt()
-            v = v ushr 7
-            if (v == 0L) {
-                out.write(byte)
-                break
-            }
-            out.write(byte or 0x80)
-        }
         return out.toByteArray()
     }
 
@@ -326,48 +271,5 @@ object ProfileEditing {
             out.write(byte or 0x80)
         }
         return out.toByteArray()
-    }
-
-    /** Walks a protobuf message, handing every varint field to [visit]. */
-    private fun decodeFields(bytes: ByteArray, visit: (field: Int, value: Long) -> Unit) {
-        var i = 0
-        while (i < bytes.size) {
-            var tag = 0L
-            var shift = 0
-            while (true) {
-                val b = bytes[i++].toInt() and 0xFF
-                tag = tag or ((b and 0x7F).toLong() shl shift)
-                if (b and 0x80 == 0) break
-                shift += 7
-            }
-            val field = (tag ushr 3).toInt()
-            when ((tag and 7).toInt()) {
-                0 -> {
-                    var v = 0L
-                    var vshift = 0
-                    while (true) {
-                        val b = bytes[i++].toInt() and 0xFF
-                        v = v or ((b and 0x7F).toLong() shl vshift)
-                        if (b and 0x80 == 0) break
-                        vshift += 7
-                    }
-                    visit(field, v)
-                }
-                // Length-delimited fields are skipped; the privacy response
-                // only carries the three bools.
-                2 -> {
-                    var len = 0L
-                    var lshift = 0
-                    while (true) {
-                        val b = bytes[i++].toInt() and 0xFF
-                        len = len or ((b and 0x7F).toLong() shl lshift)
-                        if (b and 0x80 == 0) break
-                        lshift += 7
-                    }
-                    i += len.toInt()
-                }
-                else -> return
-            }
-        }
     }
 }
