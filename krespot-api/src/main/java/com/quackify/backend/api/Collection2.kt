@@ -152,7 +152,7 @@ object Collection2 {
     }
 
     suspend fun excludedFromTasteProfile(context: Context, uri: String): Boolean =
-        contains(context, IGNORE_IN_RECS, listOf(uri)).contains(uri)
+        contains(context, IGNORE_IN_RECS, listOf(uri))?.contains(uri) == true
 
     suspend fun setExcludedFromTasteProfile(
         context: Context,
@@ -170,7 +170,7 @@ object Collection2 {
     }
 
     suspend fun artistBanned(context: Context, uri: String): Boolean =
-        contains(context, ARTIST_BAN, listOf(uri)).contains(uri)
+        contains(context, ARTIST_BAN, listOf(uri))?.contains(uri) == true
 
     suspend fun setArtistBanned(context: Context, uri: String, banned: Boolean): Boolean {
         if (!uri.startsWith("spotify:artist:")) return false
