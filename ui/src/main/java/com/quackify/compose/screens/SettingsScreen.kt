@@ -3220,7 +3220,7 @@ private fun LyricsAlignPick(
                 }
             )
             .then(
-                if (!active) Modifier.border(1.dp, Color.White, RoundedCornerShape(10.dp))
+                if (!active) Modifier.border(1.dp, Color.White.copy(alpha = 0.2f), RoundedCornerShape(10.dp))
                 else Modifier
             )
             .clickable(enabled = enabled, onClick = onClick)

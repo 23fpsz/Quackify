@@ -281,7 +281,7 @@ fun ProfileEditSheet(
                             .fillMaxWidth()
                             .clip(androidx.compose.foundation.shape.RoundedCornerShape(10.dp))
                             .background(EncoreColors.Background)
-                            .border(1.dp, Color.White, androidx.compose.foundation.shape.RoundedCornerShape(10.dp))
+                            .border(1.dp, Color.White.copy(alpha = 0.2f), androidx.compose.foundation.shape.RoundedCornerShape(10.dp))
                             .padding(horizontal = 14.dp, vertical = 12.dp)
                     ) {
                         if (name.isBlank()) {
