@@ -22,8 +22,8 @@ import androidx.compose.ui.unit.dp
  * the artwork's colour (and the mesh shimmer's pools), so it never
  * collapses into the background and keeps its clean edge.
  */
-private val PureBlackStrokeWidth = 2.dp
-private val PureBlackStrokeTone = Color(0xCCFFFFFF)
+private val PureBlackStrokeWidth = 1.dp
+private val PureBlackStrokeTone = Color(0x33FFFFFF)
 
 /** The sheet's own rim keeps the quiet hairline: a modal sheet spans the
  *  whole width and rides a scrim, so the card stroke's weight reads there

@@ -75,6 +75,7 @@ import com.quackify.compose.R
 import com.quackify.compose.format.parseHexColor
 import com.quackify.compose.theme.EncoreAnimation
 import com.quackify.compose.theme.EncoreColors
+import com.quackify.compose.theme.pureBlackEdge
 import com.quackify.compose.downloads.ThinDownloadBar
 import com.quackify.compose.theme.EncoreTheme
 import androidx.compose.ui.res.stringResource
@@ -432,6 +433,10 @@ fun EncoreChip(
         modifier = modifier
             .clip(RoundedCornerShape(16.dp))
             .background(bgAnim)
+            .then(
+                if (isSelected) Modifier
+                else Modifier.pureBlackEdge(RoundedCornerShape(16.dp))
+            )
             .clickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 8.dp)
     ) {
