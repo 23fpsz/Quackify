@@ -6535,7 +6535,7 @@ class PlaybackBridge(private val context: Context) {
         val enhancedContext = chainContext.ifBlank { server?.contextUri.orEmpty() }
         if (enhancedQueue(enhancedContext).isNotEmpty()) {
             val upcoming = enhancedUpcoming(enhancedContext, endedIn)
-            val pick = upcoming.firstOrNull()?.uri
+            val pick = upcoming.firstOrNull { !bannedCachedUri(it.uri) }?.uri
             if (!pick.isNullOrBlank() && pick != endedIn) {
                 log.i("advance -> '${pick.takeLast(12)}' from the enhanced queue, " +
                         "${upcoming.size} upcoming"
@@ -6558,9 +6558,9 @@ class PlaybackBridge(private val context: Context) {
         }
         if (sameList(sessionQueueContext, chainContext.ifBlank { server?.contextUri.orEmpty() }) && sessionQueue.isNotEmpty()) {
             if (sessionQueue.firstOrNull() == endedIn) sessionQueue = sessionQueue.drop(1)
-            val pick = sessionQueue.firstOrNull()
-            if (!pick.isNullOrBlank()) {
-                sessionQueue = sessionQueue.drop(1)
+            val pick = sessionQueue.firstOrNull { !bannedCachedUri(it) }
+            if (pick != null) {
+                sessionQueue = sessionQueue.drop(sessionQueue.indexOf(pick) + 1)
                 log.i("advance -> '${pick.takeLast(12)}' from the play order, ${sessionQueue.size} left")
                 playTrack(pick, chainContext.ifBlank { server?.contextUri.orEmpty() }, -1)
                 return
@@ -6581,6 +6581,13 @@ class PlaybackBridge(private val context: Context) {
                 playTrack(pick, shuffleContext, rows.indexOf(pick))
                 return
             }
+        }
+        // A banned artist's rows still sit in the chain the list started with;
+        // walk past them so the run continues on the next playable row instead
+        // of stopping dead the moment one comes up.
+        while (resumeRow in rows.indices && bannedCachedUri(rows[resumeRow])) {
+            log.i("advance: bypassing banned row $resumeRow '${rows[resumeRow].takeLast(12)}'")
+            resumeRow++
         }
         if (resumeRow in rows.indices) {
             val row = rows[resumeRow]
@@ -6680,12 +6687,12 @@ class PlaybackBridge(private val context: Context) {
         // and then it rotates by recency — the rows heard longest ago
         // leading — so the whole station takes its turn instead of the
         // complement of the moment trading places with itself.
-        val fresh = rows.filterNot { it in played }
+        val fresh = rows.filterNot { it in played || bannedCachedUri(it) }
         val usable = if (fresh.isNotEmpty()) {
             fresh.shuffled()
         } else {
             val heard = autoplayHeard()
-            rows.filterNot { it == ended }.sortedByDescending { heard.indexOf(it) }
+            rows.filterNot { it == ended || bannedCachedUri(it) }.sortedByDescending { heard.indexOf(it) }
         }
         if (usable.isEmpty()) {
             log.w("autoplay: the station '$station' holds only rows the list has played, staying quiet")

@@ -66,24 +66,27 @@ object Collection2 {
             .put("items", itemsArray(uris, removed))
             .toString()
 
-    suspend fun contains(context: Context, set: String, uris: List<String>): Set<String> {
+    /** Null means the read failed (no username, no response, bad payload);
+     * an empty set means the read succeeded and nothing matched. Callers
+     * must not treat a failure as "not in the set". */
+    suspend fun contains(context: Context, set: String, uris: List<String>): Set<String>? {
         val wanted = uris.filter { it.isNotBlank() }.distinct()
         if (wanted.isEmpty()) return emptySet()
         val user = username(context)
         if (user.isBlank()) {
             log.w("contains: no username yet, cannot read '$set'")
-            return emptySet()
+            return null
         }
         val response = Net.postJson(
             "$BASE/contains",
             body(user, set, wanted, removed = false),
             headers(context),
             "collection2/$set/contains",
-        ) ?: return emptySet()
+        ) ?: return null
         val found = response.json()?.optJSONArray("found")
         if (found == null) {
             log.w("contains '$set' http=${response.code} no found[] ${response.body.take(200)}")
-            return emptySet()
+            return null
         }
         val out = LinkedHashSet<String>()
         wanted.forEachIndexed { i, uri -> if (found.optBoolean(i, false)) out.add(uri) }
