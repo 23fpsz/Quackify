@@ -55,6 +55,11 @@ import org.json.JSONTokener
 import kotlin.coroutines.resume
 import com.quackify.backend.core.log.Logs
 import com.quackify.backend.core.util.runSuspendCatching
+import java.io.ByteArrayInputStream
+import okhttp3.Cookie
+import okhttp3.CookieJar
+import okhttp3.Headers
+import okhttp3.HttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Request
 
@@ -82,8 +87,38 @@ data class LoginWebError(
     val causedByNetwork: Boolean get() = kind == Kind.OFFLINE
 }
 
+private val IDENTITY_HOSTS = setOf(
+    "accounts.spotify.com",
+    "www.spotify.com",
+    "open.spotify.com",
+    "login.app.spotify.com",
+    "login.spotify.com",
+)
+
+private val CONTENT_CHARSET = Regex("charset=([^;\\s]+)", RegexOption.IGNORE_CASE)
+
 private val spotifyIdentityClient by lazy {
-    OkHttpClient.Builder().followRedirects(true).followSslRedirects(true).build()
+    OkHttpClient.Builder()
+        .followRedirects(false)
+        .followSslRedirects(false)
+        .cookieJar(object : CookieJar {
+            override fun loadForRequest(url: HttpUrl): List<Cookie> {
+                val manager = cookieManagerOrNull() ?: return emptyList()
+                val header = runCatching { manager.getCookie(url.toString()) }.getOrNull()
+                if (header.isNullOrBlank()) return emptyList()
+                return runCatching { Cookie.parseAll(url, Headers.headersOf("Cookie", header)) }
+                    .getOrDefault(emptyList())
+            }
+
+            override fun saveFromResponse(url: HttpUrl, cookies: List<Cookie>) {
+                val manager = cookieManagerOrNull() ?: return
+                for (cookie in cookies) {
+                    runCatching { manager.setCookie(url.toString(), cookie.toString()) }
+                }
+                runCatching { manager.flush() }
+            }
+        })
+        .build()
 }
 
 /** The webview stamps the flavor's applicationId into X-Requested-With on
@@ -100,56 +135,66 @@ private fun spotifyIdentityRequest(request: WebResourceRequest?): WebResourceRes
     val scheme = url.scheme ?: return null
     if (!scheme.equals("http", ignoreCase = true) && !scheme.equals("https", ignoreCase = true)) return null
     if (!request.method.equals("GET", ignoreCase = true)) return null
+    if (url.host !in IDENTITY_HOSTS) return null
     val headers = request.requestHeaders.toMutableMap()
     headers["X-Requested-With"] = "com.spotify.music"
     headers.remove("Accept-Encoding")
+    headers.remove("Cookie")
     val forwarded = Request.Builder()
         .url(url.toString())
         .apply { headers.forEach { (name, value) -> header(name, value) } }
         .build()
     val response = runCatching { spotifyIdentityClient.newCall(forwarded).execute() }.getOrNull()
         ?: return null
-    val body = response.body ?: run { response.close(); return null }
-    val mime = response.header("Content-Type")?.substringBefore(';') ?: "text/plain"
-    // The response's own headers ride along. Only Content-Type used to
-    // survive the hop, so every cross-origin check the login page makes —
-    // its fonts on encore.scdn.co, the apresolve and consent fetches, the
-    // recaptcha script — saw "No 'Access-Control-Allow-Origin' header"
-    // and came back blocked. Hop-by-hop and body-describing headers stay
-    // behind: OkHttp negotiated its own encoding and hands the body back
-    // already decompressed, so the wire's length and encoding no longer
-    // describe the stream being handed over.
-    val carried = LinkedHashMap<String, String>()
-    val raw = response.headers
-    for (index in 0 until raw.size) {
-        val name = raw.name(index)
-        val kind = name.lowercase()
-        if (kind == "content-length" || kind == "content-encoding" ||
-            kind == "transfer-encoding" || kind == "connection" ||
-            kind == "keep-alive" || kind == "te" || kind == "trailer" ||
-            kind == "upgrade" || kind == "proxy-authenticate" ||
-            kind == "proxy-authorization"
-        ) continue
-        carried[name] = (carried[name]?.plus(", ") ?: "") + raw.value(index)
+    try {
+        if (response.isRedirect || response.code in 300..399) return null
+        val payload = runCatching { response.body.bytes() }.getOrNull() ?: return null
+        val contentType = response.header("Content-Type")
+        val mime = contentType?.substringBefore(';') ?: "text/plain"
+        val charset = contentType
+            ?.let { CONTENT_CHARSET.find(it)?.groupValues?.get(1)?.trim('"') }
+        // The response's own headers ride along. Only Content-Type used to
+        // survive the hop, so every cross-origin check the login page makes —
+        // its fonts on encore.scdn.co, the apresolve and consent fetches, the
+        // recaptcha script — saw "No 'Access-Control-Allow-Origin' header"
+        // and came back blocked. Hop-by-hop and body-describing headers stay
+        // behind: OkHttp negotiated its own encoding and hands the body back
+        // already decompressed, so the wire's length and encoding no longer
+        // describe the stream being handed over.
+        val carried = LinkedHashMap<String, String>()
+        val raw = response.headers
+        for (index in 0 until raw.size) {
+            val name = raw.name(index)
+            val kind = name.lowercase()
+            if (kind == "content-length" || kind == "content-encoding" ||
+                kind == "transfer-encoding" || kind == "connection" ||
+                kind == "keep-alive" || kind == "te" || kind == "trailer" ||
+                kind == "upgrade" || kind == "proxy-authenticate" ||
+                kind == "proxy-authorization"
+            ) continue
+            carried[name] = (carried[name]?.plus(", ") ?: "") + raw.value(index)
+        }
+        if (!carried.containsKey("Content-Type")) carried["Content-Type"] = mime
+        // An interceptor crash takes the whole app down with it — Chromium
+        // re-throws the exception on the UI thread — so anything surprising
+        // below degrades to null and the webview loads the request through
+        // its own stack instead.
+        return runCatching {
+            WebResourceResponse(
+                mime,
+                charset,
+                response.code,
+                // HTTP/2 responses carry no reason phrase, but the webview
+                // refuses an empty one — and never looks past the status
+                // code, so a stand-in is free.
+                response.message.ifBlank { "OK" },
+                carried,
+                ByteArrayInputStream(payload),
+            )
+        }.getOrNull()
+    } finally {
+        response.close()
     }
-    if (!carried.containsKey("Content-Type")) carried["Content-Type"] = mime
-    // An interceptor crash takes the whole app down with it — Chromium
-    // re-throws the exception on the UI thread — so anything surprising
-    // below degrades to null and the webview loads the request through
-    // its own stack instead.
-    return runCatching {
-        WebResourceResponse(
-            mime,
-            null,
-            response.code,
-            // HTTP/2 responses carry no reason phrase, but the webview
-            // refuses an empty one — and never looks past the status
-            // code, so a stand-in is free.
-            response.message.ifBlank { "OK" },
-            carried,
-            body.byteStream(),
-        )
-    }.onFailure { response.close() }.getOrNull()
 }
 
 class LoginWebViewHost(val context: Context, private val startUrl: String = LOGIN_URL) {
