@@ -298,6 +298,7 @@ fun EncoreAppShell(
     onSearchSubmit: ((String) -> Unit)? = null,
     videoFullscreen: Boolean = false,
     videoAutoExitSignal: Int = 0,
+    heartLikeSignal: Int = 0,
     onToggleVideoFullscreen: ((Boolean) -> Unit)? = null,
     onHomeEntered: () -> Unit = {},
     whatsNewUnread: Boolean = false,
@@ -1003,6 +1004,16 @@ fun EncoreAppShell(
     val noMusicVideoLabel = stringResource(R.string.no_music_video_for_this_track)
     LaunchedEffect(videoAutoExitSignal) {
         if (videoAutoExitSignal > 0) toast.show(noMusicVideoLabel)
+    }
+
+    val addedToLikedSongsLabel = stringResource(R.string.added_to_liked_songs)
+    val likedSongsLabel = stringResource(R.string.liked_songs)
+    LaunchedEffect(heartLikeSignal) {
+        if (heartLikeSignal > 0) {
+            toast.show(addedToLikedSongsLabel, likedSongsLabel) {
+                navController.openPlaylist(context, likedSongsLabel, PlaylistChoice.LIKED_SONGS_URI)
+            }
+        }
     }
 
     val licenseRateLimitedLabel = stringResource(R.string.license_rate_limited)

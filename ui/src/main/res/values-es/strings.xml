@@ -218,6 +218,7 @@
     <string name="later">Más tarde</string>
     <string name="latest_version">Última versión</string>
     <string name="liked_songs">Canciones que te gustan</string>
+    <string name="added_to_liked_songs">Añadido a Canciones que te gustan</string>
     <string name="links">Enlaces</string>
     <string name="listening_history">Historial de escucha</string>
     <string name="collapse_group">Contraer %1$s</string>

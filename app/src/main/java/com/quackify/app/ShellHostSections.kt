@@ -604,7 +604,9 @@ internal fun MainActivity.ShellAppHostSection(
             onOpenCategory = onOpenCategoryBound,
             libraryLoading = libraryItems == null,
             playlistDetail = playlistDetail,
-            playlistTracks = playlistTracks,
+            playlistTracks = playlistTracks?.map { item ->
+                searchSavedOverrides[item.uri]?.let { item.copy(saved = it) } ?: item
+            },
             playlistLoading = playlistLoading,
             playlistHasMore = playlistHasMore,
             playlistLoadingMore = playlistLoadingMore,
@@ -753,6 +755,7 @@ onOpenUserProfile = { uri, _ -> onOpenUserProfileHandler(uri, "ignored") },
 onSearchSubmit = onSearchSubmitBound,
     videoFullscreen = videoFullscreen,
     videoAutoExitSignal = videoAutoExitSignal,
+    heartLikeSignal = heartLikeSignal,
 onToggleVideoFullscreen = onToggleVideoFullscreenBound,
 onOpenFolder = onOpenFolderBound,
     onLoadAlbum = { uri, _ -> albumUri = uri },
@@ -809,7 +812,9 @@ onRemoveAccount = { id -> onRemoveAccountHandler(context, account, onSignedOut, 
             playAllInProgress = playAllBusy
         ),
         albumState = ShellAlbumState(
-            tracks = albumTracks,
+            tracks = albumTracks?.map { item ->
+                searchSavedOverrides[item.uri]?.let { item.copy(saved = it) } ?: item
+            },
             detail = albumDetail,
             loading = albumLoading,
             failed = albumFailed,
@@ -1064,6 +1069,7 @@ scope.launch {
     if (ok) {
         searchSavedOverrides[track.uri] = true
         searchData = searchData?.withSaved(track.uri, true)
+        heartLikeSignal++
         syncPlayingTrackLiked(track.uri, true)
         refreshLoadedPlaylist(PlaylistChoice.LIKED_SONGS_URI)
     }

@@ -145,6 +145,7 @@
     <string name="copy_selected_lyrics">Copier les paroles sélectionnées</string>
     <string name="track_link">Lien du titre</string>
     <string name="liked_songs">Titres aimés</string>
+    <string name="added_to_liked_songs">Ajouté aux Titres aimés</string>
     <string name="songs">Titres</string>
     <string name="albums">Albums</string>
     <string name="artists">Artistes</string>

@@ -145,6 +145,7 @@
     <string name="copy_selected_lyrics">复制选中的歌词</string>
     <string name="track_link">歌曲链接</string>
     <string name="liked_songs">喜欢的歌曲</string>
+    <string name="added_to_liked_songs">已添加到喜欢的歌曲</string>
     <string name="songs">歌曲</string>
     <string name="albums">专辑</string>
     <string name="artists">艺人</string>

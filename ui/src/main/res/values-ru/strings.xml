@@ -145,6 +145,7 @@
     <string name="copy_selected_lyrics">Скопировать выбранный текст</string>
     <string name="track_link">Ссылка на трек</string>
     <string name="liked_songs">Любимые треки</string>
+    <string name="added_to_liked_songs">Добавлено в любимые треки</string>
     <string name="songs">Треки</string>
     <string name="albums">Альбомы</string>
     <string name="artists">Исполнители</string>
