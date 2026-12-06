@@ -222,6 +222,7 @@ fun SettingsScreen(
     lastFmSection: (@Composable () -> Unit)? = null,
     systemBarsMode: SystemBarsMode = SystemBarsMode.BOTH,
     onSystemBarsModeChange: (SystemBarsMode) -> Unit = {},
+    onOpenArtist: ((String, String) -> Unit)? = null,
 ) {
     val bottomPadding = rememberBottomPadding()
     val context = LocalContext.current
@@ -589,7 +590,11 @@ fun SettingsScreen(
                             if (artistBansSheetOpen) {
                                 ArtistBansSheet(
                                     onDismiss = { artistBansSheetOpen = false },
-                                    toastState = toastState
+                                    toastState = toastState,
+                                    onOpenArtist = { name, uri ->
+                                        artistBansSheetOpen = false
+                                        onOpenArtist?.invoke(name, uri)
+                                    }
                                 )
                             }
                         }

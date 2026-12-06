@@ -636,6 +636,7 @@ internal fun ShellSettingsRoute(
         lastFmSection = lastFmSection,
         systemBarsMode = systemBarsMode,
         onSystemBarsModeChange = { onSystemBarsModeChange?.invoke(it) },
+        onOpenArtist = env.openArtist,
     )
 }
 

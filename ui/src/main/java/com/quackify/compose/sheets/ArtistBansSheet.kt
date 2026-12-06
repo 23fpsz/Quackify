@@ -76,6 +76,7 @@ private fun BannedArtistRow.displayName(): String =
 fun ArtistBansSheet(
     onDismiss: () -> Unit,
     toastState: QuackifyToastState?,
+    onOpenArtist: (String, String) -> Unit = { _, _ -> },
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -177,12 +178,14 @@ fun ArtistBansSheet(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .clip(RoundedCornerShape(8.dp))
+                                .clickable { onOpenArtist(row.displayName(), row.uri) }
                                 .padding(vertical = 12.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             EncoreProfileAvatar(
                                 userDisplayName = row.displayName(),
-                                onClick = {},
+                                onClick = { onOpenArtist(row.displayName(), row.uri) },
                                 avatarUrl = row.imageUrl?.takeIf { it.isNotBlank() },
                                 size = 44.dp
                             )
