@@ -239,6 +239,7 @@
     <string name="more_like_this">Mehr davon</string>
     <string name="recommended_songs">Empfohlene Songs</string>
     <string name="you_might_also_like">Das könnte dir auch gefallen</string>
+    <string name="suggested_playlist_banned">Diese Playlist enthält Titel eines gesperrten Künstlers</string>
     <string name="made_for">Erstellt für %1$s</string>
     <string name="top_result">Top-Ergebnis</string>
     <string name="top_tracks_this_month">Top-Songs diesen Monat</string>

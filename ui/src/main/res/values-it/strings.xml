@@ -415,6 +415,7 @@
     <string name="recently_played">Riprodotti di recente</string>
     <string name="recommended_songs">Brani consigliati</string>
     <string name="you_might_also_like">Potrebbero interessarti anche</string>
+    <string name="suggested_playlist_banned">Questa playlist contiene brani di un artista bloccato</string>
     <string name="made_for">Creato per %1$s</string>
     <string name="redo">Ripeti</string>
     <string name="refresh">Aggiorna</string>

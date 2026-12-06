@@ -239,6 +239,7 @@
     <string name="more_like_this">更多类似内容</string>
     <string name="recommended_songs">推荐歌曲</string>
     <string name="you_might_also_like">你可能还喜欢</string>
+    <string name="suggested_playlist_banned">此播放列表包含已屏蔽艺人的歌曲</string>
     <string name="made_for">为 %1$s 制作</string>
     <string name="top_result">最佳结果</string>
     <string name="top_tracks_this_month">本月热门歌曲</string>

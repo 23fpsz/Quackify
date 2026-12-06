@@ -239,6 +239,7 @@
     <string name="more_like_this">Похожее</string>
     <string name="recommended_songs">Рекомендуемые треки</string>
     <string name="you_might_also_like">Вам также может понравиться</string>
+    <string name="suggested_playlist_banned">Этот плейлист содержит треки заблокированного исполнителя</string>
     <string name="made_for">Создано для %1$s</string>
     <string name="top_result">Лучший результат</string>
     <string name="top_tracks_this_month">Популярные треки в этом месяце</string>

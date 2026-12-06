@@ -7,6 +7,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.platform.LocalContext
+import com.quackify.compose.bans.ArtistBans
 import com.quackify.compose.theme.EncoreColors
 import com.quackify.compose.theme.ThemeOptions
 import com.quackify.backend.model.ActivityNotification
@@ -297,6 +299,25 @@ internal fun ShellPlaylistRoute(
     onAddTracksOpen: (() -> Unit)?,
 ) {
     val playlistLoadFailed = !playlistLoading && playlistTracks == null
+    val context = LocalContext.current
+    // The suggested-playlist watchdog: a "You might also like" card is a
+    // stranger's shelf, so when the playlist it opens turns out to carry
+    // tracks by a banned artist the user hears about it — the dimmed rows
+    // alone do not explain why half the list refuses to play. The open
+    // leaves its mark in the nav state (see onOpenSuggested below); this
+    // consumes it the moment the playlist's own track list lands.
+    val bannedInSuggestedLabel = stringResource(R.string.suggested_playlist_banned)
+    LaunchedEffect(env.navController.suggestedPlaylistOpening, playlistLoading, playlistTracks) {
+        val opened = env.navController.suggestedPlaylistOpening ?: return@LaunchedEffect
+        val tracks = playlistTracks ?: return@LaunchedEffect
+        if (playlistLoading) return@LaunchedEffect
+        if (env.navController.active.playlistUri != opened) return@LaunchedEffect
+        env.navController.consumeSuggestedPlaylistOpening(opened)
+        val carriesBanned = tracks.any { item ->
+            item.artistUris.ifEmpty { listOf(item.artistUri) }.any { ArtistBans.isBanned(it) }
+        }
+        if (carriesBanned) env.toastState?.show(bannedInSuggestedLabel)
+    }
     ShellPlaylistPane(
         activePlaylistTitle = env.active.playlistTitle,
         activePlaylistUri = env.active.playlistUri,
@@ -323,7 +344,9 @@ internal fun ShellPlaylistRoute(
         playlistRecommendations = playlistRecommendations,
         playlistSuggestions = playlistSuggestions,
         onOpenSuggested = { title, uri, coverUrl ->
-            env.openPlaylist(title, uri, coverUrl)
+            // The open goes through the nav controller so it can carry the
+            // suggested-open mark the watchdog above reads.
+            env.navController.openPlaylist(context, title, uri, coverUrl, fromSuggestion = true)
         },
         recommendationsLoading = recommendationsLoading,
         onRefreshRecommendations = onRefreshRecommendations,

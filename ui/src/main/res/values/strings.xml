@@ -512,6 +512,7 @@
     <string name="lyrics_alignment_right">Right</string>
     <string name="recommended_songs">Recommended Songs</string>
     <string name="you_might_also_like">You might also like</string>
+    <string name="suggested_playlist_banned">This playlist contains tracks by a banned artist</string>
     <string name="made_for">Made for %1$s</string>
     <string name="redo">Redo</string>
     <string name="refresh">Refresh</string>

@@ -239,6 +239,7 @@
     <string name="more_like_this">비슷한 콘텐츠</string>
     <string name="recommended_songs">추천 곡</string>
     <string name="you_might_also_like">좋아할 만한 플레이리스트</string>
+    <string name="suggested_playlist_banned">이 플레이리스트에는 차단한 아티스트의 트랙이 포함되어 있어요</string>
     <string name="made_for">%1$s님을 위해 제작됨</string>
     <string name="top_result">상위 결과</string>
     <string name="top_tracks_this_month">이번 달 인기 곡</string>

@@ -407,6 +407,7 @@
 <string name="recently_played">Baru diputar</string>
 <string name="recommended_songs">Lagu yang Direkomendasikan</string>
     <string name="you_might_also_like">Kamu mungkin juga suka</string>
+    <string name="suggested_playlist_banned">Playlist ini berisi lagu dari artis yang diblokir</string>
     <string name="made_for">Dibuat untuk %1$s</string>
 <string name="redo">Ulangi</string>
 <string name="refresh">Muat ulang</string>
