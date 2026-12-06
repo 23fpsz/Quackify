@@ -9,7 +9,9 @@ import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -338,6 +340,12 @@ private fun Modifier.lineFit(
     }
 }
 
+/**
+ * One word of the lit line, revealed the moment the clock crosses it. The
+ * word lands on a bouncy spring — the same physics the word-synced Scale
+ * effect plays with — so it springs in past its resting size and settles,
+ * instead of appearing flat on the beat.
+ */
 @Composable
 private fun CoolWordReveal(
     text: String,
@@ -349,7 +357,10 @@ private fun CoolWordReveal(
     val revealed by remember(startMs) { derivedStateOf { clockMs.value >= startMs } }
     val progress by animateFloatAsState(
         targetValue = if (revealed) 1f else 0f,
-        animationSpec = tween(durationMillis = 360, easing = EncoreAnimation.DecelerateInterpolator),
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessMedium,
+        ),
         label = "coolWordReveal",
     )
     Text(
@@ -360,8 +371,11 @@ private fun CoolWordReveal(
         overflow = TextOverflow.Visible,
         modifier = Modifier.graphicsLayer {
             alpha = progress
-            translationY = (1f - progress) * size.height * 0.18f
-            val scale = 0.86f + 0.14f * progress
+            translationY = (1f - progress) * size.height * 0.20f
+            // The spring's overshoot carries the scale past 1.0 for a beat
+            // before it settles — the pegas the Scale effect plays with —
+            // so the delta stays deep enough for the bounce to read.
+            val scale = 0.78f + 0.22f * progress
             scaleX = scale
             scaleY = scale
         },
