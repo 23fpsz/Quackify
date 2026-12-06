@@ -557,6 +557,8 @@ fun EncoreTrackRow(
     downloadUri: String? = null
 ) {
     val isBanned = com.quackify.compose.bans.ArtistBans.isBanned(artistUri)
+    // The hide-blocked setting drops the row outright instead of dimming it.
+    if (isBanned && com.quackify.compose.bans.ArtistBans.hideBlocked) return@EncoreTrackRow
     val isDimmed = isBanned || !playable
     SwipeToQueueBox(
         onAddToQueue = onAddToQueue?.takeIf { !isBanned },

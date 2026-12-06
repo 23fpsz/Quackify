@@ -824,6 +824,8 @@ private fun AlbumTrackRow(
     modifier: Modifier = Modifier
 ) {
     val isBanned = com.quackify.compose.bans.ArtistBans.isBanned(track.artistUri)
+    // The hide-blocked setting drops the row outright instead of dimming it.
+    if (isBanned && com.quackify.compose.bans.ArtistBans.hideBlocked) return@AlbumTrackRow
     SwipeToQueueBox(
         onAddToQueue = onAddToQueue?.takeIf { !isBanned },
         modifier = modifier

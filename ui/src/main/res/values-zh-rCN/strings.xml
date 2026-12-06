@@ -881,6 +881,8 @@
     <string name="playback_speed">播放速度</string>
     <string name="pure_black_mode">纯黑模式</string>
     <string name="pure_black_mode_subtitle">纯黑背景可在 AMOLED 屏幕上完全关闭像素</string>
+    <string name="hide_blocked_artists">隐藏已屏蔽的艺人</string>
+    <string name="hide_blocked_artists_subtitle">歌曲将从列表中消失，而不是变暗显示</string>
     <string name="ambient_frame_rate">背景帧率</string>
     <string name="ambient_frame_rate_subtitle">动态背景的帧率上限；越低越省电</string>
     <string name="ambient_fps_match_display">跟随屏幕</string>

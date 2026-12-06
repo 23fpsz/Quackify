@@ -883,6 +883,8 @@
     <string name="playback_speed">Velocidade de reprodução</string>
     <string name="pure_black_mode">Modo preto puro</string>
     <string name="pure_black_mode_subtitle">Um fundo preto real que desliga os pixels em telas AMOLED</string>
+    <string name="hide_blocked_artists">Ocultar artistas bloqueados</string>
+    <string name="hide_blocked_artists_subtitle">As músicas deles desaparecem das listas em vez de ficarem esmaecidas</string>
     <string name="ambient_frame_rate">Taxa de quadros do ambiente</string>
     <string name="ambient_frame_rate_subtitle">Limite de quadros dos fundos animados; mais baixa economiza bateria</string>
     <string name="ambient_fps_match_display">Seguir a tela</string>
