@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.quackify.backend.api.ArtistBanStore
+import com.quackify.backend.core.auth.AccountEpoch
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -17,6 +18,7 @@ object ArtistBans {
         private set
     private var loaded = false
     private var lastRefreshAt = 0L
+    private var epoch = 0L
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     fun ensureLoaded(context: Context) {
@@ -36,7 +38,12 @@ object ArtistBans {
 
     fun refresh(context: Context) {
         val now = SystemClock.elapsedRealtime()
-        if (now - lastRefreshAt < REFRESH_THROTTLE_MS) return
+        // The throttle exists for repeated ON_STARTs; a changed account
+        // bypasses it so the previous account's bans do not linger for the
+        // whole 30s window right after a switch.
+        val accountChanged = epoch != AccountEpoch.current()
+        if (!accountChanged && now - lastRefreshAt < REFRESH_THROTTLE_MS) return
+        epoch = AccountEpoch.current()
         lastRefreshAt = now
         scope.launch {
             if (ArtistBanStore.forceRefresh(context)) uris = ArtistBanStore.snapshot()
