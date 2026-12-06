@@ -110,14 +110,23 @@ private fun spotifyIdentityRequest(request: WebResourceRequest?): WebResourceRes
         ?: return null
     val body = response.body ?: run { response.close(); return null }
     val mime = response.header("Content-Type")?.substringBefore(';') ?: "text/plain"
-    return WebResourceResponse(
-        mime,
-        null,
-        response.code,
-        response.message,
-        mapOf("Content-Type" to (response.header("Content-Type") ?: "text/plain")),
-        body.byteStream(),
-    )
+    // An interceptor crash takes the whole app down with it — Chromium
+    // re-throws the exception on the UI thread — so anything surprising
+    // below degrades to null and the webview loads the request through
+    // its own stack instead.
+    return runCatching {
+        WebResourceResponse(
+            mime,
+            null,
+            response.code,
+            // HTTP/2 responses carry no reason phrase, but the webview
+            // refuses an empty one — and never looks past the status
+            // code, so a stand-in is free.
+            response.message.ifBlank { "OK" },
+            mapOf("Content-Type" to (response.header("Content-Type") ?: "text/plain")),
+            body.byteStream(),
+        )
+    }.onFailure { response.close() }.getOrNull()
 }
 
 class LoginWebViewHost(val context: Context, private val startUrl: String = LOGIN_URL) {
