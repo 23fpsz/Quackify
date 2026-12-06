@@ -67,8 +67,11 @@ import kotlinx.coroutines.flow.asStateFlow
 import java.util.concurrent.ConcurrentHashMap
 import org.json.JSONArray
 import org.json.JSONObject
+import com.quackify.backend.core.log.Logs
 import com.quackify.backend.core.util.runSuspendCatching
 import com.quackify.backend.library.lyrics.LyricsRepository
+
+private val restoreLog = Logs.of(Logs.Module.DOWNLOADS)
 
 /**
  * The track download engine. A download always rides the YouTube Music
@@ -511,7 +514,9 @@ object TrackDownloads {
         val resolver = context.contentResolver
         var restored = 0
         if (Build.VERSION.SDK_INT >= 29) {
-            runSuspendCatching {
+            var rows = 0
+            var known = 0
+            val scanned = runSuspendCatching {
                 resolver.query(
                     MediaStore.Downloads.EXTERNAL_CONTENT_URI,
                     arrayOf(
@@ -521,57 +526,86 @@ object TrackDownloads {
                         MediaStore.MediaColumns.SIZE,
                         MediaStore.MediaColumns.DATE_MODIFIED,
                     ),
-                    "${MediaStore.MediaColumns.RELATIVE_PATH} LIKE ? AND ${MediaStore.MediaColumns.IS_PENDING}=0",
+                    "${MediaStore.MediaColumns.RELATIVE_PATH} LIKE ? AND " +
+                        "(${MediaStore.MediaColumns.IS_PENDING}=0 OR ${MediaStore.MediaColumns.IS_PENDING} IS NULL)",
                     arrayOf("$RELATIVE_DIR/%"),
                     "${MediaStore.MediaColumns.DATE_MODIFIED} ASC",
                 )
-            }.getOrNull()?.use { cursor ->
-                while (cursor.moveToNext()) {
-                    val rowId = cursor.getLong(0)
-                    val name = cursor.getString(1).orEmpty()
-                    val path = cursor.getString(2).orEmpty()
-                    if (name.isBlank()) continue
-                    if (landed.value.any { it.fileName == name || (path.isNotBlank() && it.filePath == path) }) continue
-                    val contentUri = ContentUris.withAppendedId(MediaStore.Downloads.EXTERNAL_CONTENT_URI, rowId)
-                    val meta = readAudioMeta(context, contentUri, name)
-                    landed.value = landed.value + LocalFileEntry(
-                        uri = "$RESTORE_URI_PREFIX$rowId",
-                        title = meta.first,
-                        artist = meta.second,
-                        imageUrl = null,
-                        fileName = name,
-                        filePath = path,
-                        bytes = cursor.getLong(3),
-                        downloadedAt = cursor.getLong(4) * 1000L,
-                    )
-                    restored++
-                }
+            }
+            scanned.fold(
+                { held ->
+                    held?.use { moving ->
+                        rows = moving.count
+                        while (moving.moveToNext()) {
+                            val rowId = moving.getLong(0)
+                            val name = moving.getString(1).orEmpty()
+                            val path = moving.getString(2).orEmpty()
+                            if (name.isBlank()) continue
+                            if (landed.value.any { it.fileName == name || (path.isNotBlank() && it.filePath == path) }) {
+                                known++
+                                continue
+                            }
+                            val contentUri = ContentUris.withAppendedId(MediaStore.Downloads.EXTERNAL_CONTENT_URI, rowId)
+                            val meta = readAudioMeta(context, contentUri, name)
+                            landed.value = landed.value + LocalFileEntry(
+                                uri = "$RESTORE_URI_PREFIX$rowId",
+                                title = meta.first,
+                                artist = meta.second,
+                                imageUrl = null,
+                                fileName = name,
+                                filePath = path,
+                                bytes = moving.getLong(3),
+                                downloadedAt = moving.getLong(4) * 1000L,
+                            )
+                            restored++
+                        }
+                    }
+                },
+                { error ->
+                    restoreLog.w("restore: the downloads query refused to answer: ${error.message}")
+                },
+            )
+            restoreLog.i("restore: the index scan saw $rows row(s), $known already known, $restored re-added")
+            if (restored == 0) {
+                // The provider may hide the folder's rows from the query —
+                // ownership quirks after a reinstall, an OEM's visibility
+                // rules — while the folder itself still answers on the
+                // filesystem, so the scan falls back to walking it.
+                restored = scanLandedFolder(context)
             }
         } else {
-            val dir = File(
-                Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
-                "Quackify/Local Files",
-            )
-            runSuspendCatching { dir.listFiles().orEmpty().filter { it.isFile } }
-                .getOrDefault(emptyList())
-                .forEach { file ->
-                    if (landed.value.any { it.fileName == file.name || it.filePath == file.absolutePath }) return@forEach
-                    val meta = readAudioMeta(context, Uri.fromFile(file), file.name)
-                    landed.value = landed.value + LocalFileEntry(
-                        uri = "$RESTORE_URI_PREFIX${file.name.hashCode()}",
-                        title = meta.first,
-                        artist = meta.second,
-                        imageUrl = null,
-                        fileName = file.name,
-                        filePath = file.absolutePath,
-                        bytes = file.length(),
-                        downloadedAt = file.lastModified(),
-                    )
-                    restored++
-                }
+            restored = scanLandedFolder(context)
         }
         if (restored > 0) persist(context)
         restored
+    }
+
+    private fun scanLandedFolder(context: Context): Int {
+        val dir = File(
+            Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
+            "Quackify/Local Files",
+        )
+        val files = runSuspendCatching { dir.listFiles().orEmpty().filter { it.isFile } }
+            .onFailure { error -> restoreLog.w("restore: the landed folder could not be walked: ${error.message}") }
+            .getOrDefault(emptyList())
+        var restored = 0
+        files.forEach { file ->
+            if (landed.value.any { it.fileName == file.name || it.filePath == file.absolutePath }) return@forEach
+            val meta = readAudioMeta(context, Uri.fromFile(file), file.name)
+            landed.value = landed.value + LocalFileEntry(
+                uri = "$RESTORE_URI_PREFIX${file.name.hashCode()}",
+                title = meta.first,
+                artist = meta.second,
+                imageUrl = null,
+                fileName = file.name,
+                filePath = file.absolutePath,
+                bytes = file.length(),
+                downloadedAt = file.lastModified(),
+            )
+            restored++
+        }
+        restoreLog.i("restore: the folder walk saw ${files.size} file(s), $restored re-added")
+        return restored
     }
 
     private fun readAudioMeta(context: Context, uri: Uri, displayName: String): Pair<String, String> {

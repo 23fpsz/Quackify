@@ -1166,14 +1166,17 @@ private fun LocalRestoreSheet(
                 modifier = Modifier.padding(top = 8.dp, bottom = 20.dp)
             )
             Row(
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Box(
                     modifier = Modifier
+                        .weight(1f)
+                        .height(48.dp)
                         .clip(RoundedCornerShape(24.dp))
-                        .clickable(enabled = !busy, onClick = onDismiss)
-                        .padding(horizontal = 28.dp, vertical = 12.dp),
+                        .background(EncoreColors.TextSecondary.copy(alpha = 0.14f))
+                        .clickable(enabled = !busy, onClick = onDismiss),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
@@ -1187,10 +1190,11 @@ private fun LocalRestoreSheet(
                 }
                 Box(
                     modifier = Modifier
+                        .weight(1f)
+                        .height(48.dp)
                         .clip(RoundedCornerShape(24.dp))
                         .background(EncoreColors.Green.copy(alpha = if (busy) 0.4f else 1f))
-                        .clickable(enabled = !busy, onClick = onRestore)
-                        .padding(horizontal = 32.dp, vertical = 12.dp),
+                        .clickable(enabled = !busy, onClick = onRestore),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
