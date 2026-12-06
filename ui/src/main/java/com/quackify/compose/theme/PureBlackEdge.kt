@@ -2,7 +2,6 @@ package com.quackify.compose.theme
 
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
@@ -24,12 +23,6 @@ import androidx.compose.ui.unit.dp
  */
 private val PureBlackStrokeWidth = 1.dp
 private val PureBlackStrokeTone = Color(0x33FFFFFF)
-
-/** The sheet's own rim keeps the quiet hairline: a modal sheet spans the
- *  whole width and rides a scrim, so the card stroke's weight reads there
- *  as bright rails along the sheet's top edge rather than an edge. */
-private val PureBlackSheetStrokeWidth = 1.dp
-private val PureBlackSheetStrokeTone = Color(0x1AFFFFFF)
 
 /**
  * The card surface's own fill plus the pure-black hairline. A drop-in for
@@ -63,18 +56,5 @@ fun Modifier.pureBlackEdge(shape: Shape = RectangleShape): Modifier = drawBehind
         shape.createOutline(size, layoutDirection, this),
         PureBlackStrokeTone,
         style = Stroke(PureBlackStrokeWidth.toPx()),
-    )
-}
-
-/** [pureBlackEdge] over content that already draws — a modal sheet's own
- *  silhouette, stroked around the whole shape it arrives in, at the sheet's
- *  quieter tone. */
-internal fun Modifier.pureBlackSheetEdge(shape: Shape): Modifier = drawWithContent {
-    drawContent()
-    if (!ThemeOptions.pureBlack) return@drawWithContent
-    drawOutline(
-        shape.createOutline(size, layoutDirection, this),
-        PureBlackSheetStrokeTone,
-        style = Stroke(PureBlackSheetStrokeWidth.toPx()),
     )
 }

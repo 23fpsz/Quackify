@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
@@ -29,7 +28,6 @@ import androidx.compose.ui.unit.sp
 import com.quackify.compose.R
 import com.quackify.compose.theme.EncoreColors
 import com.quackify.compose.theme.EncoreTheme
-import com.quackify.compose.theme.pureBlackSheetEdge
 
 /**
  * The shared destructive-confirm surface: a modal sheet in the app's own
@@ -50,7 +48,6 @@ internal fun DeleteConfirmDialog(
         onDismissRequest = onDismiss,
         properties = DarkSystemBarsSheet,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        modifier = Modifier.pureBlackSheetEdge(BottomSheetDefaults.ExpandedShape),
         containerColor = EncoreColors.Card,
         dragHandle = {
             Box(
