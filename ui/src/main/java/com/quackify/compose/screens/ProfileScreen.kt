@@ -61,6 +61,7 @@ import com.quackify.compose.theme.EncoreColors
 import com.quackify.compose.theme.EncoreAppTheme
 import com.quackify.compose.theme.EncoreTheme
 import com.quackify.compose.theme.rememberBottomPadding
+import com.quackify.compose.theme.encoreCardSurface
 import androidx.compose.ui.res.stringResource
 
 data class ProfileContextCard(
@@ -407,7 +408,7 @@ private fun ProfileHeader(
                         style = EncoreTheme.typography.marginal.copy(color = EncoreColors.TextSecondary),
                         modifier = Modifier
                             .clip(RoundedCornerShape(4.dp))
-                            .background(EncoreColors.Card)
+                            .encoreCardSurface(RoundedCornerShape(4.dp))
                             .padding(horizontal = 8.dp, vertical = 4.dp)
                     )
                 }
@@ -418,7 +419,7 @@ private fun ProfileHeader(
             Row(
                 modifier = Modifier
                     .clip(RoundedCornerShape(24.dp))
-                    .background(EncoreColors.Card)
+                    .encoreCardSurface(RoundedCornerShape(24.dp))
                     .clickable(onClick = onEditProfileClick)
                     .padding(horizontal = 24.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically

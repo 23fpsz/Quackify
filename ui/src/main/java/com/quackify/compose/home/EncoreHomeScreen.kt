@@ -70,6 +70,7 @@ import com.quackify.compose.theme.EncoreColors
 import com.quackify.compose.theme.EncoreAppTheme
 import com.quackify.compose.theme.EncoreTheme
 import com.quackify.compose.theme.rememberBottomPadding
+import com.quackify.compose.theme.encoreCardSurface
 import java.util.Calendar
 import androidx.compose.ui.res.stringResource
 
@@ -482,7 +483,7 @@ fun EncoreHomeScreen(
                             modifier = Modifier
                                 .shadow(elevation = 12.dp, shape = RoundedCornerShape(24.dp))
                                 .clip(RoundedCornerShape(24.dp))
-                                .background(EncoreColors.CardElevated)
+                                .encoreCardSurface(RoundedCornerShape(24.dp), elevated = true)
                                 .clickable { resetLayout() }
                                 .padding(horizontal = 28.dp, vertical = 12.dp),
                             verticalAlignment = Alignment.CenterVertically

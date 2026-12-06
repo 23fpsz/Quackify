@@ -63,6 +63,7 @@ import com.quackify.compose.theme.EncoreColors
 import com.quackify.compose.theme.EncoreAppTheme
 import com.quackify.compose.theme.EncoreTheme
 import com.quackify.compose.theme.rememberBottomPadding
+import com.quackify.compose.theme.encoreCardSurface
 import androidx.compose.ui.res.stringResource
 
 @Composable
@@ -422,7 +423,7 @@ private fun EpisodeListRow(
             modifier = Modifier
                 .size(56.dp)
                 .clip(RoundedCornerShape(6.dp))
-                .background(EncoreColors.Card),
+                .encoreCardSurface(RoundedCornerShape(6.dp)),
         ) {
             val episodeArt = episode.wideImageUrl.ifBlank { episode.imageUrl }
             if (episodeArt.isNotBlank()) {
@@ -499,7 +500,7 @@ private fun RelatedShowCard(card: ShowCard, onClick: () -> Unit) {
             modifier = Modifier
                 .size(132.dp)
                 .clip(RoundedCornerShape(6.dp))
-                .background(EncoreColors.Card),
+                .encoreCardSurface(RoundedCornerShape(6.dp)),
         ) {
             if (card.imageUrl.isNotBlank()) {
                 EncoreArtworkImage(

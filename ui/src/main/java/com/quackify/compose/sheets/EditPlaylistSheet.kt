@@ -56,6 +56,7 @@ import androidx.compose.ui.unit.sp
 import com.quackify.compose.R
 import com.quackify.compose.components.EncoreArtworkImage
 import com.quackify.compose.theme.EncoreColors
+import com.quackify.compose.theme.encoreCardSurface
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -203,7 +204,7 @@ fun EditPlaylistSheet(
                         modifier = Modifier
                             .fillMaxSize()
                             .clip(RoundedCornerShape(8.dp))
-                            .background(EncoreColors.Card)
+                            .encoreCardSurface(RoundedCornerShape(8.dp))
                             .clickable { picker.launch("image/*") },
                         contentAlignment = Alignment.Center
                     ) {

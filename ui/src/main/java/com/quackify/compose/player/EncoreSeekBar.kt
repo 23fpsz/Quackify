@@ -52,6 +52,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.quackify.compose.theme.EncoreColors
 import com.quackify.compose.theme.EncoreTheme
+import com.quackify.compose.theme.encoreCardSurface
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 
@@ -292,7 +293,7 @@ fun EncoreSeekBar(
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(4.dp))
-                    .background(EncoreColors.Card)
+                    .encoreCardSurface(RoundedCornerShape(4.dp))
                     .padding(horizontal = 8.dp, vertical = 2.dp)
             ) {
                 Text(

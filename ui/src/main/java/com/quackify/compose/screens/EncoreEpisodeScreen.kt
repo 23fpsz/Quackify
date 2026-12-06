@@ -48,6 +48,7 @@ import com.quackify.compose.theme.EncoreColors
 import com.quackify.compose.theme.EncoreAppTheme
 import com.quackify.compose.theme.EncoreTheme
 import com.quackify.compose.theme.rememberBottomPadding
+import com.quackify.compose.theme.encoreCardSurface
 import androidx.compose.ui.res.stringResource
 
 @Composable
@@ -253,7 +254,7 @@ fun EncoreEpisodeScreen(
                                     modifier = Modifier
                                         .size(width = 96.dp, height = 54.dp)
                                         .clip(RoundedCornerShape(6.dp))
-                                        .background(EncoreColors.Card),
+                                        .encoreCardSurface(RoundedCornerShape(6.dp)),
                                 ) {
                                     val chapterArt = wideImageUrl?.takeIf { it.isNotBlank() } ?: imageUrl
                                     if (!chapterArt.isNullOrBlank()) {
@@ -322,7 +323,7 @@ fun EncoreEpisodeScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(8.dp))
-                                .background(EncoreColors.Card)
+                                .encoreCardSurface(RoundedCornerShape(8.dp))
                                 .clickable(onClick = onShowClick)
                                 .padding(horizontal = 14.dp, vertical = 12.dp),
                             verticalAlignment = Alignment.CenterVertically,

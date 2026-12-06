@@ -185,6 +185,7 @@ import com.quackify.compose.theme.EncoreColors
 import com.quackify.compose.theme.EncoreCornerRadii
 import com.quackify.compose.theme.EncoreSpacers
 import com.quackify.compose.theme.EncoreTheme
+import com.quackify.compose.theme.encoreCardSurface
 import com.quackify.compose.util.rememberDominantColor
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.coroutineScope
@@ -5044,7 +5045,7 @@ private fun NowPlayingAboutArtistCard(
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
             .clip(RoundedCornerShape(EncoreCornerRadii.Larger3))
-            .background(EncoreColors.Card)
+            .encoreCardSurface(RoundedCornerShape(EncoreCornerRadii.Larger3))
     ) {
         Column {
             Box(
@@ -7221,7 +7222,7 @@ private fun NowPlayingEpisodeCommentsCard(
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
             .clip(RoundedCornerShape(EncoreCornerRadii.Larger3))
-            .background(EncoreColors.Card)
+            .encoreCardSurface(RoundedCornerShape(EncoreCornerRadii.Larger3))
     ) {
         Column {
             Row(

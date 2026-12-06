@@ -139,6 +139,7 @@ import java.util.Locale
 import com.quackify.compose.theme.EncoreTheme
 import com.quackify.compose.theme.ThemeOptions
 import com.quackify.compose.theme.rememberBottomPadding
+import com.quackify.compose.theme.encoreCardSurface
 import androidx.compose.ui.res.stringResource
 import org.json.JSONObject
 import com.quackify.backend.core.util.runSuspendCatching
@@ -1162,7 +1163,7 @@ fun SettingsScreen(
                                 style = EncoreTheme.typography.bodyMediumBold.copy(color = EncoreColors.Green),
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(10.dp))
-                                    .background(EncoreColors.Card)
+                                    .encoreCardSurface(RoundedCornerShape(10.dp))
                                     .clickable { onCheckUpdates() }
                                     .padding(horizontal = 14.dp, vertical = 8.dp)
                             )
@@ -2346,7 +2347,7 @@ private fun AboutLinkButton(label: String, iconRes: Int, url: String) {
     Row(
         modifier = Modifier
             .clip(RoundedCornerShape(10.dp))
-            .background(EncoreColors.Card)
+            .encoreCardSurface(RoundedCornerShape(10.dp))
             .clickable {
                 runSuspendCatching {
                     context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url)))
@@ -2382,7 +2383,7 @@ private fun ProfileSummary(account: EncoreAuth.Account?) {
             modifier = Modifier
                 .size(56.dp)
                 .clip(CircleShape)
-                .background(EncoreColors.Card),
+                .encoreCardSurface(CircleShape),
             contentAlignment = Alignment.Center
         ) {
             Text(
@@ -2933,7 +2934,7 @@ private fun FineTuneSliderSheet(
                     modifier = Modifier
                         .weight(1f)
                         .clip(RoundedCornerShape(10.dp))
-                        .background(EncoreColors.Card)
+                        .encoreCardSurface(RoundedCornerShape(10.dp))
                         .clickable { commit(localValue + delta) }
                         .padding(vertical = 12.dp),
                     contentAlignment = Alignment.Center

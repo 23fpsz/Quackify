@@ -11,6 +11,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.ColumnScope
 import com.quackify.compose.theme.EncoreColors
 import com.quackify.compose.theme.ThemeOptions
+import com.quackify.compose.theme.pureBlackEdge
 
 private val MenuContainer = Color(0xE6191919)
 private val MenuContainerBlack = Color(0xE6000000)
@@ -25,7 +26,9 @@ fun EncoreMenu(
     DropdownMenu(
         expanded = expanded,
         onDismissRequest = onDismiss,
-        modifier = modifier,
+        // The pure-black container would vanish into an equally black
+        // screen behind it; the hairline keeps the menu's edge readable.
+        modifier = modifier.pureBlackEdge(RoundedCornerShape(16.dp)),
         shape = RoundedCornerShape(16.dp),
         containerColor = if (ThemeOptions.pureBlack) MenuContainerBlack else MenuContainer,
         content = content,
