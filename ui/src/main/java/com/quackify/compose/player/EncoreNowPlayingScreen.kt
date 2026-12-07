@@ -186,6 +186,7 @@ import com.quackify.compose.theme.EncoreCornerRadii
 import com.quackify.compose.theme.EncoreSpacers
 import com.quackify.compose.theme.EncoreTheme
 import com.quackify.compose.theme.encoreCardSurface
+import com.quackify.compose.util.KeepScreenOnWindow
 import com.quackify.compose.util.rememberDominantColor
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.coroutineScope
@@ -445,9 +446,15 @@ fun EncoreNowPlayingScreen(
     BackHandler(enabled = isTranscriptFullscreen) { isTranscriptFullscreen = false }
 
     val view = LocalView.current
+    val videoKeepContext = LocalContext.current
     DisposableEffect(videoActive) {
-        view.keepScreenOn = videoActive
-        onDispose { view.keepScreenOn = false }
+        // The video canvas holds the keep-awake like every other owner —
+        // through the shared counter — so its disposes can never clear the
+        // window flag out from under a hold the reader or the idle stage
+        // still carries.
+        val window = (videoKeepContext as? Activity)?.window
+        val handle = if (videoActive && window != null) KeepScreenOnWindow.acquire(window) else null
+        onDispose { handle?.release() }
     }
 
     val appContext = LocalContext.current.applicationContext
@@ -704,10 +711,14 @@ fun EncoreNowPlayingScreen(
     val idleKeepsScreen = ambientIdle || (!docked && canvasImmersive)
     val idleContext = LocalContext.current
     DisposableEffect(idleKeepsScreen) {
+        // The idle stage holds the keep-awake through the shared counter, so
+        // disarming it (or leaving the screen) releases only its own hold:
+        // a disarm under a reader that still wants the screen awake no
+        // longer clears the flag out from under that reader — the exact way
+        // CoolLyrics used to lose its keep-awake on re-entry.
         val window = (idleContext as? Activity)?.window
-        if (idleKeepsScreen) window?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        else window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        onDispose { window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
+        val handle = if (idleKeepsScreen && window != null) KeepScreenOnWindow.acquire(window) else null
+        onDispose { handle?.release() }
     }
     // Canvas Focus on arrival: with Idle mode on and the canvas in charge,
     // parking the player's column back at its very top is the reader
@@ -5393,16 +5404,17 @@ private fun FullscreenLyricsView(
     // it — or while CoolLyrics reads: the stage hands one word-sung line at
     // a time, and a screen that sleeps mid-line cuts the show, so the mode
     // keeps the screen on by itself. The stored setting is only borrowed,
-    // never written: leaving CoolLyrics (or the reader) hands the window
-    // straight back the value it had, and the shortcut sheet greys its row
-    // out while the borrow runs. Window flag, not a wake lock: nothing to
-    // acquire or release by hand, and Android clears it never — the flag
-    // simply rides on this window and is removed the moment it is cleared.
+    // never written: leaving CoolLyrics (or the reader) releases the hold,
+    // and the shortcut sheet greys its row out while the borrow runs. Every
+    // owner holds the window's flag through the shared counter, so the
+    // keep-awake survives the idle stage and the canvas arming and
+    // disarming around it — leaving and re-entering CoolLyrics can no
+    // longer drop a hold the reader still carries.
     val keepScreenOn = LyricsOptions.keepScreenOn || coolReaderActive
     DisposableEffect(keepScreenOn) {
         val window = (context as? Activity)?.window ?: return@DisposableEffect onDispose { }
-        if (keepScreenOn) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        onDispose { window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
+        val handle = if (keepScreenOn) KeepScreenOnWindow.acquire(window) else null
+        onDispose { handle?.release() }
     }
 
     val copySelectedLyrics = {
@@ -6484,8 +6496,8 @@ private fun FullscreenTranscriptView(
     // (and the video canvas's) applies again everywhere else.
     DisposableEffect(Unit) {
         val window = (context as? Activity)?.window
-        window?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        onDispose { window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
+        val handle = if (window != null) KeepScreenOnWindow.acquire(window) else null
+        onDispose { handle?.release() }
     }
     // The transcript column leans the same three ways the lyrics reader
     // does; the lines, their translations and the speaker labels follow.
