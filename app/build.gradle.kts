@@ -172,6 +172,8 @@ android {
     buildFeatures {
         compose = true
     }
+    ndkVersion = "30.0.16248370"
+    buildToolsVersion = "37.0.0"
 }
 
 val islandFlavors = mapOf(

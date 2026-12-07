@@ -40,3 +40,7 @@ tools/automix/fixtures/
 tools/automix/host_bench
 tools/automix/host_regression
 tools/loudness/host_bench
+/square.png
+/app/standard/release/mapping.txt
+/sample/src/main/assets/sp_dc.txt
+/app/standard/release/output-metadata.json

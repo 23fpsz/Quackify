@@ -18,4 +18,6 @@ android {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
     }
+    ndkVersion = "30.0.16248370"
+    buildToolsVersion = "37.0.0"
 }
