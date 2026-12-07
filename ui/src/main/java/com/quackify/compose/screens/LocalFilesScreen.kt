@@ -73,7 +73,6 @@ import com.quackify.compose.sheets.SortDirection
 import com.quackify.compose.theme.EncoreColors
 import com.quackify.compose.theme.EncoreTheme
 import com.quackify.compose.theme.rememberBottomPadding
-import com.quackify.compose.util.rememberIsOffline
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 import java.text.DateFormat
@@ -89,7 +88,6 @@ fun LocalFilesScreen(onBackClick: () -> Unit) {
     var sortOption by remember { mutableStateOf(LocalFileSortOption.TITLE) }
     var sortDirection by remember { mutableStateOf(SortDirection.ASCENDING) }
     val bottomPadding = rememberBottomPadding()
-    val isOffline = rememberIsOffline().value
     var openEntry by remember { mutableStateOf<TrackDownloads.LocalFileEntry?>(null) }
     var restoreSheetOpen by remember { mutableStateOf(false) }
     var restoreBusy by remember { mutableStateOf(false) }
@@ -396,10 +394,8 @@ fun LocalFilesScreen(onBackClick: () -> Unit) {
                             onRowClick = {
                                 if (playerNow?.uri == entry.uri) {
                                     LocalFilesPlayer.togglePlayPause()
-                                } else if (isOffline) {
-                                    LocalFilesPlayer.play(context, entries, index)
                                 } else {
-                                    toast.show(context.getString(R.string.local_files_offline_only))
+                                    LocalFilesPlayer.play(context, entries, index)
                                 }
                             },
                             onMoreClick = { openEntry = entry }
