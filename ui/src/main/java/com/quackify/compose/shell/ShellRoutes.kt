@@ -270,7 +270,12 @@ internal fun ShellLibraryRoute(
 
 @Composable
 internal fun ShellLocalFilesRoute(env: ShellRouteEnv) {
-    LocalFilesScreen(onBackClick = env.handleBack)
+    LocalFilesScreen(
+        onBackClick = env.handleBack,
+        playerListener = env.playerListener,
+        playbackState = env.playbackState,
+        progressState = env.progressState,
+    )
 }
 
 @Composable

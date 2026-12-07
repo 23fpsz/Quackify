@@ -89,6 +89,9 @@ private val restoreLog = Logs.of(Logs.Module.DOWNLOADS)
  */
 object TrackDownloads {
 
+    /** The bridge's queue marker while the local files list owns playback. */
+    const val LOCAL_QUEUE_CONTEXT = "quackify:local-files"
+
     /** One landed local file, as the Local Files page and the check see it. */
     data class LocalFileEntry(
         val uri: String,
@@ -349,7 +352,7 @@ object TrackDownloads {
     /** Whether the entry's own copy still opens: an imported SAF grant the
      *  provider took back, a moved file — the same checks [missingCount]
      *  tallies, answered for one entry. */
-    internal fun entryOpens(context: Context, entry: LocalFileEntry): Boolean =
+    fun entryOpens(context: Context, entry: LocalFileEntry): Boolean =
         entryExists(context, entry)
 
     /** The entry's playable source as a Uri: the imported grant as it
@@ -358,7 +361,7 @@ object TrackDownloads {
      *  as — scoped storage keeps the raw path unreadable while a row the
      *  app itself inserted stays open through the content resolver. Null
      *  when nothing plays. */
-    internal fun playableSource(context: Context, entry: LocalFileEntry): Uri? {
+    fun playableSource(context: Context, entry: LocalFileEntry): Uri? {
         if (entry.imported) {
             return runSuspendCatching { Uri.parse(entry.contentUri) }.getOrNull()
         }

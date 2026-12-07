@@ -35,6 +35,7 @@ import com.quackify.backend.connect.cluster.ClusterState
 import com.quackify.backend.connect.cluster.ClusterTrack
 import com.quackify.backend.connect.command.CommandTrack
 import com.quackify.backend.connect.command.ContentType
+import com.quackify.backend.connect.command.DirectFile
 import com.quackify.backend.connect.command.PlaybackCommand
 import com.quackify.backend.connect.command.RemoteCommand
 import com.quackify.backend.connect.command.TrackUid
@@ -57,8 +58,11 @@ import com.quackify.backend.player.KrespotPlayer
 import com.quackify.backend.player.PlayerEvent
 import com.quackify.backend.player.PlayerState
 import com.quackify.backend.player.VideoManifests
+import com.quackify.compose.R
 import com.quackify.compose.components.RepeatMode
 import com.quackify.compose.components.ShuffleMode
+import com.quackify.compose.downloads.TrackDownloads
+import com.quackify.compose.downloads.TrackDownloads.LocalFileEntry
 import com.quackify.compose.playlist.TrackItem
 import com.quackify.compose.sheets.SleepTimerOption
 import com.quackify.compose.shell.ChapterMarker
@@ -337,6 +341,10 @@ class PlaybackBridge(private val context: Context) {
         // audio playlist to queue into, and the marker this would set would
         // describe a queue that does not exist.
         if (videoActive()) return
+        if (localQueueActive) {
+            queueGaplessNextLocal(currentUri)
+            return
+        }
         val next = peekNextTrack(currentUri) ?: return
         if (!next.uri.startsWith("spotify:track:")) {
             log.i("seamless: '${next.uri.takeLast(12)}' is not a track, nothing pre-queued")
@@ -407,6 +415,12 @@ class PlaybackBridge(private val context: Context) {
 
     @Volatile
     private var chainContext: String = ""
+
+    @Volatile
+    private var localQueueActive = false
+
+    @Volatile
+    private var localQueueRows: List<LocalFileEntry> = emptyList()
 
     private var chainFullJob: Job? = null
 
@@ -827,7 +841,16 @@ class PlaybackBridge(private val context: Context) {
             player.videoSurface(surface)
         }
 
+        override fun onPlayLocalQueue(entries: List<LocalFileEntry>, startIndex: Int): Boolean =
+            playLocalQueue(entries, startIndex)
+
         override fun onPlayUri(uri: String) {
+            if (localQueueActive) {
+                val rows = localQueueRows
+                val at = rows.indexOfFirst { it.uri == uri }
+                if (at >= 0) playLocalQueue(rows, at)
+                return
+            }
             val enhanced = enhancedQueue(chainContext)
             val at = enhanced.indexOfFirst { it.uri == uri }
             if (at >= 0) {
@@ -1652,7 +1675,7 @@ class PlaybackBridge(private val context: Context) {
         runSuspendCatching {
             runBlocking {
                 withTimeoutOrNull(2_000L.milliseconds) {
-                    if (connect.holdsStream && player.hasSource) {
+                    if (connect.holdsStream && player.hasSource && !localQueueActive) {
                         publishLocalFromEngine(playing = false)
                     }
                     connect.unregister()
@@ -1669,6 +1692,8 @@ class PlaybackBridge(private val context: Context) {
         clearPending()
         chainRows = emptyList()
         chainContext = ""
+        localQueueActive = false
+        localQueueRows = emptyList()
         queuedTail = emptyList()
         rearrangedUris = emptyList()
         decorated.clear()
@@ -3484,7 +3509,7 @@ class PlaybackBridge(private val context: Context) {
             if (!playing) player.pause()
         }
         connect.holdsStream = true
-        publishLocalFromEngine(positionMs, playing)
+        if (!localQueueActive) publishLocalFromEngine(positionMs, playing)
         publishQueue(connect.cluster.value)
         loadChapters(row.uri)
         if (row.uri.startsWith("spotify:track:") || row.uri.startsWith("spotify:episode:")) {
@@ -3501,6 +3526,10 @@ class PlaybackBridge(private val context: Context) {
     private suspend fun adoptEngineAdvance(uri: String) {
         gaplessQueuedUri = ""
         player.clearQueuedNext()
+        if (localQueueActive) {
+            adoptLocalAdvance(uri)
+            return
+        }
         val rows = chainFor()
         val at = rowOf(rows, uri)
         if (at >= 0) resumeRow = at + 1
@@ -3615,6 +3644,223 @@ class PlaybackBridge(private val context: Context) {
         publishQueue(connect.cluster.value)
         scope.launch {
             playTrack(rows.first(), context, 0)
+        }
+    }
+
+    /**
+     * Plays the landed local files through the main engine: the queue holds
+     * the local rows alone and the server is left entirely out of it, while
+     * the mini player, the now-playing view, the crossfade and the queue ride
+     * the same machinery any other playback does. Returns false when the
+     * tapped row would not open, so the screen can say so.
+     */
+    fun playLocalQueue(entries: List<LocalFileEntry>, startIndex: Int): Boolean {
+        val tapped = entries.getOrNull(startIndex)
+        if (tapped == null) return false
+        TrackDownloads.load(context)
+        if (!TrackDownloads.entryOpens(context, tapped)) {
+            log.w("local queue refused: '${tapped.fileName}' no longer opens its source")
+            return false
+        }
+        val playable = entries.filter { TrackDownloads.entryOpens(context, it) }
+        val start = playable.indexOfFirst { it.uri == tapped.uri }
+        if (start < 0) {
+            log.w("local queue refused: the tapped row is the only thing that would not open")
+            return false
+        }
+        localQueueActive = true
+        localQueueRows = playable
+        screen = emptyList()
+        sessionQueue = emptyList()
+        sessionQueueContext = ""
+        shuffledContext = ""
+        chainRows = playable.map { it.uri }
+        chainContext = TrackDownloads.LOCAL_QUEUE_CONTEXT
+        resumeRow = start
+        playable.forEach { entry ->
+            decorated[entry.uri] = TrackItem(
+                title = entry.title,
+                artist = entry.artist,
+                uri = entry.uri,
+                imageUrl = entry.imageUrl,
+                durationMs = 0L,
+            )
+        }
+        state = state.copy(
+            queueContext = TrackDownloads.LOCAL_QUEUE_CONTEXT,
+            queueContextLabel = context.getString(R.string.local_files),
+        )
+        publishLocalQueueView()
+        log.i("local queue of ${playable.size} row(s) starts at row $start '${tapped.title}'")
+        scope.launch { playLocalTrack(tapped, 0L) }
+        return true
+    }
+
+    private suspend fun playLocalTrack(entry: LocalFileEntry, fromMs: Long): Boolean {
+        val source = TrackDownloads.playableSource(context, entry)
+        if (source == null) {
+            log.w("local play of '${entry.fileName}' refused: its source no longer opens")
+            return false
+        }
+        localQueueActive = true
+        val row = clusterTrackFor(entry.uri)
+        val index = rowOf(chainFor(), entry.uri)
+        startLocal(row, TrackDownloads.LOCAL_QUEUE_CONTEXT, index, fromMs, playing = true, startEngine = false)
+        publishLocalQueueView()
+        val command = row.asCommandTrack().copy(
+            directFiles = listOf(DirectFile(url = source.toString(), bitrate = 0, impressions = emptyList())),
+        )
+        player.playLocal(command, fromMs)
+        return true
+    }
+
+    /**
+     * The local queue's advance: repeat one replays the row, the walk picks
+     * the next file that still opens, and repeat all wraps the list once.
+     */
+    private suspend fun advanceLocal(ended: String) {
+        val rows = localQueueRows
+        if (rows.isEmpty()) return
+        val at = rowOf(rows.map { it.uri }, ended)
+        if (at >= 0) resumeRow = at + 1
+        if (state.repeatMode == RepeatMode.REPEAT_ONE && at >= 0) {
+            log.i("local advance -> repeating '${rows[at].fileName}'")
+            playLocalTrack(rows[at], 0L)
+            return
+        }
+        var cursor = at + 1
+        var wrapped = false
+        while (true) {
+            if (cursor >= rows.size) {
+                if (state.repeatMode == RepeatMode.REPEAT_ALL && !wrapped && rows.isNotEmpty()) {
+                    wrapped = true
+                    cursor = 0
+                    continue
+                }
+                log.i("local queue ran out after '${ended.takeLast(12)}', holding")
+                return
+            }
+            val next = rows[cursor]
+            resumeRow = cursor + 1
+            if (playLocalTrack(next, 0L)) {
+                log.i("local advance -> '${next.fileName}' at row $cursor")
+                return
+            }
+            cursor++
+        }
+    }
+
+    private suspend fun skipLocalQueue(forward: Boolean, force: Boolean) {
+        val rows = localQueueRows
+        if (rows.isEmpty()) return
+        val at = rows.indexOfFirst { it.uri == state.trackUri }
+        if (!forward) {
+            if (!force && player.positionMs > RESTART_MS) {
+                player.seekTo(0L)
+                return
+            }
+            val back = when {
+                at > 0 -> rows[at - 1]
+                state.repeatMode == RepeatMode.REPEAT_ALL -> rows.lastOrNull()
+                else -> null
+            }
+            if (back != null) {
+                playLocalTrack(back, 0L)
+            } else {
+                player.seekTo(0L)
+            }
+            return
+        }
+        val next = rows.getOrNull(at + 1)
+            ?: if (state.repeatMode == RepeatMode.REPEAT_ALL) rows.firstOrNull() else null
+        if (next == null) {
+            log.i("local skip at the end of the list, holding")
+            return
+        }
+        if (!playLocalTrack(next, 0L)) advanceLocal(state.trackUri)
+    }
+
+    private fun queueGaplessNextLocal(currentUri: String) {
+        if (!seamlessEnabled()) return
+        if (sleepEndOfTrackArmed) {
+            log.i("seamless: the sleep timer stops at this track, nothing pre-queued")
+            return
+        }
+        if (videoActive()) return
+        val rows = localQueueRows
+        val at = rows.indexOfFirst { it.uri == currentUri }
+        if (at < 0 || at + 1 >= rows.size) return
+        val next = rows[at + 1]
+        val source = TrackDownloads.playableSource(context, next) ?: run {
+            log.i("seamless: '${next.fileName}' no longer opens, nothing pre-queued")
+            return
+        }
+        val command = clusterTrackFor(next.uri).asCommandTrack().copy(
+            directFiles = listOf(DirectFile(url = source.toString(), bitrate = 0, impressions = emptyList())),
+        )
+        if (player.queueNextLocal(command)) {
+            gaplessQueuedUri = next.uri
+            log.i("gapless: the local '${next.uri.takeLast(12)}' handed behind the current track")
+        }
+    }
+
+    /**
+     * The engine moved to a pre-queued local file on its own: adopt the row
+     * into the state and the queue view without asking the server anything.
+     */
+    private suspend fun adoptLocalAdvance(uri: String) {
+        gaplessQueuedUri = ""
+        player.clearQueuedNext()
+        val at = localQueueRows.indexOfFirst { it.uri == uri }
+        if (at >= 0) resumeRow = at + 1
+        adoptDuration = player.durationForItem(uri).takeIf { it > 0L } ?: 0L
+        startLocal(clusterTrackFor(uri), TrackDownloads.LOCAL_QUEUE_CONTEXT, at, 0L, playing = true, startEngine = false)
+        adoptDuration = 0L
+        publishLocalQueueView()
+    }
+
+    /**
+     * The queue view while the local list plays: the rows behind the current
+     * file as "next from Local files", nothing queued, no server echo.
+     */
+    private fun publishLocalQueueView() {
+        val anchor = player.state.value.trackUri.ifBlank { state.trackUri }
+        val chain = chainFor()
+        val at = rowOf(chain, anchor)
+        val upcoming = chain.drop(at + 1).map { uri -> rowItem(uri) }
+        val previousRow = if (at > 0) rowItem(chain[at - 1]) else null
+        state = state.copy(
+            queue = emptyList(),
+            queueFromContext = upcoming,
+            queueContext = TrackDownloads.LOCAL_QUEUE_CONTEXT,
+            queueContextLabel = context.getString(R.string.local_files),
+            previousTrack = previousRow,
+            nextTrack = upcoming.firstOrNull(),
+        )
+        log.i("local queue ${upcoming.size} row(s) behind '${anchor.takeLast(12)}'")
+    }
+
+    private fun onLocalPlayerEvent(event: PlayerEvent) {
+        when (event) {
+            is PlayerEvent.Started -> {
+                streamFailedUri = ""
+                if (event.uri.isNotBlank() && event.uri == player.queuedNextUri) {
+                    log.i("gapless: the engine moved to '${event.uri.takeLast(12)}' on its own")
+                    scope.launch { adoptLocalAdvance(event.uri) }
+                    return
+                }
+                scope.launch { queueGaplessNextLocal(event.uri.ifBlank { state.trackUri }) }
+            }
+            is PlayerEvent.Ended -> {
+                val ended = event.uri.ifBlank { player.state.value.trackUri }
+                if (seamlessEnabled() && player.currentUri != ended) return
+                scope.launch { advanceLocal(ended) }
+            }
+            is PlayerEvent.Failed -> {
+                log.w("local player failed: ${event.message}")
+                presentStreamFailure(null)
+            }
+            else -> Unit
         }
     }
 
@@ -3968,6 +4214,10 @@ class PlaybackBridge(private val context: Context) {
     }
 
     private fun applyReplaceState(command: PlaybackCommand) {
+        if (localQueueActive) {
+            log.i("push ignored: the local files queue is playing, the server keeps its own state")
+            return
+        }
         val track = command.currentTrack ?: run {
             if (command.isTransfer) {
                 log.i("transfer pushed with no machine, taking the stream from the cluster")
@@ -4089,6 +4339,10 @@ class PlaybackBridge(private val context: Context) {
         }
         pendingReasonEnd = "fwdbtn"
         pendingReasonStart = "fwdbtn"
+        if (localQueueActive) {
+            skipLocalQueue(forward = true, force = force)
+            return
+        }
         val cluster = connect.cluster.value ?: run {
             log.w("skip: no cluster to move through")
             return
@@ -4325,6 +4579,10 @@ class PlaybackBridge(private val context: Context) {
             player.seekTo(0L)
             return
         }
+        if (localQueueActive) {
+            skipLocalQueue(forward = false, force = force)
+            return
+        }
         val current = state.trackUri
         val shuffled = connect.cluster.value?.let { shuffleOn(it) } == true
         if (shuffled) {
@@ -4471,6 +4729,11 @@ class PlaybackBridge(private val context: Context) {
         index: Int,
         sameMachine: Boolean = false,
     ) {
+        if (localQueueActive) {
+            localQueueActive = false
+            localQueueRows = emptyList()
+            log.i("a catalogue play takes the engine back from the local files queue")
+        }
         if (uri.startsWith("spotify:track:") || uri.startsWith("spotify:episode:")) {
             player.prefetch(uri, connect.spclientHost)
         }
@@ -5422,6 +5685,10 @@ class PlaybackBridge(private val context: Context) {
     }
 
     private fun publishQueue(cluster: ClusterState?) {
+        if (localQueueActive) {
+            publishLocalQueueView()
+            return
+        }
         settlePendingQueue(cluster)
         val loaded = player.state.value.trackUri
         val anchor = (if (pendingActive()) pendingTrack else "")
@@ -6146,6 +6413,10 @@ class PlaybackBridge(private val context: Context) {
     }
 
     private fun onPlayerEvent(event: PlayerEvent) {
+        if (localQueueActive) {
+            onLocalPlayerEvent(event)
+            return
+        }
         val command = connect.playback
         if (command == null) {
             when (event) {
@@ -6359,7 +6630,7 @@ class PlaybackBridge(private val context: Context) {
     }
 
     private fun openPlaySession(uri: String, positionMs: Long) {
-        if (uri.isBlank() || uri.startsWith(AD_PREFIX)) return
+        if (uri.isBlank() || uri.startsWith(AD_PREFIX) || localQueueActive) return
         val current = playSession
         if (current != null) {
             if (current.uri == uri) {
@@ -6500,6 +6771,7 @@ class PlaybackBridge(private val context: Context) {
 
     private fun chainFor(): List<String> {
         if (chainContext.isBlank()) return emptyList()
+        if (chainContext == TrackDownloads.LOCAL_QUEUE_CONTEXT) return chainRows
         if (chainContext.startsWith("spotify:search:")) return chainRows
         val cluster = connect.cluster.value
         val playing = cluster?.contextUri.orEmpty()
@@ -6544,6 +6816,10 @@ class PlaybackBridge(private val context: Context) {
             player.pause()
             reportPaused()
             state = state.copy(sleepTimer = null, sleepTimerEndsAtMs = 0L)
+            return
+        }
+        if (localQueueActive) {
+            advanceLocal(endedIn)
             return
         }
         val rows = chainFor()

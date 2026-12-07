@@ -24,6 +24,7 @@ import com.quackify.backend.model.ProfileTopContent
 import com.quackify.backend.model.ProfileUser
 import com.quackify.backend.model.UserProfile
 import com.quackify.compose.components.ShuffleMode
+import com.quackify.compose.downloads.TrackDownloads
 import com.quackify.compose.library.LibraryItem
 import com.quackify.compose.playlist.TrackItem
 import com.quackify.compose.sheets.EntityOptions
@@ -314,6 +315,7 @@ interface ComposePlayerListener {
     fun onTrackSelect(title: String, artist: String) {}
     fun onPlayUri(uri: String) {}
     fun onPlayTrack(uri: String, contextUri: String, index: Int) { onPlayUri(uri) }
+    fun onPlayLocalQueue(entries: List<TrackDownloads.LocalFileEntry>, startIndex: Int): Boolean = false
     fun onShufflePlay(contextUri: String, firstUri: String) { onPlayTrack(firstUri, contextUri, 0) }
     fun onListRendered(uris: List<String>) {}
     fun onQueueAdd(uri: String) {}

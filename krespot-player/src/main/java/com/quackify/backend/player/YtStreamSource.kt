@@ -78,6 +78,9 @@ internal object YtStreamTable {
     /** Marks a cache key as a one-shot direct url that streams, never caches. */
     const val AD_SUFFIX = "#ad"
 
+    /** Marks a cache key as a plain local file read: no cache, no buffer. */
+    const val LOCAL_SUFFIX = "#local"
+
     private const val LIMIT = 8
 
     private val table = LinkedHashMap<String, YtStream>()
@@ -226,6 +229,10 @@ internal class RoutedSources(private val context: Context) : DataSource.Factory 
             val picked: DataSource = if (routed != null) {
                 listeners.forEach(routed::addTransferListener)
                 routed
+            } else if (key.endsWith(YtStreamTable.LOCAL_SUFFIX)) {
+                val plain = DefaultDataSource.Factory(context).createDataSource()
+                listeners.forEach(plain::addTransferListener)
+                plain
             } else {
                 openCatalogue()
             }
