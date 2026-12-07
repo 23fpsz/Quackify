@@ -4,6 +4,7 @@ import android.Manifest
 import android.app.Activity
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.app.PendingIntent
 import android.content.ContentUris
 import android.content.ContentValues
 import android.content.Context
@@ -895,11 +896,27 @@ object TrackDownloads {
             .setSmallIcon(R.drawable.encore_icon_download_24)
             .setContentTitle(context.getString(if (ok) R.string.download_complete else R.string.download_failed))
             .setContentText(title)
+            .setContentIntent(openLocalFilesPending(context))
             .setProgress(0, 0, false)
             .setOngoing(false)
             .setAutoCancel(true)
             .build()
         runSuspendCatching { manager.notify(SETTLED_NOTIFICATION_ID, notification) }
+    }
+
+    private fun openLocalFilesPending(context: Context): PendingIntent {
+        val open = context.packageManager.getLaunchIntentForPackage(context.packageName)
+            ?: Intent(Intent.ACTION_MAIN)
+                .setPackage(context.packageName)
+                .addCategory(Intent.CATEGORY_LAUNCHER)
+        open.putExtra(EXTRA_OPEN_LOCAL_FILES, true)
+        open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        return PendingIntent.getActivity(
+            context,
+            0,
+            open,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
     }
 
     /** The channel the download notifications ride, made once, on demand. */
