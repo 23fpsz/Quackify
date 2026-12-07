@@ -1,6 +1,7 @@
 package com.quackify.app.lastfm
 
 import android.content.Context
+import com.quackify.backend.core.store.PrefCrypto
 
 data class LastFmSettings(
     val scrobblingEnabled: Boolean = false,
@@ -14,6 +15,17 @@ data class LastFmSettings(
 ) {
     companion object {
         private const val PREFS = "lastfm_settings"
+
+        // The API credentials are the store's only secrets, so they ride
+        // the Keystore-backed AES/GCM like the account sessions do; the
+        // flags and thresholds around them stay plainly readable. open()
+        // passes a plaintext row through untouched, so values saved before
+        // the crypto keep reading until the next save seals them.
+        private fun seal(value: String): String =
+            value.trim().let { PrefCrypto.encrypt(it) ?: it }
+
+        private fun open(value: String?): String =
+            value?.let { PrefCrypto.decrypt(it) } ?: ""
 
         fun load(context: Context): LastFmSettings {
             val p = context.applicationContext.getSharedPreferences(
@@ -31,8 +43,8 @@ data class LastFmSettings(
                 maximumScrobbleTimeMs = p.getLong(
                     "maximum_scrobble_time_ms", 240_000L
                 ).coerceAtLeast(1L),
-                apiKey = p.getString("api_key", "").orEmpty(),
-                sharedSecret = p.getString("shared_secret", "").orEmpty()
+                apiKey = open(p.getString("api_key", "")),
+                sharedSecret = open(p.getString("shared_secret", ""))
             )
         }
 
@@ -55,8 +67,8 @@ data class LastFmSettings(
                     "maximum_scrobble_time_ms",
                     settings.maximumScrobbleTimeMs.coerceAtLeast(1L)
                 )
-                .putString("api_key", settings.apiKey.trim())
-                .putString("shared_secret", settings.sharedSecret.trim())
+                .putString("api_key", seal(settings.apiKey))
+                .putString("shared_secret", seal(settings.sharedSecret))
                 .apply()
         }
     }

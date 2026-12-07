@@ -32,6 +32,19 @@ object AppPrefs {
 
     private val lock = Any()
 
+    /**
+     * The stores that hold credentials — the Spotify sessions (sp_dc, the
+     * custom sp_dc included) and access tokens under `quackify_secure`, the
+     * chat presence token under `quackify.presence` — never sit in the
+     * database as plaintext: their string values ride [PrefCrypto]'s
+     * Keystore-backed AES/GCM on every write, and a load that finds a
+     * plaintext row (from before the crypto, or written during a Keystore
+     * outage) re-puts it encrypted on the spot. Plain settings stores keep
+     * their readable rows: nothing in them is a secret, and encrypting
+     * every toggle would only cost the reads.
+     */
+    private val SENSITIVE_STORES = setOf("quackify_secure", "quackify.presence")
+
     fun prefs(context: Context, store: String): Prefs = Prefs(context.applicationContext, store)
 
     fun edit(context: Context, store: String): Editor = Editor(context.applicationContext, store)
@@ -103,10 +116,21 @@ object AppPrefs {
     private fun put(context: Context, entry: AppPrefEntry) {
         synchronized(lock) {
             ensure(context, entry.store)[entry.key] = entry
+            // A sensitive store's strings land as ciphertext; a Keystore
+            // that will not answer falls back to the plaintext write
+            // rather than lose the value, and the next load migrates it.
+            var stored = entry
+            if (entry.store in SENSITIVE_STORES) {
+                entry.stringValue?.let { plain ->
+                    PrefCrypto.encrypt(plain)?.let { sealed ->
+                        stored = entry.copy(stringValue = sealed)
+                    }
+                }
+            }
             // A store write must never take the process down: a corrupted
             // database would otherwise crash on every settings toggle, and
             // the in-memory copy above still carries this session's value.
-            runSuspendCatching { db(context).dao().put(entry) }
+            runSuspendCatching { db(context).dao().put(stored) }
                 .onFailure { Logs.of(Logs.Module.STORE).w("prefs write '${entry.key}' failed: ${it.message}") }
         }
     }
@@ -137,7 +161,46 @@ object AppPrefs {
                 mutableMapOf()
             }
             allCaches[store] = map
+            if (store in SENSITIVE_STORES) decryptAtRest(app, store, map)
             return map
+        }
+    }
+
+    /**
+     * What a sensitive store's load leaves behind: every ciphertext row
+     * decrypted into the cache, every plaintext row re-filed encrypted (the
+     * normal write path, which seals it), and rows the Keystore can no
+     * longer open dropped — an unreadable credential is gone, the same
+     * policy the Last.fm store keeps, so the app reads as signed out
+     * instead of holding a value it can never use.
+     */
+    private fun decryptAtRest(context: Context, store: String, map: MutableMap<String, AppPrefEntry>) {
+        var dropped = 0
+        val iterator = map.entries.iterator()
+        while (iterator.hasNext()) {
+            val entry = iterator.next().value
+            val value = entry.stringValue ?: continue
+            if (!PrefCrypto.isEncrypted(value)) continue
+            val decrypted = PrefCrypto.decrypt(value)
+            if (decrypted == null) {
+                iterator.remove()
+                dropped++
+                continue
+            }
+            map[entry.key] = entry.copy(stringValue = decrypted)
+        }
+        var migrated = 0
+        map.values.toList().forEach { entry ->
+            val value = entry.stringValue ?: return@forEach
+            if (!PrefCrypto.isEncrypted(value)) {
+                put(context, entry)
+                migrated++
+            }
+        }
+        if (migrated > 0 || dropped > 0) {
+            Logs.of(Logs.Module.STORE).i(
+                "prefs crypto: '$store' sealed $migrated plaintext row(s), dropped $dropped unreadable"
+            )
         }
     }
 
