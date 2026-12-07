@@ -87,6 +87,9 @@ fun LocalFilesScreen(onBackClick: () -> Unit) {
     var sortOpen by remember { mutableStateOf(false) }
     var sortOption by remember { mutableStateOf(LocalFileSortOption.TITLE) }
     var sortDirection by remember { mutableStateOf(SortDirection.ASCENDING) }
+    var filterOpen by remember { mutableStateOf(false) }
+    var sourceFilter by remember { mutableStateOf(LocalFileSourceFilter.ALL) }
+    var typeFilter by remember { mutableStateOf<String?>(null) }
     val bottomPadding = rememberBottomPadding()
     var openEntry by remember { mutableStateOf<TrackDownloads.LocalFileEntry?>(null) }
     var restoreSheetOpen by remember { mutableStateOf(false) }
@@ -117,7 +120,8 @@ fun LocalFilesScreen(onBackClick: () -> Unit) {
     }
 
     val entries = remember(
-        allEntries, selectedPlaylistId, playlists, searchQuery, sortOption, sortDirection
+        allEntries, selectedPlaylistId, playlists, searchQuery, sortOption, sortDirection,
+        sourceFilter, typeFilter
     ) {
         val scoped = if (selectedPlaylistId != null) {
             val order = playlists.firstOrNull { it.id == selectedPlaylistId }?.trackUris.orEmpty()
@@ -132,6 +136,14 @@ fun LocalFilesScreen(onBackClick: () -> Unit) {
                 entry.artist.contains(query, ignoreCase = true) ||
                 entry.fileName.contains(query, ignoreCase = true)
         }
+        val sourced = when (sourceFilter) {
+            LocalFileSourceFilter.ALL -> filtered
+            LocalFileSourceFilter.DOWNLOADED -> filtered.filter { !it.imported }
+            LocalFileSourceFilter.IMPORTED -> filtered.filter { it.imported }
+        }
+        val typed = if (typeFilter == null) sourced else sourced.filter { entry ->
+            localFileExtension(entry.fileName) == typeFilter
+        }
         val comparator = when (sortOption) {
             LocalFileSortOption.TITLE -> compareBy<TrackDownloads.LocalFileEntry> { it.title.lowercase() }
                 .thenBy { it.fileName.lowercase() }
@@ -139,11 +151,28 @@ fun LocalFilesScreen(onBackClick: () -> Unit) {
             LocalFileSortOption.SIZE -> compareBy { it.bytes }
         }
         if (sortDirection == SortDirection.DESCENDING) {
-            filtered.sortedWith(comparator.reversed())
+            typed.sortedWith(comparator.reversed())
         } else {
-            filtered.sortedWith(comparator)
+            typed.sortedWith(comparator)
         }
     }
+
+    val availableFormats = remember(allEntries, playlists, selectedPlaylistId) {
+        val inScope = if (selectedPlaylistId != null) {
+            val order = playlists.firstOrNull { it.id == selectedPlaylistId }?.trackUris.orEmpty()
+            val byUri = allEntries.associateBy { it.uri }
+            order.mapNotNull { byUri[it] }
+        } else {
+            allEntries
+        }
+        inScope.map { localFileExtension(it.fileName) }
+            .filter { it.isNotEmpty() }
+            .distinct()
+            .sorted()
+    }
+    val filtersActive = searchQuery.isNotBlank() ||
+        sourceFilter != LocalFileSourceFilter.ALL ||
+        typeFilter != null
 
     val flights by TrackDownloads.flights.collectAsState()
     val activeFlight by TrackDownloads.active.collectAsState()
@@ -327,6 +356,16 @@ fun LocalFilesScreen(onBackClick: () -> Unit) {
                     onClick = { sortOpen = true },
                     tint = EncoreColors.TextPrimary
                 )
+                EncoreIconButton(
+                    iconRes = R.drawable.encore_icon_filter_24,
+                    contentDescription = stringResource(R.string.filter),
+                    onClick = { filterOpen = true },
+                    tint = if (sourceFilter != LocalFileSourceFilter.ALL || typeFilter != null) {
+                        EncoreColors.Green
+                    } else {
+                        EncoreColors.TextPrimary
+                    }
+                )
             }
 
             if (entries.isEmpty() && flightRows.isEmpty()) {
@@ -339,7 +378,7 @@ fun LocalFilesScreen(onBackClick: () -> Unit) {
                 ) {
                     Icon(
                         painter = painterResource(
-                            if (searchQuery.isNotBlank()) {
+                            if (filtersActive) {
                                 R.drawable.encore_icon_search_24
                             } else if (selectedPlaylistId == null) {
                                 R.drawable.encore_icon_downloaded_24
@@ -353,12 +392,11 @@ fun LocalFilesScreen(onBackClick: () -> Unit) {
                     )
                     Text(
                         text = stringResource(
-                            if (searchQuery.isNotBlank()) {
-                                R.string.local_files_no_results
-                            } else if (selectedPlaylistId == null) {
-                                R.string.local_files_empty
-                            } else {
-                                R.string.local_playlist_empty
+                            when {
+                                filtersActive && searchQuery.isNotBlank() -> R.string.local_files_no_results
+                                filtersActive -> R.string.local_files_no_matches
+                                selectedPlaylistId == null -> R.string.local_files_empty
+                                else -> R.string.local_playlist_empty
                             },
                             if (searchQuery.isNotBlank()) searchQuery.trim() else ""
                         ),
@@ -425,6 +463,16 @@ fun LocalFilesScreen(onBackClick: () -> Unit) {
             sortDirection = direction
         },
         onDismiss = { sortOpen = false }
+    )
+
+    LocalFilesFilterSheet(
+        isOpen = filterOpen,
+        currentSource = sourceFilter,
+        currentType = typeFilter,
+        availableFormats = availableFormats,
+        onSourceSelected = { sourceFilter = it },
+        onTypeSelected = { typeFilter = it },
+        onDismiss = { filterOpen = false }
     )
 
     openEntry?.let { entry ->
@@ -583,6 +631,15 @@ private enum class LocalFileSortOption(
     SIZE(R.string.file_size, SortDirection.DESCENDING);
 }
 
+private enum class LocalFileSourceFilter(val displayNameRes: Int) {
+    ALL(R.string.all),
+    DOWNLOADED(R.string.downloaded),
+    IMPORTED(R.string.file_source_imported);
+}
+
+private fun localFileExtension(fileName: String): String =
+    fileName.substringAfterLast('.', "").lowercase()
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun LocalFilesSortSheet(
@@ -691,6 +748,145 @@ private fun LocalFilesSortSheet(
             }
 
             Spacer(modifier = Modifier.height(16.dp))
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun LocalFilesFilterSheet(
+    isOpen: Boolean,
+    currentSource: LocalFileSourceFilter,
+    currentType: String?,
+    availableFormats: List<String>,
+    onSourceSelected: (LocalFileSourceFilter) -> Unit,
+    onTypeSelected: (String?) -> Unit,
+    onDismiss: () -> Unit
+) {
+    if (!isOpen) return
+
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+
+    EncoreModalBottomSheet(
+        onDismissRequest = onDismiss,
+        properties = DarkSystemBarsSheet,
+        sheetState = sheetState,
+        containerColor = EncoreColors.Card,
+        shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp),
+        dragHandle = {
+            Box(
+                modifier = Modifier
+                    .padding(vertical = 12.dp)
+                    .size(width = 36.dp, height = 4.dp)
+                    .clip(RoundedCornerShape(2.dp))
+                    .background(Color(0x4DFFFFFF))
+            )
+        }
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .navigationBarsPadding()
+        ) {
+            Text(
+                text = stringResource(R.string.filter),
+                style = EncoreTheme.typography.bodyMedium.copy(
+                    fontWeight = FontWeight.Bold,
+                    color = EncoreColors.TextPrimary
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 4.dp),
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center
+            )
+
+            Spacer(modifier = Modifier.height(12.dp))
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(1.dp)
+                    .background(Color(0x1AFFFFFF))
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+
+            Text(
+                text = stringResource(R.string.local_files_filter_source),
+                style = EncoreTheme.typography.bodySmall.copy(
+                    color = EncoreColors.TextSecondary
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 4.dp)
+            )
+            LocalFileSourceFilter.values().forEach { source ->
+                LocalFilesFilterRow(
+                    label = stringResource(source.displayNameRes),
+                    selected = source == currentSource,
+                    onClick = { onSourceSelected(source) }
+                )
+            }
+
+            if (availableFormats.size > 1) {
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = stringResource(R.string.local_files_filter_file_type),
+                    style = EncoreTheme.typography.bodySmall.copy(
+                        color = EncoreColors.TextSecondary
+                    ),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 4.dp)
+                )
+                LocalFilesFilterRow(
+                    label = stringResource(R.string.local_files_all_formats),
+                    selected = currentType == null,
+                    onClick = { onTypeSelected(null) }
+                )
+                availableFormats.forEach { format ->
+                    LocalFilesFilterRow(
+                        label = format.uppercase(),
+                        selected = currentType == format,
+                        onClick = { onTypeSelected(format) }
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+        }
+    }
+}
+
+@Composable
+private fun LocalFilesFilterRow(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(48.dp)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = label,
+            style = EncoreTheme.typography.bodyMedium.copy(
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+                color = if (selected) EncoreColors.Green else EncoreColors.TextPrimary,
+                fontSize = 15.sp
+            ),
+            modifier = Modifier.weight(1f)
+        )
+        if (selected) {
+            Icon(
+                painter = painterResource(R.drawable.encore_icon_check_24),
+                contentDescription = null,
+                tint = EncoreColors.Green,
+                modifier = Modifier.size(20.dp)
+            )
         }
     }
 }

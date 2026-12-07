@@ -1013,4 +1013,8 @@
     <string name="loudness_target_balanced">Balanced</string>
     <string name="loudness_target_quiet">Quiet</string>
     <string name="loudness_target_very_quiet">Very quiet</string>
+    <string name="local_files_filter_source">Source</string>
+    <string name="local_files_filter_file_type">File type</string>
+    <string name="local_files_all_formats">All formats</string>
+    <string name="local_files_no_matches">Nothing matches the current filters</string>
 </resources>
