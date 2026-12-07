@@ -321,7 +321,11 @@ extern "C" int automix_analyze_full(
 
     if ((request->flags & AMX_F_LOUDNESS) != 0u) {
         const auto loudness_stage = std::chrono::steady_clock::now();
-        void* loudness_state = loudness_begin(request->sample_rate);
+        // The automix window rides a mono downmix, so the loudness
+        // core's channel count is one — the multi-channel signature
+        // landed without this, its only pre-channel caller, being
+        // walked along.
+        void* loudness_state = loudness_begin(request->sample_rate, 1);
         if (loudness_state != nullptr) {
             loudness_chunk(loudness_state, request->pcm, request->frames);
             struct LoudnessMeasure measure;
