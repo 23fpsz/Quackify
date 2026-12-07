@@ -12,7 +12,7 @@
  * Original repository: https://github.com/23fpsz/Quackify
  *
  * PROPRIETARY / SOURCE-AVAILABLE MODULE:
- * You may view and audit this source code for personal or educational inspection.
+ * You may view and audit this source code for personal and educational inspection.
  * Copying, modifying, distributing, or integrating this module (in whole or in part)
  * into any other software or project is strictly prohibited without prior written
  * permission from the author (23fpsz).
@@ -34,14 +34,44 @@ internal object AutomixToggles {
 
     private const val KEY_ENABLE_BEAT = "automix.enableBeat"
 
+    private const val KEY_ENABLE_KEY = "automix.enableKey"
+
+    private const val KEY_ENABLE_SECTIONS = "automix.enableSections"
+
+    private const val KEY_ENABLE_VOCAL = "automix.enableVocal"
+
+    private const val KEY_ENABLE_LOUDNESS = "automix.enableLoudness"
+
     private const val KEY_KOTLIN_FALLBACK = "automix.kotlinFallback"
 
     fun enableBeat(context: Context): Boolean =
         AppPrefs.getBoolean(context, STORE, KEY_ENABLE_BEAT, true)
+
+    fun enableKey(context: Context): Boolean =
+        AppPrefs.getBoolean(context, STORE, KEY_ENABLE_KEY, true)
+
+    fun enableSections(context: Context): Boolean =
+        AppPrefs.getBoolean(context, STORE, KEY_ENABLE_SECTIONS, true)
+
+    fun enableVocal(context: Context): Boolean =
+        AppPrefs.getBoolean(context, STORE, KEY_ENABLE_VOCAL, true)
+
+    fun enableLoudness(context: Context): Boolean =
+        AppPrefs.getBoolean(context, STORE, KEY_ENABLE_LOUDNESS, true)
 
     fun kotlinFallback(context: Context): Boolean =
         AppPrefs.getBoolean(context, STORE, KEY_KOTLIN_FALLBACK, false)
 
     fun nativePreferred(context: Context): Boolean =
         enableBeat(context) && !kotlinFallback(context)
+
+    fun analysisFlags(context: Context): Int {
+        var flags = 0
+        if (enableBeat(context)) flags = flags or AutomixNative.FLAG_BEAT
+        if (enableKey(context)) flags = flags or AutomixNative.FLAG_KEY
+        if (enableSections(context)) flags = flags or AutomixNative.FLAG_SECTIONS
+        if (enableVocal(context)) flags = flags or AutomixNative.FLAG_VOCAL
+        if (enableLoudness(context)) flags = flags or AutomixNative.FLAG_LOUDNESS
+        return flags
+    }
 }

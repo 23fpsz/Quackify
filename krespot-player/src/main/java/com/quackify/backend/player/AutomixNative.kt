@@ -61,6 +61,15 @@ internal object AutomixNative {
         val energyBar: DoubleArray,
         val headSilenceSec: Double,
         val tailSilenceSec: Double,
+        val phrases: DoubleArray,
+        val keyIndex: Int,
+        val keyConfidence: Double,
+        val vocalPerBar: DoubleArray,
+        val onsetPerBeat: DoubleArray,
+        val sectionStarts: DoubleArray,
+        val sectionLabels: IntArray,
+        val lufs: Double,
+        val truePeakDb: Double,
         val stageMs: DoubleArray,
     ) {
         fun gridUsable(): Boolean = status == 0 && beatStarts.size >= 2 && bpm > 0.0
@@ -72,6 +81,10 @@ internal object AutomixNative {
     )
 
     const val FLAG_BEAT = 1
+    const val FLAG_KEY = 2
+    const val FLAG_SECTIONS = 4
+    const val FLAG_VOCAL = 8
+    const val FLAG_LOUDNESS = 16
 
     @Volatile
     private var available: Boolean? = null
@@ -145,13 +158,21 @@ internal object AutomixNative {
         val nBars = packed[5].toInt()
         val nQuarter = packed[7].toInt()
         val nBarEnergy = packed[8].toInt()
+        val nPhrases = packed[18].toInt()
+        val nVocalBars = packed[19].toInt()
+        val nOnsetBeats = packed[20].toInt()
+        val nSections = packed[21].toInt()
         var cursor = ANALYSIS_HEADER_DOUBLES
-        if (packed.size != cursor + nBeats + nBars + nQuarter + nBarEnergy) return null
+        if (packed.size != cursor + nBeats + nBars + nQuarter + nBarEnergy +
+            nPhrases + nVocalBars + nOnsetBeats + 2 * nSections
+        ) return null
         fun take(count: Int): DoubleArray {
             val slice = packed.copyOfRange(cursor, cursor + count)
             cursor += count
             return slice
         }
+        val sectionStarts = take(nSections)
+        val sectionLabels = take(nSections).map { it.toInt() }.toIntArray()
         return WindowAnalysis(
             status = packed[0].toInt(),
             bpm = packed[2],
@@ -163,7 +184,19 @@ internal object AutomixNative {
             energyBar = take(nBarEnergy),
             headSilenceSec = packed[9],
             tailSilenceSec = packed[10],
-            stageMs = doubleArrayOf(packed[11], packed[12], packed[13], packed[14], packed[15]),
+            phrases = take(nPhrases),
+            keyIndex = packed[16].toInt(),
+            keyConfidence = packed[17],
+            vocalPerBar = take(nVocalBars),
+            onsetPerBeat = take(nOnsetBeats),
+            sectionStarts = sectionStarts,
+            sectionLabels = sectionLabels,
+            lufs = packed[22],
+            truePeakDb = packed[23],
+            stageMs = doubleArrayOf(
+                packed[11], packed[12], packed[13], packed[14], packed[15],
+                packed[24], packed[25], packed[26], packed[27],
+            ),
         )
     }
 
@@ -211,5 +244,5 @@ internal object AutomixNative {
 
     private const val PROBE_FLOATS = 11
 
-    private const val ANALYSIS_HEADER_DOUBLES = 16
+    private const val ANALYSIS_HEADER_DOUBLES = 28
 }

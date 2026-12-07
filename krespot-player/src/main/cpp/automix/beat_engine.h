@@ -24,7 +24,11 @@ const int STAGE_REFINE = 3;
 const int STAGE_DOWNBEAT = 4;
 const int STAGE_ENERGY = 5;
 const int STAGE_SILENCE = 6;
-const int STAGE_COUNT = 7;
+const int STAGE_TONAL = 7;
+const int STAGE_SECTIONS = 8;
+const int STAGE_VOCAL = 9;
+const int STAGE_LOUDNESS = 10;
+const int STAGE_COUNT = 11;
 
 struct BeatCoreInput {
     const float* pcm;
@@ -37,6 +41,7 @@ struct BeatCoreInput {
     long bars_capacity;
     long energy_quarter_capacity;
     long energy_bar_capacity;
+    long onset_capacity;
 };
 
 struct BeatCoreOutput {
@@ -51,11 +56,15 @@ struct BeatCoreOutput {
     long n_energy_quarter;
     double* energy_bar;
     long n_energy_bar;
+    double* onset_per_beat;
+    long n_onset;
     double head_silence_sec;
     double tail_silence_sec;
 };
 
 size_t beat_core_arena_bytes(long frames);
+
+size_t analysis_arena_bytes(long frames);
 
 bool run_beat_core(
     const struct BeatCoreInput* input,

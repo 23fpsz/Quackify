@@ -1,23 +1,39 @@
 #include "automix_native.h"
 
+#include <chrono>
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <cstring>
+#include <limits>
 
 #include "arena.h"
 #include "beat_engine.h"
 #include "neon_kernels.h"
+#include "sections_engine.h"
+#include "tonal_engine.h"
+#include "vocal_engine.h"
 #include "kissfft/kiss_fft.h"
 #include "kissfft/kiss_fftr.h"
+
+extern "C" {
+#include "../loudness/loudness_native.h"
+}
 
 namespace {
 
 const size_t FFT_SIZE = 1024;
 const size_t ENERGY_BLOCK = 96;
+const double NOT_MEASURED = std::numeric_limits<double>::quiet_NaN();
 
 void report(char* log_buffer, size_t log_capacity, const char* message) {
     if (log_buffer == nullptr || log_capacity == 0 || message == nullptr) return;
     std::snprintf(log_buffer, log_capacity, "%s", message);
+}
+
+void note_stage(char* log_buffer, size_t log_capacity, const char* stage, const char* reason) {
+    if (log_buffer == nullptr || log_capacity == 0) return;
+    std::snprintf(log_buffer, log_capacity, "%s: %s", stage, reason);
 }
 
 float peak_of(const float* pcm, long frames) {
@@ -158,14 +174,7 @@ extern "C" const char* automix_status_name(int status) {
 
 extern "C" int automix_analyze_full(
     const struct AutomixAnalysisRequest* request,
-    double* beats,
-    long beats_capacity,
-    double* bars,
-    long bars_capacity,
-    double* energy_quarter,
-    long energy_quarter_capacity,
-    double* energy_bar,
-    long energy_bar_capacity,
+    struct AutomixAnalysisBuffers* buffers,
     struct AutomixAnalysisReport* out,
     char* log_buffer,
     size_t log_capacity) {
@@ -174,6 +183,8 @@ extern "C" int automix_analyze_full(
         return AMX_ERR_NULL;
     }
     std::memset(out, 0, sizeof(*out));
+    out->lufs = NOT_MEASURED;
+    out->true_peak_db = NOT_MEASURED;
     if (request == nullptr || request->pcm == nullptr) {
         report(log_buffer, log_capacity, "the pcm window is null");
         return AMX_ERR_NULL;
@@ -186,13 +197,14 @@ extern "C" int automix_analyze_full(
         report(log_buffer, log_capacity, "the window is shorter than one second");
         return AMX_ERR_FRAMES;
     }
-    if (beats == nullptr || bars == nullptr || energy_quarter == nullptr || energy_bar == nullptr) {
-        report(log_buffer, log_capacity, "the result arrays must all be present");
+    if (buffers == nullptr || buffers->beats == nullptr || buffers->bars == nullptr ||
+        buffers->energy_quarter == nullptr || buffers->energy_bar == nullptr) {
+        report(log_buffer, log_capacity, "the base result arrays must all be present");
         return AMX_ERR_NULL;
     }
 
     struct AutomixArena* arena = automix_arena_create(
-        automix::beat_core_arena_bytes(request->frames));
+        automix::analysis_arena_bytes(request->frames));
     if (arena == nullptr) {
         report(log_buffer, log_capacity, "the arena could not be carved");
         return AMX_ERR_OOM;
@@ -200,10 +212,11 @@ extern "C" int automix_analyze_full(
 
     automix::BeatCoreOutput core;
     std::memset(&core, 0, sizeof(core));
-    core.beats = beats;
-    core.bars = bars;
-    core.energy_quarter = energy_quarter;
-    core.energy_bar = energy_bar;
+    core.beats = buffers->beats;
+    core.bars = buffers->bars;
+    core.energy_quarter = buffers->energy_quarter;
+    core.energy_bar = buffers->energy_bar;
+    core.onset_per_beat = buffers->onset_per_beat;
 
     struct automix::BeatCoreInput input;
     input.pcm = request->pcm;
@@ -212,14 +225,16 @@ extern "C" int automix_analyze_full(
     input.start_offset_seconds = request->start_offset_seconds;
     input.track_duration_seconds = request->track_duration_seconds;
     input.flags = request->flags;
-    input.beats_capacity = beats_capacity;
-    input.bars_capacity = bars_capacity;
-    input.energy_quarter_capacity = energy_quarter_capacity;
-    input.energy_bar_capacity = energy_bar_capacity;
+    input.beats_capacity = buffers->beats_capacity;
+    input.bars_capacity = buffers->bars_capacity;
+    input.energy_quarter_capacity = buffers->energy_quarter_capacity;
+    input.energy_bar_capacity = buffers->energy_bar_capacity;
+    input.onset_capacity = buffers->onset_per_beat != nullptr
+        ? buffers->onset_per_beat_capacity
+        : 0;
 
     double stage_ms[automix::STAGE_COUNT];
-    const bool ok = automix::run_beat_core(&input, arena, &core, stage_ms, log_buffer, log_capacity);
-    out->status = AMX_OK;
+    automix::run_beat_core(&input, arena, &core, stage_ms, log_buffer, log_capacity);
     out->bpm = core.bpm;
     out->confidence = core.confidence;
     out->n_beats = core.n_beats;
@@ -227,12 +242,108 @@ extern "C" int automix_analyze_full(
     out->beats_per_bar = core.beats_per_bar;
     out->n_energy_quarter = core.n_energy_quarter;
     out->n_energy_bar = core.n_energy_bar;
+    out->n_onset_beats = core.n_onset;
     out->head_silence_sec = core.head_silence_sec;
     out->tail_silence_sec = core.tail_silence_sec;
+
+    const double timeline_delta = request->start_offset_seconds +
+        (1024.0 / 2.0) / static_cast<double>(request->sample_rate);
+    const long local_capacity = std::max(core.n_beats, core.n_bars) + 2;
+    double* beat_locals = static_cast<double*>(
+        automix_arena_alloc(arena, static_cast<size_t>(local_capacity) * sizeof(double)));
+    double* bar_locals = static_cast<double*>(
+        automix_arena_alloc(arena, static_cast<size_t>(local_capacity) * sizeof(double)));
+    if (beat_locals != nullptr && bar_locals != nullptr) {
+        for (long i = 0; i < core.n_beats; ++i) {
+            beat_locals[i] = buffers->beats[i] - timeline_delta;
+        }
+        for (long i = 0; i < core.n_bars; ++i) {
+            bar_locals[i] = buffers->bars[i] - timeline_delta;
+        }
+    }
+
+    if ((request->flags & AMX_F_KEY) != 0u && beat_locals != nullptr) {
+        const auto tonal_begin = std::chrono::steady_clock::now();
+        automix::TonalResult tonal;
+        tonal.key_index = -1;
+        tonal.key_confidence = 0.0;
+        const bool key_ok = automix::run_key(
+            request->pcm, request->frames, request->sample_rate,
+            beat_locals, core.n_beats, &tonal);
+        out->key_index = tonal.key_index;
+        out->key_confidence = tonal.key_confidence;
+        stage_ms[automix::STAGE_TONAL] = std::chrono::duration<double, std::milli>(
+            std::chrono::steady_clock::now() - tonal_begin).count();
+        if (!key_ok) {
+            note_stage(log_buffer, log_capacity, "the key stage", "declined the window");
+        }
+    }
+
+    if ((request->flags & AMX_F_VOCAL) != 0u && bar_locals != nullptr &&
+        buffers->vocal_per_bar != nullptr && buffers->vocal_per_bar_capacity > 0) {
+        const auto vocal_begin = std::chrono::steady_clock::now();
+        long n_vocal = 0;
+        const bool vocal_ok = automix::run_vocal(
+            request->pcm, request->frames, request->sample_rate,
+            bar_locals, core.n_bars,
+            buffers->vocal_per_bar, buffers->vocal_per_bar_capacity, &n_vocal);
+        out->n_vocal_bars = n_vocal;
+        stage_ms[automix::STAGE_VOCAL] = std::chrono::duration<double, std::milli>(
+            std::chrono::steady_clock::now() - vocal_begin).count();
+        if (!vocal_ok) {
+            note_stage(log_buffer, log_capacity, "the vocal stage", "declined the window");
+        }
+    }
+
+    if ((request->flags & AMX_F_SECTIONS) != 0u && bar_locals != nullptr &&
+        buffers->section_starts != nullptr && buffers->section_labels != nullptr &&
+        buffers->phrases != nullptr && buffers->sections_capacity > 0) {
+        const auto sections_begin = std::chrono::steady_clock::now();
+        automix::SectionsResult sections;
+        sections.section_starts = buffers->section_starts;
+        sections.section_labels = buffers->section_labels;
+        sections.n_sections = 0;
+        sections.phrases = buffers->phrases;
+        sections.n_phrases = 0;
+        const bool sections_ok = automix::run_sections(
+            bar_locals, core.n_bars,
+            buffers->energy_bar, core.n_energy_bar,
+            buffers->vocal_per_bar, out->n_vocal_bars,
+            timeline_delta, &sections);
+        out->n_sections = sections.n_sections;
+        out->n_phrases = sections.n_phrases;
+        stage_ms[automix::STAGE_SECTIONS] = std::chrono::duration<double, std::milli>(
+            std::chrono::steady_clock::now() - sections_begin).count();
+        if (!sections_ok) {
+            note_stage(log_buffer, log_capacity, "the sections stage", "declined the window");
+        }
+    }
+
+    if ((request->flags & AMX_F_LOUDNESS) != 0u) {
+        const auto loudness_stage = std::chrono::steady_clock::now();
+        void* loudness_state = loudness_begin(request->sample_rate);
+        if (loudness_state != nullptr) {
+            loudness_chunk(loudness_state, request->pcm, request->frames);
+            struct LoudnessMeasure measure;
+            std::memset(&measure, 0, sizeof(measure));
+            loudness_end(loudness_state, &measure, log_buffer, log_capacity);
+            if (measure.status == LDW_OK) {
+                out->lufs = measure.lufs;
+                out->true_peak_db = measure.true_peak_db;
+            } else {
+                note_stage(log_buffer, log_capacity, "the loudness stage", "measured nothing usable");
+            }
+        } else {
+            note_stage(log_buffer, log_capacity, "the loudness stage", "could not start");
+        }
+        stage_ms[automix::STAGE_LOUDNESS] = std::chrono::duration<double, std::milli>(
+            std::chrono::steady_clock::now() - loudness_stage).count();
+    }
+
     for (int i = 0; i < automix::STAGE_COUNT; ++i) out->stage_ms[i] = stage_ms[i];
     out->arena_bytes = static_cast<double>(automix_arena_capacity(arena));
     automix_arena_destroy(arena);
-    return ok ? AMX_OK : AMX_ERR_FRAMES;
+    return AMX_OK;
 }
 
 extern "C" int automix_measure_silence(

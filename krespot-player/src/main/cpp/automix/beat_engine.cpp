@@ -10,6 +10,9 @@
 #include "kissfft/kiss_fft.h"
 #include "kissfft/kiss_fftr.h"
 #include "neon_kernels.h"
+#include "sections_engine.h"
+#include "tonal_engine.h"
+#include "vocal_engine.h"
 
 namespace automix {
 
@@ -354,6 +357,49 @@ double median_of(double* values, long count) {
     return values[count / 2];
 }
 
+// Onset density per beat: local maxima of the raw flux envelope above an
+// adaptive threshold (mean plus half a standard deviation), counted inside
+// each beat's interval and normalized by the 95th percentile so one busy
+// beat cannot flatten the whole curve.
+void onset_density(
+    const double* raw,
+    long env_frames,
+    const double* beats,
+    long n_beats,
+    double* out_counts) {
+    if (env_frames <= 2 || n_beats <= 0) return;
+    double mean = 0.0;
+    for (long i = 0; i < env_frames; ++i) mean += raw[i];
+    mean /= static_cast<double>(env_frames);
+    double variance = 0.0;
+    for (long i = 0; i < env_frames; ++i) {
+        const double delta = raw[i] - mean;
+        variance += delta * delta;
+    }
+    const double deviation = std::sqrt(variance / static_cast<double>(env_frames));
+    const double threshold = mean + 0.5 * deviation;
+    for (long i = 0; i < n_beats; ++i) {
+        const long from = std::max(1L, static_cast<long>(beats[i]));
+        const long to = i + 1 < n_beats
+            ? static_cast<long>(beats[i + 1])
+            : env_frames - 1;
+        long count = 0;
+        for (long j = from; j < to && j < env_frames - 1; ++j) {
+            if (raw[j] > threshold && raw[j] > raw[j - 1] && raw[j] >= raw[j + 1]) ++count;
+        }
+        out_counts[i] = static_cast<double>(count);
+    }
+    double* sorted = static_cast<double*>(std::malloc(n_beats * sizeof(double)));
+    if (sorted == nullptr) return;
+    std::memcpy(sorted, out_counts, n_beats * sizeof(double));
+    std::sort(sorted, sorted + n_beats);
+    const double top = std::max(1.0, sorted[static_cast<long>((n_beats - 1) * 0.95)]);
+    std::free(sorted);
+    for (long i = 0; i < n_beats; ++i) {
+        out_counts[i] = std::max(0.0, std::min(1.0, out_counts[i] / top));
+    }
+}
+
 double percentile_of(double* values, long count, double fraction) {
     if (count <= 0) return 0.0;
     double* copy = static_cast<double*>(std::malloc(count * sizeof(double)));
@@ -527,7 +573,7 @@ void energy_curves(
     const float* pcm,
     long frames,
     int sample_rate,
-    const double* bars,
+    const double* bars_seconds,
     long n_bars,
     int beats_per_bar,
     double bpm,
@@ -551,9 +597,9 @@ void energy_curves(
     const long bar_cap = std::max(1L, std::min(AMX_MAX_BAR_ENERGY, energy_bar_capacity));
     long written_bars = 0;
     for (long bar = 0; bar < n_bars && written_bars < bar_cap; ++written_bars, ++bar) {
-        const double from = bars[bar];
+        const double from = bars_seconds[bar];
         const double to = bar + 1 < n_bars
-            ? bars[bar + 1]
+            ? bars_seconds[bar + 1]
             : from + std::max(MIN_ENERGY_BAR_SECONDS,
                   beats_per_bar * 60.0 / std::max(1e-9, bpm));
         const long first = std::max(0L, static_cast<long>(std::floor(from / ENERGY_BLOCK_SECONDS)));
@@ -691,6 +737,19 @@ size_t beat_core_arena_bytes(long frames) {
     return bytes;
 }
 
+size_t analysis_arena_bytes(long frames) {
+    size_t bytes = beat_core_arena_bytes(frames);
+    const long env_frames = frames >= static_cast<long>(FFT_SIZE)
+        ? 1 + (frames - static_cast<long>(FFT_SIZE)) / static_cast<long>(HOP)
+        : 64;
+    bytes += tonal_stage_arena_bytes(frames);
+    bytes += vocal_stage_arena_bytes(frames);
+    bytes += sections_stage_arena_bytes(AMX_MAX_BARS);
+    bytes += 2 * static_cast<size_t>(env_frames + 8) * sizeof(double);
+    bytes += 4 * TRACK_CAPACITY * sizeof(double);
+    return bytes;
+}
+
 bool run_beat_core(
     const struct BeatCoreInput* input,
     struct AutomixArena* arena,
@@ -785,9 +844,20 @@ bool run_beat_core(
     out->n_bars = n_bars;
     out->beats_per_bar = beats_per_bar;
 
+    double* onset_counts = static_cast<double*>(
+        automix_arena_alloc(arena, (grid.n_beats + 1) * sizeof(double)));
+    if (onset_counts != nullptr && out->onset_per_beat != nullptr && input->onset_capacity > 0) {
+        onset_density(envelopes.raw_full, envelopes.frames, grid.beats, grid.n_beats, onset_counts);
+    }
+
     const auto energy_begin = Clock::now();
-    energy_curves(input->pcm, input->frames, input->sample_rate, out->bars, n_bars,
-        beats_per_bar, bpm, input->energy_quarter_capacity, input->energy_bar_capacity, out);
+    double* bars_local = static_cast<double*>(
+        automix_arena_alloc(arena, (n_bars + 1) * sizeof(double)));
+    if (bars_local != nullptr) {
+        for (long i = 0; i < n_bars; ++i) bars_local[i] = out->bars[i] / envelopes.fps;
+        energy_curves(input->pcm, input->frames, input->sample_rate, bars_local, n_bars,
+            beats_per_bar, bpm, input->energy_quarter_capacity, input->energy_bar_capacity, out);
+    }
     stage_ms[STAGE_ENERGY] = stage_elapsed_ms(energy_begin);
 
     const double frame_center = FFT_SIZE / 2.0 / input->sample_rate;
@@ -802,6 +872,19 @@ bool run_beat_core(
         out->beats[kept++] = input->start_offset_seconds + beat_seconds + frame_center;
     }
     out->n_beats = kept;
+    out->n_onset = 0;
+    if (onset_counts != nullptr && out->onset_per_beat != nullptr && input->onset_capacity > 0) {
+        const long onset_cap = std::min(input->onset_capacity, TRACK_CAPACITY);
+        long kept_cursor = 0;
+        for (long i = 0; i < grid.n_beats && kept_cursor < kept && out->n_onset < onset_cap; ++i) {
+            const double beat_seconds = grid.beats[i] / envelopes.fps;
+            if (out->tail_silence_sec > 0.0 && beat_seconds > audible_end) continue;
+            if (out->head_silence_sec > 0.0 && beat_seconds < audible_start) continue;
+            if (kept_cursor >= kept) break;
+            out->onset_per_beat[out->n_onset++] = onset_counts[i];
+            ++kept_cursor;
+        }
+    }
     long kept_bars = 0;
     for (long i = 0; i < n_bars; ++i) {
         const double bar_seconds = out->bars[i] / envelopes.fps;

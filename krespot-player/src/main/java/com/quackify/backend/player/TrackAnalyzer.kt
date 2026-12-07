@@ -42,6 +42,15 @@ internal data class TrackGrid(
     val confidence: Double,
     val energyQuarter: DoubleArray = DoubleArray(0),
     val energyBar: DoubleArray = DoubleArray(0),
+    val phrases: DoubleArray = DoubleArray(0),
+    val keyIndex: Int = -1,
+    val keyConfidence: Double = 0.0,
+    val vocalPerBar: DoubleArray = DoubleArray(0),
+    val onsetPerBeat: DoubleArray = DoubleArray(0),
+    val sectionStarts: DoubleArray = DoubleArray(0),
+    val sectionLabels: IntArray = IntArray(0),
+    val lufs: Double = Double.NaN,
+    val truePeakDb: Double = Double.NaN,
 ) {
     override fun equals(other: Any?): Boolean {
         if (this === other) return true
@@ -51,7 +60,16 @@ internal data class TrackGrid(
             barStarts.contentEquals(other.barStarts) &&
             confidence == other.confidence &&
             energyQuarter.contentEquals(other.energyQuarter) &&
-            energyBar.contentEquals(other.energyBar)
+            energyBar.contentEquals(other.energyBar) &&
+            phrases.contentEquals(other.phrases) &&
+            keyIndex == other.keyIndex &&
+            keyConfidence == other.keyConfidence &&
+            vocalPerBar.contentEquals(other.vocalPerBar) &&
+            onsetPerBeat.contentEquals(other.onsetPerBeat) &&
+            sectionStarts.contentEquals(other.sectionStarts) &&
+            sectionLabels.contentEquals(other.sectionLabels) &&
+            lufs == other.lufs &&
+            truePeakDb == other.truePeakDb
     }
 
     override fun hashCode(): Int {
@@ -61,8 +79,51 @@ internal data class TrackGrid(
         result = 31 * result + confidence.hashCode()
         result = 31 * result + energyQuarter.contentHashCode()
         result = 31 * result + energyBar.contentHashCode()
+        result = 31 * result + phrases.contentHashCode()
+        result = 31 * result + keyIndex
+        result = 31 * result + keyConfidence.hashCode()
+        result = 31 * result + vocalPerBar.contentHashCode()
+        result = 31 * result + onsetPerBeat.contentHashCode()
+        result = 31 * result + sectionStarts.contentHashCode()
+        result = 31 * result + sectionLabels.contentHashCode()
+        result = 31 * result + lufs.hashCode()
+        result = 31 * result + truePeakDb.hashCode()
         return result
     }
+
+    /**
+     * The same grid carrying the tonal, structural and loudness measurements a
+     * native window answered alongside a grid the Kotlin analyzer had to build
+     * itself, so a declined native grid never costs the window its key or its
+     * loudness.
+     */
+    fun withTonal(
+        phrases: DoubleArray,
+        keyIndex: Int,
+        keyConfidence: Double,
+        vocalPerBar: DoubleArray,
+        onsetPerBeat: DoubleArray,
+        sectionStarts: DoubleArray,
+        sectionLabels: IntArray,
+        lufs: Double,
+        truePeakDb: Double,
+    ): TrackGrid = TrackGrid(
+        bpm,
+        beatStarts,
+        barStarts,
+        confidence,
+        energyQuarter,
+        energyBar,
+        phrases,
+        keyIndex,
+        keyConfidence,
+        vocalPerBar,
+        onsetPerBeat,
+        sectionStarts,
+        sectionLabels,
+        lufs,
+        truePeakDb,
+    )
 }
 
 /**

@@ -197,7 +197,7 @@ internal class AutomixAnalysis(private val context: Context) {
                         pcm.rate,
                         start,
                         durationSec,
-                        AutomixNative.FLAG_BEAT,
+                        AutomixToggles.analysisFlags(context),
                     )
                 }.getOrNull()
             }
@@ -212,12 +212,23 @@ internal class AutomixAnalysis(private val context: Context) {
                         analysis.confidence,
                         analysis.energyQuarter,
                         analysis.energyBar,
+                        analysis.phrases,
+                        analysis.keyIndex,
+                        analysis.keyConfidence,
+                        analysis.vocalPerBar,
+                        analysis.onsetPerBeat,
+                        analysis.sectionStarts,
+                        analysis.sectionLabels,
+                        analysis.lufs,
+                        analysis.truePeakDb,
                     )
                     GridCache.put(context, cacheKey, nativeGrid)
                     log.i(
                         "grid '${cut.uri.takeLast(12)}' ${"%.1f".format(nativeGrid.bpm)}bpm " +
                             "conf=${"%.2f".format(nativeGrid.confidence)} beats=${nativeGrid.beatStarts.size} " +
-                            "bars=${nativeGrid.barStarts.size} native in ${"%.0f".format(analysis.stageMs.sum())}ms"
+                            "bars=${nativeGrid.barStarts.size} key=${nativeGrid.keyIndex} " +
+                            "lufs=${if (nativeGrid.lufs.isFinite()) "%.1f".format(nativeGrid.lufs) else "n/a"} " +
+                            "native in ${"%.0f".format(analysis.stageMs.sum())}ms"
                     )
                     return nativeGrid
                 }
@@ -225,6 +236,24 @@ internal class AutomixAnalysis(private val context: Context) {
                     "native grid declined for '${cut.uri.takeLast(12)}' at ${"%.0f".format(start)}s, " +
                         "falling back to the Kotlin analyzer"
                 )
+                val fallbackGrid = withContext(Dispatchers.Default) {
+                    runSuspendCatching { TrackAnalyzer.analyze(pcm.samples, pcm.rate, start) }.getOrNull()
+                }
+                if (fallbackGrid != null) {
+                    val merged = fallbackGrid.withTonal(
+                        analysis.phrases,
+                        analysis.keyIndex,
+                        analysis.keyConfidence,
+                        analysis.vocalPerBar,
+                        analysis.onsetPerBeat,
+                        analysis.sectionStarts,
+                        analysis.sectionLabels,
+                        analysis.lufs,
+                        analysis.truePeakDb,
+                    )
+                    GridCache.put(context, cacheKey, merged)
+                    return merged
+                }
             }
         }
         rememberTailSilence(cut, pcm, start, durationSec)
@@ -691,6 +720,15 @@ private object GridCache {
                 json.optDouble("conf", 0.0),
                 csvToDoubles(json.optString("eq")),
                 csvToDoubles(json.optString("eb")),
+                csvToDoubles(json.optString("ph")),
+                json.optInt("key", -1),
+                json.optDouble("kconf", 0.0),
+                csvToDoubles(json.optString("voc")),
+                csvToDoubles(json.optString("ons")),
+                csvToDoubles(json.optString("sec")),
+                csvToDoubles(json.optString("secl")).map { it.toInt() }.toIntArray(),
+                json.optDouble("lufs", Double.NaN),
+                json.optDouble("tp", Double.NaN),
             )
         }.getOrNull() ?: return null
         if (!grid.bpm.isFinite() || grid.bpm <= 0.0 || grid.beatStarts.size < 2) return null
@@ -716,6 +754,15 @@ private object GridCache {
                 .put("bars", doublesToCsv(grid.barStarts))
                 .put("eq", doublesToCsv(grid.energyQuarter))
                 .put("eb", doublesToCsv(grid.energyBar))
+                .put("ph", doublesToCsv(grid.phrases))
+                .put("key", grid.keyIndex)
+                .put("kconf", grid.keyConfidence)
+                .put("voc", doublesToCsv(grid.vocalPerBar))
+                .put("ons", doublesToCsv(grid.onsetPerBeat))
+                .put("sec", doublesToCsv(grid.sectionStarts))
+                .put("secl", doublesToCsv(grid.sectionLabels.map { it.toDouble() }.toDoubleArray()))
+                .put("lufs", if (grid.lufs.isFinite()) grid.lufs else Double.NaN)
+                .put("tp", if (grid.truePeakDb.isFinite()) grid.truePeakDb else Double.NaN)
             val editor = prefs.edit().putString(key, json.toString())
             touchIndex(prefs, editor, key)
             editor.apply()

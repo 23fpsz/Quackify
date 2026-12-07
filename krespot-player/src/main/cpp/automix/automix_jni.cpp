@@ -18,15 +18,20 @@ const size_t PROBE_FLOATS = 11;
 /*
  * The full analysis crosses the bridge as one flat double array: a header
  * block whose layout AutomixNative.kt mirrors slot by slot, then the beat,
- * bar and energy curves back to back. Slot one carries the header length so
- * a mismatched build fails loudly instead of reading garbage offsets.
+ * bar, energy, phrase, vocal, onset and section curves back to back. Slot
+ * one carries the header length so a mismatched build fails loudly instead
+ * of reading garbage offsets.
  */
-const size_t ANALYSIS_HEADER_DOUBLES = 16;
+const size_t ANALYSIS_HEADER_DOUBLES = 28;
 
 const size_t BEATS_CAPACITY = 1024;
 const size_t BARS_CAPACITY = 256;
 const size_t QUARTER_CAPACITY = 512;
 const size_t BAR_ENERGY_CAPACITY = 256;
+const size_t PHRASES_CAPACITY = 64;
+const size_t VOCAL_CAPACITY = 256;
+const size_t ONSET_CAPACITY = 1024;
+const size_t SECTIONS_CAPACITY = 64;
 
 }  // namespace
 
@@ -100,8 +105,15 @@ Java_com_quackify_backend_player_AutomixNative_automixAnalyze(
     double* bars = static_cast<double*>(std::malloc(BARS_CAPACITY * sizeof(double)));
     double* energy_quarter = static_cast<double*>(std::malloc(QUARTER_CAPACITY * sizeof(double)));
     double* energy_bar = static_cast<double*>(std::malloc(BAR_ENERGY_CAPACITY * sizeof(double)));
+    double* phrases = static_cast<double*>(std::malloc(PHRASES_CAPACITY * sizeof(double)));
+    double* vocal_per_bar = static_cast<double*>(std::malloc(VOCAL_CAPACITY * sizeof(double)));
+    double* onset_per_beat = static_cast<double*>(std::malloc(ONSET_CAPACITY * sizeof(double)));
+    double* section_starts = static_cast<double*>(std::malloc(SECTIONS_CAPACITY * sizeof(double)));
+    double* section_labels = static_cast<double*>(std::malloc(SECTIONS_CAPACITY * sizeof(double)));
     jdoubleArray answer = nullptr;
-    if (beats != nullptr && bars != nullptr && energy_quarter != nullptr && energy_bar != nullptr) {
+    if (beats != nullptr && bars != nullptr && energy_quarter != nullptr &&
+        energy_bar != nullptr && phrases != nullptr && vocal_per_bar != nullptr &&
+        onset_per_beat != nullptr && section_starts != nullptr && section_labels != nullptr) {
         struct AutomixAnalysisRequest request;
         request.pcm = source;
         request.frames = frames;
@@ -110,20 +122,38 @@ Java_com_quackify_backend_player_AutomixNative_automixAnalyze(
         request.track_duration_seconds = track_duration_seconds;
         request.flags = static_cast<unsigned int>(flags);
 
+        struct AutomixAnalysisBuffers buffers;
+        buffers.beats = beats;
+        buffers.beats_capacity = BEATS_CAPACITY;
+        buffers.bars = bars;
+        buffers.bars_capacity = BARS_CAPACITY;
+        buffers.energy_quarter = energy_quarter;
+        buffers.energy_quarter_capacity = QUARTER_CAPACITY;
+        buffers.energy_bar = energy_bar;
+        buffers.energy_bar_capacity = BAR_ENERGY_CAPACITY;
+        buffers.phrases = phrases;
+        buffers.phrases_capacity = PHRASES_CAPACITY;
+        buffers.vocal_per_bar = vocal_per_bar;
+        buffers.vocal_per_bar_capacity = VOCAL_CAPACITY;
+        buffers.onset_per_beat = onset_per_beat;
+        buffers.onset_per_beat_capacity = ONSET_CAPACITY;
+        buffers.section_starts = section_starts;
+        buffers.sections_capacity = SECTIONS_CAPACITY;
+        buffers.section_labels = section_labels;
+        buffers.section_labels_capacity = SECTIONS_CAPACITY;
+
         struct AutomixAnalysisReport report;
         char log_buffer[256] = {0};
         const int status = automix_analyze_full(
             &request,
-            beats, BEATS_CAPACITY,
-            bars, BARS_CAPACITY,
-            energy_quarter, QUARTER_CAPACITY,
-            energy_bar, BAR_ENERGY_CAPACITY,
+            &buffers,
             &report,
             log_buffer,
             sizeof(log_buffer));
 
         const size_t body = static_cast<size_t>(report.n_beats) + report.n_bars +
-            report.n_energy_quarter + report.n_energy_bar;
+            report.n_energy_quarter + report.n_energy_bar + report.n_phrases +
+            report.n_vocal_bars + report.n_onset_beats + 2 * report.n_sections;
         const size_t total = ANALYSIS_HEADER_DOUBLES + body;
         answer = env->NewDoubleArray(static_cast<jsize>(total));
         if (answer != nullptr) {
@@ -140,11 +170,25 @@ Java_com_quackify_backend_player_AutomixNative_automixAnalyze(
             header[9] = report.head_silence_sec;
             header[10] = report.tail_silence_sec;
             header[11] = report.stage_ms[0] + report.stage_ms[1] + report.stage_ms[2] +
-                report.stage_ms[3] + report.stage_ms[4] + report.stage_ms[5] + report.stage_ms[6];
+                report.stage_ms[3] + report.stage_ms[4] + report.stage_ms[5] +
+                report.stage_ms[6] + report.stage_ms[7] + report.stage_ms[8] +
+                report.stage_ms[9] + report.stage_ms[10];
             header[12] = report.stage_ms[0];
             header[13] = report.stage_ms[1];
             header[14] = report.stage_ms[2] + report.stage_ms[3];
             header[15] = report.stage_ms[4] + report.stage_ms[5];
+            header[16] = static_cast<double>(report.key_index);
+            header[17] = report.key_confidence;
+            header[18] = static_cast<double>(report.n_phrases);
+            header[19] = static_cast<double>(report.n_vocal_bars);
+            header[20] = static_cast<double>(report.n_onset_beats);
+            header[21] = static_cast<double>(report.n_sections);
+            header[22] = report.lufs;
+            header[23] = report.true_peak_db;
+            header[24] = report.stage_ms[7];
+            header[25] = report.stage_ms[8];
+            header[26] = report.stage_ms[9];
+            header[27] = report.stage_ms[10];
             env->SetDoubleArrayRegion(answer, 0, ANALYSIS_HEADER_DOUBLES, header);
             size_t cursor = ANALYSIS_HEADER_DOUBLES;
             env->SetDoubleArrayRegion(answer, static_cast<jsize>(cursor),
@@ -158,12 +202,32 @@ Java_com_quackify_backend_player_AutomixNative_automixAnalyze(
             cursor += static_cast<size_t>(report.n_energy_quarter);
             env->SetDoubleArrayRegion(answer, static_cast<jsize>(cursor),
                 static_cast<jsize>(report.n_energy_bar), energy_bar);
+            cursor += static_cast<size_t>(report.n_energy_bar);
+            env->SetDoubleArrayRegion(answer, static_cast<jsize>(cursor),
+                static_cast<jsize>(report.n_phrases), phrases);
+            cursor += static_cast<size_t>(report.n_phrases);
+            env->SetDoubleArrayRegion(answer, static_cast<jsize>(cursor),
+                static_cast<jsize>(report.n_vocal_bars), vocal_per_bar);
+            cursor += static_cast<size_t>(report.n_vocal_bars);
+            env->SetDoubleArrayRegion(answer, static_cast<jsize>(cursor),
+                static_cast<jsize>(report.n_onset_beats), onset_per_beat);
+            cursor += static_cast<size_t>(report.n_onset_beats);
+            env->SetDoubleArrayRegion(answer, static_cast<jsize>(cursor),
+                static_cast<jsize>(report.n_sections), section_starts);
+            cursor += static_cast<size_t>(report.n_sections);
+            env->SetDoubleArrayRegion(answer, static_cast<jsize>(cursor),
+                static_cast<jsize>(report.n_sections), section_labels);
         }
     }
     std::free(beats);
     std::free(bars);
     std::free(energy_quarter);
     std::free(energy_bar);
+    std::free(phrases);
+    std::free(vocal_per_bar);
+    std::free(onset_per_beat);
+    std::free(section_starts);
+    std::free(section_labels);
     env->ReleaseFloatArrayElements(pcm, source, JNI_ABORT);
     return answer;
 }
