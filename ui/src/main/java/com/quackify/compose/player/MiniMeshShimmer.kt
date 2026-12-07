@@ -9,6 +9,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.unit.IntOffset
@@ -69,14 +70,23 @@ internal fun Modifier.miniMeshShimmer(
         // The light pass: the same raised-cosine band, tinted dark over a
         // bright tint so it stays visible whatever the artwork. Translating
         // the fixed band brush beats rebuilding the gradient every tick.
+        // The clip keeps the band inside the bar: the mini player is a
+        // small surface riding over page content, so an unclipped band
+        // paints a white slab over whatever sits above it.
         val sweepPhase = (t % 0.5f) / 0.5f
         val sweepCenterX = w * (-0.3f + 1.6f * sweepPhase)
-        translate(left = sweepCenterX) {
-            drawRect(
-                brush = sweep,
-                topLeft = Offset(-bandHalf, 0f),
-                size = Size(bandHalf * 2f, h)
-            )
+        val bandLeft = (sweepCenterX - bandHalf).coerceIn(0f, w)
+        val bandRight = (sweepCenterX + bandHalf).coerceIn(0f, w)
+        if (bandRight > bandLeft) {
+            clipRect(left = bandLeft, top = 0f, right = bandRight, bottom = h) {
+                translate(left = sweepCenterX) {
+                    drawRect(
+                        brush = sweep,
+                        topLeft = Offset(-bandHalf, 0f),
+                        size = Size(bandHalf * 2f, h)
+                    )
+                }
+            }
         }
     }
 }
