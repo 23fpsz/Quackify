@@ -2,10 +2,8 @@ package com.quackify.compose.downloads
 
 import android.Manifest
 import android.app.Activity
-import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
-import android.app.PendingIntent
 import android.content.ContentUris
 import android.content.ContentValues
 import android.content.Context
@@ -129,10 +127,11 @@ object TrackDownloads {
     private const val LYRICS_STORE = "local_lyrics.json"
     private const val IMPORT_URI_PREFIX = "local:import:"
     private const val RESTORE_URI_PREFIX = "local:restore:"
-    private const val CHANNEL_ID = "quackify.downloads"
+    /** The channel the download notifications ride, made once, on demand. */
+    const val CHANNEL_ID = "quackify.downloads"
 
     /** The foreground service's own face: the active flight's live progress. */
-    internal const val FOREGROUND_NOTIFICATION_ID = 2001
+    const val FOREGROUND_NOTIFICATION_ID = 2001
 
     /** The settled notices ride apart, so the service's stop never wipes them. */
     private const val SETTLED_NOTIFICATION_ID = 2002
@@ -140,6 +139,16 @@ object TrackDownloads {
 
     /** The notification's content tap: open the app straight to Local Files. */
     const val EXTRA_OPEN_LOCAL_FILES = "quackify.extra.OPEN_LOCAL_FILES"
+
+    /**
+     * The app module's way to stand the foreground home up. A Service is an
+     * app-level component the ui layer cannot name, so MainActivity
+     * registers the starter at startup and the engine calls it the moment
+     * a flight takes a seat; until then the rows' own thin bars tell the
+     * story alone.
+     */
+    @Volatile
+    var foregroundStarter: ((Context) -> Unit)? = null
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val flight = MutableStateFlow<Map<String, LiveProgress>>(emptyMap())
@@ -281,7 +290,7 @@ object TrackDownloads {
             track.uri to LiveProgress(title = track.title, artist = track.artist, imageUrl = track.imageUrl)
             )
         val app = context.applicationContext
-        TrackDownloadService.start(app)
+        foregroundStarter?.invoke(app)
         jobs[track.uri] = scope.launch {
             gate.withLock { run(app, track) }
         }
@@ -878,94 +887,6 @@ object TrackDownloads {
         }
         return connection
     }
-
-    /**
-     * The flight's notification face, shared with the foreground service:
-     * the track's title over the flight's own percent — "Downloading… 42%"
-     * — with the bar riding the same fraction. A flight still resolving
-     * has no total, so the text stays bare and the bar indeterminate.
-     *
-     * The body tap opens Local Files, Cancel drops the whole queue, and
-     * Skip — only offered with another flight waiting behind the active
-     * one — hands the gate to the next track instead.
-     */
-    internal fun progressNotification(
-        context: Context,
-        title: String,
-        received: Long,
-        total: Long,
-    ): Notification {
-        val fraction = if (total > 0) (received.toFloat() / total).coerceIn(0f, 1f) else 0f
-        val text = if (total > 0) {
-            context.getString(R.string.downloading_percent, (fraction * 100).toInt())
-        } else {
-            context.getString(R.string.downloading)
-        }
-        // The flights keep their queueing order, so the first entry is the
-        // one the gate is on: Skip needs a later flight to hand the gate to,
-        // and never makes sense on the queue's last item.
-        val queue = flight.value.entries.toList()
-        val activeKey = queue.firstOrNull()?.key
-        val canSkip = queue.size > 1 && activeKey != null && activeKey != queue.last().key
-        val builder = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(R.drawable.encore_icon_download_24)
-            .setContentTitle(title)
-            .setContentText(text)
-            .setProgress(100, (fraction * 100).toInt(), total <= 0)
-            .setOngoing(true)
-            .setOnlyAlertOnce(true)
-            .setContentIntent(openLocalFilesPending(context))
-            .addAction(
-                R.drawable.encore_icon_x_24,
-                context.getString(R.string.cancel),
-                cancelAllPending(context),
-            )
-        if (canSkip) {
-            builder.addAction(
-                R.drawable.encore_icon_skip_forward_24,
-                context.getString(R.string.skip),
-                skipPending(context),
-            )
-        }
-        return builder.build()
-    }
-
-    private fun pendingFlags(): Int =
-        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-
-    /** The body tap: into the app and straight onto the Local Files page.
-     * An implicit MAIN/LAUNCHER shape leaves the system to resolve the
-     * app's launcher entry at fire time — and that entry is an
-     * activity-alias, which at least one OEM stack declines to resolve,
-     * so the tap died in "unable to resolve Intent" with nothing
-     * happening on screen. The launch intent carries its resolved
-     * component explicitly instead, which never needs resolving; the
-     * implicit shape stays only as the last-resort fallback. */
-    private fun openLocalFilesPending(context: Context): PendingIntent {
-        val open = context.packageManager.getLaunchIntentForPackage(context.packageName)
-            ?: Intent(Intent.ACTION_MAIN)
-                .setPackage(context.packageName)
-                .addCategory(Intent.CATEGORY_LAUNCHER)
-        open.putExtra(EXTRA_OPEN_LOCAL_FILES, true)
-        open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-        return PendingIntent.getActivity(context, 0, open, pendingFlags())
-    }
-
-    private fun cancelAllPending(context: Context): PendingIntent = PendingIntent.getService(
-        context,
-        1,
-        Intent(context, TrackDownloadService::class.java)
-            .setAction(TrackDownloadService.ACTION_CANCEL_ALL),
-        pendingFlags(),
-    )
-
-    private fun skipPending(context: Context): PendingIntent = PendingIntent.getService(
-        context,
-        2,
-        Intent(context, TrackDownloadService::class.java)
-            .setAction(TrackDownloadService.ACTION_SKIP),
-        pendingFlags(),
-    )
 
     private fun notifySettled(context: Context, title: String, ok: Boolean) {
         val manager = NotificationManagerCompat.from(context)

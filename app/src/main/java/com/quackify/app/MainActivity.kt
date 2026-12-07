@@ -91,6 +91,7 @@ import com.quackify.compose.components.QuackifyToastHost
 import com.quackify.compose.components.QuackifyToastState
 import com.quackify.compose.components.rememberQuackifyToastState
 import com.quackify.compose.downloads.TrackDownloads
+import com.quackify.app.downloads.TrackDownloadService
 import com.quackify.compose.format.formatCount
 import com.quackify.compose.format.parseHexColor
 import com.quackify.app.widget.WidgetSync
@@ -363,6 +364,11 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // The download engine (ui module) cannot name the app's service, so
+        // the app hands it the starter here: the moment a flight takes a
+        // seat, the engine calls it and the service stands up in the
+        // foreground to hold the process through the download.
+        TrackDownloads.foregroundStarter = { TrackDownloadService.start(it) }
         if (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0) {
             WebView.setWebContentsDebuggingEnabled(true)
         }
