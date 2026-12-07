@@ -192,6 +192,7 @@
     <string name="local_files_imported_count">Imported %1$d files</string>
     <string name="local_files_import_none">Nothing new to import</string>
     <string name="local_files_restore">Restore index</string>
+    <string name="local_files_no_results">Couldn\'t find \"%1$s\"</string>
     <string name="local_files_restore_desc">Clearing app data wiped this list, while the downloaded files stayed on the device in Download/Quackify/Local Files. Restoring rebuilds the list from those files; ones picked from the device can\'t return this way.</string>
     <string name="local_files_restore_confirm">Restore</string>
     <string name="local_files_restoring">Restoring…</string>
@@ -208,6 +209,7 @@
     <string name="file_location">Location</string>
     <string name="file_format">Format</string>
     <string name="file_size">Size</string>
+    <string name="time">Time</string>
     <string name="file_source">Source</string>
     <string name="file_source_imported">Imported</string>
     <string name="delete_local_file">Delete local file</string>

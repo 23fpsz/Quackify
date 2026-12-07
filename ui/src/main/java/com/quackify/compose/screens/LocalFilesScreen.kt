@@ -5,6 +5,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
@@ -27,7 +28,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -45,6 +48,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -65,6 +69,7 @@ import com.quackify.compose.sheets.DarkSystemBarsSheet
 import com.quackify.compose.sheets.DeleteConfirmDialog
 import com.quackify.compose.sheets.EncoreCreateNameDialog
 import com.quackify.compose.sheets.EncoreModalBottomSheet
+import com.quackify.compose.sheets.SortDirection
 import com.quackify.compose.theme.EncoreColors
 import com.quackify.compose.theme.EncoreTheme
 import com.quackify.compose.theme.rememberBottomPadding
@@ -79,6 +84,10 @@ fun LocalFilesScreen(onBackClick: () -> Unit) {
     val toast = rememberQuackifyToastState()
     val restoreScope = rememberCoroutineScope()
     val allEntries = TrackDownloads.rememberRegistry(context)
+    var searchQuery by remember { mutableStateOf("") }
+    var sortOpen by remember { mutableStateOf(false) }
+    var sortOption by remember { mutableStateOf(LocalFileSortOption.TITLE) }
+    var sortDirection by remember { mutableStateOf(SortDirection.ASCENDING) }
     val bottomPadding = rememberBottomPadding()
     val isOffline = rememberIsOffline().value
     var openEntry by remember { mutableStateOf<TrackDownloads.LocalFileEntry?>(null) }
@@ -109,11 +118,33 @@ fun LocalFilesScreen(onBackClick: () -> Unit) {
         }
     }
 
-    val entries = remember(allEntries, selectedPlaylistId, playlists) {
-        val selected = selectedPlaylistId ?: return@remember allEntries
-        val order = playlists.firstOrNull { it.id == selected }?.trackUris.orEmpty()
-        val byUri = allEntries.associateBy { it.uri }
-        order.mapNotNull { byUri[it] }
+    val entries = remember(
+        allEntries, selectedPlaylistId, playlists, searchQuery, sortOption, sortDirection
+    ) {
+        val scoped = if (selectedPlaylistId != null) {
+            val order = playlists.firstOrNull { it.id == selectedPlaylistId }?.trackUris.orEmpty()
+            val byUri = allEntries.associateBy { it.uri }
+            order.mapNotNull { byUri[it] }
+        } else {
+            allEntries
+        }
+        val query = searchQuery.trim()
+        val filtered = if (query.isEmpty()) scoped else scoped.filter { entry ->
+            entry.title.contains(query, ignoreCase = true) ||
+                entry.artist.contains(query, ignoreCase = true) ||
+                entry.fileName.contains(query, ignoreCase = true)
+        }
+        val comparator = when (sortOption) {
+            LocalFileSortOption.TITLE -> compareBy<TrackDownloads.LocalFileEntry> { it.title.lowercase() }
+                .thenBy { it.fileName.lowercase() }
+            LocalFileSortOption.TIME -> compareBy { it.downloadedAt }
+            LocalFileSortOption.SIZE -> compareBy { it.bytes }
+        }
+        if (sortDirection == SortDirection.DESCENDING) {
+            filtered.sortedWith(comparator.reversed())
+        } else {
+            filtered.sortedWith(comparator)
+        }
     }
 
     val flights by TrackDownloads.flights.collectAsState()
@@ -233,6 +264,73 @@ fun LocalFilesScreen(onBackClick: () -> Unit) {
                 )
             }
 
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(40.dp)
+                        .clip(CircleShape)
+                        .background(EncoreColors.TextSecondary.copy(alpha = 0.12f))
+                        .border(
+                            1.dp,
+                            Color.White.copy(alpha = 0.08f),
+                            CircleShape
+                        )
+                        .padding(horizontal = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.encore_icon_search_24),
+                        contentDescription = null,
+                        tint = EncoreColors.TextSecondary,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                        if (searchQuery.isEmpty()) {
+                            Text(
+                                text = stringResource(R.string.search),
+                                style = EncoreTheme.typography.bodySmall.copy(
+                                    color = EncoreColors.TextSecondary
+                                )
+                            )
+                        }
+                        BasicTextField(
+                            value = searchQuery,
+                            onValueChange = { searchQuery = it },
+                            modifier = Modifier.fillMaxWidth(),
+                            textStyle = EncoreTheme.typography.bodySmall.copy(
+                                color = EncoreColors.TextPrimary
+                            ),
+                            cursorBrush = SolidColor(EncoreColors.Green),
+                            singleLine = true
+                        )
+                    }
+                    if (searchQuery.isNotEmpty()) {
+                        Icon(
+                            painter = painterResource(R.drawable.encore_icon_x_24),
+                            contentDescription = stringResource(R.string.clear_search),
+                            tint = EncoreColors.TextSecondary,
+                            modifier = Modifier
+                                .size(20.dp)
+                                .clickable { searchQuery = "" }
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.width(8.dp))
+                EncoreIconButton(
+                    iconRes = R.drawable.encore_icon_sort_24,
+                    contentDescription = stringResource(R.string.sort),
+                    onClick = { sortOpen = true },
+                    tint = EncoreColors.TextPrimary
+                )
+            }
+
             if (entries.isEmpty() && flightRows.isEmpty()) {
                 Column(
                     modifier = Modifier
@@ -243,7 +341,9 @@ fun LocalFilesScreen(onBackClick: () -> Unit) {
                 ) {
                     Icon(
                         painter = painterResource(
-                            if (selectedPlaylistId == null) {
+                            if (searchQuery.isNotBlank()) {
+                                R.drawable.encore_icon_search_24
+                            } else if (selectedPlaylistId == null) {
                                 R.drawable.encore_icon_downloaded_24
                             } else {
                                 R.drawable.encore_icon_playlist_24
@@ -255,11 +355,14 @@ fun LocalFilesScreen(onBackClick: () -> Unit) {
                     )
                     Text(
                         text = stringResource(
-                            if (selectedPlaylistId == null) {
+                            if (searchQuery.isNotBlank()) {
+                                R.string.local_files_no_results
+                            } else if (selectedPlaylistId == null) {
                                 R.string.local_files_empty
                             } else {
                                 R.string.local_playlist_empty
-                            }
+                            },
+                            if (searchQuery.isNotBlank()) searchQuery.trim() else ""
                         ),
                         style = EncoreTheme.typography.bodyMedium.copy(
                             color = EncoreColors.TextSecondary
@@ -316,6 +419,17 @@ fun LocalFilesScreen(onBackClick: () -> Unit) {
             )
         }
     }
+
+    LocalFilesSortSheet(
+        isOpen = sortOpen,
+        currentSort = sortOption,
+        currentDirection = sortDirection,
+        onSortSelected = { option, direction ->
+            sortOption = option
+            sortDirection = direction
+        },
+        onDismiss = { sortOpen = false }
+    )
 
     openEntry?.let { entry ->
         LocalFileInfoSheet(
@@ -463,6 +577,127 @@ private class NameRequest(
     val onConfirm: (String) -> Unit,
     val onDismiss: () -> Unit = {},
 )
+
+private enum class LocalFileSortOption(
+    val displayNameRes: Int,
+    val defaultDirection: SortDirection
+) {
+    TITLE(R.string.title, SortDirection.ASCENDING),
+    TIME(R.string.time, SortDirection.DESCENDING),
+    SIZE(R.string.file_size, SortDirection.DESCENDING);
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun LocalFilesSortSheet(
+    isOpen: Boolean,
+    currentSort: LocalFileSortOption,
+    currentDirection: SortDirection,
+    onSortSelected: (LocalFileSortOption, SortDirection) -> Unit,
+    onDismiss: () -> Unit
+) {
+    if (!isOpen) return
+
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+
+    EncoreModalBottomSheet(
+        onDismissRequest = onDismiss,
+        properties = DarkSystemBarsSheet,
+        sheetState = sheetState,
+        containerColor = EncoreColors.Card,
+        shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp),
+        dragHandle = {
+            Box(
+                modifier = Modifier
+                    .padding(vertical = 12.dp)
+                    .size(width = 36.dp, height = 4.dp)
+                    .clip(RoundedCornerShape(2.dp))
+                    .background(Color(0x4DFFFFFF))
+            )
+        }
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .navigationBarsPadding()
+        ) {
+            Text(
+                text = stringResource(R.string.sort_by),
+                style = EncoreTheme.typography.bodyMedium.copy(
+                    fontWeight = FontWeight.Bold,
+                    color = EncoreColors.TextPrimary
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 4.dp),
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center
+            )
+
+            Spacer(modifier = Modifier.height(12.dp))
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(1.dp)
+                    .background(Color(0x1AFFFFFF))
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+
+            LocalFileSortOption.values().forEach { option ->
+                val isSelected = option == currentSort
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp)
+                        .clickable {
+                            val newDirection = if (isSelected) {
+                                currentDirection.toggle()
+                            } else {
+                                option.defaultDirection
+                            }
+                            onSortSelected(option, newDirection)
+                            onDismiss()
+                        }
+                        .padding(horizontal = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = stringResource(option.displayNameRes),
+                        style = EncoreTheme.typography.bodyMedium.copy(
+                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                            color = if (isSelected) EncoreColors.Green else EncoreColors.TextPrimary,
+                            fontSize = 15.sp
+                        ),
+                        modifier = Modifier.weight(1f)
+                    )
+
+                    if (isSelected) {
+                        Icon(
+                            painter = painterResource(
+                                id = if (currentDirection == SortDirection.ASCENDING) {
+                                    R.drawable.encore_icon_arrow_up_24
+                                } else {
+                                    R.drawable.encore_icon_arrow_down_24
+                                }
+                            ),
+                            contentDescription = stringResource(
+                                if (currentDirection == SortDirection.ASCENDING) {
+                                    R.string.sorted_ascending
+                                } else {
+                                    R.string.sorted_descending
+                                }
+                            ),
+                            tint = EncoreColors.Green,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+        }
+    }
+}
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
