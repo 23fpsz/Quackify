@@ -677,13 +677,34 @@ fun EncoreSearchScreen(
                                 overflow = TextOverflow.Ellipsis
                             )
                             Spacer(modifier = Modifier.height(2.dp))
-                            Text(
-                                text = searchItem.subtitle,
-                                style = EncoreTheme.typography.bodySmall,
-                                color = EncoreColors.TextSecondary,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
+                            // The kind rides the second line the way the
+                            // result rows carry it: a song and an album that
+                            // share a title must never read as the same row.
+                            // A plain query stays as bare as it was recorded.
+                            if (searchItem.kind != SearchKind.QUERY) {
+                                val recentKindLabel = searchItem.kind.sectionLabel()
+                                Text(
+                                    text = if (searchItem.subtitle.isBlank() ||
+                                        searchItem.subtitle.equals(recentKindLabel, ignoreCase = true)
+                                    ) {
+                                        recentKindLabel
+                                    } else {
+                                        "$recentKindLabel • ${searchItem.subtitle}"
+                                    },
+                                    style = EncoreTheme.typography.bodySmall,
+                                    color = EncoreColors.TextSecondary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            } else if (searchItem.subtitle.isNotBlank()) {
+                                Text(
+                                    text = searchItem.subtitle,
+                                    style = EncoreTheme.typography.bodySmall,
+                                    color = EncoreColors.TextSecondary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
                         }
 
                         Box(
@@ -798,7 +819,27 @@ fun EncoreSearchScreen(
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
-                            if (hit.subtitle.isNotBlank()) {
+                            // The kind rides the second line the way the
+                            // result rows carry it, so a suggestion of a song
+                            // and one of its same-named album stay apart. A
+                            // plain query row stays bare — the search icon
+                            // already tells what it is.
+                            if (hit.kind != SearchKind.QUERY) {
+                                val suggestKindLabel = hit.kind.sectionLabel()
+                                Text(
+                                    text = if (hit.subtitle.isBlank() ||
+                                        hit.subtitle.equals(suggestKindLabel, ignoreCase = true)
+                                    ) {
+                                        suggestKindLabel
+                                    } else {
+                                        "$suggestKindLabel • ${hit.subtitle}"
+                                    },
+                                    style = EncoreTheme.typography.bodySmall,
+                                    color = EncoreColors.TextSecondary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            } else if (hit.subtitle.isNotBlank()) {
                                 Text(
                                     text = hit.subtitle,
                                     style = EncoreTheme.typography.bodySmall,
