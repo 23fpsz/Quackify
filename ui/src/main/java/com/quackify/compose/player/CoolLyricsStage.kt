@@ -280,7 +280,11 @@ private fun CoolNeighbourLine(
 }
 
 /** The belt's step for a shoulder slot: in from below once the handover
- *  lands, out above it — the same climb the lit line makes, gentler. */
+ *  lands, out above it — the same climb the lit line makes, gentler. The
+ *  outgoing row reads exactly the way the lit line's handover does now: it
+ *  fades while drifting up and growing past its resting size, so every slot
+ *  of the stage — active, next and past — lifts away the same way instead
+ *  of the shoulders shrinking inward. */
 private fun coolNeighbourShift(): AnimatedContentTransitionScope<Int>.() -> ContentTransform = {
     (
         fadeIn(
@@ -304,11 +308,26 @@ private fun coolNeighbourShift(): AnimatedContentTransitionScope<Int>.() -> Cont
             )
         )
         ) togetherWith (
-        fadeOut(tween(durationMillis = 240, easing = EncoreAnimation.DecelerateInterpolator)) +
-            slideOutVertically(tween(durationMillis = 240, easing = EncoreAnimation.DecelerateInterpolator)) { full -> -full / 4 } +
+        fadeOut(
+            tween(
+                durationMillis = 360,
+                easing = EncoreAnimation.DecelerateInterpolator
+            )
+        ) + slideOutVertically(
+            tween(
+                durationMillis = 360,
+                easing = EncoreAnimation.DecelerateInterpolator
+            )
+        ) { full -> -full / 5 } +
+            // The lit line hands over at 1.16; the shoulders lift away a
+            // touch gentler at 1.08, the same grow-past-resting instead
+            // of the old shrink-to-0.92.
             scaleOut(
-                targetScale = 0.92f,
-                animationSpec = tween(durationMillis = 240, easing = EncoreAnimation.DecelerateInterpolator)
+                targetScale = 1.08f,
+                animationSpec = tween(
+                    durationMillis = 360,
+                    easing = EncoreAnimation.DecelerateInterpolator
+                )
             )
         )
 }
