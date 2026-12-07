@@ -243,7 +243,13 @@ internal class AutomixAnalysis(private val context: Context) {
             while (SystemClock.elapsedRealtime() < deadline) {
                 val rate = tap.sessionRate
                 val collected = tap.collected()
-                val needed = if (rate > 0) (BENCHMARK_SECONDS * rate).toInt() + 1 else Int.MAX_VALUE
+                // The fixture is exactly BENCHMARK_SECONDS long, so the
+                // target must not ask for one sample more than it holds:
+                // the +1 the window decoder keeps (its sources run longer
+                // than the window) made the benchmark's own target
+                // unreachable — the fixture's full 24s landed as
+                // 24s-minus-one and read as an early end.
+                val needed = if (rate > 0) (BENCHMARK_SECONDS * rate).toInt() else Int.MAX_VALUE
                 val error = p.playerError
                 when {
                     error != null -> {
@@ -252,6 +258,11 @@ internal class AutomixAnalysis(private val context: Context) {
                     }
                     collected >= needed -> return@withContext Pcm(tap.snapshot(), rate)
                     p.playbackState == Player.STATE_ENDED -> {
+                        // The source ending with the window's worth on the
+                        // tap is the decode finishing, not failing.
+                        if (rate > 0 && collected >= needed) {
+                            return@withContext Pcm(tap.snapshot(), rate)
+                        }
                         log.w("automix benchmark decode ended early with $collected samples")
                         return@withContext null
                     }
@@ -259,7 +270,7 @@ internal class AutomixAnalysis(private val context: Context) {
                 delay(POLL_MS.milliseconds)
             }
             val rate = tap.sessionRate
-            if (rate > 0 && tap.collected() >= MIN_COLLECTED_SECONDS * rate) {
+            if (rate > 0 && tap.collected() >= (BENCHMARK_SECONDS * rate).toInt()) {
                 Pcm(tap.snapshot(), rate)
             } else {
                 log.w("automix benchmark decode timed out")

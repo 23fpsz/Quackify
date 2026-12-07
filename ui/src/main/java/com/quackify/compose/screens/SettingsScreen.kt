@@ -327,9 +327,6 @@ fun SettingsScreen(
     val automixPrefs = remember {
         com.quackify.backend.core.store.AppPrefs.prefs(context, "quackify.automix")
     }
-    var benchmarkArmed by remember {
-        mutableStateOf(automixPrefs.getBoolean("automix.benchmark", false))
-    }
     val debuggable = remember {
         (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
     }
@@ -1334,6 +1331,9 @@ fun SettingsScreen(
                     if (signedIn) {
                     item {
                         SettingsSectionHeader(title = stringResource(R.string.playback))
+                        // The section runs alphabetically, A-Z, like the
+                        // other lists in the app; the benchmark moved to
+                        // the Debug category's Tools.
                         SettingsToggleRow(
                             title = stringResource(R.string.automix),
                             subtitle = stringResource(R.string.automix_subtitle),
@@ -1346,54 +1346,6 @@ fun SettingsScreen(
                                 clientPrefs.edit().putBoolean("automix", on).apply()
                             }
                         )
-                        if (debuggable) {
-                            SettingsToggleRow(
-                                title = stringResource(R.string.automix_benchmark),
-                                subtitle = stringResource(R.string.automix_benchmark_subtitle),
-                                isChecked = benchmarkArmed,
-                                enabled = true,
-                                onCheckedChange = { on ->
-                                    benchmarkArmed = on
-                                    automixPrefs.edit().putBoolean("automix.benchmark", on).apply()
-                                }
-                            )
-                        }
-                        SettingsToggleRow(
-                            title = stringResource(R.string.volume_normalization),
-                            subtitle = stringResource(R.string.volume_normalization_subtitle),
-                            isChecked = loudnessNormalize,
-                            enabled = true,
-                            onCheckedChange = { on ->
-                                loudnessNormalize = on
-                                clientPrefs.edit().putBoolean("loudnessNormalizeEnabled", on).apply()
-                            }
-                        )
-                        if (loudnessNormalize) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .clickable { loudnessTargetSheetOpen = true }
-                                    .padding(vertical = 12.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Column {
-                                    Text(
-                                        text = stringResource(R.string.target_loudness),
-                                        style = EncoreTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium)
-                                    )
-                                    Text(
-                                        text = stringResource(R.string.volume_normalization_target_subtitle),
-                                        style = EncoreTheme.typography.bodySmall.copy(color = EncoreColors.TextSecondary)
-                                    )
-                                }
-                                Text(
-                                    text = loudnessTargetLabel(loudnessTarget),
-                                    style = EncoreTheme.typography.bodySmall.copy(color = EncoreColors.TextSecondary)
-                                )
-                            }
-                        }
                         SettingsToggleRow(
                             title = stringResource(R.string.autoplay),
                             subtitle = stringResource(R.string.keep_playing_a_station_when_the_album_or_playlis),
@@ -1589,6 +1541,45 @@ fun SettingsScreen(
                                 style = EncoreTheme.typography.bodySmallBold.copy(color = EncoreColors.Green)
                             )
                         }
+                        // The alphabet's tail: Volume normalization sorts
+                        // after Stream sources, and Target loudness stays its
+                        // child — it only reads while the toggle is on.
+                        SettingsToggleRow(
+                            title = stringResource(R.string.volume_normalization),
+                            subtitle = stringResource(R.string.volume_normalization_subtitle),
+                            isChecked = loudnessNormalize,
+                            enabled = true,
+                            onCheckedChange = { on ->
+                                loudnessNormalize = on
+                                clientPrefs.edit().putBoolean("loudnessNormalizeEnabled", on).apply()
+                            }
+                        )
+                        if (loudnessNormalize) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .clickable { loudnessTargetSheetOpen = true }
+                                    .padding(vertical = 12.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column {
+                                    Text(
+                                        text = stringResource(R.string.target_loudness),
+                                        style = EncoreTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium)
+                                    )
+                                    Text(
+                                        text = stringResource(R.string.volume_normalization_target_subtitle),
+                                        style = EncoreTheme.typography.bodySmall.copy(color = EncoreColors.TextSecondary)
+                                    )
+                                }
+                                Text(
+                                    text = loudnessTargetLabel(loudnessTarget),
+                                    style = EncoreTheme.typography.bodySmall.copy(color = EncoreColors.TextSecondary)
+                                )
+                            }
+                        }
                     }
                     }
 
@@ -1708,6 +1699,35 @@ fun SettingsScreen(
                     }
                     item {
                         SettingsSectionHeader(title = stringResource(R.string.tools))
+                        // The benchmark is a one-shot: the tap arms it and
+                        // restarts the app itself, so the fixture decodes
+                        // through the player's own startup on the very next
+                        // boot — the old arm-then-restart-yourself dance is
+                        // gone, and the row is a plain button because there
+                        // is nothing left to keep switched on.
+                        if (debuggable) {
+                            SettingsCategoryRow(
+                                title = stringResource(R.string.automix_benchmark),
+                                description = stringResource(R.string.automix_benchmark_subtitle),
+                                onClick = {
+                                    runSuspendCatching {
+                                        automixPrefs.edit().putBoolean("automix.benchmark", true).apply()
+                                    }
+                                    val launch = context.packageManager
+                                        .getLaunchIntentForPackage(context.packageName)
+                                        ?.apply {
+                                            addFlags(
+                                                Intent.FLAG_ACTIVITY_NEW_TASK or
+                                                    Intent.FLAG_ACTIVITY_CLEAR_TASK
+                                            )
+                                        }
+                                    if (launch != null) {
+                                        runSuspendCatching { context.startActivity(launch) }
+                                    }
+                                    Runtime.getRuntime().exit(0)
+                                }
+                            )
+                        }
                         SettingsCategoryRow(
                             title = stringResource(R.string.open_logcat),
                             description = stringResource(R.string.open_logcat_subtitle),
