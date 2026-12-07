@@ -15,6 +15,7 @@ set(SOURCES
     tonal_engine.cpp
     vocal_engine.cpp
     sections_engine.cpp
+    mixpoint_score.cpp
     arena.cpp
     ../loudness/loudness_native.cpp
     kissfft/kiss_fft.c

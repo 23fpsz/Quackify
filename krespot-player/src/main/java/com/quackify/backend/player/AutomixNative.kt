@@ -71,9 +71,16 @@ internal object AutomixNative {
         val lufs: Double,
         val truePeakDb: Double,
         val stageMs: DoubleArray,
+        val packedSource: DoubleArray,
     ) {
         fun gridUsable(): Boolean = status == 0 && beatStarts.size >= 2 && bpm > 0.0
     }
+
+    data class PointPick(
+        val outPointSec: Double,
+        val inPointSec: Double,
+        val score: Double,
+    )
 
     data class WindowSilence(
         val headSilenceSec: Double,
@@ -197,6 +204,7 @@ internal object AutomixNative {
                 packed[11], packed[12], packed[13], packed[14], packed[15],
                 packed[24], packed[25], packed[26], packed[27],
             ),
+            packedSource = packed,
         )
     }
 
@@ -220,6 +228,40 @@ internal object AutomixNative {
         return WindowSilence(packed[1], packed[2])
     }
 
+    /**
+     * The mix-point pick across two already-analyzed windows: the native core
+     * enumerates the boundary candidates inside the blend window, scores every
+     * out/in pair with the shared weights and answers the argmax. Null means
+     * the arguments never reached the picker or it declined them; the caller
+     * then plans without points, exactly as before this stage existed.
+     */
+    fun pickPoints(
+        outPacked: DoubleArray,
+        inPacked: DoubleArray,
+        outDurationSec: Double,
+        inDurationSec: Double,
+        fadeSpanSec: Double,
+        outSilenceSec: Double,
+        inSilenceSec: Double,
+    ): PointPick? {
+        if (!available()) return null
+        if (outPacked.size < ANALYSIS_HEADER_DOUBLES || inPacked.size < ANALYSIS_HEADER_DOUBLES) return null
+        val picked = runCatching {
+            automixPickPoints(
+                outPacked,
+                inPacked,
+                outDurationSec,
+                inDurationSec,
+                fadeSpanSec,
+                outSilenceSec,
+                inSilenceSec,
+            )
+        }.onFailure { error -> log.w("automix native point pick failed: ${error.message}") }.getOrNull()
+            ?: return null
+        if (picked.size != 4 || picked[0].toInt() != 0) return null
+        return PointPick(picked[1], picked[2], picked[3])
+    }
+
     private external fun automixProbe(
         pcm: FloatArray,
         sampleRate: Int,
@@ -233,6 +275,16 @@ internal object AutomixNative {
         startOffsetSeconds: Double,
         trackDurationSeconds: Double,
         flags: Int,
+    ): DoubleArray
+
+    private external fun automixPickPoints(
+        outPacked: DoubleArray,
+        inPacked: DoubleArray,
+        outDurationSeconds: Double,
+        inDurationSeconds: Double,
+        fadeSpanSeconds: Double,
+        outSilenceSeconds: Double,
+        inSilenceSeconds: Double,
     ): DoubleArray
 
     private external fun automixSilence(

@@ -21,6 +21,7 @@ g++ -std=c++17 -O2 -Wall -Wextra -Wno-unused-parameter \
     "$CORE/tonal_engine.cpp" \
     "$CORE/vocal_engine.cpp" \
     "$CORE/sections_engine.cpp" \
+    "$CORE/mixpoint_score.cpp" \
     "$CORE/arena.cpp" \
     "$CORE/neon_kernels_scalar.cpp" \
     "$ROOT/krespot-player/src/main/cpp/loudness/loudness_native.cpp" \

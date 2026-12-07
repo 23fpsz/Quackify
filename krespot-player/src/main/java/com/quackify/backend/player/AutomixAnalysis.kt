@@ -115,6 +115,10 @@ internal class AutomixAnalysis(private val context: Context) {
 
     fun headSilenceCached(cut: Cut): Double? = GridCache.getHeadSilence(context, cut.cacheKey)
 
+    /** The packed native analysis of a cached window, when the window was analyzed natively this session. */
+    fun packedFor(cut: Cut, side: String): DoubleArray? =
+        GridCache.getPacked(context, "${cut.cacheKey}#$side")
+
     /**
      * The incoming cut's leading silence, measured now when no decode ever
      * covered its head: a short muted window instead of the full grid pass,
@@ -202,6 +206,7 @@ internal class AutomixAnalysis(private val context: Context) {
                 }.getOrNull()
             }
             if (analysis != null) {
+                GridCache.putPacked(context, cacheKey, analysis.packedSource)
                 rememberTailSilenceNative(cut, analysis, start, windowSec, durationSec)
                 if (start <= 0.0) rememberHeadSilence(cut, analysis.headSilenceSec)
                 if (analysis.gridUsable() && analysis.confidence > 0.0) {
@@ -706,6 +711,8 @@ private object GridCache {
 
     private val memoryHeadSilence = LinkedHashMap<String, Double>()
 
+    private val memoryPacked = LinkedHashMap<String, DoubleArray>()
+
     fun get(context: Context, key: String): TrackGrid? {
         synchronized(lock) { memory[key]?.let { return it } }
         val raw = runSuspendCatching {
@@ -811,6 +818,15 @@ private object GridCache {
             touchIndex(prefs, editor, storeKey)
             editor.apply()
         }
+    }
+
+    fun putPacked(context: Context, key: String, packed: DoubleArray) {
+        synchronized(lock) { memoryPacked[key] = packed }
+    }
+
+    fun getPacked(context: Context, key: String): DoubleArray? {
+        synchronized(lock) { memoryPacked[key]?.let { return it } }
+        return null
     }
 
     private fun touchIndex(prefs: AppPrefs.Prefs, editor: AppPrefs.Editor, key: String) {

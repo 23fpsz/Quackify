@@ -573,6 +573,17 @@ class KrespotPlayer(private val context: Context) {
         if (outGrid == null && inGrid == null) {
             log.i("automix: no grid on either side of '${next.name}', blending with the plain fade")
         }
+        val outPacked = if (outGrid != null) automixAnalysis.packedFor(currentCut, "tail") else null
+        val inPacked = if (inGrid != null) automixAnalysis.packedFor(nextCut, "head") else null
+        val points = AutomixPlanner.pickMixPoints(
+            outPacked,
+            inPacked,
+            outGrid,
+            inGrid,
+            outDurationMs,
+            outSilenceMs,
+            inSilenceMs,
+        )
         val spec = AutomixPlanner.plan(
             outGrid,
             inGrid,
@@ -581,10 +592,12 @@ class KrespotPlayer(private val context: Context) {
             crossfadeMs,
             outSilenceMs,
             inSilenceMs,
+            points,
         )
         log.i(
             "automix into '${next.name}' fade=${spec.fadeMs}ms cue=${spec.cueMs}ms rate=${spec.incomingRate} " +
-                "lock=${spec.phaseLock} shift=${spec.outSilenceMs}ms"
+                "lock=${spec.phaseLock} shift=${spec.outSilenceMs}ms" +
+                if (points != null) " pts=${"%.2f".format(points.score)}" else ""
         )
         return spec
     }
