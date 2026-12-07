@@ -1259,19 +1259,25 @@ fun EncorePlaylistScreen(
                                         modifier = Modifier
                                             .size(playButtonSize)
                                             .onGloballyPositioned { coords ->
-                                                // The anchor is only ever captured at the true
-                                                // rest of the list: item 0 leading, its scroll
-                                                // offset zero and the search reveal collapsed.
-                                                // Measuring mid-fling lets a lagged layout pair
-                                                // with a fresh offset and parks the anchor - and
-                                                // with it the pinned button - at a position that
-                                                // no later frame ever corrects, because a settled
-                                                // list dispatches no further layout callbacks.
+                                                // The anchor is captured at the true rest of
+                                                // the list: item 0 leading, its scroll offset
+                                                // zero and the search reveal collapsed. The
+                                                // capture is not one-shot: the slot below
+                                                // stays composed (its button faded out once
+                                                // the pinned twin stands) so every settle at
+                                                // the top re-measures the anchor. A lagged
+                                                // layout racing a fast fling home could
+                                                // park the anchor — and with it the pinned
+                                                // button — at a position no later frame
+                                                // corrected, because a settled list
+                                                // dispatches no further layout callbacks;
+                                                // re-anchoring on every settle makes the
+                                                // drift self-healing instead of permanent.
                                                 localLayoutCoordinates?.let { rootCoords ->
                                                     if (rootCoords.isAttached && coords.isAttached &&
                                                         listState.firstVisibleItemIndex == 0 &&
-                                                        listState.firstVisibleItemScrollOffset == 0 &&
-                                                        searchOffset == 0f
+                                                        listState.firstVisibleItemScrollOffset < 1 &&
+                                                        searchOffset < 1f
                                                     ) {
                                                         playButtonRestAnchorYInLocal =
                                                             rootCoords.localPositionOf(coords, Offset.Zero).y
@@ -1280,13 +1286,24 @@ fun EncorePlaylistScreen(
                                             },
                                         contentAlignment = Alignment.Center
                                     ) {
-                                        if (playButtonRestAnchorYInLocal <= 0f && !hasNoTracks) {
-                                            EncorePlayButton(
-                                                isPlaying = isPlaying,
-                                                onClick = onPlayPauseClick,
-                                                size = playButtonSize,
-                                                iconSize = 24.dp
-                                            )
+                                        // The header's own button renders only until the
+                                        // pinned twin takes over the position; after that
+                                        // it stays laid out — so the anchor keeps its
+                                        // callback — but invisible, both to avoid the
+                                        // double draw at rest and to keep re-anchoring.
+                                        Box(
+                                            modifier = Modifier.graphicsLayer {
+                                                alpha = if (playButtonRestAnchorYInLocal > 0f) 0f else 1f
+                                            }
+                                        ) {
+                                            if (!hasNoTracks) {
+                                                EncorePlayButton(
+                                                    isPlaying = isPlaying,
+                                                    onClick = onPlayPauseClick,
+                                                    size = playButtonSize,
+                                                    iconSize = 24.dp
+                                                )
+                                            }
                                         }
                                     }
                                 }
