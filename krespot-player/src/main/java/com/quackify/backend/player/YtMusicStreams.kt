@@ -211,12 +211,13 @@ private fun runOf(outer: List<String>, inner: List<String>): Boolean {
     return (0..outer.size - inner.size).any { at -> outer.subList(at, at + inner.size) == inner }
 }
 
-/** The first credited artist, the name a catalogue is most likely to file the track under. */
-private fun primaryArtist(artists: String): String? {
-    val first = artists.split(ARTIST_SEPARATORS).firstOrNull()?.trim().orEmpty()
-    if (first.isBlank()) return null
-    if (fold(first).replace(NON_ALNUM, "") in QUERY_JUNK_NAMES) return null
-    return first
+/** Every credited artist, so the question carries the whole credit the row was filed under. */
+private fun creditedArtists(artists: String): String? {
+    val names = artists.split(ARTIST_SEPARATORS)
+        .map { it.trim() }
+        .filter { it.isNotBlank() }
+        .filterNot { fold(it).replace(NON_ALNUM, "") in QUERY_JUNK_NAMES }
+    return names.joinToString(" ").takeIf { it.isNotBlank() }
 }
 
 data class YtStream(
@@ -686,13 +687,13 @@ object YtMusicStreams {
     private suspend fun search(track: CommandTrack, withoutCredit: Boolean = false): SearchMatch {
         // The catalogue is asked in the words it files the track under: the
         // title with its packaging stripped but its take markers kept, plus
-        // the primary credit. A raw title hands the backend the film the
+        // the whole credit. A raw title hands the backend the film the
         // song is from and every guest it can carry — words no row was ever
         // filed under, and a track written off as missing before any of the
         // matching ever ran.
         val query = buildString {
             append(TitleParts.of(track.name).spaced())
-            if (!withoutCredit) primaryArtist(track.artists)?.let { append(' ').append(it) }
+            if (!withoutCredit) creditedArtists(track.artists)?.let { append(' ').append(it) }
         }.trim()
         if (query.isBlank()) return SearchMatch(emptyList(), "")
         val body = JSONObject()
