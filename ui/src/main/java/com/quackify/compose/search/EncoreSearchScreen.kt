@@ -638,7 +638,7 @@ fun EncoreSearchScreen(
                                 suggestionsPinned = false
                                 onPromoteRecent(searchItem)
                                 when (searchItem.kind) {
-                                    SearchKind.TRACK -> playFromSearch(
+                                    SearchKind.TRACK -> onTrackSelect(
                                         TrackItem(
                                             title = searchItem.title,
                                             artist = searchItem.subtitle,
