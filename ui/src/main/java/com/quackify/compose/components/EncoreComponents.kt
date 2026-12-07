@@ -740,6 +740,7 @@ enum class RepeatMode {
 fun EncoreSmartShuffleButton(
     mode: ShuffleMode,
     onClick: () -> Unit,
+    onLongClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
     size: Dp = 40.dp,
     enabled: Boolean = true,
@@ -768,11 +769,15 @@ fun EncoreSmartShuffleButton(
             .size(size)
             .scale(scale)
             .clip(CircleShape)
-            .clickable(
+            .combinedClickable(
                 interactionSource = interactionSource,
                 indication = null,
                 enabled = enabled,
-                onClick = onClick
+                onClick = onClick,
+                // The long-press is Smart Shuffle's own door — on from plain
+                // shuffle, off back to it — so the tap stays a plain
+                // on/off.
+                onLongClick = onLongClick,
             ),
         contentAlignment = Alignment.Center
     ) {

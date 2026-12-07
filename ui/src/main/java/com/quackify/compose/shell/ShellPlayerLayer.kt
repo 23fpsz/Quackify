@@ -441,6 +441,7 @@ private fun NowPlayingScreenLayer(
             env.onHeartLongPress?.invoke(playingTrack)
         },
         onShuffle = { if (env.playerListener != null) env.playerListener.onShuffleToggle() else env.local.shuffleMode = env.local.shuffleMode.next() },
+        onShuffleSmart = { env.playerListener?.onShuffleSmartToggle() },
         onRepeat = { if (env.playerListener != null) env.playerListener.onRepeatToggle() else env.local.repeatMode = env.local.repeatMode.next() },
         onSeek = { p -> if (env.playerListener != null) env.playerListener.onSeek((p * durationMs).toLong()) else { env.local.progress = p; env.local.positionMs = (p * durationMs).toLong() } },
         onMore = {

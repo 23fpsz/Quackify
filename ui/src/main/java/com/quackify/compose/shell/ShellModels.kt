@@ -311,6 +311,10 @@ interface ComposePlayerListener {
      * caller already saved there and only needs the hearts to catch up. */
     fun onLikeSet(liked: Boolean) {}
     fun onShuffleToggle() {}
+    /** The shuffle button's long-press: Smart Shuffle alone — on from plain
+     *  shuffle, off back to it. The plain tap never passes through here;
+     *  see PlaybackBridge.toggleShuffle for why it must stay two-way. */
+    fun onShuffleSmartToggle() {}
     fun onRepeatToggle() {}
     fun onTrackSelect(title: String, artist: String) {}
     fun onPlayUri(uri: String) {}
