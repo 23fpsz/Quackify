@@ -212,6 +212,7 @@
     <string name="local_files_restoring">Memulihkan…</string>
     <string name="local_files_restored_count">%1$d file lokal dipulihkan</string>
     <string name="local_files_restore_none">Tidak ada file lokal untuk dipulihkan</string>
+    <string name="local_files_restore_permission">Akses ke musik Anda diperlukan untuk menemukan file yang diunduh</string>
     <string name="file_name">Nama file</string>
     <string name="file_location">Lokasi</string>
     <string name="file_format">Format</string>
@@ -227,6 +228,7 @@
     <string name="download_failed">Unduhan gagal</string>
     <string name="downloading">Mengunduh…</string>
     <string name="downloading_percent">Mengunduh… %1$d%%</string>
+    <string name="downloading_percent_position">Mengunduh… %1$d%% [%2$d/%3$d]</string>
 <string name="drag_to_reorder">Seret untuk mengubah urutan</string>
 <string name="explicit_badge">E</string>
 <string name="earlier">Lebih awal</string>
