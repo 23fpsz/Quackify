@@ -202,9 +202,12 @@
         </provider>
 
         <!-- The track download engine's foreground home: it holds the
-             process while a flight lands its bytes. -->
+             process while a flight lands its bytes. The service itself
+             lives here with the app's other components; the engine it
+             watches (TrackDownloads) stays in the ui module with the rows
+             that render its flights. -->
         <service
-            android:name="com.quackify.compose.downloads.TrackDownloadService"
+            android:name="com.quackify.app.downloads.TrackDownloadService"
             android:enabled="true"
             android:exported="false"
             android:foregroundServiceType="dataSync" />
