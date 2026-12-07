@@ -627,7 +627,10 @@ fun EncoreSearchScreen(
                     )
                 }
 
-                items(recentSearches.distinctBy { it.uri.ifBlank { it.title } }, key = { it.uri.ifBlank { it.title } }) { searchItem ->
+                items(
+                    recentSearches.distinctBy { it.uri.ifBlank { "${it.kind}|${it.title.trim().lowercase()}" } },
+                    key = { it.uri.ifBlank { "${it.kind}|${it.title.trim().lowercase()}" } },
+                ) { searchItem ->
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -771,7 +774,14 @@ fun EncoreSearchScreen(
                     .background(EncoreColors.Background),
                 contentPadding = PaddingValues(top = 4.dp, bottom = bottomPadding)
             ) {
-                items(dropHits.distinctBy { it.uri }, key = { it.uri.ifBlank { it.title } }) { hit ->
+                items(
+                    dropHits.distinctBy { hit ->
+                        "${hit.kind}|${hit.title.trim().lowercase()}|${hit.subtitle.trim().lowercase()}"
+                    },
+                    key = { hit ->
+                        "${hit.kind}|${hit.title.trim().lowercase()}|${hit.subtitle.trim().lowercase()}"
+                    },
+                ) { hit ->
                     val openSuggestion = {
                         if (hit.kind == SearchKind.QUERY) {
                             suggestionsPinned = false
@@ -1060,7 +1070,12 @@ fun EncoreSearchScreen(
                                 )
                             }
 
-                            items(filteredTracks.take(4).distinctBy { it.uri }, key = { it.uri }) { track ->
+                            items(
+                                filteredTracks.take(4).distinctBy {
+                                    "${it.title.trim().lowercase()}|${it.artist.trim().lowercase()}"
+                                },
+                                key = { "${it.title.trim().lowercase()}|${it.artist.trim().lowercase()}" },
+                            ) { track ->
                                 val isThisPlaying = isPlaying &&
                                     matchesCurrent(track.uri, currentTrackUri, track.title, currentTrackTitle)
                                 SearchTrackRow(
@@ -1099,7 +1114,10 @@ fun EncoreSearchScreen(
                                 )
                             }
 
-                            items(filteredArtists.take(2).distinctBy { it.uri }, key = { it.uri }) { artist ->
+                            items(
+                                filteredArtists.take(2).distinctBy { it.name.trim().lowercase() },
+                                key = { it.uri },
+                            ) { artist ->
                                 ArtistRow(
                                     artist = artist,
                                     onArtistClick = {
@@ -1132,7 +1150,12 @@ fun EncoreSearchScreen(
                                 )
                             }
 
-                            items(filteredAlbums.take(2).distinctBy { it.uri }, key = { it.uri }) { album ->
+                            items(
+                                filteredAlbums.take(2).distinctBy {
+                                    "${it.title.trim().lowercase()}|${it.artist.trim().lowercase()}"
+                                },
+                                key = { it.uri },
+                            ) { album ->
                                 AlbumRow(
                                     album = album,
                                     onClick = {
@@ -1293,7 +1316,18 @@ fun EncoreSearchScreen(
                     }
 
                     if (tabKind != null) {
-                        items(tabHits.distinctBy { "tab_${it.uri}_${it.title}" }, key = { "tab_${it.uri}_${it.title}" }) { hit ->
+                        // Two rows the eye reads as one — the same album or
+                        // track arriving under two market-specific uris —
+                        // collapse to a single row: the display identity
+                        // (kind, title, subtitle) decides, not the uri.
+                        items(
+                            tabHits.distinctBy { hit ->
+                                "${hit.kind}|${hit.title.trim().lowercase()}|${hit.subtitle.trim().lowercase()}"
+                            },
+                            key = { hit ->
+                                "${hit.kind}|${hit.title.trim().lowercase()}|${hit.subtitle.trim().lowercase()}"
+                            },
+                        ) { hit ->
                             SearchHitRow(
                                 hit = hit,
                                 isPlaying = isPlaying,
