@@ -8,6 +8,10 @@ extern "C" {
 #endif
 
 #define AMX_F_BEAT 0x1u
+#define AMX_F_KEY 0x2u
+#define AMX_F_SECTIONS 0x4u
+#define AMX_F_VOCAL 0x8u
+#define AMX_F_LOUDNESS 0x10u
 
 /*
  * Status codes every native entry answers with. Native code never throws
@@ -76,9 +80,11 @@ extern "C" {
 
 /*
  * The full window analysis: one call hands the whole mono quarter-rate window
- * over and the answer carries the beat grid, the energy curves and the silence
- * measurements. The arrays are owned by the caller with their capacities;
- * beats or bars beyond the capacities are truncated, never fatal.
+ * over and the answer carries the beat grid, the energy curves, the silence
+ * measurements and, per flags, the tonal and structural stages. Every array is
+ * owned by the caller with its capacity; values beyond a capacity are
+ * truncated, never fatal, and a declined stage leaves its counts at zero
+ * without sinking the others.
  */
 struct AutomixAnalysisRequest {
     const float* pcm;
@@ -87,6 +93,27 @@ struct AutomixAnalysisRequest {
     double start_offset_seconds;
     double track_duration_seconds;
     unsigned int flags;
+};
+
+struct AutomixAnalysisBuffers {
+    double* beats;
+    long beats_capacity;
+    double* bars;
+    long bars_capacity;
+    double* energy_quarter;
+    long energy_quarter_capacity;
+    double* energy_bar;
+    long energy_bar_capacity;
+    double* phrases;
+    long phrases_capacity;
+    double* vocal_per_bar;
+    long vocal_per_bar_capacity;
+    double* onset_per_beat;
+    long onset_per_beat_capacity;
+    double* section_starts;
+    long sections_capacity;
+    double* section_labels;
+    long section_labels_capacity;
 };
 
 struct AutomixAnalysisReport {
@@ -100,20 +127,21 @@ struct AutomixAnalysisReport {
     long n_energy_bar;
     double head_silence_sec;
     double tail_silence_sec;
-    double stage_ms[7];
+    int key_index;
+    double key_confidence;
+    long n_phrases;
+    long n_vocal_bars;
+    long n_onset_beats;
+    long n_sections;
+    double lufs;
+    double true_peak_db;
+    double stage_ms[11];
     double arena_bytes;
 };
 
 int automix_analyze_full(
     const struct AutomixAnalysisRequest* request,
-    double* beats,
-    long beats_capacity,
-    double* bars,
-    long bars_capacity,
-    double* energy_quarter,
-    long energy_quarter_capacity,
-    double* energy_bar,
-    long energy_bar_capacity,
+    struct AutomixAnalysisBuffers* buffers,
     struct AutomixAnalysisReport* out,
     char* log_buffer,
     size_t log_capacity);

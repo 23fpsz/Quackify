@@ -12,7 +12,11 @@ set(SOURCES
     automix_jni.cpp
     automix_native.cpp
     beat_engine.cpp
+    tonal_engine.cpp
+    vocal_engine.cpp
+    sections_engine.cpp
     arena.cpp
+    ../loudness/loudness_native.cpp
     kissfft/kiss_fft.c
     kissfft/kiss_fftr.c
 )

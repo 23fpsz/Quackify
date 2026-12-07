@@ -212,7 +212,7 @@ def measure_tail_silence(pcm, rate, duration):
     return min(silence, 12.0)
 
 
-def write_wav(path, pcm):
+def write_wav(path, pcm, rate=RATE):
     data = pcm.astype(np.float32).tobytes()
     header = b"".join(
         [
@@ -223,8 +223,8 @@ def write_wav(path, pcm):
                 16,
                 3,
                 1,
-                RATE,
-                RATE * 4,
+                rate,
+                rate * 4,
                 4,
                 32,
             ),
@@ -246,6 +246,309 @@ BEAT_SPECS = [
     {"name": "beat_quiet_126", "bpm": 126.0, "pattern": "four", "beats_per_bar": 4, "level": 0.3},
     {"name": "beat_accent_152", "bpm": 152.0, "pattern": "four", "beats_per_bar": 4, "strong_kick": 0.95},
 ]
+
+TONIC_HZ = 130.8127826502993
+
+NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]
+
+MAJOR_DEGREES = [(0, True), (5, True), (7, True), (9, False)]
+MINOR_DEGREES = [(0, False), (5, False), (7, True), (0, False)]
+MAJOR_PAIR_DEGREES = [(0, True), (9, False), (5, True), (7, True)]
+MINOR_PAIR_DEGREES = [(0, False), (8, True), (7, True), (0, False)]
+RELATIVE_PAIRS = [
+    (0, 0, True),
+    (0, 9, False),
+    (2, 11, False),
+    (5, 2, True),
+    (7, 4, True),
+    (9, 6, False),
+]
+
+SECTION_LABELS = ["intro", "build", "drop", "breakdown", "verse", "outro"]
+SECTION_LEVELS = [0.25, 0.55, 1.0, 0.14, 0.62, 0.28]
+
+KEY_SPECS = [
+    {"name": f"key_{NOTE_NAMES[t].lower().replace('#', 's')}_major", "tonic": t, "major": True}
+    for t in range(12)
+] + [
+    {"name": f"key_{NOTE_NAMES[t].lower().replace('#', 's')}_minor", "tonic": t, "major": False}
+    for t in range(12)
+] + [
+    {
+        "name": f"key_pair_{NOTE_NAMES[major_tonic].lower().replace('#', 's')}"
+        f"{'maj' if major else 'min'}",
+        "tonic": major_tonic,
+        "major": major,
+        "degrees": MAJOR_PAIR_DEGREES if major else MINOR_PAIR_DEGREES,
+    }
+    for major_tonic, _, major in RELATIVE_PAIRS
+]
+
+SECTION_SPECS = [
+    {"name": "section_120", "bpm": 120.0},
+    {"name": "section_124", "bpm": 124.0},
+    {"name": "section_128", "bpm": 128.0},
+    {"name": "section_096", "bpm": 96.0},
+    {"name": "section_104", "bpm": 104.0},
+    {"name": "section_112", "bpm": 112.0},
+    {"name": "section_132", "bpm": 132.0},
+    {"name": "section_140", "bpm": 140.0},
+    {"name": "section_090", "bpm": 90.0},
+    {"name": "section_100", "bpm": 100.0},
+    {"name": "section_108", "bpm": 108.0},
+    {"name": "section_116", "bpm": 116.0},
+    {"name": "section_144", "bpm": 144.0},
+    {"name": "section_150", "bpm": 150.0},
+    {"name": "section_160", "bpm": 160.0},
+]
+
+VOCAL_SPECS = [
+    {"name": "vocal_blocks_120", "bpm": 120.0, "phase": 0},
+    {"name": "vocal_blocks_124", "bpm": 124.0, "phase": 1},
+    {"name": "vocal_blocks_128", "bpm": 128.0, "phase": 0},
+    {"name": "vocal_blocks_096", "bpm": 96.0, "phase": 1},
+    {"name": "vocal_blocks_112", "bpm": 112.0, "phase": 0},
+    {"name": "vocal_blocks_104", "bpm": 104.0, "phase": 1},
+    {"name": "vocal_blocks_140", "bpm": 140.0, "phase": 0},
+    {"name": "vocal_blocks_132", "bpm": 132.0, "phase": 1},
+    {"name": "vocal_blocks_100", "bpm": 100.0, "phase": 0},
+    {"name": "vocal_blocks_152", "bpm": 152.0, "phase": 1},
+]
+
+def sine_tp(amplitude, hz):
+    h = abs(np.sin(4.0 * np.pi * hz / RATE) / (4.0 * np.sin(np.pi * hz / RATE)))
+    return 20.0 * np.log10(max(amplitude * h, 1e-9))
+
+
+LOUDNESS_SPECS = [
+    {"name": "loudness_sine_440_quiet", "hz": 440.0, "amplitude": 0.0695},
+    {"name": "loudness_sine_440_mid", "hz": 440.0, "amplitude": 0.196},
+    {"name": "loudness_sine_440_loud", "hz": 440.0, "amplitude": 0.428},
+    {"name": "loudness_sine_1000_mid", "hz": 1000.0, "amplitude": 0.196},
+    {"name": "loudness_sine_3000_mid", "hz": 3000.0, "amplitude": 0.196},
+    {"name": "loudness_square_440_mid", "hz": 440.0, "amplitude": 0.196, "square": True},
+    {"name": "loudness_clipped_440", "hz": 440.0, "amplitude": 0.428, "clip": 0.3},
+    {"name": "loudness_noise_bed", "hz": None, "amplitude": 0.35},
+]
+
+
+def sustained_chord(rate, amplitude, root_hz, major, bar_seconds):
+    sustain = int(bar_seconds * 0.85 * rate)
+    t = np.arange(sustain) / rate
+    third = 2.0 ** (4.0 / 12.0) if major else 2.0 ** (3.0 / 12.0)
+    fifth = 2.0 ** (7.0 / 12.0)
+    ratios = [1.0, third, fifth, 2.0, 3.0]
+    wave = sum(1.0 / (i + 1) * np.sin(2.0 * np.pi * root_hz * ratio * t) for i, ratio in enumerate(ratios))
+    env = np.exp(-t * 1.2)
+    attack = int(0.02 * rate)
+    ramp = np.ones(sustain, dtype=np.float32)
+    ramp[:attack] = np.linspace(0.0, 1.0, attack, dtype=np.float32)
+    return (amplitude * wave * env * ramp).astype(np.float32)
+
+
+def key_fixture(spec):
+    duration = 24.0
+    pcm = np.zeros(int(duration * RATE), dtype=np.float32)
+    bar_seconds = 2.0
+    degrees = spec.get("degrees") or (MAJOR_DEGREES if spec["major"] else MINOR_DEGREES)
+    tonic_hz = TONIC_HZ * 2.0 ** (spec["tonic"] / 12.0)
+    bars = int(duration / bar_seconds)
+    beats = []
+    for bar in range(bars):
+        step, chord_major = degrees[bar % len(degrees)]
+        root_hz = tonic_hz * 2.0 ** (step / 12.0)
+        chord_pcm = sustained_chord(RATE, 0.55, root_hz, chord_major, bar_seconds)
+        add_into(pcm, chord_pcm, bar * bar_seconds)
+        for beat in range(4):
+            t = bar * bar_seconds + beat * bar_seconds / 4.0
+            beats.append(round(t, 6))
+            if beat % 4 == 0:
+                add_into(pcm, kick(RATE, 0.35), t)
+            add_into(pcm, hat(RATE, 0.1), t)
+    peak = float(np.max(np.abs(pcm)))
+    if peak > 0.95:
+        pcm *= 0.95 / peak
+    quarter = decimate(pcm)
+    key_index = spec["tonic"] if spec["major"] else 12 + spec["tonic"]
+    return pcm, {
+        "name": spec["name"],
+        "kind": "key",
+        "rate": RATE,
+        "quarter_rate": RATE // 4,
+        "duration_sec": duration,
+        "bpm": 120.0,
+        "beats": beats,
+        "downbeats": [b for i, b in enumerate(beats) if i % 4 == 0],
+        "beats_per_bar": 4,
+        "key_index": key_index,
+        "head_silence_sec": 0.0,
+        "tail_silence_sec": 0.0,
+    }
+
+
+def section_fixture(spec):
+    bpm = spec["bpm"]
+    bar_seconds = 4.0 * 60.0 / bpm
+    duration = 24.0 * bar_seconds
+    pcm = np.zeros(int(duration * RATE), dtype=np.float32)
+    beats = beat_grid(bpm, duration)
+    for index, t in enumerate(beats):
+        if t >= duration:
+            break
+        bar = int(t / bar_seconds)
+        section = min(len(SECTION_LEVELS) - 1, bar // 4)
+        level = SECTION_LEVELS[section]
+        strong = index % 4 == 0
+        add_into(pcm, kick(RATE, 0.6 * level), t)
+        if index % 4 in (1, 3):
+            add_into(pcm, snare(RATE, 0.35 * level), t)
+        add_into(pcm, hat(RATE, 0.16 * level), t)
+        if strong:
+            add_into(pcm, bass(RATE, 0.8 * level), t)
+    peak = float(np.max(np.abs(pcm)))
+    if peak > 0.95:
+        pcm *= 0.95 / peak
+    quarter = decimate(pcm)
+    starts = []
+    for s in range(6):
+        starts.append(round(s * 4 * bar_seconds, 6))
+    return pcm, {
+        "name": spec["name"],
+        "kind": "section",
+        "rate": RATE,
+        "quarter_rate": RATE // 4,
+        "duration_sec": duration,
+        "bpm": bpm,
+        "beats": beats,
+        "downbeats": [b for i, b in enumerate(beats) if i % 4 == 0],
+        "beats_per_bar": 4,
+        "section_starts": starts,
+        "section_labels": list(range(6)),
+        "head_silence_sec": measure_head_silence(quarter, RATE // 4),
+        "tail_silence_sec": measure_tail_silence(quarter, RATE // 4, duration),
+    }
+
+
+def vocal_stack(rate, amplitude):
+    n = int(0.4 * rate)
+    t = np.arange(n) / rate
+    partials = [220.0, 440.0, 660.0, 880.0, 1100.0, 1320.0]
+    tremolo = 1.0 + 0.08 * np.sin(2.0 * np.pi * 5.0 * t)
+    wave = sum(1.0 / (i + 1) * np.sin(2.0 * np.pi * f * t) for i, f in enumerate(partials))
+    return (amplitude * wave * tremolo).astype(np.float32)
+
+
+def bass_drone(rate, amplitude, seconds):
+    n = int(seconds * rate)
+    t = np.arange(n) / rate
+    wave = np.sin(2.0 * np.pi * 41.0 * t) + 0.3 * np.sin(2.0 * np.pi * 82.0 * t)
+    return (amplitude * wave).astype(np.float32)
+
+
+def mid_noise(rate, amplitude, count, seed):
+    n = int(count)
+    rng = np.random.default_rng(seed)
+    noise = rng.uniform(-1.0, 1.0, n)
+    spectrum = np.fft.rfft(noise)
+    freqs = np.fft.rfftfreq(n, 1.0 / rate)
+    spectrum[(freqs < 300.0) | (freqs > 3000.0)] = 0.0
+    shaped = np.fft.irfft(spectrum, n)
+    peak = float(np.max(np.abs(shaped)))
+    if peak > 0.0:
+        shaped = shaped / peak * amplitude
+    return shaped.astype(np.float32)
+
+
+def vocal_fixture(spec):
+    bpm = spec["bpm"]
+    bar_seconds = 4.0 * 60.0 / bpm
+    duration = 24.0 * bar_seconds
+    pcm = np.zeros(int(duration * RATE), dtype=np.float32)
+    beats = beat_grid(bpm, duration)
+    blocks = int(duration / (2.0 * bar_seconds))
+    phase = spec["phase"] % 2
+    pcm += bass_drone(RATE, 0.45, duration)[: len(pcm)]
+    for index, t in enumerate(beats):
+        if t >= duration:
+            break
+        add_into(pcm, kick(RATE, 0.3), t)
+        add_into(pcm, hat(RATE, 0.09), t)
+    for block in range(blocks):
+        start = block * 2.0 * bar_seconds
+        span = 2.0 * bar_seconds
+        vocal_block = (block + phase) % 2 == 0
+        if vocal_block:
+            position = start
+            while position + 0.4 <= start + span:
+                add_into(pcm, vocal_stack(RATE, 0.5), position)
+                position += 0.5
+        else:
+            from_sample = int(start * RATE)
+            to_sample = min(len(pcm), int((start + span) * RATE))
+            pcm[from_sample:to_sample] += mid_noise(
+                RATE, 0.22, to_sample - from_sample, 31 + block)
+    peak = float(np.max(np.abs(pcm)))
+    if peak > 0.95:
+        pcm *= 0.95 / peak
+    vocal_blocks = []
+    for block in range(blocks):
+        start = block * 2.0 * bar_seconds
+        if (block + phase) % 2 == 0:
+            vocal_blocks.append([round(start, 6), round(start + 2.0 * bar_seconds, 6)])
+    return pcm, {
+        "name": spec["name"],
+        "kind": "vocal",
+        "rate": RATE,
+        "quarter_rate": RATE // 4,
+        "duration_sec": duration,
+        "bpm": bpm,
+        "beats": beats,
+        "downbeats": [b for i, b in enumerate(beats) if i % 4 == 0],
+        "beats_per_bar": 4,
+        "vocal_blocks": vocal_blocks,
+        "head_silence_sec": 0.0,
+        "tail_silence_sec": 0.0,
+    }
+
+
+def loudness_fixture(spec):
+    duration = 24.0
+    n = int(duration * RATE)
+    t = np.arange(n) / RATE
+    if spec["hz"] is None:
+        rng = np.random.default_rng(21)
+        noise = rng.uniform(-1.0, 1.0, n)
+        spectrum = np.fft.rfft(noise)
+        freqs = np.fft.rfftfreq(n, 1.0 / RATE)
+        spectrum[(freqs < 100.0) | (freqs > 6000.0)] = 0.0
+        pcm = np.fft.irfft(spectrum, n).astype(np.float32)
+        peak = float(np.max(np.abs(pcm)))
+        pcm = pcm / peak * spec["amplitude"] if peak > 0.0 else pcm
+        pcm = pcm.astype(np.float32)
+    elif spec.get("square"):
+        pcm = (spec["amplitude"] * np.sign(np.sin(2.0 * np.pi * spec["hz"] * t))).astype(np.float32)
+    else:
+        pcm = (spec["amplitude"] * np.sin(2.0 * np.pi * spec["hz"] * t)).astype(np.float32)
+        if spec.get("clip"):
+            pcm = np.clip(pcm, -spec["clip"], spec["clip"]).astype(np.float32)
+    quarter = decimate(pcm)
+    truth = {
+        "name": spec["name"],
+        "kind": "loudness",
+        "rate": RATE,
+        "quarter_rate": RATE // 4,
+        "duration_sec": duration,
+        "bpm": 0.0,
+        "beats": [],
+        "downbeats": [],
+        "beats_per_bar": 4,
+        "quarter_file": f"{spec['name']}_quarter.wav",
+        "head_silence_sec": 0.0,
+        "tail_silence_sec": 0.0,
+    }
+    if spec["hz"] is not None and not spec.get("square") and not spec.get("clip"):
+        truth["true_peak_db"] = round(sine_tp(spec["amplitude"], spec["hz"]), 2)
+    return pcm, truth
 
 
 def beat_fixture(spec):
@@ -312,6 +615,27 @@ def main():
         write_wav(FIXTURES_DIR / f"{name}.wav", pcm)
         manifest.append(truth)
         print(f"{name}: head={truth['head_silence_sec']:.2f} tail={truth['tail_silence_sec']:.2f}")
+    for spec in KEY_SPECS:
+        pcm, truth = key_fixture(spec)
+        write_wav(FIXTURES_DIR / f"{truth['name']}.wav", pcm)
+        manifest.append(truth)
+        print(f"{truth['name']}: truth key index {truth['key_index']}")
+    for spec in SECTION_SPECS:
+        pcm, truth = section_fixture(spec)
+        write_wav(FIXTURES_DIR / f"{truth['name']}.wav", pcm)
+        manifest.append(truth)
+        print(f"{truth['name']}: sections at {[round(s, 2) for s in truth['section_starts']]}")
+    for spec in VOCAL_SPECS:
+        pcm, truth = vocal_fixture(spec)
+        write_wav(FIXTURES_DIR / f"{truth['name']}.wav", pcm)
+        manifest.append(truth)
+        print(f"{truth['name']}: {len(truth['vocal_blocks'])} vocal blocks")
+    for spec in LOUDNESS_SPECS:
+        pcm, truth = loudness_fixture(spec)
+        write_wav(FIXTURES_DIR / f"{truth['name']}.wav", pcm)
+        write_wav(FIXTURES_DIR / truth["quarter_file"], decimate(pcm), RATE // 4)
+        manifest.append(truth)
+        print(f"{truth['name']}: loudness fixture written")
     (FIXTURES_DIR / "manifest.json").write_text(json.dumps(manifest, indent=1))
     print(f"wrote {len(manifest)} fixtures to {FIXTURES_DIR}")
 
