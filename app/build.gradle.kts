@@ -187,6 +187,7 @@ androidComponents {
         val generateShortcutsXml = tasks.register<GenerateShortcutsXmlTask>(
             "generate${variant.name.replaceFirstChar { it.uppercase() }}ShortcutsXml"
         ) {
+            description = "generateShortcutsXML"
             applicationId.set(variant.applicationId)
             outputDir.set(layout.buildDirectory.dir("generated/shortcutsRes/${variant.name}"))
         }

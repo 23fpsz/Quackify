@@ -4,14 +4,13 @@ coreKtx = "1.19.1"
 lazycolumnscrollbar = "2.2.0"
 lifecycleRuntimeKtx = "2.11.1"
 activityCompose = "1.13.0"
-kotlin = "2.4.21"
-composeBom = "2026.11.01"
+kotlin = "2.5.0"
+composeBom = "2026.12.00"
 material3 = "1.5.0"
 navigationCompose = "2.10.2"
-hilt = "2.59.2"
+hilt = "2.61"
 hiltNavigationCompose = "1.4.0"
 ksp = "2.3.6"
-glide = "1.0.0-beta01"
 palette = "1.1.0"
 coil = "2.7.0"
 media3 = "1.11.1"
@@ -46,7 +45,6 @@ androidx-palette-ktx = { group = "androidx.palette", name = "palette-ktx", versi
 hilt-android = { group = "com.google.dagger", name = "hilt-android", version.ref = "hilt" }
 hilt-compiler = { group = "com.google.dagger", name = "hilt-android-compiler", version.ref = "hilt" }
 androidx-hilt-navigation-compose = { group = "androidx.hilt", name = "hilt-navigation-compose", version.ref = "hiltNavigationCompose" }
-glide-compose = { group = "com.github.bumptech.glide", name = "compose", version.ref = "glide" }
 kotlinx-coroutines-android = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-android", version.ref = "coroutines" }
 androidx-webkit = { group = "androidx.webkit", name = "webkit", version.ref = "webkit" }
 androidx-media = { group = "androidx.media", name = "media", version.ref = "androidxMedia" }
