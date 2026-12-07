@@ -195,30 +195,10 @@ fun LyricsShortcutSheet(
                 modifier = Modifier.padding(bottom = 8.dp)
             )
 
-            ShortcutActionRow(
-                title = stringResource(R.string.share_lyrics),
-                subtitle = stringResource(R.string.share_lyrics_desc),
-                iconRes = R.drawable.encore_icon_share_android_24,
-                onClick = {
-                    onDismiss()
-                    onShareClick()
-                }
-            )
-
-            ShortcutToggleRow(
-                title = stringResource(R.string.lyrics_deepfeel),
-                subtitle = stringResource(
-                    if (coolReading) R.string.lyrics_deepfeel_locked
-                    else R.string.lyrics_deepfeel_desc
-                ),
-                isChecked = deepFeelEnabled,
-                enabled = !coolReading,
-                onCheckedChange = { on ->
-                    onDismiss()
-                    LyricsOptions.setDeepFeelEnabled(context, on)
-                }
-            )
-
+            // The list runs alphabetically, A-Z, the way the Settings pages
+            // and the track options sheet sort: every row below sits where
+            // its label spells.
+            //
             // CoolLyrics draws one word-sung line at a time on a landscape
             // canvas: with line-synced lyrics it has no word timings to
             // reveal and never takes over the reader, so the row only reads
@@ -236,50 +216,16 @@ fun LyricsShortcutSheet(
             }
 
             ShortcutToggleRow(
-                title = stringResource(R.string.lyrics_next_up),
-                subtitle = stringResource(R.string.lyrics_next_up_desc),
-                isChecked = nextTrackPeek,
+                title = stringResource(R.string.lyrics_deepfeel),
+                subtitle = stringResource(
+                    if (coolReading) R.string.lyrics_deepfeel_locked
+                    else R.string.lyrics_deepfeel_desc
+                ),
+                isChecked = deepFeelEnabled,
+                enabled = !coolReading,
                 onCheckedChange = { on ->
                     onDismiss()
-                    LyricsOptions.setNextTrackPeek(context, on)
-                }
-            )
-
-            ShortcutAlignmentRow(
-                selected = LyricsOptions.alignment,
-                onPick = { choice ->
-                    LyricsOptions.setAlignment(context, choice)
-                }
-            )
-
-            ShortcutToggleRow(
-                title = stringResource(R.string.lyrics_translation),
-                subtitle = stringResource(R.string.lyrics_translation_desc),
-                isChecked = translationEnabled,
-                onCheckedChange = { on ->
-                    onDismiss()
-                    LyricsOptions.setTranslationEnabled(context, on)
-                }
-            )
-
-            ShortcutValueRow(
-                title = stringResource(R.string.lyrics_translation_language),
-                value = translationLanguageLabel,
-                enabled = translationEnabled,
-                iconRes = R.drawable.encore_icon_globe_24,
-                onClick = {
-                    onDismiss()
-                    onOpenTranslationLanguage()
-                }
-            )
-
-            ShortcutToggleRow(
-                title = stringResource(R.string.lyrics_prioritize_word_synced),
-                subtitle = stringResource(R.string.lyrics_prioritize_word_synced_desc),
-                isChecked = prioritizeWordSynced,
-                onCheckedChange = { on ->
-                    onDismiss()
-                    LyricsOptions.setPrioritizeWordSynced(context, on)
+                    LyricsOptions.setDeepFeelEnabled(context, on)
                 }
             )
 
@@ -302,6 +248,13 @@ fun LyricsShortcutSheet(
                 }
             )
 
+            ShortcutAlignmentRow(
+                selected = LyricsOptions.alignment,
+                onPick = { choice ->
+                    LyricsOptions.setAlignment(context, choice)
+                }
+            )
+
             ShortcutOffsetRow(
                 offsetTenths = offsetTenths,
                 offsetLabel = offsetLabel,
@@ -318,6 +271,57 @@ fun LyricsShortcutSheet(
                 onClick = {
                     onDismiss()
                     onOpenLyricsSources()
+                }
+            )
+
+            ShortcutToggleRow(
+                title = stringResource(R.string.lyrics_next_up),
+                subtitle = stringResource(R.string.lyrics_next_up_desc),
+                isChecked = nextTrackPeek,
+                onCheckedChange = { on ->
+                    onDismiss()
+                    LyricsOptions.setNextTrackPeek(context, on)
+                }
+            )
+
+            ShortcutToggleRow(
+                title = stringResource(R.string.lyrics_prioritize_word_synced),
+                subtitle = stringResource(R.string.lyrics_prioritize_word_synced_desc),
+                isChecked = prioritizeWordSynced,
+                onCheckedChange = { on ->
+                    onDismiss()
+                    LyricsOptions.setPrioritizeWordSynced(context, on)
+                }
+            )
+
+            ShortcutActionRow(
+                title = stringResource(R.string.share_lyrics),
+                subtitle = stringResource(R.string.share_lyrics_desc),
+                iconRes = R.drawable.encore_icon_share_android_24,
+                onClick = {
+                    onDismiss()
+                    onShareClick()
+                }
+            )
+
+            ShortcutToggleRow(
+                title = stringResource(R.string.lyrics_translation),
+                subtitle = stringResource(R.string.lyrics_translation_desc),
+                isChecked = translationEnabled,
+                onCheckedChange = { on ->
+                    onDismiss()
+                    LyricsOptions.setTranslationEnabled(context, on)
+                }
+            )
+
+            ShortcutValueRow(
+                title = stringResource(R.string.lyrics_translation_language),
+                value = translationLanguageLabel,
+                enabled = translationEnabled,
+                iconRes = R.drawable.encore_icon_globe_24,
+                onClick = {
+                    onDismiss()
+                    onOpenTranslationLanguage()
                 }
             )
 

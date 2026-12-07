@@ -25,6 +25,9 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import com.quackify.compose.downloads.TrackDownloads
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -255,28 +258,11 @@ fun TrackOptionsSheet(
                 modifier = Modifier.padding(vertical = 16.dp)
             )
 
-            if (onDownload != null && !isEpisode && track.uri.startsWith("spotify:track:")) {
-                ContextMenuRowItem(
-                    title = stringResource(R.string.download),
-                    iconRes = R.drawable.encore_icon_download_24,
-                    onClick = {
-                        onDismiss()
-                        onDownload()
-                    }
-                )
-            }
-
-            if (onRemoveFromPlaylist != null) {
-                ContextMenuRowItem(
-                    title = stringResource(R.string.remove_from_this_playlist),
-                    iconRes = R.drawable.encore_icon_minus_alt_24,
-                    onClick = {
-                        onDismiss()
-                        onRemoveFromPlaylist()
-                    }
-                )
-            }
-
+            // The action list runs alphabetically, A-Z, the way the
+            // Settings pages sort: every row below sits where its label
+            // spells. Toggle rows are placed by their base label (the
+            // "Turn off …" branch), so a row never jumps positions when
+            // its state flips.
             if (onAddToPlaylist != null && track.uri.startsWith("spotify:track:")) {
                 ContextMenuRowItem(
                     title = stringResource(R.string.add_to_playlist),
@@ -284,6 +270,68 @@ fun TrackOptionsSheet(
                     onClick = {
                         onDismiss()
                         onAddToPlaylist()
+                    }
+                )
+            }
+
+            if (showAudioPipeline) {
+                ContextMenuRowItem(
+                    title = stringResource(R.string.audio_pipeline),
+                    iconRes = R.drawable.encore_icon_audio_24,
+                    onClick = {
+                        onDismiss()
+                        onAudioPipeline()
+                    }
+                )
+            }
+
+            if (canvasAvailable) {
+                ContextMenuRowItem(
+                    title = stringResource(R.string.canvas_resolution),
+                    iconRes = R.drawable.encore_icon_settings_24,
+                    trailing = {
+                        Text(
+                            text = "${canvasResolution}p",
+                            style = EncoreTheme.typography.bodyMedium.copy(
+                                fontSize = 14.sp,
+                                color = EncoreColors.TextSecondary
+                            )
+                        )
+                    },
+                    onClick = {
+                        onDismiss()
+                        onCanvasResolutionClick()
+                    }
+                )
+            }
+
+            if (onDownload != null && !isEpisode && track.uri.startsWith("spotify:track:")) {
+                // The row flips to its cancellation while this very track's
+                // download stands: "Download" for a track at rest, "Cancel
+                // download" for one in flight. The label changes, the slot
+                // does not — the row keeps its home in the alphabetical
+                // list instead of jumping between "C" and "D" as the
+                // download starts and lands.
+                val flights by TrackDownloads.flights.collectAsState()
+                val inFlight = flights.containsKey(track.uri)
+                ContextMenuRowItem(
+                    title = if (inFlight) {
+                        stringResource(R.string.cancel_download)
+                    } else {
+                        stringResource(R.string.download)
+                    },
+                    iconRes = if (inFlight) {
+                        R.drawable.encore_icon_x_24
+                    } else {
+                        R.drawable.encore_icon_download_24
+                    },
+                    onClick = {
+                        onDismiss()
+                        if (inFlight) {
+                            TrackDownloads.cancel(track.uri)
+                        } else {
+                            onDownload()
+                        }
                     }
                 )
             }
@@ -303,13 +351,35 @@ fun TrackOptionsSheet(
                 )
             }
 
-            if (onSongRadio != null && !isEpisode) {
+            if (!isEpisode) {
                 ContextMenuRowItem(
-                    title = stringResource(R.string.go_to_song_radio),
-                    iconRes = R.drawable.encore_icon_radio_24,
+                    title = stringResource(R.string.go_to_album),
+                    iconRes = R.drawable.encore_icon_album_24,
                     onClick = {
                         onDismiss()
-                        onSongRadio()
+                        onViewAlbum(track.albumName.ifBlank { track.title }, track.albumUri)
+                    }
+                )
+            }
+
+            if (!isEpisode) {
+                ContextMenuRowItem(
+                    title = stringResource(R.string.go_to_artist),
+                    iconRes = R.drawable.encore_icon_artist_24,
+                    onClick = {
+                        onDismiss()
+                        onViewArtist(track.artist, track.artistUri)
+                    }
+                )
+            }
+
+            if (isEpisode) {
+                ContextMenuRowItem(
+                    title = stringResource(R.string.go_to_episode),
+                    iconRes = R.drawable.encore_icon_audio_24,
+                    onClick = {
+                        onDismiss()
+                        onViewEpisode()
                     }
                 )
             }
@@ -323,56 +393,38 @@ fun TrackOptionsSheet(
                         onViewShow()
                     }
                 )
+            }
 
+            if (onSongRadio != null && !isEpisode) {
                 ContextMenuRowItem(
-                    title = stringResource(R.string.go_to_episode),
-                    iconRes = R.drawable.encore_icon_audio_24,
+                    title = stringResource(R.string.go_to_song_radio),
+                    iconRes = R.drawable.encore_icon_radio_24,
                     onClick = {
                         onDismiss()
-                        onViewEpisode()
-                    }
-                )
-            } else {
-                ContextMenuRowItem(
-                    title = stringResource(R.string.go_to_artist),
-                    iconRes = R.drawable.encore_icon_artist_24,
-                    onClick = {
-                        onDismiss()
-                        onViewArtist(track.artist, track.artistUri)
-                    }
-                )
-
-                ContextMenuRowItem(
-                    title = stringResource(R.string.go_to_album),
-                    iconRes = R.drawable.encore_icon_album_24,
-                    onClick = {
-                        onDismiss()
-                        onViewAlbum(track.albumName.ifBlank { track.title }, track.albumUri)
+                        onSongRadio()
                     }
                 )
             }
 
-            if (!isEpisode) {
+            if (onRemoveFromPlaylist != null) {
                 ContextMenuRowItem(
-                    title = stringResource(R.string.view_song_credits),
-                    iconRes = R.drawable.encore_icon_user_24,
+                    title = stringResource(R.string.remove_from_this_playlist),
+                    iconRes = R.drawable.encore_icon_minus_alt_24,
                     onClick = {
                         onDismiss()
-                        onShowCredits()
+                        onRemoveFromPlaylist()
                     }
                 )
             }
 
-            if (showAudioPipeline) {
-                ContextMenuRowItem(
-                    title = stringResource(R.string.audio_pipeline),
-                    iconRes = R.drawable.encore_icon_audio_24,
-                    onClick = {
-                        onDismiss()
-                        onAudioPipeline()
-                    }
-                )
-            }
+            ContextMenuRowItem(
+                title = stringResource(R.string.share),
+                iconRes = R.drawable.encore_icon_share_android_24,
+                onClick = {
+                    onDismiss()
+                    onShare()
+                }
+            )
 
             if (onSleepTimerClick != null) {
                 val activeTimer = sleepTimer?.takeIf { it != SleepTimerOption.Off }
@@ -404,26 +456,6 @@ fun TrackOptionsSheet(
                     onClick = {
                         onDismiss()
                         onCanvasToggle()
-                    }
-                )
-            }
-
-            if (canvasAvailable) {
-                ContextMenuRowItem(
-                    title = stringResource(R.string.canvas_resolution),
-                    iconRes = R.drawable.encore_icon_settings_24,
-                    trailing = {
-                        Text(
-                            text = "${canvasResolution}p",
-                            style = EncoreTheme.typography.bodyMedium.copy(
-                                fontSize = 14.sp,
-                                color = EncoreColors.TextSecondary
-                            )
-                        )
-                    },
-                    onClick = {
-                        onDismiss()
-                        onCanvasResolutionClick()
                     }
                 )
             }
@@ -484,14 +516,16 @@ fun TrackOptionsSheet(
                 )
             }
 
-            ContextMenuRowItem(
-                title = stringResource(R.string.share),
-                iconRes = R.drawable.encore_icon_share_android_24,
-                onClick = {
-                    onDismiss()
-                    onShare()
-                }
-            )
+            if (!isEpisode) {
+                ContextMenuRowItem(
+                    title = stringResource(R.string.view_song_credits),
+                    iconRes = R.drawable.encore_icon_user_24,
+                    onClick = {
+                        onDismiss()
+                        onShowCredits()
+                    }
+                )
+            }
 
             Spacer(modifier = Modifier.height(16.dp))
         }
