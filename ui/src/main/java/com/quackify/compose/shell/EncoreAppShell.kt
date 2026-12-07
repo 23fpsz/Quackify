@@ -945,8 +945,15 @@ fun EncoreAppShell(
     // The download notification's body tap: land on the Local Files page,
     // wherever in the shell the user stood. A tap while already there is
     // a no-op — the push would only stack a second copy of the screen.
+    // The tap can also arrive under an open fullscreen player: the page
+    // underneath would change while the overlay kept standing, so the
+    // same signal collapses it — the player minimizes into its bar as
+    // the Local Files page arrives.
     LaunchedEffect(openLocalFilesSignal) {
         if (openLocalFilesSignal > 0) {
+            if (hosts.isPlayerExpanded) {
+                hosts.setIsPlayerExpanded(false)
+            }
             val env = hosts.route()
             if (env.navController.currentScreen != ShellScreen.LOCAL_FILES) {
                 env.navController.openLocalFiles()

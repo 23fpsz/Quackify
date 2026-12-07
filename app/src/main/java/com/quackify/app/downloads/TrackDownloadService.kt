@@ -124,15 +124,23 @@ class TrackDownloadService : Service() {
      */
     private fun progressNotification(title: String, received: Long, total: Long): Notification {
         val fraction = if (total > 0) (received.toFloat() / total).coerceIn(0f, 1f) else 0f
-        val text = if (total > 0) {
-            getString(R.string.downloading_percent, (fraction * 100).toInt())
-        } else {
-            getString(R.string.downloading)
-        }
         // The flights keep their queueing order, so the first entry is the
         // one the gate is on: Skip needs a later flight to hand the gate to,
         // and never makes sense on the queue's last item.
         val queue = TrackDownloads.flights.value.entries.toList()
+        val text = when {
+            total <= 0 -> getString(R.string.downloading)
+            // A queue of many names the flight's place in line next to the
+            // percent, so the notification answers "which one, how far" at
+            // a glance: "Downloading… 42% [1/5]".
+            queue.size > 1 -> getString(
+                R.string.downloading_percent_position,
+                (fraction * 100).toInt(),
+                1,
+                queue.size,
+            )
+            else -> getString(R.string.downloading_percent, (fraction * 100).toInt())
+        }
         val activeKey = queue.firstOrNull()?.key
         val canSkip = queue.size > 1 && activeKey != null && activeKey != queue.last().key
         val builder = NotificationCompat.Builder(this, TrackDownloads.CHANNEL_ID)
