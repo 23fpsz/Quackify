@@ -20,6 +20,9 @@
 
 package com.quackify.backend.core.store
 
+import android.os.SystemClock
+import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyProperties
 import android.util.Base64
 import com.quackify.backend.core.log.Logs
 import java.security.KeyStore
@@ -28,8 +31,6 @@ import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
-import android.security.keystore.KeyGenParameterSpec
-import android.security.keystore.KeyProperties
 
 /**
  * The prefs' own crypto: AES/GCM under an Android Keystore key, for the
@@ -45,6 +46,7 @@ import android.security.keystore.KeyProperties
 object PrefCrypto {
 
     private const val KEY_ALIAS = "quackify.prefs"
+    private const val KEYSTORE = "AndroidKeyStore"
     private const val TRANSFORMATION = "AES/GCM/NoPadding"
     private const val TAG_LENGTH_BITS = 128
     private const val PREFIX = "v1:"
@@ -95,13 +97,13 @@ object PrefCrypto {
         // retry window passes, so the reader sees "no value" for now
         // without wiping anything.
         if (transientFailureAt != 0L &&
-            android.os.SystemClock.elapsedRealtime() - transientFailureAt < TRANSIENT_RETRY_MS
+            SystemClock.elapsedRealtime() - transientFailureAt < TRANSIENT_RETRY_MS
         ) return null
         return try {
-            val parts = stored.substring(PREFIX.length).split(':', limit = 2)
-            if (parts.size != 2) return null
-            val iv = Base64.decode(parts[0], Base64.NO_WRAP)
-            val ct = Base64.decode(parts[1], Base64.NO_WRAP)
+            val sep = stored.indexOf(':', PREFIX.length)
+            if (sep < 0) return null
+            val iv = Base64.decode(stored.substring(PREFIX.length, sep), Base64.NO_WRAP)
+            val ct = Base64.decode(stored.substring(sep + 1), Base64.NO_WRAP)
             val cipher = Cipher.getInstance(TRANSFORMATION)
             cipher.init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(TAG_LENGTH_BITS, iv))
             String(cipher.doFinal(ct), Charsets.UTF_8)
@@ -116,18 +118,18 @@ object PrefCrypto {
     }
 
     private fun transientFailure() {
-        transientFailureAt = android.os.SystemClock.elapsedRealtime()
+        transientFailureAt = SystemClock.elapsedRealtime()
     }
 
     private fun key(): SecretKey {
         cachedKey?.let { return it }
-        val keyStore = KeyStore.getInstance("AndroidKeyStore")
+        val keyStore = KeyStore.getInstance(KEYSTORE)
         keyStore.load(null)
         (keyStore.getKey(KEY_ALIAS, null) as? SecretKey)?.let {
             cachedKey = it
             return it
         }
-        val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore")
+        val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, KEYSTORE)
         generator.init(
             KeyGenParameterSpec.Builder(
                 KEY_ALIAS,
