@@ -253,6 +253,18 @@ class LoginWebViewHost(val context: Context, private val startUrl: String = LOGI
         return LOGIN_PATH.matches(path)
     }
 
+    /** Pages the signup month picker runs on: every accounts page, and the
+     *  signup form itself when Spotify serves it from the www host. */
+    private fun isSignupFormUrl(url: String): Boolean {
+        val uri = runSuspendCatching { Uri.parse(url) }.getOrNull() ?: return false
+        val host = uri.host?.lowercase() ?: return false
+        if (host == "accounts.spotify.com") return true
+        if (host == "www.spotify.com") {
+            return uri.path?.contains("signup", ignoreCase = true) == true
+        }
+        return false
+    }
+
     private fun notifyBackAvailable() {
         onBackAvailableChanged?.invoke(goBackAvailable())
     }
@@ -350,7 +362,7 @@ class LoginWebViewHost(val context: Context, private val startUrl: String = LOGI
                 }
                 if (!loginScriptsAtDocumentStart) {
                     view?.evaluateJavascript(GaNeutralizer.CONTENT, null)
-                    if (url.startsWith(ACCOUNTS_ORIGIN)) {
+                    if (isSignupFormUrl(url)) {
                         view?.evaluateJavascript(SignupMonthPicker.CONTENT, null)
                     }
                 }
@@ -756,10 +768,10 @@ class LoginWebViewHost(val context: Context, private val startUrl: String = LOGI
     /**
      * The login flow's own scripts: the analytics neutralizer across the
      * accounts and player origins, and the signup month picker on the
-     * accounts origin. Returns whether document-start registration held —
-     * when it cannot, both WebViewClients evaluate the scripts from
-     * onPageStarted instead (the popup skips the picker: its windows are
-     * SSO forms, never the signup page).
+     * accounts and www signup origins. Returns whether document-start
+     * registration held — when it cannot, both WebViewClients evaluate the
+     * scripts from onPageStarted instead (the popup skips the picker: its
+     * windows are SSO forms, never the signup page).
      */
     private fun installLoginScripts(view: WebView): Boolean {
         val neutralizer = GaNeutralizer.install(view, setOf(ACCOUNTS_ORIGIN, SPOTIFY_ORIGIN))
