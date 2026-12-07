@@ -105,6 +105,7 @@ const val CLIENT_PREFS = "quackify.client"
 
 /** Settings toggle: start playback as soon as the session's track loads. */
 const val AUTOPLAY_ON_STARTUP_PREF = "autoplayOnStartup"
+const val REALTIME_SYNC_PREF = "realtimeConnectSync"
 const val LAST_TRACK_ARTIST_PREF = "lastTrackArtist"
 
 /** Settings toggle: keep playing from a station when the context runs out. */
@@ -198,6 +199,10 @@ class PlaybackBridge(private val context: Context) {
     private fun automixEnabled(): Boolean =
         com.quackify.backend.core.store.AppPrefs.prefs(context, CLIENT_PREFS)
             .getBoolean(AUTOMIX_PREF, false)
+
+    private fun realtimeSyncEnabled(): Boolean =
+        com.quackify.backend.core.store.AppPrefs.prefs(context, CLIENT_PREFS)
+            .getBoolean(REALTIME_SYNC_PREF, false)
 
     /** Either way of queuing the next track ahead: plain prebuffer, crossfade or automix. */
     private fun seamlessEnabled(): Boolean = gaplessEnabled() || crossfadeMs() > 0 || automixEnabled()
@@ -1160,11 +1165,12 @@ class PlaybackBridge(private val context: Context) {
             // songs moved or removed in the sheet have to change there too,
             // or a removed song still came up. The sheet shows only the head
             // of the order; everything past it keeps its place.
-            if (shuffleOwnsOrder(cluster)) {
+            if (shuffleOwnsOrder(cluster) || realtimeSyncEnabled()) {
                 val shown = previousContext.mapTo(HashSet()) { it.uri }
                 // Right after a skip the playing song still heads the order.
                 val rest = sessionQueue.let { if (it.firstOrNull() == state.trackUri) it.drop(1) else it }
                 sessionQueue = pendingContext.map { it.uri } + rest.filterNot { it in shown }
+                if (cluster.contextUri.isNotBlank()) sessionQueueContext = cluster.contextUri
             }
             publishQueue(cluster)
             scope.launch {
@@ -1186,6 +1192,9 @@ class PlaybackBridge(private val context: Context) {
                         reportQueueEdit(if (sameRows) QueueEditKind.REORDER else QueueEditKind.REMOVE)
                     }
                     publishQueue(connect.cluster.value)
+                    if (realtimeSyncEnabled() && player.hasSource && remoteTarget().isBlank()) {
+                        publishLocalFromEngine()
+                    }
                     connect.refreshCluster(force = true)
                     return@launch
                 }
@@ -2209,7 +2218,9 @@ class PlaybackBridge(private val context: Context) {
                 shuffleLoadFailedContext = ""
                 shuffleNoticeContext = ""
             }
-            applyShuffleOrder(next)
+            if (!realtimeSyncEnabled()) {
+                applyShuffleOrder(next)
+            }
         }
         publishModes()
         if (!remotePlayer && player.hasSource) {
@@ -2217,7 +2228,7 @@ class PlaybackBridge(private val context: Context) {
             // then sees the order this phone just published.
             publishLocalFromEngine()
         }
-        if (nextSmart) enhanceReset(cluster)
+        if (nextSmart && !(remotePlayer && realtimeSyncEnabled())) enhanceReset(cluster)
         delay(MODE_SETTLE_MS.milliseconds)
         runSuspendCatching { connect.refreshCluster() }
         publishModes()
@@ -2458,6 +2469,7 @@ class PlaybackBridge(private val context: Context) {
 
     /** Whether this phone's True Random order decides what follows the current song. */
     private fun shuffleOwnsOrder(cluster: ClusterState?): Boolean {
+        if (realtimeSyncEnabled()) return false
         if (!shuffleOn(cluster) || smartOn(cluster)) return false
         if (!shuffleOrderFull) return false
         val context = chainContext.ifBlank { cluster?.contextUri.orEmpty() }
@@ -2973,7 +2985,7 @@ class PlaybackBridge(private val context: Context) {
      * echo used to send the command twice for the same track. Main-thread only. */
     private val queueAddsInFlight = HashSet<String>()
 
-    private fun queueAdd(uri: String) {
+    private fun queueAdd(uri: String, fromRemote: Boolean = false) {
         scope.launch {
             if (uri.isBlank()) return@launch
             if (!queueAddsInFlight.add(uri)) {
@@ -2999,6 +3011,11 @@ class PlaybackBridge(private val context: Context) {
                         rearrangedUris.subList(at, rearrangedUris.size)
                 }
                 publishQueue(connect.cluster.value)
+                if (fromRemote) {
+                    scheduleDecorate(listOf(uri))
+                    if (realtimeSyncEnabled() && player.hasSource) publishLocalFromEngine()
+                    return@launch
+                }
                 val target = queueCommandTarget()
                 var added = connect.addToQueue(uri, target)
                 if (!added) {
@@ -3031,6 +3048,9 @@ class PlaybackBridge(private val context: Context) {
                     }
                 }
                 publishQueue(connect.cluster.value)
+                if (realtimeSyncEnabled() && player.hasSource && remoteTarget().isBlank()) {
+                    publishLocalFromEngine()
+                }
                 connect.refreshCluster()
                 scheduleDecorate(listOf(uri))
             } finally {
@@ -3044,7 +3064,7 @@ class PlaybackBridge(private val context: Context) {
      * seats the row at the front of next_tracks, so unlike queueAdd there is
      * no re-seat at the tail - the front is exactly where the row belongs.
      */
-    private fun queueAddNext(uri: String) {
+    private fun queueAddNext(uri: String, fromRemote: Boolean = false) {
         scope.launch {
             if (uri.isBlank()) return@launch
             if (!queueAddsInFlight.add(uri)) {
@@ -3065,6 +3085,11 @@ class PlaybackBridge(private val context: Context) {
                     rearrangedUris = listOf(uri) + rearrangedUris
                 }
                 publishQueue(connect.cluster.value)
+                if (fromRemote) {
+                    scheduleDecorate(listOf(uri))
+                    if (realtimeSyncEnabled() && player.hasSource) publishLocalFromEngine()
+                    return@launch
+                }
                 val target = queueCommandTarget()
                 var added = connect.playAsNext(uri, target)
                 if (!added) {
@@ -3083,6 +3108,9 @@ class PlaybackBridge(private val context: Context) {
                     return@launch
                 }
                 publishQueue(connect.cluster.value)
+                if (realtimeSyncEnabled() && player.hasSource && remoteTarget().isBlank()) {
+                    publishLocalFromEngine()
+                }
                 connect.refreshCluster()
                 scheduleDecorate(listOf(uri))
             } finally {
@@ -3189,7 +3217,16 @@ class PlaybackBridge(private val context: Context) {
                     uri.isBlank() -> Unit
                     command.sentByDeviceId == deviceId ->
                         log.i("add_to_queue echo of this device's own command, the local add already covers it")
-                    else -> queueAdd(uri)
+                    else -> queueAdd(uri, fromRemote = realtimeSyncEnabled())
+                }
+            }
+            "play_as_next_in_queue" -> {
+                val uri = command.trackUri
+                when {
+                    uri.isBlank() -> Unit
+                    command.sentByDeviceId == deviceId ->
+                        log.i("play_as_next_in_queue echo of this device's own command, the local add already covers it")
+                    else -> queueAddNext(uri, fromRemote = realtimeSyncEnabled())
                 }
             }
             "skip_to" -> {
@@ -3209,7 +3246,28 @@ class PlaybackBridge(private val context: Context) {
                     }
                 }
             }
-            "set_queue" -> scope.launch { runSuspendCatching { connect.refreshCluster(force = true) } }
+            "set_queue" -> {
+                if (realtimeSyncEnabled() && command.sentByDeviceId != deviceId && command.nextTracks.isNotEmpty()) {
+                    val visible = command.nextTracks.filter { it.isVisible }
+                    pendingQueueOrder = emptyList()
+                    pendingQueueRows = emptyList()
+                    pendingContextRows = emptyList()
+                    queuedTail = visible.filter { it.isQueued }.map { it.asTrackItem() }
+                    val contextRows = visible.filterNot { it.isQueued }.map { it.uri }
+                    val activeContext = chainContext.ifBlank { connect.cluster.value?.contextUri.orEmpty() }
+                    if (activeContext.isNotBlank()) {
+                        sessionQueue = contextRows
+                        sessionQueueContext = activeContext
+                    }
+                    rearrangedUris = visible.map { it.uri }
+                    publishQueue(connect.cluster.value)
+                    if (player.hasSource) {
+                        scope.launch { publishLocalFromEngine() }
+                    }
+                } else {
+                    scope.launch { runSuspendCatching { connect.refreshCluster(force = true) } }
+                }
+            }
             else -> log.i("remote command '${command.endpoint}' is not handled here yet")
         }
     }
@@ -3968,6 +4026,16 @@ class PlaybackBridge(private val context: Context) {
         val contextUri = state.contextUri.takeIf { it.isNotBlank() }
             ?: chainContext.takeIf { it.isNotBlank() }
             ?: at?.contextUri.orEmpty()
+        val nextRows = queueTailRows(contextUri, uri)
+        val queueRevision = if (realtimeSyncEnabled()) {
+            val sig = buildString {
+                append(uri)
+                nextRows.forEach { append('|').append(it.uri) }
+            }
+            sig.hashCode().toUInt().toString()
+        } else {
+            at?.queueRevision.orEmpty()
+        }
         connect.publishLocalState(
             track = track,
             contextUri = contextUri,
@@ -3979,11 +4047,11 @@ class PlaybackBridge(private val context: Context) {
             repeatContext = state.repeatMode == RepeatMode.REPEAT_ALL,
             repeatTrack = state.repeatMode == RepeatMode.REPEAT_ONE,
             enhancement = if (state.shuffleMode == ShuffleMode.SMART_SHUFFLE) ENHANCEMENT_SMART else "NONE",
-            queueRevision = at?.queueRevision.orEmpty(),
+            queueRevision = queueRevision,
             contextDescription = state.queueContextLabel
                 .takeIf { it.isNotBlank() && state.queueContext == contextUri }
                 .orEmpty(),
-            nextRows = queueTailRows(contextUri),
+            nextRows = nextRows,
             prevRows = queuePrevRows(),
         )
         refreshVideoFlags()
@@ -4009,7 +4077,7 @@ class PlaybackBridge(private val context: Context) {
             .map { clusterTrackFor(it) }
     }
 
-    private fun queueTailRows(contextUri: String): List<ClusterTrack> {
+    private fun queueTailRows(contextUri: String, currentUri: String = state.trackUri): List<ClusterTrack> {
         val at = connect.cluster.value
         val follows = at?.contextUri.orEmpty().isNotBlank() && at?.contextUri == contextUri
         val serverRows = if (follows) {
@@ -4023,8 +4091,8 @@ class PlaybackBridge(private val context: Context) {
         val enhanced = if (!serverEnhanced) enhancedQueue(contextUri) else emptyList()
         if (enhanced.isNotEmpty()) {
             val kept = at?.window().orEmpty()
-            val rows = enhancedUpcoming(contextUri, state.trackUri)
-                .filter { it.uri != state.trackUri }
+            val rows = enhancedUpcoming(contextUri, currentUri)
+                .filter { it.uri != currentUri }
                 .distinctBy { it.uri }
                 .take(ENHANCED_TAIL_MAX)
             return rows.map { row ->
@@ -4032,7 +4100,7 @@ class PlaybackBridge(private val context: Context) {
                     ?: clusterTrackFor(row.uri).copy(provider = if (row.enhanced) "enhanced_recommendation" else "")
             }
         }
-        val queued = queuedTail.map { row ->
+        val queued = queuedTail.filterNot { it.uri == currentUri }.map { row ->
             val known = at?.queued?.firstOrNull { it.uri == row.uri }
                 ?: at?.window()?.firstOrNull { it.uri == row.uri && it.isQueued }
             known ?: asQueued(clusterTrackFor(row.uri))
@@ -4044,7 +4112,7 @@ class PlaybackBridge(private val context: Context) {
         // in the account sees an empty queue behind the current track.
         val queuedUris = buildSet { queued.forEach { row -> add(row.uri) } }
         val chainTail = chainFor()
-            .drop(rowOf(chainFor(), state.trackUri).coerceAtLeast(-1) + 1)
+            .drop(rowOf(chainFor(), currentUri).coerceAtLeast(-1) + 1)
             .filterNot { it in queuedUris }
             .distinct()
             .take(PUBLISH_TAIL_MAX)
@@ -4053,22 +4121,35 @@ class PlaybackBridge(private val context: Context) {
             // swipe) is authoritative while this device is the player: the
             // server window only echoes what the last member PUT said, and a
             // stale one would resurrect rows the user just removed.
+            pendingQueueOrder.isNotEmpty() ->
+                pendingContextRows.asSequence()
+                    .map { it.uri }
+                    .filterNot { it == currentUri || it in queuedUris }
+                    .take(QUEUE_VIEW_MAX)
+                    .map { uri -> clusterTrackFor(uri) }
+                    .toList()
             sameList(sessionQueueContext, contextUri) && sessionQueue.isNotEmpty() ->
-                sessionQueue.asSequence().take(QUEUE_VIEW_MAX).map { uri -> clusterTrackFor(uri) }.toList()
+                sessionQueue.asSequence().filterNot { it == currentUri || it in queuedUris }.take(QUEUE_VIEW_MAX).map { uri -> clusterTrackFor(uri) }.toList()
             follows && serverRows.isNotEmpty() -> {
-                // The echo was computed for the track before this one: rows
-                // the chain already sits past belong behind the playing
-                // row, and keeping them left the queue a step behind the
-                // song that actually plays whenever a skip or a queue tap
-                // moved the row inside the same context.
-                val chain = chainFor()
-                val at = rowOf(chain, state.trackUri)
-                val ahead = if (at > 0 && sameList(chainContext, contextUri)) {
-                    serverRows.filterNot { row -> chain.indexOf(row.uri) in 0 until at }
+                if (realtimeSyncEnabled()) {
+                    val atWindow = serverRows.indexOfFirst { it.uri == currentUri }
+                    val tail = if (atWindow >= 0) serverRows.drop(atWindow + 1) else serverRows
+                    tail.filterNot { row -> queued.any { it.uri == row.uri } }
                 } else {
-                    serverRows
+                    // The echo was computed for the track before this one: rows
+                    // the chain already sits past belong behind the playing
+                    // row, and keeping them left the queue a step behind the
+                    // song that actually plays whenever a skip or a queue tap
+                    // moved the row inside the same context.
+                    val chain = chainFor()
+                    val at = rowOf(chain, currentUri)
+                    val ahead = if (at > 0 && sameList(chainContext, contextUri)) {
+                        serverRows.filterNot { row -> chain.indexOf(row.uri) in 0 until at }
+                    } else {
+                        serverRows
+                    }
+                    ahead.filterNot { row -> queued.any { it.uri == row.uri } }
                 }
-                ahead.filterNot { row -> queued.any { it.uri == row.uri } }
             }
             chainTail.isNotEmpty() ->
                 chainTail.map { uri -> clusterTrackFor(uri) }
@@ -4374,7 +4455,8 @@ class PlaybackBridge(private val context: Context) {
                 playTrack(queuedUri, chainContext.ifBlank { cluster.contextUri }, -1)
                 return
             }
-            val upcoming = enhancedUpcoming(chainContext.ifBlank { cluster.contextUri }, here)
+            val useServerEnhanced = realtimeSyncEnabled() && cluster.fromContext.any { it.isEnhanced }
+            val upcoming = if (useServerEnhanced) emptyList() else enhancedUpcoming(chainContext.ifBlank { cluster.contextUri }, here)
             val pick = upcoming.map { it.uri }.firstOrNull { it != here && !bannedTrack(it).also { banned ->
                 if (banned) log.i("skip: bypassing banned upcoming '${it.takeLast(12)}'")
             } }
@@ -4413,7 +4495,7 @@ class PlaybackBridge(private val context: Context) {
             finishShuffleOrder(here, chainContext.ifBlank { cluster.contextUri }, cluster)
             return
         }
-        val chain = chainFor()
+        val chain = if (realtimeSyncEnabled() && cluster.nextTracks.isNotEmpty()) emptyList() else chainFor()
         val chainAt = rowOf(chain, here)
         if (chainAt >= 0 && chainAt + 1 < chain.size) {
             var row = chainAt + 1
@@ -4451,7 +4533,7 @@ class PlaybackBridge(private val context: Context) {
                 return
             }
         }
-        if (forward && shuffleOn(cluster) && !smartOn(cluster)) {
+        if (forward && !realtimeSyncEnabled() && shuffleOn(cluster) && !smartOn(cluster)) {
             val order = shuffleTail(cluster.contextUri, window.filter { it.isVisible }.map { it.uri }, here)
             val pick = order.firstOrNull { uri ->
                 val row = window.firstOrNull { it.uri == uri }
@@ -5263,7 +5345,7 @@ class PlaybackBridge(private val context: Context) {
         publishModes()
         if (moved) {
             if (sessionQueue.firstOrNull() == cluster.track.uri) sessionQueue = sessionQueue.drop(1)
-            if (!sameList(cluster.contextUri, shuffledContext) && shuffleOn(cluster) && !smartOn(cluster)) {
+            if (!realtimeSyncEnabled() && !sameList(cluster.contextUri, shuffledContext) && shuffleOn(cluster) && !smartOn(cluster)) {
                 scope.launch { applyShuffleOrder(true, cluster.contextUri) }
             }
         }
@@ -5282,7 +5364,7 @@ class PlaybackBridge(private val context: Context) {
         val intent = remoteIntent()
         val fresh = cluster.stateAtMs > 0L &&
                 System.currentTimeMillis() - cluster.stateAtMs <= LIVE_STATE_MS
-        val followPlaying = if (nothingActive || !player.hasSource) {
+        val followPlaying = if (nothingActive) {
             cluster.isPlaying && fresh
         } else {
             cluster.isPlaying
@@ -5733,7 +5815,8 @@ class PlaybackBridge(private val context: Context) {
                 .filterNot { bannedCachedUri(it.uri) }
         } else emptyList()
         val serverRows = serverTracks.map { it.asTrackItem() }
-        val localRows = sessionQueue
+        val syncRemote = realtimeSyncEnabled() && remoteTarget().isNotBlank()
+        val localRows = if (syncRemote) emptyList() else sessionQueue
             .takeIf { sameList(sessionQueueContext, context) && it.isNotEmpty() }
             ?.asSequence()
             ?.filterNot { bannedCachedUri(it) }
@@ -5798,7 +5881,8 @@ class PlaybackBridge(private val context: Context) {
             emptyList()
         }
         val knownUpcoming = contextRows.mapTo(HashSet()) { it.uri }
-        val enhanced = if (chainFits && smartActive) enhancedQueue(context) else emptyList()
+        val syncServerEnhanced = realtimeSyncEnabled() && serverTracks.any { it.isEnhanced }
+        val enhanced = if (!syncRemote && !syncServerEnhanced && chainFits && smartActive) enhancedQueue(context) else emptyList()
         val enhancedTail = if (enhanced.isNotEmpty()) {
             enhancedUpcoming(context, anchor)
                 .asSequence()
@@ -6524,6 +6608,9 @@ class PlaybackBridge(private val context: Context) {
                     log.i("report started_playing accepted=$accepted pos=$position ad=$ad " +
                             "fmt=${snapshot.format} ${snapshot.bitrate}b ${snapshot.quality}"
                     )
+                    if (realtimeSyncEnabled()) {
+                        publishLocalFromEngine()
+                    }
                 }
                 if (!ad) queueGaplessNext(event.uri.ifBlank { state.trackUri })
             }

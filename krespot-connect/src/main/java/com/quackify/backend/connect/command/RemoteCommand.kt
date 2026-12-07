@@ -20,6 +20,8 @@
 
 package com.quackify.backend.connect.command
 
+import com.quackify.backend.connect.cluster.ClusterTrack
+import com.quackify.backend.connect.cluster.parseTracks
 import org.json.JSONObject
 import com.quackify.backend.core.util.runSuspendCatching
 
@@ -39,6 +41,7 @@ data class RemoteCommand(
     val shuffle: Boolean?,
     val repeatContext: Boolean?,
     val repeatTrack: Boolean?,
+    val nextTracks: List<ClusterTrack> = emptyList(),
 ) {
     val isTransfer: Boolean get() = endpoint == "transfer"
     val isPlay: Boolean get() = endpoint == "play"
@@ -66,6 +69,7 @@ object RemoteCommandParser {
             shuffle = command.optBooleanOrNull("shuffling_context"),
             repeatContext = command.optBooleanOrNull("repeating_context"),
             repeatTrack = command.optBooleanOrNull("repeating_track"),
+            nextTracks = if (endpoint == "set_queue") parseTracks(command.optJSONArray("next_tracks")) else emptyList(),
         )
     }
 

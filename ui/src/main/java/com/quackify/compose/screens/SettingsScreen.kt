@@ -279,6 +279,9 @@ fun SettingsScreen(
     var gapless by remember {
         mutableStateOf(clientPrefs.getBoolean("gaplessPlayback", false))
     }
+    var realtimeConnectSync by remember {
+        mutableStateOf(clientPrefs.getBoolean("realtimeConnectSync", false))
+    }
     var bestPartJump by remember { mutableStateOf(PlayerExtras.highlightJumpEnabled) }
     var songCacheLimitMb by remember {
         mutableStateOf(SongCache.limitMb(context))
@@ -1427,6 +1430,16 @@ fun SettingsScreen(
                             onCheckedChange = { on ->
                                 gapless = on
                                 clientPrefs.edit().putBoolean("gaplessPlayback", on).apply()
+                            }
+                        )
+                        SettingsToggleRow(
+                            title = stringResource(R.string.realtime_connect_sync),
+                            subtitle = stringResource(R.string.realtime_connect_sync_subtitle),
+                            isChecked = realtimeConnectSync,
+                            enabled = true,
+                            onCheckedChange = { on ->
+                                realtimeConnectSync = on
+                                clientPrefs.edit().putBoolean("realtimeConnectSync", on).apply()
                             }
                         )
                         SettingsToggleRow(

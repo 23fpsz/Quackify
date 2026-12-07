@@ -254,7 +254,7 @@ private fun parseTrack(node: JSONObject?): ClusterTrack? {
     )
 }
 
-private fun parseTracks(node: org.json.JSONArray?): List<ClusterTrack> {
+internal fun parseTracks(node: org.json.JSONArray?): List<ClusterTrack> {
     if (node == null) return emptyList()
     return (0 until node.length()).mapNotNull { parseTrack(node.optJSONObject(it)) }
 }
