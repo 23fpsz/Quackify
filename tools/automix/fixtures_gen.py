@@ -622,6 +622,72 @@ MIX_PAIRS = [
 ]
 
 
+def write_wav_pcm16(path, pcm, rate=RATE):
+    scaled = np.clip(pcm, -1.0, 1.0)
+    data = (scaled * 32767.0).astype(np.int16).tobytes()
+    header = b"".join(
+        [
+            struct.pack("<4sI4s", b"RIFF", 36 + len(data), b"WAVE"),
+            struct.pack(
+                "<4sIHHIIHH",
+                b"fmt ",
+                16,
+                1,
+                1,
+                rate,
+                rate * 2,
+                2,
+                16,
+            ),
+            struct.pack("<4sI", b"data", len(data)),
+        ]
+    )
+    path.write_bytes(header + data)
+
+
+def benchmark_fixture():
+    bpm = 120.0
+    bar_seconds = 2.0
+    duration = 24.0
+    pcm = np.zeros(int(duration * RATE), dtype=np.float32)
+    beats = beat_grid(bpm, duration)
+    levels = [0.3, 0.6, 1.0, 0.2]
+    for index, t in enumerate(beats):
+        if t >= duration:
+            break
+        bar = int(t / bar_seconds)
+        level = levels[min(3, bar // 3)]
+        add_into(pcm, kick(RATE, 0.6 * level), t)
+        if index % 4 in (1, 3):
+            add_into(pcm, snare(RATE, 0.35 * level), t)
+        add_into(pcm, hat(RATE, 0.16 * level), t)
+        if index % 4 == 0:
+            add_into(pcm, bass(RATE, 0.8 * level), t)
+    tonic_hz = 261.6255653006
+    degrees = [(0, True), (5, True), (7, True), (9, False)]
+    for bar in range(12):
+        step, chord_major = degrees[bar % 4]
+        root_hz = tonic_hz * 2.0 ** (step / 12.0)
+        add_into(pcm, sustained_chord(RATE, 0.35, root_hz, chord_major, bar_seconds), bar * bar_seconds)
+    blocks = int(duration / (2.0 * bar_seconds))
+    for block in range(blocks):
+        start = block * 2.0 * bar_seconds
+        if block % 2 == 0:
+            position = start
+            while position + 0.4 <= start + 2.0 * bar_seconds:
+                add_into(pcm, vocal_stack(RATE, 0.45), position)
+                position += 0.5
+        else:
+            from_sample = int(start * RATE)
+            to_sample = int((start + 2.0 * bar_seconds) * RATE)
+            pcm[from_sample:to_sample] += mid_noise(
+                RATE, 0.2, to_sample - from_sample, 71 + block)
+    peak = float(np.max(np.abs(pcm)))
+    if peak > 0.95:
+        pcm *= 0.95 / peak
+    return pcm
+
+
 def main():
     FIXTURES_DIR.mkdir(parents=True, exist_ok=True)
     manifest = []
@@ -668,6 +734,9 @@ def main():
             "in": in_name,
         })
         print(f"mix_{out_name}_into_{in_name}")
+    pcm = benchmark_fixture()
+    write_wav_pcm16(FIXTURES_DIR / "automix_benchmark.wav", pcm)
+    print("automix_benchmark.wav written")
     (FIXTURES_DIR / "manifest.json").write_text(json.dumps(manifest, indent=1))
     print(f"wrote {len(manifest)} fixtures to {FIXTURES_DIR}")
 

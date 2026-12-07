@@ -235,6 +235,7 @@ class KrespotPlayer(private val context: Context) {
     private var transportDivertUri: String? = null
 
     init {
+        scope.launch { automixAnalysis.runBenchmarkIfArmed() }
         LicenseGate.onOpen = {
             val track = licencePending ?: refused
             if (track != null) {

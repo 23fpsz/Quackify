@@ -62,6 +62,7 @@ import android.app.Activity
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.pm.ApplicationInfo
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
@@ -309,6 +310,15 @@ fun SettingsScreen(
     }
     var automix by remember {
         mutableStateOf(clientPrefs.getBoolean("automix", false))
+    }
+    val automixPrefs = remember {
+        com.quackify.backend.core.store.AppPrefs.prefs(context, "quackify.automix")
+    }
+    var benchmarkArmed by remember {
+        mutableStateOf(automixPrefs.getBoolean("automix.benchmark", false))
+    }
+    val debuggable = remember {
+        (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
     }
     var loudnessNormalize by remember {
         mutableStateOf(clientPrefs.getBoolean("loudnessNormalizeEnabled", true))
@@ -1323,6 +1333,18 @@ fun SettingsScreen(
                                 clientPrefs.edit().putBoolean("automix", on).apply()
                             }
                         )
+                        if (debuggable) {
+                            SettingsToggleRow(
+                                title = stringResource(R.string.automix_benchmark),
+                                subtitle = stringResource(R.string.automix_benchmark_subtitle),
+                                isChecked = benchmarkArmed,
+                                enabled = true,
+                                onCheckedChange = { on ->
+                                    benchmarkArmed = on
+                                    automixPrefs.edit().putBoolean("automix.benchmark", on).apply()
+                                }
+                            )
+                        }
                         SettingsToggleRow(
                             title = stringResource(R.string.volume_normalization),
                             subtitle = stringResource(R.string.volume_normalization_subtitle),
