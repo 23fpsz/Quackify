@@ -1017,4 +1017,5 @@
     <string name="local_files_filter_file_type">File type</string>
     <string name="local_files_all_formats">All formats</string>
     <string name="local_files_no_matches">Nothing matches the current filters</string>
+    <string name="local_files_header_count">%1$d files • %2$s</string>
 </resources>

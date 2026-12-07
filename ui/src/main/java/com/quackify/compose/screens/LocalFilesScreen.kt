@@ -59,6 +59,7 @@ import androidx.compose.ui.unit.sp
 import com.quackify.compose.R
 import com.quackify.compose.components.EncoreArtworkImage
 import com.quackify.compose.components.EncoreIconButton
+import com.quackify.compose.components.EncorePlayButton
 import com.quackify.compose.components.QuackifyToastHost
 import com.quackify.compose.components.rememberQuackifyToastState
 import com.quackify.compose.downloads.LocalPlaylists
@@ -214,13 +215,6 @@ fun LocalFilesScreen(
                     onClick = onBackClick,
                     tint = EncoreColors.TextPrimary
                 )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = stringResource(R.string.local_files),
-                    style = EncoreTheme.typography.titleLarge.copy(fontSize = 20.sp),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
                 Spacer(modifier = Modifier.weight(1f))
                 EncoreIconButton(
                     iconRes = R.drawable.encore_icon_plus_24,
@@ -228,11 +222,44 @@ fun LocalFilesScreen(
                     onClick = { importPicker.launch(arrayOf("audio/*")) },
                     tint = EncoreColors.TextPrimary
                 )
-                Text(
-                    text = stringResource(R.string.check_local_files),
-                    style = EncoreTheme.typography.bodySmallBold.copy(color = EncoreColors.Green),
+            }
+
+            Text(
+                text = stringResource(R.string.local_files),
+                style = EncoreTheme.typography.titleLarge.copy(
+                    fontSize = 30.sp,
+                    fontWeight = FontWeight.Bold,
+                ),
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 4.dp)
+            )
+            Text(
+                text = stringResource(
+                    R.string.local_files_header_count,
+                    entries.size,
+                    formatCacheSize(entries.sumOf { it.bytes }),
+                ),
+                style = EncoreTheme.typography.bodySmall.copy(
+                    color = EncoreColors.TextSecondary
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
+            )
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(8.dp))
+                        .size(32.dp)
+                        .clip(CircleShape)
                         .clickable {
                             val missing = TrackDownloads.missingCount(context)
                             if (missing > 0) {
@@ -242,14 +269,68 @@ fun LocalFilesScreen(
                             } else {
                                 toast.show(context.getString(R.string.local_files_all_present))
                             }
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.encore_icon_downloaded_24),
+                        contentDescription = stringResource(R.string.check_local_files),
+                        tint = EncoreColors.TextSecondary,
+                        modifier = Modifier.size(22.dp)
+                    )
+                }
+                Spacer(modifier = Modifier.width(8.dp))
+                Box(
+                    modifier = Modifier
+                        .size(32.dp)
+                        .clip(CircleShape)
+                        .clickable { if (!restoreBusy) restoreSheetOpen = true },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.encore_icon_reload_24),
+                        contentDescription = stringResource(R.string.local_files_restore),
+                        tint = EncoreColors.TextSecondary,
+                        modifier = Modifier.size(22.dp)
+                    )
+                }
+                Spacer(modifier = Modifier.weight(1f))
+                Box(
+                    modifier = Modifier
+                        .size(36.dp)
+                        .clip(CircleShape)
+                        .clickable {
+                            if (entries.isEmpty()) return@clickable
+                            val played = playerListener?.onPlayLocalQueue(entries.shuffled(), 0) ?: false
+                            if (!played) {
+                                toast.show(context.getString(R.string.local_file_play_failed))
+                            }
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.encore_icon_shuffle_24),
+                        contentDescription = stringResource(R.string.shuffle),
+                        tint = EncoreColors.TextPrimary,
+                        modifier = Modifier.size(24.dp)
+                    )
+                }
+                Spacer(modifier = Modifier.width(16.dp))
+                EncorePlayButton(
+                    isPlaying = localQueuePlaying && playerPlaying,
+                    enabled = entries.isNotEmpty(),
+                    onClick = {
+                        if (localQueuePlaying) {
+                            playerListener?.onPlayPause()
+                        } else {
+                            val played = playerListener?.onPlayLocalQueue(entries, 0) ?: false
+                            if (!played) {
+                                toast.show(context.getString(R.string.local_file_play_failed))
+                            }
                         }
-                        .padding(horizontal = 12.dp, vertical = 8.dp)
-                )
-                EncoreIconButton(
-                    iconRes = R.drawable.encore_icon_reload_24,
-                    contentDescription = stringResource(R.string.local_files_restore),
-                    onClick = { if (!restoreBusy) restoreSheetOpen = true },
-                    tint = EncoreColors.TextPrimary
+                    },
+                    size = 56.dp,
+                    iconSize = 26.dp
                 )
             }
 
