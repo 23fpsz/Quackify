@@ -1259,10 +1259,22 @@ fun EncorePlaylistScreen(
                                         modifier = Modifier
                                             .size(playButtonSize)
                                             .onGloballyPositioned { coords ->
+                                                // The anchor is only ever captured at the true
+                                                // rest of the list: item 0 leading, its scroll
+                                                // offset zero and the search reveal collapsed.
+                                                // Measuring mid-fling lets a lagged layout pair
+                                                // with a fresh offset and parks the anchor - and
+                                                // with it the pinned button - at a position that
+                                                // no later frame ever corrects, because a settled
+                                                // list dispatches no further layout callbacks.
                                                 localLayoutCoordinates?.let { rootCoords ->
-                                                    if (rootCoords.isAttached && coords.isAttached && listState.firstVisibleItemIndex == 0) {
-                                                        val localPos = rootCoords.localPositionOf(coords, Offset.Zero)
-                                                        playButtonRestAnchorYInLocal = localPos.y + listState.firstVisibleItemScrollOffset - searchOffset
+                                                    if (rootCoords.isAttached && coords.isAttached &&
+                                                        listState.firstVisibleItemIndex == 0 &&
+                                                        listState.firstVisibleItemScrollOffset == 0 &&
+                                                        searchOffset == 0f
+                                                    ) {
+                                                        playButtonRestAnchorYInLocal =
+                                                            rootCoords.localPositionOf(coords, Offset.Zero).y
                                                     }
                                                 }
                                             },
