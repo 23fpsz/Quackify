@@ -198,6 +198,7 @@
     <string name="local_files_restoring">Restoring…</string>
     <string name="local_files_restored_count">Restored %1$d local files</string>
     <string name="local_files_restore_none">No local files found to restore</string>
+    <string name="local_files_restore_permission">Access to your music is needed to find the downloaded files</string>
     <string name="local_playlist_empty">No tracks in this playlist yet</string>
     <string name="local_playlist_track_count">%1$d tracks</string>
     <string name="new_local_playlist">New local playlist</string>
@@ -223,6 +224,7 @@
     <string name="download_failed">Download failed</string>
     <string name="downloading">Downloading…</string>
     <string name="downloading_percent">Downloading… %1$d%%</string>
+    <string name="downloading_percent_position">Downloading… %1$d%% [%2$d/%3$d]</string>
     <string name="download_queued">In queue</string>
     <string name="cancel_download">Cancel download</string>
     <string name="drag_to_reorder">Drag to reorder</string>

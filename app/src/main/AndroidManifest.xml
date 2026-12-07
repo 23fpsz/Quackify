@@ -18,6 +18,14 @@
         android:name="android.permission.WRITE_EXTERNAL_STORAGE"
         android:maxSdkVersion="28"
         tools:ignore="ScopedStorage" />
+    <!-- Reading the shared Downloads folder for the Local Files restore:
+         MediaStore only shows rows this install contributed, and the file
+         API stays locked out of the public folders, until the read grant
+         stands — a reinstall's own downloads are invisible otherwise. -->
+    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
+    <uses-permission
+        android:name="android.permission.READ_EXTERNAL_STORAGE"
+        android:maxSdkVersion="32" />
 
     <application
         android:allowBackup="true"

@@ -540,6 +540,7 @@
     <string name="local_files_restoring">Restauration…</string>
     <string name="local_files_restored_count">%1$d fichiers locaux restaurés</string>
     <string name="local_files_restore_none">Aucun fichier local à restaurer</string>
+    <string name="local_files_restore_permission">L\'accès à votre musique est nécessaire pour retrouver les fichiers téléchargés</string>
     <string name="file_name">Nom du fichier</string>
     <string name="file_location">Emplacement</string>
     <string name="file_format">Format</string>
@@ -555,6 +556,7 @@
     <string name="download_failed">Échec du téléchargement</string>
     <string name="downloading">Téléchargement…</string>
     <string name="downloading_percent">Téléchargement… %1$d%%</string>
+    <string name="downloading_percent_position">Téléchargement… %1$d%% [%2$d/%3$d]</string>
     <string name="drag_to_reorder">Glisse pour réordonner</string>
     <string name="explicit_badge">E</string>
     <string name="earlier">Plus tôt</string>

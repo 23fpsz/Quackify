@@ -150,6 +150,7 @@
     <string name="local_files_restoring">Restaurando…</string>
     <string name="local_files_restored_count">Se restauraron %1$d archivos locales</string>
     <string name="local_files_restore_none">No hay archivos locales para restaurar</string>
+    <string name="local_files_restore_permission">Se necesita acceso a tu música para encontrar los archivos descargados</string>
     <string name="file_name">Nombre del archivo</string>
     <string name="file_location">Ubicación</string>
     <string name="file_format">Formato</string>
@@ -165,6 +166,7 @@
     <string name="download_failed">Error en la descarga</string>
     <string name="downloading">Descargando…</string>
     <string name="downloading_percent">Descargando… %1$d%%</string>
+    <string name="downloading_percent_position">Descargando… %1$d%% [%2$d/%3$d]</string>
     <string name="drag_to_reorder">Arrastra para reordenar</string>
     <string name="earlier">Antes</string>
     <string name="edit">Editar</string>

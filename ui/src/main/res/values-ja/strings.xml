@@ -537,6 +537,7 @@
     <string name="local_files_restoring">復元中…</string>
     <string name="local_files_restored_count">%1$d 件のローカルファイルを復元しました</string>
     <string name="local_files_restore_none">復元できるローカルファイルがありません</string>
+    <string name="local_files_restore_permission">ダウンロードしたファイルを見つけるには音楽へのアクセスが必要です</string>
     <string name="file_name">ファイル名</string>
     <string name="file_location">場所</string>
     <string name="file_format">フォーマット</string>
@@ -552,6 +553,7 @@
     <string name="download_failed">ダウンロードに失敗しました</string>
     <string name="downloading">ダウンロード中…</string>
     <string name="downloading_percent">ダウンロード中… %1$d%%</string>
+    <string name="downloading_percent_position">ダウンロード中… %1$d%% [%2$d/%3$d]</string>
     <string name="drag_to_reorder">ドラッグして並べ替え</string>
     <string name="explicit_badge">E</string>
     <string name="earlier">以前</string>

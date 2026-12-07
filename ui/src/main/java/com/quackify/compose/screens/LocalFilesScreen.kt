@@ -1,8 +1,12 @@
 package com.quackify.compose.screens
 
+import android.Manifest
+import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -668,23 +672,49 @@ fun LocalFilesScreen(
     }
 
     if (restoreSheetOpen) {
+        // Scoped storage hides MediaStore rows another install contributed
+        // and keeps the public Downloads folder closed to the file API
+        // until the app holds read access to audio — so the restore asks
+        // for it before it walks. Without the grant every scan honestly
+        // answers zero; the "No local files found to restore" right after
+        // a reinstall was this, not a folder that went missing.
+        val restoreReadPermission = if (Build.VERSION.SDK_INT >= 33) {
+            Manifest.permission.READ_MEDIA_AUDIO
+        } else {
+            @Suppress("DEPRECATION")
+            Manifest.permission.READ_EXTERNAL_STORAGE
+        }
+        val runRestore: (Boolean) -> Unit = { granted ->
+            restoreBusy = true
+            restoreScope.launch {
+                val restored = if (granted) TrackDownloads.restoreFromDisk(context) else 0
+                restoreBusy = false
+                restoreSheetOpen = false
+                toast.show(
+                    if (!granted) {
+                        context.getString(R.string.local_files_restore_permission)
+                    } else if (restored > 0) {
+                        context.getString(R.string.local_files_restored_count, restored)
+                    } else {
+                        context.getString(R.string.local_files_restore_none)
+                    }
+                )
+            }
+        }
+        val restorePermission = rememberLauncherForActivityResult(
+            ActivityResultContracts.RequestPermission()
+        ) { granted -> runRestore(granted) }
         LocalRestoreSheet(
             busy = restoreBusy,
             onDismiss = { if (!restoreBusy) restoreSheetOpen = false },
             onRestore = {
                 if (restoreBusy) return@LocalRestoreSheet
-                restoreBusy = true
-                restoreScope.launch {
-                    val restored = TrackDownloads.restoreFromDisk(context)
-                    restoreBusy = false
-                    restoreSheetOpen = false
-                    toast.show(
-                        if (restored > 0) {
-                            context.getString(R.string.local_files_restored_count, restored)
-                        } else {
-                            context.getString(R.string.local_files_restore_none)
-                        }
-                    )
+                if (ContextCompat.checkSelfPermission(context, restoreReadPermission) ==
+                    PackageManager.PERMISSION_GRANTED
+                ) {
+                    runRestore(true)
+                } else {
+                    restorePermission.launch(restoreReadPermission)
                 }
             }
         )

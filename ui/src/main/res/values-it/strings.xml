@@ -150,6 +150,7 @@
     <string name="local_files_restoring">Ripristino…</string>
     <string name="local_files_restored_count">Ripristinati %1$d file locali</string>
     <string name="local_files_restore_none">Nessun file locale da ripristinare</string>
+    <string name="local_files_restore_permission">Per trovare i file scaricati è necessario l\'accesso alla tua musica</string>
     <string name="file_name">Nome del file</string>
     <string name="file_location">Posizione</string>
     <string name="file_format">Formato</string>
@@ -165,6 +166,7 @@
     <string name="download_failed">Download non riuscito</string>
     <string name="downloading">Download in corso…</string>
     <string name="downloading_percent">Download in corso… %1$d%%</string>
+    <string name="downloading_percent_position">Download in corso… %1$d%% [%2$d/%3$d]</string>
     <string name="drag_to_reorder">Trascina per riordinare</string>
     <string name="earlier">Prima</string>
     <string name="edit">Modifica</string>
