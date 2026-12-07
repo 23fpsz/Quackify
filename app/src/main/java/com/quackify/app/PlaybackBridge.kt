@@ -764,6 +764,10 @@ class PlaybackBridge(private val context: Context) {
             scope.launch { toggleShuffle() }
         }
 
+        override fun onShuffleSmartToggle() {
+            scope.launch { toggleShuffle(toSmart = true) }
+        }
+
         override fun onRepeatToggle() {
             scope.launch { toggleRepeat() }
         }
@@ -2131,35 +2135,43 @@ class PlaybackBridge(private val context: Context) {
         )
     }
 
-    private suspend fun toggleShuffle() {
+    private suspend fun toggleShuffle(toSmart: Boolean = false) {
         val cluster = connect.cluster.value
         val target = cluster?.activeDevice?.id?.takeIf { it.isNotBlank() } ?: deviceId
         val now = shuffleOn(cluster)
         val nowSmart = smartOn(cluster)
-        val smartAllowed = smartAvailable(cluster)
+        // Smart Shuffle needs a context that can carry the enhance lens; a
+        // long-press somewhere it cannot live must not dead-end the button.
+        val smartAllowed = smartAvailable(cluster) &&
+            resolveLens(cluster?.contextUri.orEmpty().ifBlank { chainContext }) != null
         val enhanceWasOn = enhancedFor.isNotBlank() || cluster?.enhancement == ENHANCEMENT_SMART
         val next: Boolean
         val nextSmart: Boolean
         when {
+            // A long-press toggles Smart Shuffle alone: on from plain
+            // shuffle (or nothing), and off — back to plain shuffle — from
+            // the enhanced walk.
+            toSmart && smartAllowed -> {
+                next = true
+                nextSmart = !nowSmart
+            }
+            // The plain tap is a two-way switch: OFF -> SHUFFLE, and
+            // anything on — plain or smart — goes OFF. The official app
+            // keeps Smart Shuffle off the tap for the same reason: a user
+            // pressing "off" must never land on a mode that still
+            // shuffles (and reports of exactly that — "the shuffle is
+            // turned off but the individual songs are still being
+            // shuffled, so u gotta turn both off").
             !now -> {
                 next = true
                 nextSmart = false
-            }
-            now && !nowSmart && smartAllowed -> {
-                if (resolveLens(cluster?.contextUri.orEmpty().ifBlank { chainContext }) == null) {
-                    next = false
-                    nextSmart = false
-                } else {
-                    next = true
-                    nextSmart = true
-                }
             }
             else -> {
                 next = false
                 nextSmart = false
             }
         }
-        log.i("shuffle toggle on '${target.take(8)}' -> $next smart=$nextSmart")
+        log.i("shuffle toggle on '${target.take(8)}' -> $next smart=$nextSmart longPress=$toSmart")
         // When this phone's engine holds the stream, a connect-state command
         // aimed back at this device is a no-op: the cluster never made it the
         // active player (the member PUT did not carry is_active, or another
