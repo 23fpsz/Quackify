@@ -59,6 +59,7 @@ fun EncoreModalBottomSheet(
 
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
+        modifier = modifier,
         sheetState = sheetState,
         sheetMaxWidth = sheetMaxWidth,
         shape = shape,

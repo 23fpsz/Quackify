@@ -168,6 +168,7 @@ internal class ShellActions(
     }
 
     fun heartLongPress(track: TrackItem) {
+        local.addToPlaylistFromHeart = true
         openAddToPlaylist(track)
     }
 

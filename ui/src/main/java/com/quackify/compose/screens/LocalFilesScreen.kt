@@ -68,6 +68,7 @@ import com.quackify.compose.sheets.EncoreModalBottomSheet
 import com.quackify.compose.theme.EncoreColors
 import com.quackify.compose.theme.EncoreTheme
 import com.quackify.compose.theme.rememberBottomPadding
+import com.quackify.compose.util.rememberIsOffline
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 import java.text.DateFormat
@@ -79,6 +80,7 @@ fun LocalFilesScreen(onBackClick: () -> Unit) {
     val restoreScope = rememberCoroutineScope()
     val allEntries = TrackDownloads.rememberRegistry(context)
     val bottomPadding = rememberBottomPadding()
+    val isOffline = rememberIsOffline().value
     var openEntry by remember { mutableStateOf<TrackDownloads.LocalFileEntry?>(null) }
     var restoreSheetOpen by remember { mutableStateOf(false) }
     var restoreBusy by remember { mutableStateOf(false) }
@@ -291,8 +293,10 @@ fun LocalFilesScreen(onBackClick: () -> Unit) {
                             onRowClick = {
                                 if (playerNow?.uri == entry.uri) {
                                     LocalFilesPlayer.togglePlayPause()
-                                } else {
+                                } else if (isOffline) {
                                     LocalFilesPlayer.play(context, entries, index)
+                                } else {
+                                    toast.show(context.getString(R.string.local_files_offline_only))
                                 }
                             },
                             onMoreClick = { openEntry = entry }

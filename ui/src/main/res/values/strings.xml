@@ -1010,4 +1010,5 @@
     <string name="loudness_target_balanced">Balanced</string>
     <string name="loudness_target_quiet">Quiet</string>
     <string name="loudness_target_very_quiet">Very quiet</string>
+    <string name="local_files_offline_only">Local files play only while offline</string>
 </resources>
