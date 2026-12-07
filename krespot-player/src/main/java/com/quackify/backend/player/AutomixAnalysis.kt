@@ -157,6 +157,119 @@ internal class AutomixAnalysis(private val context: Context) {
         main.post { runSuspendCatching { player?.stop() } }
     }
 
+    /**
+     * The debug-only measurement pass: when armed from the settings, the
+     * bundled fixture decodes through the same muted tap the real windows
+     * ride, then the native core and the old Kotlin analyzer each get the
+     * same window and answer with their per-stage milliseconds over the
+     * player log channel, one shot per arm.
+     */
+    suspend fun runBenchmarkIfArmed() {
+        if (!AutomixToggles.consumeBenchmark(context)) return
+        val startedAt = SystemClock.elapsedRealtime()
+        val pcm = withContext(Dispatchers.Main) { decodeBenchmarkWindow() } ?: run {
+            log.w("automix benchmark: the bundled fixture could not be decoded")
+            return
+        }
+        val decodeMs = SystemClock.elapsedRealtime() - startedAt
+        val durationSec = pcm.samples.size.toDouble() / pcm.rate
+        val analysis = withContext(Dispatchers.Default) {
+            runSuspendCatching {
+                AutomixNative.analyze(
+                    pcm.samples,
+                    pcm.rate,
+                    0.0,
+                    durationSec,
+                    AutomixToggles.analysisFlags(context),
+                )
+            }.getOrNull()
+        }
+        if (analysis != null) {
+            val stages = analysis.stageMs
+            log.i(
+                "automix benchmark native: decode=${decodeMs}ms total=${"%.0f".format(stages[0])}ms " +
+                    "envelope=${"%.0f".format(stages[1])}ms tempo=${"%.0f".format(stages[2])}ms " +
+                    "dp+refine=${"%.0f".format(stages[3])}ms downbeat+energy=${"%.0f".format(stages[4])}ms " +
+                    "tonal=${"%.0f".format(stages[5])}ms sections=${"%.0f".format(stages[6])}ms " +
+                    "vocal=${"%.0f".format(stages[7])}ms loudness=${"%.0f".format(stages[8])}ms " +
+                    "bpm=${"%.1f".format(analysis.bpm)} beats=${analysis.beatStarts.size} " +
+                    "key=${analysis.keyIndex} lufs=${"%.1f".format(analysis.lufs)}"
+            )
+        } else {
+            log.w("automix benchmark: the native analysis declined the fixture")
+        }
+        val kotlinStartedAt = SystemClock.elapsedRealtime()
+        val grid = withContext(Dispatchers.Default) {
+            runSuspendCatching { TrackAnalyzer.analyze(pcm.samples, pcm.rate, 0.0) }.getOrNull()
+        }
+        val kotlinMs = SystemClock.elapsedRealtime() - kotlinStartedAt
+        log.i(
+            "automix benchmark kotlin: ${kotlinMs}ms beats=${grid?.beatStarts?.size ?: 0} " +
+                "conf=${grid?.confidence ?: 0.0}"
+        )
+    }
+
+    private suspend fun decodeBenchmarkWindow(): Pcm? = withContext(Dispatchers.Main) {
+        val factory = DefaultMediaSourceFactory(context)
+        val renderersFactory = object : DefaultRenderersFactory(context) {
+            override fun buildAudioSink(
+                context: Context,
+                enableFloatOutput: Boolean,
+                enableAudioOutputPlaybackParams: Boolean,
+            ): AudioSink = DefaultAudioSink.Builder(context)
+                .setEnableFloatOutput(enableFloatOutput)
+                .setEnableAudioOutputPlaybackParameters(enableAudioOutputPlaybackParams)
+                .setAudioProcessors(arrayOf(tap))
+                .build()
+        }
+        val p = ExoPlayer.Builder(context, renderersFactory)
+            .setMediaSourceFactory(factory)
+            .build()
+        tap.start((BENCHMARK_SECONDS * MAX_TAP_RATE).toInt() + 64)
+        try {
+            p.setMediaSource(
+                factory.createMediaSource(
+                    MediaItem.Builder()
+                        .setMediaId("automix-benchmark")
+                        .setUri(Uri.parse("asset:///automix_benchmark.wav"))
+                        .build()
+                )
+            )
+            p.prepare()
+            p.volume = 0f
+            p.playbackParameters = PlaybackParameters(ANALYSIS_SPEED)
+            p.playWhenReady = true
+            val deadline = SystemClock.elapsedRealtime() + BENCHMARK_BUDGET_MS
+            while (SystemClock.elapsedRealtime() < deadline) {
+                val rate = tap.sessionRate
+                val collected = tap.collected()
+                val needed = if (rate > 0) (BENCHMARK_SECONDS * rate).toInt() + 1 else Int.MAX_VALUE
+                val error = p.playerError
+                when {
+                    error != null -> {
+                        log.w("automix benchmark decode failed: ${error.errorCodeName}")
+                        return@withContext null
+                    }
+                    collected >= needed -> return@withContext Pcm(tap.snapshot(), rate)
+                    p.playbackState == Player.STATE_ENDED -> {
+                        log.w("automix benchmark decode ended early with $collected samples")
+                        return@withContext null
+                    }
+                }
+                delay(POLL_MS.milliseconds)
+            }
+            val rate = tap.sessionRate
+            if (rate > 0 && tap.collected() >= MIN_COLLECTED_SECONDS * rate) {
+                Pcm(tap.snapshot(), rate)
+            } else {
+                log.w("automix benchmark decode timed out")
+                null
+            }
+        } finally {
+            runSuspendCatching { p.release() }
+        }
+    }
+
     fun release() {
         generation.incrementAndGet()
         main.post {
@@ -594,6 +707,10 @@ internal class AutomixAnalysis(private val context: Context) {
         const val MAX_HEAD_SILENCE_SECONDS = 10.0
 
         const val MAX_HEAD_SILENCE_WINDOWS = 48
+
+        const val BENCHMARK_SECONDS = 24.0
+
+        const val BENCHMARK_BUDGET_MS = 30_000L
     }
 }
 

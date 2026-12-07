@@ -44,6 +44,8 @@ internal object AutomixToggles {
 
     private const val KEY_KOTLIN_FALLBACK = "automix.kotlinFallback"
 
+    private const val KEY_RUN_BENCHMARK = "automix.benchmark"
+
     fun enableBeat(context: Context): Boolean =
         AppPrefs.getBoolean(context, STORE, KEY_ENABLE_BEAT, true)
 
@@ -61,6 +63,17 @@ internal object AutomixToggles {
 
     fun kotlinFallback(context: Context): Boolean =
         AppPrefs.getBoolean(context, STORE, KEY_KOTLIN_FALLBACK, false)
+
+    fun benchmarkArmed(context: Context): Boolean =
+        AppPrefs.getBoolean(context, STORE, KEY_RUN_BENCHMARK, false)
+
+    fun consumeBenchmark(context: Context): Boolean {
+        val armed = benchmarkArmed(context)
+        if (armed) {
+            AppPrefs.prefs(context, STORE).edit().putBoolean(KEY_RUN_BENCHMARK, false).apply()
+        }
+        return armed
+    }
 
     fun nativePreferred(context: Context): Boolean =
         enableBeat(context) && !kotlinFallback(context)

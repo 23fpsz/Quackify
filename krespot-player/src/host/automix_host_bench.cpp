@@ -109,12 +109,80 @@ void bench_window() {
         probe.dominant_hz > 40.0 && probe.dominant_hz < 260.0);
 }
 
+void bench_full_analysis() {
+    const double rate = 11025.0;
+    const double seconds = 96.0;
+    std::vector<float> pcm = metronome(120.0, rate, seconds);
+    for (size_t i = 0; i < pcm.size(); ++i) {
+        pcm[i] = 0.7f * pcm[i] + 0.05f * std::sin(2.0 * 3.141592653589793 * 220.0 * i / rate);
+    }
+
+    std::vector<double> beats(1024, 0.0);
+    std::vector<double> bars(256, 0.0);
+    std::vector<double> energy_quarter(512, 0.0);
+    std::vector<double> energy_bar(256, 0.0);
+    std::vector<double> phrases(64, 0.0);
+    std::vector<double> vocal(256, 0.0);
+    std::vector<double> onset(1024, 0.0);
+    std::vector<double> sections(64, 0.0);
+    std::vector<double> labels(64, 0.0);
+
+    struct AutomixAnalysisRequest request;
+    request.pcm = pcm.data();
+    request.frames = static_cast<long>(pcm.size());
+    request.sample_rate = static_cast<int>(rate);
+    request.start_offset_seconds = 0.0;
+    request.track_duration_seconds = seconds;
+    request.flags = AMX_F_BEAT | AMX_F_KEY | AMX_F_SECTIONS | AMX_F_VOCAL | AMX_F_LOUDNESS;
+
+    struct AutomixAnalysisBuffers buffers;
+    buffers.beats = beats.data();
+    buffers.beats_capacity = 1024;
+    buffers.bars = bars.data();
+    buffers.bars_capacity = 256;
+    buffers.energy_quarter = energy_quarter.data();
+    buffers.energy_quarter_capacity = 512;
+    buffers.energy_bar = energy_bar.data();
+    buffers.energy_bar_capacity = 256;
+    buffers.phrases = phrases.data();
+    buffers.phrases_capacity = 64;
+    buffers.vocal_per_bar = vocal.data();
+    buffers.vocal_per_bar_capacity = 256;
+    buffers.onset_per_beat = onset.data();
+    buffers.onset_per_beat_capacity = 1024;
+    buffers.section_starts = sections.data();
+    buffers.sections_capacity = 64;
+    buffers.section_labels = labels.data();
+    buffers.section_labels_capacity = 64;
+
+    struct AutomixAnalysisReport report;
+    char log_buffer[256] = {0};
+    const auto begin = Clock::now();
+    automix_analyze_full(&request, &buffers, &report, log_buffer, sizeof(log_buffer));
+    const auto end = Clock::now();
+
+    std::printf("bench: full analysis of the 96 s window\n");
+    std::printf("  total wall: %.3f ms\n", elapsed_ms(begin, end));
+    std::printf("  envelope=%.2f tempo=%.2f dp+refine=%.2f downbeat+energy=%.2f\n",
+        report.stage_ms[0], report.stage_ms[1], report.stage_ms[2] + report.stage_ms[3],
+        report.stage_ms[4] + report.stage_ms[5]);
+    std::printf("  tonal=%.2f sections=%.2f vocal=%.2f loudness=%.2f silence=%.2f\n",
+        report.stage_ms[7], report.stage_ms[8], report.stage_ms[9], report.stage_ms[10],
+        report.stage_ms[6]);
+    std::printf("  bpm=%.1f beats=%ld bars=%ld key=%d lufs=%.2f arena=%.0f bytes\n",
+        report.bpm, report.n_beats, report.n_bars, report.key_index, report.lufs,
+        report.arena_bytes);
+    expect("the full analysis answers ok", report.status == AMX_OK);
+    expect("the full analysis finds a grid", report.n_beats >= 64);
+}
+
 }  // namespace
 
 int main() {
     std::printf("automix host harness\n");
     probe_fixtures();
     bench_window();
+    bench_full_analysis();
     std::printf("\n%d failure(s)\n", failures);
     return failures == 0 ? 0 : 1;
 }

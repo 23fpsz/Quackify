@@ -14,7 +14,12 @@ g++ -std=c++17 -O3 -Wall -Wextra -Wno-unused-parameter \
     "$HOST/automix_host_bench.cpp" \
     "$CORE/automix_native.cpp" \
     "$CORE/beat_engine.cpp" \
+    "$CORE/tonal_engine.cpp" \
+    "$CORE/vocal_engine.cpp" \
+    "$CORE/sections_engine.cpp" \
+    "$CORE/mixpoint_score.cpp" \
     "$CORE/arena.cpp" \
+    "$ROOT/krespot-player/src/main/cpp/loudness/loudness_native.cpp" \
     "$CORE/neon_kernels_scalar.cpp" \
     "$CORE/kissfft/kiss_fft.c" \
     "$CORE/kissfft/kiss_fftr.c" \
