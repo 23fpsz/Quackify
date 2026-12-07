@@ -3,6 +3,7 @@ package com.quackify.app.lastfm
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import com.quackify.backend.core.store.PrefCrypto
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -80,7 +81,10 @@ fun LastFmSettingsSection(
         mutableStateOf(lastFmAuthPrefs.getString("username", "").orEmpty())
     }
     var lastFmPendingToken by remember {
-        mutableStateOf(lastFmAuthPrefs.getString("pending_token", "").orEmpty())
+        mutableStateOf(
+            lastFmAuthPrefs.getString("pending_token", "")
+                ?.let { PrefCrypto.decrypt(it) }.orEmpty()
+        )
     }
     var lastFmAuthBusy by remember { mutableStateOf(false) }
     var lastFmAuthMessage by remember { mutableStateOf("") }
@@ -178,7 +182,7 @@ fun LastFmSettingsSection(
 
                                 lastFmPendingToken = token
                                 lastFmAuthPrefs.edit()
-                                    .putString("pending_token", token)
+                                    .putString("pending_token", PrefCrypto.encrypt(token) ?: token)
                                     .apply()
 
                                 val url = LastFmRuntime
