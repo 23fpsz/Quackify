@@ -33,6 +33,7 @@ import com.quackify.backend.api.Search
 import com.quackify.backend.connect.KrespotConnect
 import com.quackify.backend.connect.cluster.ClusterState
 import com.quackify.backend.connect.cluster.ClusterTrack
+import com.quackify.backend.connect.cluster.Device
 import com.quackify.backend.connect.command.CommandTrack
 import com.quackify.backend.connect.command.ContentType
 import com.quackify.backend.connect.command.DirectFile
@@ -977,6 +978,18 @@ class PlaybackBridge(private val context: Context) {
             scope.launch {
                 val ok = connect.setVolumeOn(deviceId, (clamped * 65535).toInt())
                 if (!ok) log.w("volume change: the command for '$deviceId' was refused")
+            }
+        }
+
+        override fun onBroadcastNameChanged() {
+            scope.launch {
+                val cluster = connect.cluster.value
+                if (cluster != null) publishDevices(cluster)
+                if (player.hasSource && remoteTarget().isBlank()) {
+                    publishLocalFromEngine()
+                } else {
+                    connect.republishDeviceIdentity()
+                }
             }
         }
 
@@ -5510,7 +5523,7 @@ class PlaybackBridge(private val context: Context) {
                 (player.hasSource && !state.controllingRemote &&
                         (player.isPlaying || remoteTarget().isBlank()))
         val mine = (active != null && active.id == deviceId) || localPlaybackActive
-        val label = if (localPlaybackActive) "Quackify" else active?.name.orEmpty()
+        val label = if (localPlaybackActive) Device.broadcastName(context) else active?.name.orEmpty()
         val effectiveActiveId = if (localPlaybackActive) deviceId else active?.id.orEmpty()
         val remote = cluster.remote.map { it.name }
         var rawDevices = withLocalDevice(cluster)
@@ -5739,7 +5752,7 @@ class PlaybackBridge(private val context: Context) {
 
     private fun localDeviceRow(active: Boolean): ConnectDevice = ConnectDevice(
         id = deviceId,
-        name = "Quackify",
+        name = Device.broadcastName(context),
         kind = localOutputKind(),
         canPlay = true,
         volume = 0,

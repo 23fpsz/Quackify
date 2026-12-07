@@ -479,6 +479,25 @@ class KrespotConnect(private val context: Context) {
         Registration.unregister(context, spclient, deviceId)
     }
 
+    /** Re-publishes this device's Connect metadata (e.g. after broadcast name changes). */
+    suspend fun republishDeviceIdentity(): Boolean {
+        val connection = _connectionId.value
+        if (spclient.isBlank() || connection.isBlank()) return false
+        val response = Registration.connectState(
+            context = context,
+            spclient = spclient,
+            deviceId = deviceId,
+            connectionId = connection,
+            reason = Registration.REASON_NEW_DEVICE,
+            isActive = false,
+        )
+        val ok = response?.ok == true
+        if (ok) {
+            commitCluster(response.body, "republish identity")
+        }
+        return ok
+    }
+
     private fun localPlayerState(
         track: ClusterTrack,
         contextUri: String,

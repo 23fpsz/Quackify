@@ -103,6 +103,8 @@ import kotlinx.coroutines.withContext
 import android.widget.Toast
 import kotlin.math.roundToInt
 import com.quackify.compose.R
+import com.quackify.backend.connect.cluster.BroadcastNameMode
+import com.quackify.backend.connect.cluster.Device
 import com.quackify.backend.core.auth.EncoreAuth
 import com.quackify.backend.core.locale.AppLocale
 import com.quackify.backend.core.log.DeviceInfo
@@ -224,6 +226,7 @@ fun SettingsScreen(
     systemBarsMode: SystemBarsMode = SystemBarsMode.BOTH,
     onSystemBarsModeChange: (SystemBarsMode) -> Unit = {},
     onOpenArtist: ((String, String) -> Unit)? = null,
+    onBroadcastNameChange: () -> Unit = {},
 ) {
     val bottomPadding = rememberBottomPadding()
     val context = LocalContext.current
@@ -282,6 +285,13 @@ fun SettingsScreen(
     var realtimeConnectSync by remember {
         mutableStateOf(clientPrefs.getBoolean("realtimeConnectSync", false))
     }
+    var broadcastNameMode by remember {
+        mutableStateOf(Device.broadcastNameMode(context))
+    }
+    var broadcastCustomName by remember {
+        mutableStateOf(Device.customBroadcastName(context))
+    }
+    var broadcastCustomDialogOpen by remember { mutableStateOf(false) }
     var bestPartJump by remember { mutableStateOf(PlayerExtras.highlightJumpEnabled) }
     var songCacheLimitMb by remember {
         mutableStateOf(SongCache.limitMb(context))
@@ -1442,6 +1452,39 @@ fun SettingsScreen(
                                 clientPrefs.edit().putBoolean("realtimeConnectSync", on).apply()
                             }
                         )
+                        BroadcastNameSetting(
+                            current = broadcastNameMode,
+                            customName = broadcastCustomName,
+                            onPickDefault = {
+                                broadcastNameMode = BroadcastNameMode.DEFAULT
+                                Device.setBroadcastNameMode(context, BroadcastNameMode.DEFAULT)
+                                onBroadcastNameChange()
+                            },
+                            onPickCustom = {
+                                broadcastCustomDialogOpen = true
+                            },
+                            onPickModel = {
+                                broadcastNameMode = BroadcastNameMode.MODEL
+                                Device.setBroadcastNameMode(context, BroadcastNameMode.MODEL)
+                                onBroadcastNameChange()
+                            },
+                        )
+                        if (broadcastCustomDialogOpen) {
+                            BroadcastCustomNameDialog(
+                                initial = broadcastCustomName,
+                                onDismiss = { broadcastCustomDialogOpen = false },
+                                onSave = { entered ->
+                                    val trimmed = entered.trim()
+                                    broadcastCustomName = trimmed
+                                    Device.setCustomBroadcastName(context, trimmed)
+                                    val nextMode = if (trimmed.isNotBlank()) BroadcastNameMode.CUSTOM else BroadcastNameMode.DEFAULT
+                                    broadcastNameMode = nextMode
+                                    Device.setBroadcastNameMode(context, nextMode)
+                                    broadcastCustomDialogOpen = false
+                                    onBroadcastNameChange()
+                                },
+                            )
+                        }
                         SettingsToggleRow(
                             title = stringResource(R.string.best_part_jump),
                             subtitle = stringResource(R.string.best_part_jump_desc),
@@ -3366,6 +3409,136 @@ private fun LyricsWordEffectSetting(
 }
 
 @Composable
+private fun BroadcastNameSetting(
+    current: BroadcastNameMode,
+    customName: String,
+    onPickDefault: () -> Unit,
+    onPickCustom: () -> Unit,
+    onPickModel: () -> Unit,
+) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Text(
+            text = stringResource(R.string.broadcast_device_name),
+            style = EncoreTheme.typography.bodyMedium.copy(
+                fontWeight = FontWeight.Medium,
+                color = EncoreColors.TextPrimary
+            ),
+            modifier = Modifier.padding(horizontal = 8.dp)
+        )
+        Spacer(modifier = Modifier.height(2.dp))
+        Text(
+            text = stringResource(R.string.broadcast_device_name_desc),
+            style = EncoreTheme.typography.bodySmall.copy(color = EncoreColors.TextSecondary),
+            modifier = Modifier.padding(horizontal = 8.dp)
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            LyricsAlignPick(
+                label = stringResource(R.string.broadcast_name_default),
+                active = current == BroadcastNameMode.DEFAULT,
+                enabled = true,
+                onClick = onPickDefault,
+                modifier = Modifier.weight(1f),
+            )
+            LyricsAlignPick(
+                label = customName.takeIf { it.isNotBlank() } ?: stringResource(R.string.broadcast_name_custom),
+                active = current == BroadcastNameMode.CUSTOM,
+                enabled = true,
+                onClick = onPickCustom,
+                modifier = Modifier.weight(1f),
+            )
+            LyricsAlignPick(
+                label = stringResource(R.string.broadcast_name_model),
+                active = current == BroadcastNameMode.MODEL,
+                enabled = true,
+                onClick = onPickModel,
+                modifier = Modifier.weight(1f),
+            )
+        }
+        Spacer(modifier = Modifier.height(8.dp))
+    }
+}
+
+@Composable
+private fun BroadcastCustomNameDialog(
+    initial: String,
+    onDismiss: () -> Unit,
+    onSave: (String) -> Unit,
+) {
+    var draft by remember(initial) { mutableStateOf(initial) }
+    Dialog(onDismissRequest = onDismiss) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(16.dp))
+                .background(EncoreColors.Card)
+                .padding(20.dp)
+        ) {
+            Text(
+                text = stringResource(R.string.broadcast_name_dialog_title),
+                style = EncoreTheme.typography.titleMedium.copy(
+                    fontWeight = FontWeight.Bold,
+                    color = EncoreColors.TextPrimary
+                )
+            )
+            Spacer(modifier = Modifier.height(12.dp))
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(EncoreColors.Background)
+                    .padding(horizontal = 12.dp, vertical = 12.dp)
+            ) {
+                if (draft.isEmpty()) {
+                    Text(
+                        text = stringResource(R.string.broadcast_name_dialog_hint),
+                        style = EncoreTheme.typography.bodyMedium.copy(color = EncoreColors.TextSecondary)
+                    )
+                }
+                BasicTextField(
+                    value = draft,
+                    onValueChange = { draft = it },
+                    singleLine = true,
+                    textStyle = EncoreTheme.typography.bodyMedium.copy(color = EncoreColors.TextPrimary),
+                    cursorBrush = SolidColor(EncoreColors.Green),
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { onSave(draft) }),
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+            Spacer(modifier = Modifier.height(16.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End
+            ) {
+                Text(
+                    text = stringResource(R.string.cancel),
+                    style = EncoreTheme.typography.bodyMediumBold.copy(color = EncoreColors.TextSecondary),
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .clickable(onClick = onDismiss)
+                        .padding(horizontal = 14.dp, vertical = 8.dp)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = stringResource(R.string.save),
+                    style = EncoreTheme.typography.bodyMediumBold.copy(color = EncoreColors.Green),
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .clickable { onSave(draft) }
+                        .padding(horizontal = 14.dp, vertical = 8.dp)
+                )
+            }
+        }
+    }
+}
+
+@Composable
 private fun LyricsAlignPick(
     label: String,
     active: Boolean,
@@ -3388,11 +3561,13 @@ private fun LyricsAlignPick(
                 else Modifier
             )
             .clickable(enabled = enabled, onClick = onClick)
-            .padding(vertical = 10.dp),
+            .padding(horizontal = 6.dp, vertical = 10.dp),
         contentAlignment = Alignment.Center
     ) {
         Text(
             text = label,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
             style = EncoreTheme.typography.bodySmallBold.copy(
                 color = when {
                     !enabled -> EncoreColors.TextDisabled

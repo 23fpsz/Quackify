@@ -271,6 +271,7 @@ internal fun ShellSettingsPane(
     systemBarsMode: com.quackify.compose.screens.SystemBarsMode = com.quackify.compose.screens.SystemBarsMode.BOTH,
     onSystemBarsModeChange: (com.quackify.compose.screens.SystemBarsMode) -> Unit = {},
     onOpenArtist: ((String, String) -> Unit)? = null,
+    onBroadcastNameChange: () -> Unit = {},
 ) {
     SettingsScreen(
         onBackClick = onBackClick,
@@ -306,6 +307,7 @@ internal fun ShellSettingsPane(
         systemBarsMode = systemBarsMode,
         onSystemBarsModeChange = onSystemBarsModeChange,
         onOpenArtist = onOpenArtist,
+        onBroadcastNameChange = onBroadcastNameChange,
     )
 }
 

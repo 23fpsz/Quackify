@@ -642,6 +642,7 @@ internal fun ShellSettingsRoute(
         systemBarsMode = systemBarsMode,
         onSystemBarsModeChange = { onSystemBarsModeChange?.invoke(it) },
         onOpenArtist = env.openArtist,
+        onBroadcastNameChange = { env.playerListener?.onBroadcastNameChanged() },
     )
 }
 

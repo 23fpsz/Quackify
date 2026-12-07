@@ -122,7 +122,7 @@ object Registration {
             "Content-Type" to "application/json",
             "X-Spotify-Connection-Id" to connectionId,
         )
-        val device = JSONObject().put("device_info", deviceInfo(deviceId))
+        val device = JSONObject().put("device_info", deviceInfo(context, deviceId))
         if (playerState != null) device.put("player_state", playerState)
         val body = JSONObject()
             .put("member_type", "CONNECT_STATE")
@@ -246,7 +246,7 @@ object Registration {
         connectionId: String,
     ): Net.Response? {
         val url = "https://$spclient/track-playback/v1/devices"
-        val info = trackDevice(deviceId)
+        val info = trackDevice(context, deviceId)
         val body = JSONObject()
             .put("device", info)
             .put("outro_endcontent_snooping", false)
@@ -288,10 +288,10 @@ object Registration {
         response?.json()?.optInt("initial_seq_num") ?: -1
 
     /** The device block of the track-playback register, verbatim web-player shape. */
-    private fun trackDevice(deviceId: String): JSONObject = JSONObject()
+    private fun trackDevice(context: Context, deviceId: String): JSONObject = JSONObject()
         .put("brand", "spotify")
         .put("model", "web_player")
-        .put("name", "Quackify")
+        .put("name", Device.broadcastName(context))
         .put("device_id", deviceId)
         .put("device_type", "COMPUTER")
         .put("platform_name", "web_player")
@@ -304,10 +304,10 @@ object Registration {
         .put("capabilities", capabilities())
 
     /** The DeviceInfo block of a connect-state member, the way native clients publish it. */
-    private fun deviceInfo(deviceId: String): JSONObject = JSONObject()
+    private fun deviceInfo(context: Context, deviceId: String): JSONObject = JSONObject()
         .put("can_play", true)
         .put("volume", 65535)
-        .put("name", "Quackify")
+        .put("name", Device.broadcastName(context))
         .put("device_id", deviceId)
         .put("device_type", "COMPUTER")
         .put("device_software_version", ConnectHeaders.APP_VERSION)

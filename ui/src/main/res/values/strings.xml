@@ -1008,4 +1008,11 @@
     <string name="local_files_header_count">%1$d files • %2$s</string>
     <string name="realtime_connect_sync">Realtime Connect sync</string>
     <string name="realtime_connect_sync_subtitle">Sync queue, shuffle order, and play state in real time across Spotify Connect devices</string>
+    <string name="broadcast_device_name">Broadcast device name</string>
+    <string name="broadcast_device_name_desc">Name shown to other Spotify Connect devices</string>
+    <string name="broadcast_name_default">Default</string>
+    <string name="broadcast_name_custom">Custom</string>
+    <string name="broadcast_name_model">Model</string>
+    <string name="broadcast_name_dialog_title">Custom device name</string>
+    <string name="broadcast_name_dialog_hint">Enter device name</string>
 </resources>
