@@ -142,11 +142,13 @@ internal fun CoolLyricsStage(
                         )
                         ) togetherWith (
                         scaleOut(
-                            targetScale = 0.86f,
-                            animationSpec = tween(durationMillis = 320, easing = EncoreAnimation.DecelerateInterpolator)
+                            targetScale = 1.16f,
+                            animationSpec = tween(durationMillis = 480, easing = EncoreAnimation.DecelerateInterpolator)
                         ) + fadeOut(
-                            animationSpec = tween(durationMillis = 260, easing = EncoreAnimation.DecelerateInterpolator)
-                        )
+                            animationSpec = tween(durationMillis = 420, easing = EncoreAnimation.DecelerateInterpolator)
+                        ) + slideOutVertically(
+                            animationSpec = tween(durationMillis = 480, easing = EncoreAnimation.DecelerateInterpolator)
+                        ) { full -> -full / 6 }
                         )
                 },
                 label = "coolLineCrossfade",
