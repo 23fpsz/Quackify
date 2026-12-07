@@ -5,8 +5,11 @@ import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 import com.quackify.backend.core.util.runSuspendCatching
 
-/** The origin the Spotify signup pages live on. */
+/** The origins the signup pages live on. */
 private const val ACCOUNTS_ORIGIN = "https://accounts.spotify.com"
+
+/** The current signup form is served from the www marketing host. */
+private const val WWW_ORIGIN = "https://www.spotify.com"
 
 /**
  * The signup form's birth-month dropdown, restyled: the stock `<select>`
@@ -20,15 +23,17 @@ private const val ACCOUNTS_ORIGIN = "https://accounts.spotify.com"
 object SignupMonthPicker {
 
     /**
-     * Registers the picker at document-start on the accounts origin, ahead of
-     * the page's own scripts. Returns false when the WebView provider does
-     * not support document-start injection; the caller then falls back to
-     * evaluating [CONTENT] from `onPageStarted` on accounts pages.
+     * Registers the picker at document-start on the accounts and www
+     * origins, ahead of the page's own scripts. On www the script itself
+     * bails unless the path looks like the signup form. Returns false when
+     * the WebView provider does not support document-start injection; the
+     * caller then falls back to evaluating [CONTENT] from `onPageStarted`
+     * on signup pages.
      */
     fun install(view: WebView): Boolean {
         if (!WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) return false
         return runSuspendCatching {
-            WebViewCompat.addDocumentStartJavaScript(view, CONTENT, setOf(ACCOUNTS_ORIGIN))
+            WebViewCompat.addDocumentStartJavaScript(view, CONTENT, setOf(ACCOUNTS_ORIGIN, WWW_ORIGIN))
         }.isSuccess
     }
 
@@ -37,6 +42,11 @@ object SignupMonthPicker {
           if (window.__scmInstalled === true) {
             try { window.AndroidBridge?.onMonthInject?.('already-installed', ''); } catch (e) {}
             return 'already-installed';
+          }
+
+          if (location.hostname === 'www.spotify.com' &&
+              location.pathname.toLowerCase().indexOf('signup') < 0) {
+            return 'not-signup';
           }
 
           const MAX_WAIT_MS = 15000;
