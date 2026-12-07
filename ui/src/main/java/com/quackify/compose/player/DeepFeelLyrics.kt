@@ -26,7 +26,6 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.translate
-import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.lerp
@@ -802,12 +801,22 @@ internal fun Modifier.npvMeshShimmerBackdrop(
         drawNpvMeshPools(kit, clock.value, mask)
         val sweepPhase = (clock.value % 0.5f) / 0.5f
         val sweepCenterY = h * (-0.3f + 1.6f * sweepPhase)
-        translate(top = sweepCenterY) {
-            drawRect(
-                brush = sweep,
-                topLeft = Offset(0f, -bandHalf),
-                size = Size(w, bandHalf * 2f)
-            )
+        // The band is clipped to its own span inside the backdrop: without
+        // the clip its strongest part rides past the surface and paints
+        // whatever sits above it — the status bar, the shelves — as a plain
+        // white slab that visibly does not blend with anything.
+        val bandTop = (sweepCenterY - bandHalf).coerceIn(0f, h)
+        val bandBottom = (sweepCenterY + bandHalf).coerceIn(0f, h)
+        if (bandBottom > bandTop) {
+            clipRect(left = 0f, top = bandTop, right = w, bottom = bandBottom) {
+                translate(top = sweepCenterY) {
+                    drawRect(
+                        brush = sweep,
+                        topLeft = Offset(0f, -bandHalf),
+                        size = Size(w, bandHalf * 2f)
+                    )
+                }
+            }
         }
     }
 }
@@ -854,15 +863,24 @@ internal fun Modifier.tabletWaveBackdrop(
         val clock = phases.clock.value
         drawNpvMeshPools(kit, clock, mask)
         // The shimmer sweep: a band of light crossing the mesh on the
-        // diagonal, one pass per two loops, translated into place.
+        // diagonal, one pass per two loops, translated into place. The
+        // clip keeps the band inside the backdrop — unclipped, its
+        // strongest part paints past the surface over the shelves and the
+        // status bar as a plain white slab.
         val sweepPhase = (clock % 0.5f) / 0.5f
         val sweepCenterX = w * (-0.3f + 1.6f * sweepPhase)
-        translate(left = sweepCenterX) {
-            drawRect(
-                brush = sweep,
-                topLeft = Offset(-bandHalf, 0f),
-                size = Size(bandHalf * 2f, h)
-            )
+        val bandLeft = (sweepCenterX - bandHalf).coerceIn(0f, w)
+        val bandRight = (sweepCenterX + bandHalf).coerceIn(0f, w)
+        if (bandRight > bandLeft) {
+            clipRect(left = bandLeft, top = 0f, right = bandRight, bottom = h) {
+                translate(left = sweepCenterX) {
+                    drawRect(
+                        brush = sweep,
+                        topLeft = Offset(-bandHalf, 0f),
+                        size = Size(bandHalf * 2f, h)
+                    )
+                }
+            }
         }
 
         for (sheet in phases.sheets) {

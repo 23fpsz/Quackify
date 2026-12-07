@@ -95,11 +95,15 @@ fun ShimmerBlock(
         modifier = modifier
             .clip(shape)
             .drawWithCache {
-                // The gradient is built once per size in local coordinates
-                // and translated to its sweeping position on every repaint:
-                // translating a linear gradient moves it exactly, so the
-                // sweep reads identically without rebuilding the brush
-                // (and its boxed colour list) on every frame.
+                // The gradient is built once per size in local coordinates.
+                // The draw then shifts the canvas by the sweep position and
+                // hands the rect the OPPOSITE offset, so the rect stays put
+                // on screen while only the gradient travels underneath —
+                // that is the sweep the eye follows. Translating the rect
+                // together with the gradient (the first cut of this cache)
+                // moved them as one rigid picture: the highlight never
+                // crossed the block, and the parts of the block the moving
+                // rect left behind were never painted at all.
                 val sweep = size.width * 1.6f + size.height
                 val brush = Brush.linearGradient(
                     colors = listOf(base, highlight, base),
@@ -109,7 +113,7 @@ fun ShimmerBlock(
                 onDrawBehind {
                     val startX = -sweep + (size.width + sweep) * phase.value
                     translate(left = startX) {
-                        drawRect(brush = brush)
+                        drawRect(brush = brush, topLeft = Offset(-startX, 0f))
                     }
                 }
             }
