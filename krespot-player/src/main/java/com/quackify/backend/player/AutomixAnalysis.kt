@@ -801,7 +801,20 @@ private class PcmTap : BaseAudioProcessor() {
         synchronized(lock) { return count }
     }
 
-    fun snapshot(): FloatArray = synchronized(lock) { buffer.copyOf(count) }
+    /**
+     * The window's PCM copy. The copy taken, the tap lets the raw buffer go:
+     * the decoded window can run to megabytes and nothing reads it again
+     * until the next window's start() carves a fresh one, so holding it
+     * between analyses only parks memory that is already spent.
+     */
+    fun snapshot(): FloatArray = synchronized(lock) {
+        val copy = buffer.copyOf(count)
+        buffer = FloatArray(0)
+        count = 0
+        decimSum = 0f
+        decimStep = 0
+        return copy
+    }
 
     private companion object {
         const val DECIMATION = 4
@@ -859,6 +872,7 @@ private object GridCache {
         synchronized(lock) {
             memory.remove(key)
             memory[key] = grid
+            trimToLimit(memory)
         }
         return grid
     }
@@ -867,6 +881,7 @@ private object GridCache {
         synchronized(lock) {
             memory.remove(key)
             memory[key] = grid
+            trimToLimit(memory)
         }
         runSuspendCatching {
             val prefs = AppPrefs.prefs(context, STORE)
@@ -938,12 +953,28 @@ private object GridCache {
     }
 
     fun putPacked(context: Context, key: String, packed: DoubleArray) {
-        synchronized(lock) { memoryPacked[key] = packed }
+        synchronized(lock) {
+            memoryPacked.remove(key)
+            memoryPacked[key] = packed
+            trimToLimit(memoryPacked)
+        }
     }
 
     fun getPacked(context: Context, key: String): DoubleArray? {
         synchronized(lock) { memoryPacked[key]?.let { return it } }
         return null
+    }
+
+    /**
+     * The in-memory mirrors hold at most the store's own limit, oldest
+     * first: an unbounded session of grids and packed windows would only
+     * ever grow, and every evicted entry still answers through the persisted
+     * store (or the planner plans without points, which it always could).
+     */
+    private fun <K, V> trimToLimit(map: LinkedHashMap<K, V>) {
+        while (map.size > LIMIT) {
+            map.remove(map.keys.first())
+        }
     }
 
     private fun touchIndex(prefs: AppPrefs.Prefs, editor: AppPrefs.Editor, key: String) {
