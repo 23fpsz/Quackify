@@ -1007,6 +1007,23 @@
     <string name="system_bars_desc_status">Status bar only</string>
     <string name="system_bars_desc_nav">Navigation bar only</string>
     <string name="system_bars_desc_none">Hidden (fullscreen)</string>
+    <!-- Restored verbatim from before the Realtime Connect sync commit
+         dropped them: its strings edit deleted thirteen unrelated rows
+         while adding its own two, leaving every screen that still reads
+         them (Playback settings, Local Files filters, the loudness
+         picker) without their labels. -->
+    <string name="volume_normalization">Volume normalization</string>
+    <string name="volume_normalization_subtitle">Sets every track to the same perceived loudness, the way the global players do.</string>
+    <string name="volume_normalization_target_subtitle">The loudness every track is brought to.</string>
+    <string name="target_loudness">Target loudness</string>
+    <string name="loudness_target_loud">Loud</string>
+    <string name="loudness_target_balanced">Balanced</string>
+    <string name="loudness_target_quiet">Quiet</string>
+    <string name="loudness_target_very_quiet">Very quiet</string>
+    <string name="local_files_filter_source">Source</string>
+    <string name="local_files_filter_file_type">File type</string>
+    <string name="local_files_all_formats">All formats</string>
+    <string name="local_files_no_matches">Nothing matches the current filters</string>
     <string name="local_files_header_count">%1$d files • %2$s</string>
     <string name="realtime_connect_sync">Realtime Connect sync</string>
     <string name="realtime_connect_sync_subtitle">Sync queue, shuffle order, and play state in real time across Spotify Connect devices</string>
