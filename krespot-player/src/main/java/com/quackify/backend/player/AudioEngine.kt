@@ -356,7 +356,7 @@ internal class AudioEngine(
                 if (reused) "licence reused for '${source.fileId.take(12)}' and its ${licensedFiles.size} sibling(s)"
                 else "audio drm session asked for '${source.fileId.take(12)}'"
             )
-            gainFactor = 10.0.pow(gainDb / 20.0).toFloat().coerceIn(0f, 1f)
+            gainFactor = serverGainLinear(gainDb)
             durationMs = totalMs
             announced = false
             lastItemUri = uri
@@ -466,9 +466,16 @@ internal class AudioEngine(
         if (!added) return false
         if (uri.isNotBlank()) itemDurations[uri] = totalMs
         if (heldForFade) {
-            spareGainFactor = 10.0.pow(gainDb / 20.0).toFloat().coerceIn(0f, 1f)
+            spareGainFactor = serverGainLinear(gainDb)
+            // The spare must exist before a cache hit can land on its gain
+            // processor: the first crossfade would otherwise build it too
+            // late and drop the correction on the floor.
+            runOnMain { ensureSparePlayer() }
             normalizeQueued(Cut.Catalogue(source, uri), totalMs, whileOn) { db ->
-                spareGain?.setTargetDb(db)
+                // A late measurement may land after the crossfade already
+                // handed the session over: the processor serving the uri
+                // by then is the session's, not the spare's.
+                if (lastItemUri == uri) sessionGain?.setTargetDb(db) else spareGain?.setTargetDb(db)
             }
             crossfadeEngine()?.hold(item, totalMs, spec, stillWanted)
             log.i(
@@ -477,7 +484,11 @@ internal class AudioEngine(
             )
         } else {
             normalizeQueued(Cut.Catalogue(source, uri), totalMs, whileOn) { db ->
-                pendingGain = uri to db
+                // The parked correction is for the plain playlist advance,
+                // but a measurement that outlives the current track must
+                // land on the session directly: after the auto transition
+                // there is no consumer left for the parked value.
+                if (lastItemUri == uri) sessionGain?.setTargetDb(db) else pendingGain = uri to db
             }
             log.i("audio queued next '$uri' '${source.fileId.take(12)}' " +
                     if (source.seektable.pssh.isNotBlank()) "drm" else "clear"
@@ -605,14 +616,17 @@ internal class AudioEngine(
         if (uri.isNotBlank()) itemDurations[uri] = totalMs
         if (heldForFade) {
             spareGainFactor = 1f
+            // Same first-crossfade guard as the catalogue queue: the gain
+            // voice has to exist before a cache hit can reach it.
+            runOnMain { ensureSparePlayer() }
             normalizeQueued(Cut.Alternate(stream, uri), totalMs, whileOn) { db ->
-                spareGain?.setTargetDb(db)
+                if (lastItemUri == uri) sessionGain?.setTargetDb(db) else spareGain?.setTargetDb(db)
             }
             crossfadeEngine()?.hold(item, totalMs, spec, stillWanted)
             log.i("audio held next '$uri' on the alternate stream for a crossfade")
         } else {
             normalizeQueued(Cut.Alternate(stream, uri), totalMs, whileOn) { db ->
-                pendingGain = uri to db
+                if (lastItemUri == uri) sessionGain?.setTargetDb(db) else pendingGain = uri to db
             }
             log.i("audio queued next '$uri' on the alternate stream")
         }
@@ -832,9 +846,22 @@ internal class AudioEngine(
     }
 
     fun retune(gainDb: Double) {
+        if (loudness.enabled()) {
+            // The local normalizer owns the correction while it is on: the
+            // server's own gain must never ride on top of it.
+            return
+        }
         gainFactor = 10.0.pow(gainDb / 20.0).toFloat().coerceIn(0f, 1f)
         applyVolume()
     }
+
+    /**
+     * The server's own normalization factor, or unity while the local
+     * normalizer is on: the two corrections must never stack, and the
+     * local answer is the finer one.
+     */
+    private fun serverGainLinear(gainDb: Double): Float =
+        if (loudness.enabled()) 1f else 10.0.pow(gainDb / 20.0).toFloat().coerceIn(0f, 1f)
 
     fun rate(mult: Float) {
         val clamped = mult.coerceIn(0.5f, 3.5f)

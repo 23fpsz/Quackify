@@ -21,8 +21,13 @@ enum LoudnessStatus {
 };
 
 /*
- * One measurement of a mono window: the integrated programme loudness
- * and the true peak, both under ITU-R BS.1770-4 / EBU R128.
+ * One measurement of a window: the integrated programme loudness
+ * and the true peak, both under ITU-R BS.1770-4 / EBU R128. The PCM a
+ * window carries is interleaved across its channels, and the standard's
+ * channel summation - each channel K-weighted on its own, the energies
+ * summed - is what the core implements: folding the channels down to
+ * mono first would shave up to 6 dB off the answer and could cancel an
+ * out-of-phase pair outright.
  */
 struct LoudnessMeasure {
     int status;
@@ -33,14 +38,15 @@ struct LoudnessMeasure {
 
 /*
  * The streaming face of the measurement, three calls per window: begin
- * once with the rate, chunk the mono PCM through as it decodes (a
- * chunk is any size the caller finds convenient), end once for the
- * answer. All state - the K-weighting biquads, the 100 ms hop
- * accumulators behind the 400 ms gating blocks, and the true-peak
- * oversampler's cross-chunk context - lives inside the opaque state, so
- * the peak memory is the state itself, never the track.
+ * once with the rate and the channel count, chunk the interleaved PCM
+ * through as it decodes (a chunk is any whole number of frames the
+ * caller finds convenient), end once for the answer. All state - the
+ * per-channel K-weighting biquads, the 100 ms hop accumulators behind
+ * the 400 ms gating blocks, and the per-channel true-peak oversamplers'
+ * cross-chunk context - lives inside the opaque state, so the peak
+ * memory is the state itself, never the track.
  */
-void* loudness_begin(int sample_rate);
+void* loudness_begin(int sample_rate, int channels);
 
 int loudness_chunk(void* state, const float* pcm, long frames);
 

@@ -10,6 +10,9 @@ namespace {
 
 const double PI = 3.141592653589793;
 
+/* No real music layout carries more; a larger count is junk data. */
+const int MAX_CHANNELS = 16;
+
 /*
  * The K-weighting cascade: the stage parameters are the ones every
  * BS.1770-4 implementation re-derives its biquads from (the same numbers
@@ -120,8 +123,10 @@ public:
      * and the cross-chunk context below keeps every interior output
      * whole across feed boundaries.
      */
-    void feed(const float* pcm, long frames) {
-        history_.insert(history_.end(), pcm, pcm + frames);
+    void feed(const float* pcm, long frames, int stride) {
+        for (long i = 0; i < frames; ++i) {
+            history_.push_back(pcm[i * stride]);
+        }
         const long held = static_cast<long>(history_.size());
         const long end = base_ + held;
         for (long output = evaluated_; output + RADIUS < end; ++output) {
@@ -163,32 +168,38 @@ private:
 };
 
 /*
- * The whole measurement's state: the weighting filters, the 100 ms hop
- * accumulators that roll up into 400 ms gating blocks, the oversampler,
- * and the bookkeeping of how far the signal has run.
+ * The whole measurement's state: the per-channel weighting filters, the
+ * 100 ms hop accumulators that roll up into 400 ms gating blocks, the
+ * per-channel oversamplers, and the bookkeeping of how far the signal
+ * has run. BS.1770-4 weights every channel on its own and sums the
+ * energies, so the biquads - and their filter memories - can never be
+ * shared between channels.
  */
 struct LoudnessState {
     int rate = 48000;
-    Biquad shelf;
-    Biquad pass;
+    int channels = 1;
+    std::vector<Biquad> shelf;
+    std::vector<Biquad> pass;
     long hop_frames = 0;
     long hop_filled = 0;
     double hop_sum = 0.0;
     double hops[4] = {0.0, 0.0, 0.0, 0.0};
     long hops_stored = 0;
     std::vector<double> blocks;
-    Oversampler oversampler;
+    std::vector<Oversampler> oversampler;
 };
 
 }  // namespace
 
-extern "C" void* loudness_begin(int sample_rate) {
-    if (sample_rate <= 0) return nullptr;
+extern "C" void* loudness_begin(int sample_rate, int channels) {
+    if (sample_rate <= 0 || channels <= 0 || channels > MAX_CHANNELS) return nullptr;
     auto* state = new (std::nothrow) LoudnessState();
     if (state == nullptr) return nullptr;
     state->rate = sample_rate;
-    state->shelf = high_shelf(static_cast<double>(sample_rate));
-    state->pass = high_pass(static_cast<double>(sample_rate));
+    state->channels = channels;
+    state->shelf.assign(channels, high_shelf(static_cast<double>(sample_rate)));
+    state->pass.assign(channels, high_pass(static_cast<double>(sample_rate)));
+    state->oversampler.resize(channels);
     state->hop_frames = static_cast<long>(0.1 * sample_rate);
     return state;
 }
@@ -197,11 +208,19 @@ extern "C" int loudness_chunk(void* handle, const float* pcm, long frames) {
     if (handle == nullptr || pcm == nullptr) return LDW_ERR_NULL;
     if (frames <= 0) return LDW_OK;
     auto* state = static_cast<LoudnessState*>(handle);
-    state->oversampler.feed(pcm, frames);
+    const int channels = state->channels;
+    for (int channel = 0; channel < channels; ++channel) {
+        state->oversampler[channel].feed(pcm + channel, frames, channels);
+    }
     for (long frame = 0; frame < frames; ++frame) {
-        const double weighted = state->shelf.process(pcm[frame]);
-        const double filtered = state->pass.process(weighted);
-        state->hop_sum += filtered * filtered;
+        const float* samples = pcm + frame * channels;
+        double energy = 0.0;
+        for (int channel = 0; channel < channels; ++channel) {
+            const double weighted = state->shelf[channel].process(samples[channel]);
+            const double filtered = state->pass[channel].process(weighted);
+            energy += filtered * filtered;
+        }
+        state->hop_sum += energy;
         ++state->hop_filled;
         if (state->hop_filled >= state->hop_frames) {
             state->hops[state->hops_stored % 4] = state->hop_sum / state->hop_filled;
@@ -225,7 +244,10 @@ extern "C" int loudness_end(void* handle, struct LoudnessMeasure* out, char* log
     }
     auto* state = static_cast<LoudnessState*>(handle);
     std::vector<double> blocks = state->blocks;
-    const double peak = state->oversampler.peak();
+    double peak = 0.0;
+    for (const Oversampler& overs : state->oversampler) {
+        if (overs.peak() > peak) peak = overs.peak();
+    }
     delete state;
     if (out == nullptr) {
         report(log_buffer, log_capacity, "the measure destination is null");

@@ -25,12 +25,13 @@ import com.quackify.backend.core.log.Logs
 private val log = Logs.of(Logs.Module.PLAYER)
 
 /**
- * The JNI face of the native loudness core. The measurement streams: the
- * state opens with the sample rate, the decoded PCM walks through in
- * chunks as it arrives, and the final call returns the integrated
- * loudness and the true peak with the status riding first. Nothing here
- * shares code or state with the automix engine — the decibel answers
- * the limiter trusts come from this library alone.
+ * The JNI face of the native loudness core. The measurement streams: a
+ * [Session] opens with the sample rate and the channel count, the
+ * interleaved decoded PCM walks through in chunks as it arrives, and the
+ * closing call returns the integrated loudness and the true peak with
+ * the status riding first. Nothing here shares code or state with the
+ * automix engine — the decibel answers the limiter trusts come from this
+ * library alone.
  */
 internal object LoudnessNative {
 
@@ -59,50 +60,68 @@ internal object LoudnessNative {
     }
 
     /**
-     * One window's integrated loudness and true peak over the chunked
-     * mono PCM. Null means the arguments never reached the core — a dead
-     * rate or an empty window — which the caller reads as "nothing to
-     * say", never as a failure to surface.
+     * Opens one window's measurement, or null when the arguments never
+     * reached the core — a dead rate, a dead channel count, a missing
+     * library — which the caller reads as "nothing to say", never as a
+     * failure to surface.
      */
-    fun measure(chunks: List<FloatArray>, sampleRate: Int): Measure? {
+    fun open(sampleRate: Int, channels: Int): Session? {
         if (!available()) return null
-        if (chunks.isEmpty() || sampleRate <= 0) return null
-        return runCatching {
-            val handle = beginMeasurement(sampleRate)
-            if (handle == 0L) return null
-            var finished = false
-            try {
-                for (chunk in chunks) {
-                    if (chunkMeasurement(handle, chunk) != 0) return null
-                }
-                val packed = finishMeasurement(handle) ?: return null.also { finished = true }
-                finished = true
-                if (packed.size != MEASURE_DOUBLES) return null
+        if (sampleRate <= 0 || channels <= 0) return null
+        return runCatching { beginMeasurement(sampleRate, channels) }
+            .onFailure { error -> log.w("loudness native call failed: ${error.message}") }
+            .getOrNull()?.takeIf { it != 0L }?.let { handle -> Session(handle) }
+    }
+
+    /**
+     * The window's own streaming handle: the PCM of every channel rides
+     * interleaved through [feed] in whole frames, and [finish] settles
+     * the answer and closes the state. A walk abandoned before the end
+     * must call [abandon] — the state holds buffers the native side
+     * would otherwise leak.
+     */
+    internal class Session(private val handle: Long) {
+
+        /** Feeds one chunk of interleaved PCM; false means the core refused it. */
+        fun feed(chunk: FloatArray): Boolean {
+            if (handle == 0L) return false
+            if (chunk.isEmpty()) return true
+            return runCatching { chunkMeasurement(handle, chunk) }
+                .onFailure { error -> log.w("loudness native call failed: ${error.message}") }
+                .getOrDefault(1) == 0
+        }
+
+        /**
+         * The window's answer, or null when nothing was measured. The
+         * call owns the state: after it returns the handle is spent, on
+         * success and on refusal alike.
+         */
+        fun finish(): Measure? = runCatching { finishMeasurement(handle) }
+            .onFailure { error -> log.w("loudness native call failed: ${error.message}") }
+            .getOrNull()
+            ?.takeIf { packed -> packed.size == MEASURE_DOUBLES }
+            ?.let { packed ->
                 Measure(
                     status = packed[0].toInt(),
                     lufs = packed[1],
                     truePeakDb = packed[2],
                     blocks = packed[3].toLong(),
                 )
-            } finally {
-                if (!finished) discard(handle)
             }
-        }.onFailure { error ->
-            log.w("loudness native call failed: ${error.message}")
-        }.getOrNull()
+
+        /** The escape hatch for a measurement abandoned mid-stream. */
+        fun abandon() {
+            if (handle == 0L) return
+            runCatching { discard(handle) }
+        }
     }
 
-    private external fun beginMeasurement(sampleRate: Int): Long
+    private external fun beginMeasurement(sampleRate: Int, channels: Int): Long
 
     private external fun chunkMeasurement(handle: Long, pcm: FloatArray): Int
 
     private external fun finishMeasurement(handle: Long): DoubleArray?
 
-    /**
-     * The escape hatch for a measurement abandoned mid-stream: the state
-     * holds buffers the end call would otherwise free, so a cancelled
-     * walk still closes them.
-     */
     private external fun discard(handle: Long)
 
     private const val MEASURE_DOUBLES = 4

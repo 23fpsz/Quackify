@@ -72,29 +72,53 @@ internal class GainProcessor : BaseAudioProcessor() {
     override fun queueInput(inputBuffer: ByteBuffer) {
         val floatEncoding = inputAudioFormat.encoding == C.ENCODING_PCM_FLOAT
         val bytesPerSample = if (floatEncoding) 4 else 2
-        val frames = inputBuffer.remaining() / bytesPerSample
+        val channels = inputAudioFormat.channelCount.coerceAtLeast(1)
+        val frameBytes = bytesPerSample * channels
+        val frames = if (frameBytes > 0) inputBuffer.remaining() / frameBytes else 0
         if (rampFramesLeft <= 0L && abs(targetLinear - currentLinear) > 1e-5f) {
             val rate = inputAudioFormat.sampleRate
             rampFramesLeft = if (rate > 0) rate.toLong() * RAMP_MS / 1000L else frames.toLong().coerceAtLeast(1L)
         }
         val step = if (rampFramesLeft > 0L) (targetLinear - currentLinear) / rampFramesLeft else 0f
         val replaced = replaceOutputBuffer(inputBuffer.remaining())
+        // The walk advances once per frame, not once per sample: a frame's
+        // channels share one gain so the image never tilts, and a stereo
+        // ramp keeps its whole [RAMP_MS] instead of halving it.
+        var walked = 0
         if (floatEncoding) {
+            while (inputBuffer.remaining() >= frameBytes) {
+                val frameGain = currentLinear
+                for (channel in 0 until channels) {
+                    val sample = inputBuffer.float
+                    replaced.putFloat(limit(sample * frameGain))
+                }
+                currentLinear += step
+                ++walked
+            }
             while (inputBuffer.hasRemaining()) {
                 val sample = inputBuffer.float
                 replaced.putFloat(limit(sample * currentLinear))
-                currentLinear += step
             }
         } else {
+            while (inputBuffer.remaining() >= frameBytes) {
+                val frameGain = currentLinear
+                for (channel in 0 until channels) {
+                    val sample = inputBuffer.short / 32768f
+                    val limited = limit(sample * frameGain)
+                    val bits = (limited * 32767f).toInt().coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt())
+                    replaced.putShort(bits.toShort())
+                }
+                currentLinear += step
+                ++walked
+            }
             while (inputBuffer.hasRemaining()) {
                 val sample = inputBuffer.short / 32768f
                 val limited = limit(sample * currentLinear)
                 val bits = (limited * 32767f).toInt().coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt())
                 replaced.putShort(bits.toShort())
-                currentLinear += step
             }
         }
-        rampFramesLeft = (rampFramesLeft - frames).coerceAtLeast(0L)
+        rampFramesLeft = (rampFramesLeft - walked).coerceAtLeast(0L)
         if (rampFramesLeft == 0L) currentLinear = targetLinear
         replaced.flip()
     }

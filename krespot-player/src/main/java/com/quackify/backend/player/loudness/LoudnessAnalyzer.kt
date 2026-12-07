@@ -63,12 +63,13 @@ private val log = Logs.of(Logs.Module.PLAYER)
 /**
  * Measures one cut's loudness on the device: a hidden muted player
  * decodes the cut through the normal DRM pipeline while a pass-through
- * audio processor taps the decoded PCM at its own sample rate, and the
- * native core streams it in chunks - never holding more than a chunk of
- * the track in flight. The whole track is the window when the budget
- * allows it; a long track on a slow decode falls back to a 60-second
- * middle window and the answer is flagged partial. A generation counter
- * cancels the walk the moment the caller moves on.
+ * audio processor taps the decoded PCM - every channel of every frame,
+ * interleaved, at its own sample rate - and the native core streams it in
+ * chunks, never holding more than a chunk of the track in flight. The
+ * whole track is the window when the budget allows it; a long track on
+ * a slow decode falls back to a 60-second middle window and the answer
+ * is flagged partial. A generation counter cancels the walk the moment
+ * the caller moves on.
  */
 internal class LoudnessAnalyzer(private val context: Context) {
 
@@ -110,36 +111,46 @@ internal class LoudnessAnalyzer(private val context: Context) {
         val windowSec = if (partial) PARTIAL_WINDOW_SECONDS else durationSec
         val fromSec = if (partial) (durationSec - PARTIAL_WINDOW_SECONDS) / 2.0 else 0.0
         val startedAt = SystemClock.elapsedRealtime()
-        val chunks = mutableListOf<FloatArray>()
-        val rate = mutex.withLock {
-            decodeChunked(cut, fromSec, windowSec, budgetMs, token, stillWanted) { chunk, sampleRate ->
-                chunks += chunk
-                sampleRate
+        var session: LoudnessNative.Session? = null
+        var settled = false
+        try {
+            val decoded = mutex.withLock {
+                decodeChunked(cut, fromSec, windowSec, budgetMs, token, stillWanted) { chunk, rate, channels ->
+                    val live = session
+                        ?: LoudnessNative.open(rate, channels)?.also { session = it }
+                        ?: return@decodeChunked false
+                    live.feed(chunk)
+                }
+            }
+            if (!decoded) return null
+            if (!stillWanted()) return null
+            settled = true
+            val measured = session?.finish()
+            val entry = when {
+                measured == null -> null
+                measured.ok() -> LoudnessEntry(
+                    lufs = measured.lufs,
+                    truePeakDb = measured.truePeakDb,
+                    partial = partial,
+                    measuredAt = System.currentTimeMillis(),
+                )
+                measured.silent() -> LoudnessEntry(
+                    lufs = SILENT_LUFS,
+                    truePeakDb = SILENT_TP_DB,
+                    partial = partial,
+                    measuredAt = System.currentTimeMillis(),
+                )
+                else -> null
             } ?: return null
+            log.i(
+                "loudness: '${cut.uri.takeLast(12)}' measured ${"%.1f".format(entry.lufs)} LUFS " +
+                    "tp=${"%.1f".format(entry.truePeakDb)} dBTP partial=${entry.partial} " +
+                    "in ${SystemClock.elapsedRealtime() - startedAt}ms"
+            )
+            return entry
+        } finally {
+            if (!settled) session?.abandon()
         }
-        val measured = LoudnessNative.measure(chunks, rate) ?: return null
-        if (!stillWanted()) return null
-        val entry = when {
-            measured.ok() -> LoudnessEntry(
-                lufs = measured.lufs,
-                truePeakDb = measured.truePeakDb,
-                partial = partial,
-                measuredAt = System.currentTimeMillis(),
-            )
-            measured.silent() -> LoudnessEntry(
-                lufs = SILENT_LUFS,
-                truePeakDb = SILENT_DB,
-                partial = partial,
-                measuredAt = System.currentTimeMillis(),
-            )
-            else -> null
-        } ?: return null
-        log.i(
-            "loudness: '${cut.uri.takeLast(12)}' measured ${"%.1f".format(entry.lufs)} LUFS " +
-                "tp=${"%.1f".format(entry.truePeakDb)} dBTP partial=${entry.partial} " +
-                "in ${SystemClock.elapsedRealtime() - startedAt}ms"
-        )
-        return entry
     }
 
     private suspend fun decodeChunked(
@@ -149,15 +160,15 @@ internal class LoudnessAnalyzer(private val context: Context) {
         budgetMs: Long,
         token: Long,
         stillWanted: () -> Boolean,
-        onChunk: (FloatArray, Int) -> Unit,
-    ): Int? = withContext(Dispatchers.Main) {
-        if (token != generation.get() || !stillWanted()) return@withContext null
+        onChunk: (FloatArray, Int, Int) -> Boolean,
+    ): Boolean = withContext(Dispatchers.Main) {
+        if (token != generation.get() || !stillWanted()) return@withContext false
         val p = ensurePlayer()
         val item = when (cut) {
             is Cut.Catalogue -> {
                 if (LicenseGate.cooling()) {
                     log.i("loudness: skipped for '${cut.uri.takeLast(12)}', the licence endpoint is cooling down")
-                    return@withContext null
+                    return@withContext false
                 }
                 val keySetId = runSuspendCatching { offlineKeySetFor(cut.source) }.getOrNull()
                 MediaItem.Builder()
@@ -180,7 +191,7 @@ internal class LoudnessAnalyzer(private val context: Context) {
                 val stream = YtStreamTable.of(cut.cacheKey)
                 if (stream == null) {
                     log.w("loudness: the alternate for '${cut.uri.takeLast(12)}' left the table, no window")
-                    return@withContext null
+                    return@withContext false
                 }
                 MediaItem.Builder()
                     .setMediaId(cut.uri)
@@ -199,31 +210,34 @@ internal class LoudnessAnalyzer(private val context: Context) {
             p.playWhenReady = true
             val deadline = SystemClock.elapsedRealtime() + budgetMs
             while (SystemClock.elapsedRealtime() < deadline) {
-                if (token != generation.get() || !stillWanted()) return@withContext null
+                if (token != generation.get() || !stillWanted()) return@withContext false
                 val rate = tap.sessionRate
+                val channels = tap.sessionChannels
                 val collected = tap.collected()
                 val error = p.playerError
                 when {
                     error != null -> {
                         log.w("loudness decode failed for '${cut.uri.takeLast(12)}': ${error.errorCodeName}")
-                        return@withContext null
+                        return@withContext false
                     }
-                    rate > 0 && collected >= CHUNK_SECONDS * rate -> {
-                        onChunk(tap.drain(), rate)
+                    rate > 0 && channels > 0 && collected >= CHUNK_SECONDS * rate -> {
+                        if (!onChunk(tap.drain(), rate, channels)) return@withContext false
                     }
                     p.playbackState == Player.STATE_ENDED -> {
-                        if (rate > 0 && collected > 0) onChunk(tap.drain(), rate)
-                        return@withContext rate
+                        if (rate > 0 && channels > 0 && collected > 0) {
+                            if (!onChunk(tap.drain(), rate, channels)) return@withContext false
+                        }
+                        return@withContext true
                     }
                     p.playbackState == Player.STATE_IDLE && collected == 0 -> {
                         log.w("loudness decode never started for '${cut.uri.takeLast(12)}'")
-                        return@withContext null
+                        return@withContext false
                     }
                 }
                 delay(POLL_MS.milliseconds)
             }
             log.w("loudness decode timed out for '${cut.uri.takeLast(12)}'")
-            null
+            false
         } finally {
             runSuspendCatching {
                 p.playWhenReady = false
@@ -282,16 +296,15 @@ internal class LoudnessAnalyzer(private val context: Context) {
         const val CHUNK_SECONDS = 30.0
         const val DECODE_SPEED = 2f
         const val POLL_MS = 200L
-        const val SILENT_LUFS = -1200.0
-        const val SILENT_DB = -1200.0
     }
 }
 
 /**
- * Pass-through sink processor that keeps a mono copy of every decoded
- * frame at the session's own rate - the loudness answer depends on the
- * full band, so no decimation happens here. Runs on the audio thread;
- * the polling reader only ever touches the volatile counters and the
+ * Pass-through sink processor that keeps an interleaved copy of every
+ * decoded frame - all of its channels, at the session's own rate - the
+ * loudness answer depends on each channel's own weighting, so nothing
+ * is folded, decimated or dropped here. Runs on the audio thread; the
+ * polling reader only ever touches the volatile counters and the
  * swapped-out drains.
  */
 private class LoudnessTap : BaseAudioProcessor() {
@@ -310,10 +323,15 @@ private class LoudnessTap : BaseAudioProcessor() {
     var sessionRate = 0
         private set
 
+    @Volatile
+    var sessionChannels = 0
+        private set
+
     override fun onConfigure(inputAudioFormat: AudioProcessor.AudioFormat): AudioProcessor.AudioFormat {
         channels = inputAudioFormat.channelCount
         encoding = inputAudioFormat.encoding
         sessionRate = inputAudioFormat.sampleRate
+        sessionChannels = channels
         return inputAudioFormat
     }
 
@@ -334,20 +352,18 @@ private class LoudnessTap : BaseAudioProcessor() {
         val base = input.position()
         synchronized(lock) {
             for (frame in 0 until frames) {
-                var mono = 0f
                 val offset = base + frame * frameBytes
                 for (channel in 0 until channels) {
-                    mono += if (encoding == C.ENCODING_PCM_FLOAT) {
+                    val sample = if (encoding == C.ENCODING_PCM_FLOAT) {
                         input.getFloat(offset + channel * 4)
                     } else {
                         input.getShort(offset + channel * 2) / 32768f
                     }
+                    if (count >= buffer.size) {
+                        buffer = buffer.copyOf(maxOf(buffer.size * 2, count + 8192))
+                    }
+                    buffer[count++] = sample
                 }
-                mono /= channels
-                if (count >= buffer.size) {
-                    buffer = buffer.copyOf(maxOf(buffer.size * 2, count + 8192))
-                }
-                buffer[count++] = mono
             }
         }
     }
@@ -359,9 +375,8 @@ private class LoudnessTap : BaseAudioProcessor() {
         }
     }
 
-    fun collected(): Int {
-        synchronized(lock) { return count }
-    }
+    /** How many whole frames sit in the tap right now. */
+    fun collected(): Int = synchronized(lock) { if (channels > 0) count / channels else 0 }
 
     fun drain(): FloatArray = synchronized(lock) {
         val chunk = buffer.copyOf(count)
@@ -370,6 +385,7 @@ private class LoudnessTap : BaseAudioProcessor() {
     }
 
     private companion object {
-        const val CHUNK_SECONDS_ESTIMATE = 2 * 48000
+        /* Two seconds of interleaved stereo, the size a chunk starts at. */
+        const val CHUNK_SECONDS_ESTIMATE = 2 * 48000 * 2
     }
 }

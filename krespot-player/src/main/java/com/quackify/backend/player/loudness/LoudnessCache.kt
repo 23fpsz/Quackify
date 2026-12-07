@@ -29,8 +29,21 @@ import kotlin.math.abs
 private const val STORE = "quackify.loudness"
 private const val KEY_INDEX = "loudness.keys"
 private const val LIMIT = 200
-private const val CACHE_VERSION = 1
+
+/*
+ * The cache's shape changed with the channel summation: the entries the
+ * mono-downmix engine wrote read up to 6 LU low, so a reader of an old
+ * entry would over-correct on the first play. Bumping the version
+ * turns every v1 entry foreign, and the cut is measured again.
+ */
+private const val CACHE_VERSION = 2
 private const val TTL_MS = 30L * 24L * 60L * 60L * 1000L
+
+/** The floor a fully silent window's loudness is parked at. */
+internal const val SILENT_LUFS = -1200.0
+
+/** The true peak that rides a fully silent window's entry. */
+internal const val SILENT_TP_DB = -1200.0
 
 /**
  * One cut's measured loudness, versioned from the first day: the
@@ -92,7 +105,11 @@ internal object LoudnessCache {
             version = json.optInt("v", -1),
         )
     }.getOrNull()?.takeIf { entry ->
-        entry.lufs.isFinite() && !entry.lufs.isNaN() && abs(entry.lufs) < 120.0
+        // The sentinel for a silent window must survive: it is what keeps
+        // a silent track from being measured again on every play.
+        entry.lufs.isFinite() && !entry.lufs.isNaN() &&
+            (abs(entry.lufs) < 120.0 || entry.lufs == SILENT_LUFS) &&
+            entry.truePeakDb.isFinite()
     }
 
     private fun encode(entry: LoudnessEntry): String = JSONObject()
