@@ -61,7 +61,6 @@ import com.quackify.compose.components.EncoreArtworkImage
 import com.quackify.compose.components.EncoreIconButton
 import com.quackify.compose.components.QuackifyToastHost
 import com.quackify.compose.components.rememberQuackifyToastState
-import com.quackify.compose.downloads.LocalFilesPlayer
 import com.quackify.compose.downloads.LocalPlaylists
 import com.quackify.compose.downloads.ThinDownloadBar
 import com.quackify.compose.downloads.TrackDownloads
@@ -70,6 +69,9 @@ import com.quackify.compose.sheets.DeleteConfirmDialog
 import com.quackify.compose.sheets.EncoreCreateNameDialog
 import com.quackify.compose.sheets.EncoreModalBottomSheet
 import com.quackify.compose.sheets.SortDirection
+import com.quackify.compose.shell.ComposePlaybackState
+import com.quackify.compose.shell.ComposePlayerListener
+import com.quackify.compose.shell.PlaybackProgress
 import com.quackify.compose.theme.EncoreColors
 import com.quackify.compose.theme.EncoreTheme
 import com.quackify.compose.theme.rememberBottomPadding
@@ -78,7 +80,12 @@ import kotlin.math.roundToInt
 import java.text.DateFormat
 
 @Composable
-fun LocalFilesScreen(onBackClick: () -> Unit) {
+fun LocalFilesScreen(
+    onBackClick: () -> Unit,
+    playerListener: ComposePlayerListener? = null,
+    playbackState: ComposePlaybackState? = null,
+    progressState: PlaybackProgress? = null,
+) {
     val context = LocalContext.current
     val toast = rememberQuackifyToastState()
     val restoreScope = rememberCoroutineScope()
@@ -103,21 +110,10 @@ fun LocalFilesScreen(onBackClick: () -> Unit) {
 
     LaunchedEffect(Unit) { LocalPlaylists.load(context) }
     val playlists by LocalPlaylists.playlists.collectAsState()
-    val playerNow by LocalFilesPlayer.now.collectAsState()
-    val playerPlaying by LocalFilesPlayer.isPlaying.collectAsState()
-    val playerPosition by LocalFilesPlayer.positionMs.collectAsState()
-    val playerDuration by LocalFilesPlayer.durationMs.collectAsState()
-
-    // A refused tap used to be a silent one: the file would not open and
-    // nothing anywhere said so. The player now reports the refusal; the
-    // toast says it out loud and the row keeps its place.
-    val playError by LocalFilesPlayer.error.collectAsState()
-    LaunchedEffect(playError) {
-        if (playError != null) {
-            toast.show(playError!!)
-            LocalFilesPlayer.consumeError()
-        }
-    }
+    val localQueuePlaying = playbackState?.contextUri == TrackDownloads.LOCAL_QUEUE_CONTEXT
+    val playerNowUri = playbackState?.trackUri.takeIf { localQueuePlaying }
+    val playerPlaying = playbackState?.isPlaying == true
+    val playFraction = progressState?.progress.takeIf { localQueuePlaying && playerNowUri != null }
 
     val entries = remember(
         allEntries, selectedPlaylistId, playlists, searchQuery, sortOption, sortDirection,
@@ -422,18 +418,17 @@ fun LocalFilesScreen(onBackClick: () -> Unit) {
                     itemsIndexed(entries, key = { _, entry -> entry.uri }) { index, entry ->
                         LocalFileRow(
                             entry = entry,
-                            isNow = playerNow?.uri == entry.uri,
-                            isPlaying = playerNow?.uri == entry.uri && playerPlaying,
-                            playFraction = if (playerNow?.uri == entry.uri && playerDuration > 0) {
-                                (playerPosition.toFloat() / playerDuration).coerceIn(0f, 1f)
-                            } else {
-                                null
-                            },
+                            isNow = playerNowUri == entry.uri,
+                            isPlaying = playerNowUri == entry.uri && playerPlaying,
+                            playFraction = if (playerNowUri == entry.uri) playFraction else null,
                             onRowClick = {
-                                if (playerNow?.uri == entry.uri) {
-                                    LocalFilesPlayer.togglePlayPause()
+                                if (playerNowUri == entry.uri) {
+                                    playerListener?.onPlayPause()
                                 } else {
-                                    LocalFilesPlayer.play(context, entries, index)
+                                    val played = playerListener?.onPlayLocalQueue(entries, index) ?: false
+                                    if (!played) {
+                                        toast.show(context.getString(R.string.local_file_play_failed))
+                                    }
                                 }
                             },
                             onMoreClick = { openEntry = entry }

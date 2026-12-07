@@ -1501,6 +1501,105 @@ class KrespotPlayer(private val context: Context) {
         }
     }
 
+    fun playLocal(track: CommandTrack, fromMs: Long = 0L) {
+        val file = track.bestDirect()
+        val url = file?.url.orEmpty()
+        if (url.isBlank()) {
+            log.w("play '${track.uri}': no local source for the row")
+            _events.tryEmit(PlayerEvent.Failed("no local source"))
+            return
+        }
+        val parked = pendingSeekMs.takeIf { it >= 0L }?.also { pendingSeekMs = -1L } ?: -1L
+        stop()
+        if (!focus.acquire()) {
+            log.w("play local refused, another app holds the audio focus")
+            _events.tryEmit(PlayerEvent.Failed("focus"))
+            return
+        }
+        val id = ++generation
+        pendingPause = false
+        playingTrack = track
+        queuedNextUri = ""
+        queuedNextTrack = null
+        _state.value = PlayerState(
+            playing = true,
+            buffering = true,
+            positionMs = fromMs.coerceAtLeast(0L),
+            durationMs = track.durationMs,
+            trackUri = track.uri,
+        )
+        log.i("play local '${track.name.ifBlank { track.uri }}' ${url.take(72)}")
+        job = scope.launch {
+            var player: AudioEngine? = null
+            try {
+                val sink: (PlayerEvent) -> Unit = { event ->
+                    if (id == generation) {
+                        mirror(event, player?.durationMs ?: track.durationMs)
+                        if (event !is PlayerEvent.Progress) _events.tryEmit(event)
+                    }
+                }
+                player = engine?.also { it.onEvent = sink }
+                    ?: AudioEngine(context, scope, sink).also { engine = it }
+                val startAtMs = if (parked >= 0L) parked else fromMs
+                val ready = player.prepareLocal(
+                    track.uri, url, startAtMs,
+                    autoplay = !pendingPause, trackDurationMs = track.durationMs,
+                )
+                if (!ready || id != generation) {
+                    player.stop()
+                    if (id == generation) {
+                        settleStopped()
+                        _events.emit(PlayerEvent.Failed("prepare"))
+                    } else {
+                        log.i("play was superseded before the engine came up")
+                    }
+                    return@launch
+                }
+                engineIdle = false
+                if (pendingPause) {
+                    log.i("play was asked to stay paused, holding it at ${startAtMs}ms")
+                }
+                if (pendingSeekMs >= 0L) {
+                    val seek = pendingSeekMs.also { pendingSeekMs = -1L }
+                    log.i("a seek parked while the engine was loading, applying at ${seek}ms")
+                    player.seekTo(seek)
+                }
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (failure: Throwable) {
+                log.e("play local failed ${failure.javaClass.simpleName}: ${failure.message}")
+                player?.stop()
+                if (player != null && engine === player) engineIdle = true
+                _events.emit(PlayerEvent.Failed(failure.message.orEmpty()))
+            }
+        }
+    }
+
+    /**
+     * Hands the engine the next local file of the queue, so the handover
+     * carries no silence: the item joins behind the current one on the same
+     * session player, or the crossfade engine holds it when a fade is set.
+     */
+    fun queueNextLocal(track: CommandTrack): Boolean {
+        val file = track.bestDirect() ?: return false
+        val live = engine?.takeIf { it.hasMedia } ?: return false
+        val askedFor = _state.value.trackUri
+        if (askedFor.isBlank() || live.currentUri != askedFor) return false
+        if (queuedNextUri == track.uri) return true
+        scope.launch {
+            val queued = live.queueNextLocal(track.uri, file.url, askedFor, track.durationMs)
+            if (queued) {
+                queuedNextUri = track.uri
+                queuedNextTrack = track
+                queuedGainDb = 0.0
+                log.i("seamless: the local '${track.uri.takeLast(12)}' handed behind the current track")
+            } else {
+                log.i("seamless: the engine left before the local '${track.uri.takeLast(12)}' landed")
+            }
+        }
+        return true
+    }
+
     fun pause() {
         pausedByFocus = false
         pauseInternal()

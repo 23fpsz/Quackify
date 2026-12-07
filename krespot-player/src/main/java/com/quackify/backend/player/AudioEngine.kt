@@ -695,6 +695,106 @@ internal class AudioEngine(
             .setCustomCacheKey(uri + YtStreamTable.AD_SUFFIX)
             .build()
 
+    /**
+     * Plays a landed local file on the same session player as the rest of
+     * the pipeline: the item carries the local marker as its cache key, so
+     * its reads open the content resolver or the plain filesystem instead
+     * of the song cache, and the queue, the crossfade and the blends keep
+     * working off the track uri. The length comes from the container once
+     * the player's own parse reports one.
+     */
+    suspend fun prepareLocal(
+        uri: String,
+        url: String,
+        fromMs: Long,
+        autoplay: Boolean,
+        trackDurationMs: Long,
+    ): Boolean =
+        withContext(Dispatchers.Main) {
+            crossfade?.stop()
+            spareGainFactor = 1f
+            gainFactor = 1f
+            pendingGain = null
+            loudness.cancel()
+            durationMs = trackDurationMs
+            announced = false
+            lastItemUri = uri
+            tailSilence = null
+            resetStall()
+            if (uri.isNotBlank() && trackDurationMs > 0L) itemDurations[uri] = trackDurationMs
+            // The player instance survives track changes: swapping the media
+            // source keeps the renderers, the codec and the audio sink warm, so
+            // only the first play pays the ExoPlayer build cost.
+            val live = player ?: buildPlayer(ensureSessionKit().factory).let { built ->
+                player = built.first
+                sessionGain = built.second
+                built.first.addListener(listener)
+                built.first
+            }
+            live.setMediaSource(ensureSessionKit().factory.createMediaSource(itemForLocal(uri, url)))
+            live.prepare()
+            val bounded = if (trackDurationMs > 1_000L) {
+                fromMs.coerceIn(0L, trackDurationMs - 1_000L)
+            } else {
+                fromMs.coerceAtLeast(0L)
+            }
+            live.seekTo(bounded)
+            live.playWhenReady = autoplay
+            started = autoplay
+            loaded = true
+            if (started) startProgress()
+            applyVolume()
+            sessionGain?.resetGain()
+            log.i("audio engine ready on the local file at ${bounded}ms " +
+                    "autoplay=$autoplay reused=${player !== live}"
+            )
+            true
+        }
+
+    private fun itemForLocal(uri: String, url: String): MediaItem =
+        MediaItem.Builder()
+            .setMediaId(uri)
+            .setUri(Uri.parse(url))
+            .setCustomCacheKey(uri + YtStreamTable.LOCAL_SUFFIX)
+            .build()
+
+    /**
+     * Hands the queue the next local file, on the session player the current
+     * one already rides: gapless when no crossfade is configured, held for
+     * the crossfade engine when one is. The item reads the content resolver
+     * directly, so nothing prebuffers into the song cache.
+     */
+    suspend fun queueNextLocal(
+        uri: String,
+        url: String,
+        whileOn: String,
+        trackDurationMs: Long,
+    ): Boolean {
+        val item = itemForLocal(uri, url)
+        val heldForFade = configuredCrossfadeMs() > 0L
+        val added = runOnMain {
+            val p = player ?: return@runOnMain false
+            if (p.currentMediaItem?.mediaId != whileOn) return@runOnMain false
+            if (heldForFade) {
+                true
+            } else {
+                val current = p.currentMediaItemIndex
+                if (p.mediaItemCount > current + 1) p.removeMediaItems(current + 1, p.mediaItemCount)
+                p.addMediaItem(item)
+                true
+            }
+        } ?: false
+        if (!added) return false
+        if (uri.isNotBlank() && trackDurationMs > 0L) itemDurations[uri] = trackDurationMs
+        if (heldForFade) {
+            crossfadeEngine()?.hold(item, trackDurationMs, null) { true }
+            log.i("audio held next local '$uri' for a crossfade")
+        } else {
+            log.i("audio queued next local '$uri'")
+        }
+        return true
+    }
+
     fun play() {
         started = true
         runOnMain { player?.play() }
