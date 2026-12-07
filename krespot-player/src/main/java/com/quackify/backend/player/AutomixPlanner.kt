@@ -20,9 +20,12 @@
 
 package com.quackify.backend.player
 
+import com.quackify.backend.core.log.Logs
 import kotlin.math.abs
 import kotlin.math.round
 import kotlin.math.roundToLong
+
+private val log = Logs.of(Logs.Module.PLAYER)
 
 /** What a transition between two tracks should do, as the planner decided it. */
 internal class TransitionSpec(
@@ -33,6 +36,13 @@ internal class TransitionSpec(
     val outSilenceMs: Long,
     val outGrid: TrackGrid?,
     val inGrid: TrackGrid?,
+)
+
+/** The native picker's answer for where the blend should live on both tracks. */
+internal class MixPoints(
+    val outPointSec: Double,
+    val inPointSec: Double,
+    val score: Double,
 )
 
 /**
@@ -64,6 +74,8 @@ internal object AutomixPlanner {
     private const val MAX_FADE_SECONDS = 12.0
 
     private const val DEFAULT_FADE_BEATS = 16.0
+
+    private const val DEFAULT_FADE_SECONDS = 8.0
 
     private const val MIN_INCOMING_RATE = 0.9
 
@@ -101,6 +113,7 @@ internal object AutomixPlanner {
         fallbackFadeMs: Long,
         outSilenceMs: Long = 0L,
         inSilenceMs: Long = 0L,
+        points: MixPoints? = null,
     ): TransitionSpec {
         val inDuration = inDurationMs / 1000.0
         val nominal = outDurationMs / 1000.0
@@ -132,12 +145,19 @@ internal object AutomixPlanner {
             rate >= MIN_INCOMING_RATE &&
             rate <= MAX_INCOMING_RATE
         val beatSeconds = 60.0 / outBpm
-        val fade = (DEFAULT_FADE_BEATS * beatSeconds).coerceIn(MIN_FADE_SECONDS, MAX_FADE_SECONDS)
-        val start = barStartNear(out, outDuration, outDuration - fade, beatSeconds)
+        val fade = fadeSpanOf(out, outDuration - LOCAL_WINDOW_SECONDS)
+        val start = points?.outPointSec
+            ?: barStartNear(out, outDuration, outDuration - fade, beatSeconds)
+        if (points != null) {
+            log.i(
+                "automix points: out@${"%.2f".format(points.outPointSec)}s in@${"%.2f".format(points.inPointSec)}s " +
+                    "score=${"%.2f".format(points.score)}"
+            )
+        }
         val span = (outDuration - start).coerceIn(MIN_FADE_SECONDS, MAX_FADE_SECONDS)
         return TransitionSpec(
             fadeMs = (span * 1000.0).roundToLong(),
-            cueMs = incomingCueMs(inSilenceMs, inDurationMs, into, beatmatched, beatSeconds),
+            cueMs = incomingCueMs(inSilenceMs, inDurationMs, into, beatmatched, beatSeconds, points?.inPointSec),
             incomingRate = if (beatmatched) roundRate(rate) else 1.0,
             phaseLock = beatmatched,
             outSilenceMs = planSilenceMs,
@@ -163,7 +183,7 @@ internal object AutomixPlanner {
         }
         return TransitionSpec(
             fadeMs = (span * 1000.0).roundToLong(),
-            cueMs = incomingCueMs(inSilenceMs, (inDuration * 1000.0).toLong(), null, false, 0.0),
+            cueMs = incomingCueMs(inSilenceMs, (inDuration * 1000.0).toLong(), null, false, 0.0, null),
             incomingRate = 1.0,
             phaseLock = false,
             outSilenceMs = outSilenceMs,
@@ -175,8 +195,9 @@ internal object AutomixPlanner {
     /**
      * Where the incoming track should start rendering: past its leading
      * silence, snapped to the incoming grid's own structure when a beatmatch
-     * is on and a bar line sits within a bar of the audible start, and never
-     * so far in that the blend eats a quarter of the track.
+     * is on and a bar line sits within a bar of the audible start, never so
+     * far in that the blend eats a quarter of the track. A measured in-point
+     * from the native picker takes precedence and lands as the cue itself.
      */
     private fun incomingCueMs(
         inSilenceMs: Long,
@@ -184,9 +205,13 @@ internal object AutomixPlanner {
         into: TrackGrid?,
         beatmatched: Boolean,
         beatSeconds: Double,
+        measuredInPointSec: Double? = null,
     ): Long {
         if (inDurationMs <= 0L) return 0L
         val ceiling = minOf(MAX_IN_SILENCE_MS, inDurationMs / 4)
+        if (measuredInPointSec != null) {
+            return (measuredInPointSec * 1000.0).roundToLong().coerceIn(0L, ceiling)
+        }
         val raw = inSilenceMs.coerceIn(0L, ceiling)
         if (raw <= 0L) return 0L
         if (!beatmatched || into == null) return raw
@@ -270,4 +295,44 @@ internal object AutomixPlanner {
     }
 
     private fun roundRate(rate: Double): Double = round(rate * 10_000.0) / 10_000.0
+
+    /**
+     * The mix-point pick across two native windows: the packed analyses hand
+     * the whole feature set to the native scorer, which answers the argmax
+     * pair. Null keeps the planner on its point-free behaviour.
+     */
+    fun pickMixPoints(
+        outPacked: DoubleArray?,
+        inPacked: DoubleArray?,
+        out: TrackGrid?,
+        into: TrackGrid?,
+        outDurationMs: Long,
+        outSilenceMs: Long,
+        inSilenceMs: Long,
+    ): MixPoints? {
+        if (outPacked == null || inPacked == null) return null
+        if (out == null || out.beatStarts.size < 2 || out.confidence < MIN_DJ_CONFIDENCE) return null
+        if (into == null) return null
+        val outDuration = outDurationMs / 1000.0
+        val outBpm = localBpm(out, outDuration - LOCAL_WINDOW_SECONDS)
+        if (outBpm <= 0.0) return null
+        val fadeSpan = fadeSpanOf(out, outDuration - LOCAL_WINDOW_SECONDS)
+        val pick = AutomixNative.pickPoints(
+            outPacked,
+            inPacked,
+            outDuration,
+            Double.NaN,
+            fadeSpan,
+            outSilenceMs / 1000.0,
+            inSilenceMs / 1000.0,
+        ) ?: return null
+        return MixPoints(pick.outPointSec, pick.inPointSec, pick.score)
+    }
+
+    private fun fadeSpanOf(out: TrackGrid?, atSec: Double): Double {
+        val outBpm = localBpm(out, atSec)
+        if (outBpm <= 0.0) return DEFAULT_FADE_SECONDS
+        val beatSeconds = 60.0 / outBpm
+        return (DEFAULT_FADE_BEATS * beatSeconds).coerceIn(MIN_FADE_SECONDS, MAX_FADE_SECONDS)
+    }
 }

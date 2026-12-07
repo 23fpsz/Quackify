@@ -137,10 +137,11 @@ bool run_sections(
     double novelty_std = std_of(novelty + half, bars - 2 * half, novelty_mean);
     const double threshold = novelty_mean + 0.5 * novelty_std;
 
-    // Candidates arrive from two independent detectors: novelty peaks of the
-    // checkerboard curve and direct energy change-points. The union keeps the
-    // quiet boundaries the adaptive novelty threshold would submerge, and the
-    // minimum gap between boundaries keeps the section list musical.
+    // Candidates arrive from two detectors: novelty peaks of the checkerboard
+    // curve that also carry a real energy step, and direct larger energy
+    // change-points on their own. The union keeps quiet boundaries the
+    // adaptive novelty threshold would submerge while uniform windows that
+    // merely change timbre stay section-free.
     long n_boundaries = 0;
     long last_boundary = -static_cast<long>(SECTIONS_MIN_BOUNDARY_GAP_BARS);
     for (long t = half; t <= bars - half; ++t) {
@@ -148,8 +149,9 @@ bool run_sections(
             novelty[t] > threshold;
         const double before = mean_of(energy, std::max(0L, t - 2), t);
         const double after = mean_of(energy, t, std::min(bars, t + 2));
-        const bool energy_step = std::fabs(after - before) >= 3.0;
-        if (!peak && !energy_step) continue;
+        const double step = std::fabs(after - before);
+        const bool energy_step = step >= 3.0;
+        if (!energy_step && !(peak && step >= SECTIONS_ENERGY_STEP_DB)) continue;
         if (t - last_boundary < static_cast<long>(SECTIONS_MIN_BOUNDARY_GAP_BARS)) continue;
         boundaries[n_boundaries++] = t;
         last_boundary = t;

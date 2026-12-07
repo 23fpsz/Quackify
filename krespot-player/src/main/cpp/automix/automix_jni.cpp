@@ -4,6 +4,7 @@
 
 #include "automix_native.h"
 #include "arena.h"
+#include "mixpoint_score.h"
 
 namespace {
 
@@ -229,6 +230,61 @@ Java_com_quackify_backend_player_AutomixNative_automixAnalyze(
     std::free(section_starts);
     std::free(section_labels);
     env->ReleaseFloatArrayElements(pcm, source, JNI_ABORT);
+    return answer;
+}
+
+extern "C" JNIEXPORT jdoubleArray JNICALL
+Java_com_quackify_backend_player_AutomixNative_automixPickPoints(
+    JNIEnv* env,
+    jobject thiz,
+    jdoubleArray out_packed,
+    jdoubleArray in_packed,
+    jdouble out_duration_seconds,
+    jdouble in_duration_seconds,
+    jdouble fade_span_seconds,
+    jdouble out_silence_seconds,
+    jdouble in_silence_seconds) {
+    if (out_packed == nullptr || in_packed == nullptr) return nullptr;
+    const jsize out_len = env->GetArrayLength(out_packed);
+    const jsize in_len = env->GetArrayLength(in_packed);
+    if (out_len < static_cast<jsize>(AMX_PACKED_HEADER) ||
+        in_len < static_cast<jsize>(AMX_PACKED_HEADER)) {
+        return nullptr;
+    }
+    jdouble* out_elems = env->GetDoubleArrayElements(out_packed, nullptr);
+    jdouble* in_elems = env->GetDoubleArrayElements(in_packed, nullptr);
+    jdoubleArray answer = nullptr;
+    if (out_elems != nullptr && in_elems != nullptr) {
+        struct AutomixPointRequest request;
+        request.out_packed = out_elems;
+        request.out_packed_len = out_len;
+        request.in_packed = in_elems;
+        request.in_packed_len = in_len;
+        request.out_duration_sec = out_duration_seconds;
+        request.in_duration_sec = in_duration_seconds;
+        request.fade_span_sec = fade_span_seconds;
+        request.out_silence_sec = out_silence_seconds;
+        request.in_silence_sec = in_silence_seconds;
+        struct AutomixPointPlan plan;
+        char log_buffer[256] = {0};
+        automix_pick_points(&request, &plan, log_buffer, sizeof(log_buffer));
+        const double packed[4] = {
+            static_cast<double>(plan.status),
+            plan.out_point_sec,
+            plan.in_point_sec,
+            plan.score,
+        };
+        answer = env->NewDoubleArray(4);
+        if (answer != nullptr) {
+            env->SetDoubleArrayRegion(answer, 0, 4, packed);
+        }
+    }
+    if (out_elems != nullptr) {
+        env->ReleaseDoubleArrayElements(out_packed, out_elems, JNI_ABORT);
+    }
+    if (in_elems != nullptr) {
+        env->ReleaseDoubleArrayElements(in_packed, in_elems, JNI_ABORT);
+    }
     return answer;
 }
 

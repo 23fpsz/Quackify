@@ -7,7 +7,10 @@
 #include <string>
 #include <vector>
 
+#include <map>
+
 #include "automix/automix_native.h"
+#include "automix/mixpoint_score.h"
 
 /*
  * Host-side regression harness for the automix native core. It reads the
@@ -283,6 +286,191 @@ void expect(const char* name, bool condition) {
     std::printf("  [%s] %s\n", condition ? "PASS" : "FAIL", name);
 }
 
+
+std::vector<double> take(const std::vector<double>& values, long count) {
+    if (count <= 0) return std::vector<double>();
+    return std::vector<double>(values.begin(), values.begin() + std::min<long>(count, values.size()));
+}
+
+struct Analysis {
+    std::vector<double> beats;
+    std::vector<double> bars;
+    std::vector<double> energy_quarter;
+    std::vector<double> energy_bar;
+    std::vector<double> phrases;
+    std::vector<double> vocal;
+    std::vector<double> onset;
+    std::vector<double> section_starts;
+    std::vector<double> section_labels;
+    struct AutomixAnalysisReport report;
+    std::vector<double> packed;
+    double duration = 0.0;
+    double wall_ms = 0.0;
+};
+
+std::vector<double> pack_window(const Analysis& analysis) {
+    const struct AutomixAnalysisReport& report = analysis.report;
+    std::vector<double> packed(28, 0.0);
+    packed[0] = static_cast<double>(report.status);
+    packed[1] = 28;
+    packed[2] = report.bpm;
+    packed[3] = report.confidence;
+    packed[4] = static_cast<double>(report.n_beats);
+    packed[5] = static_cast<double>(report.n_bars);
+    packed[6] = static_cast<double>(report.beats_per_bar);
+    packed[7] = static_cast<double>(report.n_energy_quarter);
+    packed[8] = static_cast<double>(report.n_energy_bar);
+    packed[9] = report.head_silence_sec;
+    packed[10] = report.tail_silence_sec;
+    packed[16] = static_cast<double>(report.key_index);
+    packed[17] = report.key_confidence;
+    packed[18] = static_cast<double>(report.n_phrases);
+    packed[19] = static_cast<double>(report.n_vocal_bars);
+    packed[20] = static_cast<double>(report.n_onset_beats);
+    packed[21] = static_cast<double>(report.n_sections);
+    packed[22] = report.lufs;
+    packed[23] = report.true_peak_db;
+    const std::vector<double>* curves[] = {
+        &analysis.beats, &analysis.bars, &analysis.energy_quarter, &analysis.energy_bar,
+        &analysis.phrases, &analysis.vocal, &analysis.onset,
+        &analysis.section_starts, &analysis.section_labels,
+    };
+    const long counts[] = {
+        report.n_beats, report.n_bars, report.n_energy_quarter, report.n_energy_bar,
+        report.n_phrases, report.n_vocal_bars, report.n_onset_beats,
+        report.n_sections, report.n_sections,
+    };
+    for (int c = 0; c < 9; ++c) {
+        for (long i = 0; i < counts[c]; ++i) {
+            packed.push_back((*curves[c])[i]);
+        }
+    }
+    return packed;
+}
+
+const Analysis* analyze_fixture(const Json& truth, const std::string& name, const std::string& fixtures) {
+    static std::map<std::string, Analysis> cache;
+    const auto found = cache.find(name);
+    if (found != cache.end()) return &found->second;
+    Wav wav;
+    if (!read_wav(fixtures + "/" + name + ".wav", &wav)) return nullptr;
+    const std::vector<float> quarter = decimate(wav.samples);
+    Analysis analysis;
+    analysis.duration = number_member(truth, "duration_sec", 0.0);
+    analysis.beats.assign(1024, 0.0);
+    analysis.bars.assign(256, 0.0);
+    analysis.energy_quarter.assign(512, 0.0);
+    analysis.energy_bar.assign(256, 0.0);
+    analysis.phrases.assign(64, 0.0);
+    analysis.vocal.assign(256, 0.0);
+    analysis.onset.assign(1024, 0.0);
+    analysis.section_starts.assign(64, 0.0);
+    analysis.section_labels.assign(64, 0.0);
+
+    struct AutomixAnalysisRequest request;
+    request.pcm = quarter.data();
+    request.frames = static_cast<long>(quarter.size());
+    request.sample_rate = static_cast<int>(wav.rate / 4);
+    request.start_offset_seconds = 0.0;
+    request.track_duration_seconds = analysis.duration;
+    request.flags = AMX_F_BEAT | AMX_F_KEY | AMX_F_SECTIONS | AMX_F_VOCAL | AMX_F_LOUDNESS;
+
+    struct AutomixAnalysisBuffers buffers;
+    buffers.beats = analysis.beats.data();
+    buffers.beats_capacity = 1024;
+    buffers.bars = analysis.bars.data();
+    buffers.bars_capacity = 256;
+    buffers.energy_quarter = analysis.energy_quarter.data();
+    buffers.energy_quarter_capacity = 512;
+    buffers.energy_bar = analysis.energy_bar.data();
+    buffers.energy_bar_capacity = 256;
+    buffers.phrases = analysis.phrases.data();
+    buffers.phrases_capacity = 64;
+    buffers.vocal_per_bar = analysis.vocal.data();
+    buffers.vocal_per_bar_capacity = 256;
+    buffers.onset_per_beat = analysis.onset.data();
+    buffers.onset_per_beat_capacity = 1024;
+    buffers.section_starts = analysis.section_starts.data();
+    buffers.sections_capacity = 64;
+    buffers.section_labels = analysis.section_labels.data();
+    buffers.section_labels_capacity = 64;
+
+    char log_buffer[256] = {0};
+    const auto begin = std::chrono::steady_clock::now();
+    automix_analyze_full(&request, &buffers, &analysis.report, log_buffer, sizeof(log_buffer));
+    analysis.wall_ms = std::chrono::duration<double, std::milli>(
+        std::chrono::steady_clock::now() - begin).count();
+    analysis.packed = pack_window(analysis);
+    return &cache.emplace(name, std::move(analysis)).first->second;
+}
+
+double paired_mean_of(const std::vector<double>& keys, const std::vector<double>& values, double from, double to) {
+    double sum = 0.0;
+    long counted = 0;
+    for (size_t i = 0; i < keys.size() && i < values.size(); ++i) {
+        if (keys[i] < from || keys[i] >= to) continue;
+        sum += values[i];
+        ++counted;
+    }
+    return counted > 0 ? sum / counted : -1e30;
+}
+
+bool on_any(const std::vector<double>& values, double t, double tolerance) {
+    for (double value : values) {
+        if (std::fabs(value - t) <= tolerance) return true;
+    }
+    return false;
+}
+
+bool point_on_boundary(const Analysis& window, double point, double bar_seconds) {
+    const long n_bars = window.report.n_bars;
+    const long n_phrases = window.report.n_phrases;
+    const long n_sections = window.report.n_sections;
+    if (on_any(take(window.bars, n_bars), point, bar_seconds)) return true;
+    if (on_any(take(window.phrases, n_phrases), point, bar_seconds)) return true;
+    if (on_any(take(window.section_starts, n_sections), point, bar_seconds)) return true;
+    return false;
+}
+
+double snap_to_grid(const std::vector<double>& keys, double t, double reach) {
+    double best = t;
+    for (double key : keys) {
+        if (std::fabs(key - t) <= reach && (best == t || key > best)) {
+            best = key;
+        }
+    }
+    return best;
+}
+
+long mix_rule_count(const Analysis& out_window, const Analysis& in_window, double out_point, double in_point, double span) {
+    long rules = 0;
+    if (point_on_boundary(out_window, out_point, 4.0 * 60.0 / std::max(1.0, out_window.report.bpm))) rules++;
+    const double out_vocal = paired_mean_of(take(out_window.bars, out_window.report.n_bars),
+        take(out_window.vocal, out_window.report.n_vocal_bars), out_point, out_point + span);
+    const double in_vocal = paired_mean_of(take(in_window.bars, in_window.report.n_bars),
+        take(in_window.vocal, in_window.report.n_vocal_bars), in_point, in_point + span);
+    if (std::min(out_vocal, in_vocal) <= 0.5 || out_vocal < -1e29 || in_vocal < -1e29) rules++;
+    bool inside_drop = false;
+    for (long s = 0; s < in_window.report.n_sections; ++s) {
+        const double start = in_window.section_starts[s];
+        const double next = s + 1 < in_window.report.n_sections
+            ? in_window.section_starts[s + 1]
+            : 1e30;
+        if (in_point >= start && in_point < next &&
+            static_cast<int>(in_window.section_labels[s]) == 2) {
+            inside_drop = true;
+        }
+    }
+    if (!inside_drop) rules++;
+    const double out_energy = paired_mean_of(take(out_window.bars, out_window.report.n_bars),
+        take(out_window.energy_bar, out_window.report.n_energy_bar), out_point, out_point + span);
+    const double in_energy = paired_mean_of(take(in_window.bars, in_window.report.n_bars),
+        take(in_window.energy_bar, in_window.report.n_energy_bar), in_point, in_point + span);
+    if (out_energy < -1e29 || in_energy < -1e29 ||
+        std::fabs(out_energy - in_energy) <= 6.0) rules++;
+    return rules;
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -320,63 +508,25 @@ int main(int argc, char** argv) {
     double loudness_dev_total = 0.0;
     double true_peak_dev_total = 0.0;
     long loudness_fixtures = 0;
+    long mix_correct = 0;
+    long mix_fixtures = 0;
+    long mix_rule_total = 0;
+    long mix_baseline_total = 0;
+    long mix_random_total = 0;
+    long mix_fixture_index = 0;
 
     for (const Json& truth : manifest.values) {
         const std::string name = member(truth, "name")->text;
         const std::string kind = text_member(truth, "kind", "beat");
-        Wav wav;
-        if (!read_wav(fixtures + "/" + name + ".wav", &wav)) {
-            std::printf("%-24s could not be read\n", name.c_str());
+        if (kind == "mix") continue;
+        const Analysis* analysis = analyze_fixture(truth, name, fixtures);
+        if (analysis == nullptr) {
+            std::printf("%-24s could not be analyzed\n", name.c_str());
             ++failures;
             continue;
         }
-        const std::vector<float> quarter = decimate(wav.samples);
-        const double duration = number_member(truth, "duration_sec", 0.0);
-
-        struct AutomixAnalysisRequest request;
-        request.pcm = quarter.data();
-        request.frames = static_cast<long>(quarter.size());
-        request.sample_rate = static_cast<int>(wav.rate / 4);
-        request.start_offset_seconds = 0.0;
-        request.track_duration_seconds = duration;
-        request.flags = AMX_F_BEAT | AMX_F_KEY | AMX_F_SECTIONS | AMX_F_VOCAL | AMX_F_LOUDNESS;
-
-        std::vector<double> beats(1024, 0.0);
-        std::vector<double> bars(256, 0.0);
-        std::vector<double> energy_quarter(512, 0.0);
-        std::vector<double> energy_bar(256, 0.0);
-        std::vector<double> phrases(64, 0.0);
-        std::vector<double> vocal_per_bar(256, 0.0);
-        std::vector<double> onset_per_beat(1024, 0.0);
-        std::vector<double> section_starts(64, 0.0);
-        std::vector<double> section_labels(64, 0.0);
-
-        struct AutomixAnalysisBuffers buffers;
-        buffers.beats = beats.data();
-        buffers.beats_capacity = 1024;
-        buffers.bars = bars.data();
-        buffers.bars_capacity = 256;
-        buffers.energy_quarter = energy_quarter.data();
-        buffers.energy_quarter_capacity = 512;
-        buffers.energy_bar = energy_bar.data();
-        buffers.energy_bar_capacity = 256;
-        buffers.phrases = phrases.data();
-        buffers.phrases_capacity = 64;
-        buffers.vocal_per_bar = vocal_per_bar.data();
-        buffers.vocal_per_bar_capacity = 256;
-        buffers.onset_per_beat = onset_per_beat.data();
-        buffers.onset_per_beat_capacity = 1024;
-        buffers.section_starts = section_starts.data();
-        buffers.sections_capacity = 64;
-        buffers.section_labels = section_labels.data();
-        buffers.section_labels_capacity = 64;
-
-        struct AutomixAnalysisReport report;
-        char log_buffer[256] = {0};
-        const auto begin = std::chrono::steady_clock::now();
-        automix_analyze_full(&request, &buffers, &report, log_buffer, sizeof(log_buffer));
-        const double wall_ms = std::chrono::duration<double, std::milli>(
-            std::chrono::steady_clock::now() - begin).count();
+        const AutomixAnalysisReport& report = analysis->report;
+        const double wall_ms = analysis->wall_ms;
 
         if (kind == "beat" || kind == "silence") {
             const double truth_bpm = number_member(truth, "bpm", 0.0);
@@ -386,12 +536,12 @@ int main(int argc, char** argv) {
             const Json* truth_downbeats = member(truth, "downbeats");
             double mean_offset = 0.0;
             const double beat_f1 = f1_at(
-                std::vector<double>(beats.begin(), beats.begin() + report.n_beats),
+                take(analysis->beats, report.n_beats),
                 numbers_of(*truth_beats),
                 0.070,
                 &mean_offset);
             const double down_f1 = f1_at(
-                std::vector<double>(bars.begin(), bars.begin() + report.n_bars),
+                take(analysis->bars, report.n_bars),
                 numbers_of(*truth_downbeats),
                 0.070,
                 nullptr);
@@ -440,22 +590,15 @@ int main(int argc, char** argv) {
             const Json* truth_labels = member(truth, "section_labels");
             const std::vector<double> truth_start_values = numbers_of(*truth_starts);
             const double bar_seconds = 4.0 * 60.0 / number_member(truth, "bpm", 120.0);
-            std::vector<double> found_starts(
-                section_starts.begin(), section_starts.begin() + report.n_sections);
-            std::vector<double> found_labels(
-                section_labels.begin(), section_labels.begin() + report.n_sections);
-            std::printf("  found starts:");
-            for (size_t f = 0; f < found_starts.size(); ++f) {
-                std::printf(" %.2f/%.0f", found_starts[f], found_labels[f]);
-            }
-            std::printf("\n");
+            std::vector<double> found_starts = take(analysis->section_starts, report.n_sections);
+            std::vector<double> found_labels = take(analysis->section_labels, report.n_sections);
             const double boundary_f1 = f1_at(found_starts, truth_start_values, bar_seconds, nullptr);
             long label_matches = 0;
             long label_compared = 0;
             for (size_t t = 0; t < truth_start_values.size(); ++t) {
                 for (size_t f = 0; f < found_starts.size(); ++f) {
                     if (std::fabs(found_starts[f] - truth_start_values[t]) <= bar_seconds) {
-                        const double found_label = section_labels[f];
+                        const double found_label = found_labels[f];
                         const double truth_label = truth_labels->values[t].number;
                         if (found_label == truth_label) ++label_matches;
                         ++label_compared;
@@ -483,9 +626,8 @@ int main(int argc, char** argv) {
         if (kind == "vocal") {
             const Json* truth_blocks = member(truth, "vocal_blocks");
             const double bar_seconds = 4.0 * 60.0 / number_member(truth, "bpm", 120.0);
-            const std::vector<double> found_vocal(
-                vocal_per_bar.begin(), vocal_per_bar.begin() + report.n_vocal_bars);
-            const std::vector<double> found_bars(bars.begin(), bars.begin() + report.n_bars);
+            const std::vector<double> found_vocal = take(analysis->vocal, report.n_vocal_bars);
+            const std::vector<double> found_bars = take(analysis->bars, report.n_bars);
             long true_positives = 0;
             long false_positives = 0;
             long false_negatives = 0;
@@ -575,6 +717,89 @@ int main(int argc, char** argv) {
         }
     }
 
+    for (const Json& truth : manifest.values) {
+        const std::string name = member(truth, "name")->text;
+        const std::string kind = text_member(truth, "kind", "beat");
+        if (kind != "mix") continue;
+        const std::string out_name = text_member(truth, "out", "");
+        const std::string in_name = text_member(truth, "in", "");
+        const Json* out_truth = nullptr;
+        const Json* in_truth = nullptr;
+        for (const Json& entry : manifest.values) {
+            if (text_member(entry, "name", "") == out_name) out_truth = &entry;
+            if (text_member(entry, "name", "") == in_name) in_truth = &entry;
+        }
+        if (out_truth == nullptr || in_truth == nullptr) {
+            std::printf("%-40s referenced fixtures are missing\n", name.c_str());
+            ++failures;
+            continue;
+        }
+        const Analysis* out_analysis = analyze_fixture(*out_truth, out_name, fixtures);
+        const Analysis* in_analysis = analyze_fixture(*in_truth, in_name, fixtures);
+        if (out_analysis == nullptr || in_analysis == nullptr) {
+            std::printf("%-40s a referenced fixture could not be analyzed\n", name.c_str());
+            ++failures;
+            continue;
+        }
+
+        const double out_bpm = out_analysis->report.bpm;
+        const double fade_span = std::max(4.0, std::min(12.0, 16.0 * 60.0 / std::max(1.0, out_bpm)));
+        struct AutomixPointRequest request;
+        request.out_packed = out_analysis->packed.data();
+        request.out_packed_len = static_cast<long>(out_analysis->packed.size());
+        request.in_packed = in_analysis->packed.data();
+        request.in_packed_len = static_cast<long>(in_analysis->packed.size());
+        request.out_duration_sec = out_analysis->duration;
+        request.in_duration_sec = in_analysis->duration;
+        request.fade_span_sec = fade_span;
+        request.out_silence_sec = out_analysis->report.tail_silence_sec;
+        request.in_silence_sec = in_analysis->report.head_silence_sec;
+        struct AutomixPointPlan plan;
+        char log_buffer[256] = {0};
+        automix_pick_points(&request, &plan, log_buffer, sizeof(log_buffer));
+
+        const double out_bar = 4.0 * 60.0 / std::max(1.0, out_bpm);
+        const double out_reach = 0.5 * out_bar;
+        const double in_reach = 0.5 * (4.0 * 60.0 / std::max(1.0, in_analysis->report.bpm));
+        const std::vector<double> out_grid = take(out_analysis->bars, out_analysis->report.n_bars);
+        const std::vector<double> in_grid = take(in_analysis->bars, in_analysis->report.n_bars);
+        const long chosen_rules = mix_rule_count(*out_analysis, *in_analysis,
+            snap_to_grid(out_grid, plan.out_point_sec, out_reach),
+            snap_to_grid(in_grid, plan.in_point_sec, in_reach), fade_span);
+        const double baseline_out = out_analysis->duration - fade_span;
+        const long baseline_rules = mix_rule_count(*out_analysis, *in_analysis,
+            snap_to_grid(out_grid, baseline_out, out_reach),
+            snap_to_grid(in_grid, 0.0, in_reach), fade_span);
+        const unsigned long spin = 2654435761u * (mix_fixture_index + 1);
+        const double random_out = out_analysis->duration - fade_span -
+            (static_cast<double>(spin % 1000u) / 1000.0) * fade_span;
+        const double random_in = (static_cast<double>((spin >> 10) % 1000u) / 1000.0) *
+            std::min(8.0, in_analysis->duration * 0.25);
+        const long random_rules = mix_rule_count(*out_analysis, *in_analysis,
+            snap_to_grid(out_grid, random_out, out_reach),
+            snap_to_grid(in_grid, random_in, in_reach), fade_span);
+        std::printf("%-40s out=%7.2f in=%6.2f score=%4.2f rules=%ld/4 base=%ld/4 rnd=%ld/4\n",
+            name.c_str(),
+            plan.out_point_sec,
+            plan.in_point_sec,
+            plan.score,
+            chosen_rules,
+            baseline_rules,
+            random_rules);
+        expect((name + ": the picker answered").c_str(), plan.status == AMX_POINTS_OK);
+        expect((name + ": the out point sits on a boundary").c_str(),
+            point_on_boundary(*out_analysis, plan.out_point_sec, out_bar));
+        mix_rule_total += chosen_rules;
+        mix_baseline_total += baseline_rules;
+        mix_random_total += random_rules;
+        if (plan.status == AMX_POINTS_OK &&
+            point_on_boundary(*out_analysis, plan.out_point_sec, out_bar)) {
+            ++mix_correct;
+        }
+        ++mix_fixture_index;
+        ++mix_fixtures;
+    }
+
     if (beat_fixtures > 0) {
         std::printf("\nmean beat f1=%.3f downbeat f1=%.3f over %ld fixtures\n",
             beat_f1_total / beat_fixtures,
@@ -611,6 +836,23 @@ int main(int argc, char** argv) {
             loudness_dev_total / loudness_fixtures,
             true_peak_dev_total / loudness_fixtures,
             loudness_fixtures);
+    }
+    if (mix_fixtures > 0) {
+        std::printf("mix pairs=%ld boundary-hit=%ld/%ld mean rules=%.2f/4 baseline=%.2f/4 random=%.2f/4\n",
+            mix_fixtures,
+            mix_correct,
+            mix_fixtures,
+            static_cast<double>(mix_rule_total) / mix_fixtures,
+            static_cast<double>(mix_baseline_total) / mix_fixtures,
+            static_cast<double>(mix_random_total) / mix_fixtures);
+        expect("mix out points land on boundaries for >= 80% of pairs",
+            mix_correct * 100 >= mix_fixtures * 80);
+        expect("mix mean rules >= 3 of 4",
+            mix_rule_total >= mix_fixtures * 3);
+        expect("the picker beats the plain baseline pool",
+            mix_rule_total >= mix_baseline_total);
+        expect("the picker beats the random pool",
+            mix_rule_total >= mix_random_total);
     }
     std::printf("%d failure(s)\n", failures);
     return failures == 0 ? 0 : 1;

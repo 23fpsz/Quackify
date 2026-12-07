@@ -113,18 +113,24 @@ bool run_vocal(
             }
             if (counted > 0) {
                 const double ratio = total_sum > POWER_FLOOR ? mid_sum / total_sum : 0.0;
-                double log_sum = 0.0;
-                double arith_sum = 0.0;
+                double top[3] = {0.0, 0.0, 0.0};
                 for (long b = mid_low_bin; b <= mid_high_bin; ++b) {
                     const double mean_power = band_power[b] / counted;
-                    log_sum += std::log(std::max(mean_power, POWER_FLOOR));
-                    arith_sum += mean_power;
+                    if (mean_power > top[0]) {
+                        top[2] = top[1];
+                        top[1] = top[0];
+                        top[0] = mean_power;
+                    } else if (mean_power > top[1]) {
+                        top[2] = top[1];
+                        top[1] = mean_power;
+                    } else if (mean_power > top[2]) {
+                        top[2] = mean_power;
+                    }
                 }
-                const long mid_bins = mid_high_bin - mid_low_bin + 1;
-                const double geometric = std::exp(log_sum / mid_bins);
-                const double arithmetic = arith_sum / mid_bins;
-                const double flatness = arithmetic > POWER_FLOOR ? geometric / arithmetic : 1.0;
-                out_vocal_per_bar[written++] = clamp01(1.5 * (1.0 - flatness) * (0.5 + ratio));
+                const double concentration = mid_sum > POWER_FLOOR
+                    ? (top[0] + top[1] + top[2]) * counted / mid_sum
+                    : 0.0;
+                out_vocal_per_bar[written++] = clamp01(1.5 * concentration * (0.5 + ratio));
             }
         }
         kiss_fftr_free(fft);

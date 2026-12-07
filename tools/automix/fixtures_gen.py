@@ -598,6 +598,30 @@ def silence_fixture(name, head_silence, tail_silence):
     }
 
 
+MIX_PAIRS = [
+    ("section_120", "section_128"),
+    ("section_128", "section_120"),
+    ("section_096", "section_104"),
+    ("section_104", "section_096"),
+    ("section_112", "section_140"),
+    ("section_140", "section_112"),
+    ("section_132", "section_160"),
+    ("section_160", "section_132"),
+    ("section_100", "section_124"),
+    ("section_124", "section_100"),
+    ("section_120", "vocal_blocks_128"),
+    ("section_128", "vocal_blocks_120"),
+    ("vocal_blocks_120", "section_124"),
+    ("vocal_blocks_104", "section_112"),
+    ("key_c_major", "key_g_major"),
+    ("key_a_minor", "key_e_minor"),
+    ("key_d_major", "vocal_blocks_132"),
+    ("key_fs_minor", "section_144"),
+    ("vocal_blocks_140", "key_as_major"),
+    ("section_150", "vocal_blocks_152"),
+]
+
+
 def main():
     FIXTURES_DIR.mkdir(parents=True, exist_ok=True)
     manifest = []
@@ -636,6 +660,14 @@ def main():
         write_wav(FIXTURES_DIR / truth["quarter_file"], decimate(pcm), RATE // 4)
         manifest.append(truth)
         print(f"{truth['name']}: loudness fixture written")
+    for out_name, in_name in MIX_PAIRS:
+        manifest.append({
+            "name": f"mix_{out_name}_into_{in_name}",
+            "kind": "mix",
+            "out": out_name,
+            "in": in_name,
+        })
+        print(f"mix_{out_name}_into_{in_name}")
     (FIXTURES_DIR / "manifest.json").write_text(json.dumps(manifest, indent=1))
     print(f"wrote {len(manifest)} fixtures to {FIXTURES_DIR}")
 
