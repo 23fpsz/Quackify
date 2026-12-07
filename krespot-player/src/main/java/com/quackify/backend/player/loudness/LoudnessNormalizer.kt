@@ -23,6 +23,7 @@ package com.quackify.backend.player.loudness
 import android.content.Context
 import com.quackify.backend.core.log.Logs
 import com.quackify.backend.core.store.AppPrefs
+import com.quackify.backend.core.util.runSuspendCatching
 import com.quackify.backend.player.Cut
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -111,9 +112,15 @@ internal class LoudnessNormalizer(
         }
         onGain(0.0)
         running?.cancel()
+        // A superseded cut's decode is stopped at its root too: the
+        // hidden player would otherwise keep burning the licence and the
+        // wire on a window nobody waits for anymore.
+        analyzer.interrupt()
         running = scope.launch(Dispatchers.IO) {
             val stillCurrent = { stillWanted() && LoudnessCache.get(context, key) == null }
-            val entry = runCatching {
+            // runSuspendCatching keeps a cancellation a cancellation:
+            // the plain runCatching used to log every skip as a failure.
+            val entry = runSuspendCatching {
                 analyzer.analyze(cut, durationMs, budgetMs, stillCurrent)
             }.onFailure { error ->
                 log.w("loudness: the measurement of '${cut.uri.takeLast(12)}' failed: ${error.message}")
