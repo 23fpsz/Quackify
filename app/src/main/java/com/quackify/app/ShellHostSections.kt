@@ -7,7 +7,6 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import android.app.Activity
 import android.content.pm.ActivityInfo
-import android.widget.Toast
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
@@ -20,6 +19,7 @@ import com.quackify.backend.library.PlaylistSource
 import com.quackify.backend.library.TrackSource
 import com.quackify.backend.model.SearchHit
 import com.quackify.backend.model.SearchResults
+import com.quackify.compose.components.QuackifyToastState
 import com.quackify.compose.format.formatCount
 import com.quackify.compose.home.toTrackItem
 import com.quackify.compose.player.LyricSyllableSpan
@@ -525,6 +525,7 @@ internal fun MainActivity.ShellAppHostSection(
     activity: ActivityFeedController,
     friendActivity: FriendActivityFeedController,
     recents: List<RecentSearches.Entry>,
+    toastState: QuackifyToastState? = null,
 ) {
     val onAddRecommendedBound: (TrackItem) -> Unit = { track -> onAddRecommendedHandler(scope, track) }
     val onSavePlaylistOrderBound: (String, List<TrackItem>) -> Unit = { uri, order -> onSavePlaylistOrderHandler(scope, context, uri, order) }
@@ -566,7 +567,11 @@ internal fun MainActivity.ShellAppHostSection(
     val onArtistImageBound: suspend (String) -> String? = { uri -> onArtistImageHandler(context, uri) }
     val onShowFollowToggleBound: (String, Boolean) -> Unit = { uri, follow -> onShowFollowToggleHandler(scope, uri, follow) }
     val onAlbumSavedToggleBound: (String, Boolean) -> Unit = { uri, saved -> onAlbumSavedToggleHandler(scope, uri, saved) }
-    val onArtistRadioBound: suspend (String) -> String? = { uri -> onArtistRadioHandler(context, uri) }
+    val onArtistRadioBound: suspend (String) -> String? = { uri ->
+        val radio = onArtistRadioHandler(context, uri)
+        if (radio == null) toastState?.show(context.getString(R.string.artist_radio_unavailable_toast))
+        radio
+    }
     val onSearchSubmitBound: (String) -> Unit = { query -> onSearchSubmitHandler(scope, context, query) }
     val onRemoveRecentSearchBound: (SearchHistoryItem) -> Unit = { item -> onRemoveRecentSearchHandler(scope, context, item) }
     val onPromoteRecentSearchBound: (SearchHistoryItem) -> Unit = { item -> onPromoteRecentSearchHandler(context, item) }
@@ -1431,13 +1436,6 @@ internal fun MainActivity.onWhatsNewPlayAllHandler(
 internal suspend fun MainActivity.onArtistRadioHandler(context: Context, uri: String): String? {
 val radio = Krespot.artists.artistRadio(context, uri)
 log.i("artist radio '$uri' -> '$radio'")
-if (radio == null) {
-    Toast.makeText(
-        context,
-        "Couldn't load the radio",
-        Toast.LENGTH_SHORT
-    ).show()
-}
 return radio
 }
 

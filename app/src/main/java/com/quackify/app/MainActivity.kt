@@ -1417,6 +1417,7 @@ class MainActivity : ComponentActivity() {
                             activeAccountId = activeAccountId,
                             onSignedOut = { loggedIn = false },
                             updates = updates,
+                            toastState = sessionToast,
                         )
 
                         // The startup notice rides the same deeplink channel spot
@@ -2061,6 +2062,7 @@ class MainActivity : ComponentActivity() {
         activeAccountId: String,
         onSignedOut: () -> Unit,
         updates: UpdateController,
+        toastState: QuackifyToastState? = null,
     ) {
         val scope = rememberCoroutineScope()
         val playback = bridge.state
@@ -2122,6 +2124,7 @@ class MainActivity : ComponentActivity() {
                 activity = activity,
                 friendActivity = friendActivity,
                 recents = recents,
+                toastState = toastState,
             )
         }
         }
