@@ -9,10 +9,12 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import android.content.Context
+import android.Manifest
+import android.content.pm.PackageManager
 import android.media.AudioDeviceCallback
+import android.os.Build
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
-import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import androidx.compose.foundation.background
@@ -42,6 +44,9 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -132,6 +137,32 @@ fun EncoreConnectDeviceSheet(
     }
     val bluetoothStatus = bluetoothStatusState.value
     var showBluetoothStatus by remember { mutableStateOf(false) }
+    // The sink's shape — headset, car, speaker — lives in the pairing
+    // record, which only reads under BLUETOOTH_CONNECT on 12+. The sheet
+    // asks for that grant once, while a bluetooth sink is actually
+    // connected: granted, the row and the "Listening on" header wear the
+    // device's own icon; declined, they fall back to the transport's
+    // own guess (the LE headsets and speakers carry their shape anyway).
+    var shapePermissionAsked by remember { mutableStateOf(false) }
+    val shapePermission = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        shapePermissionAsked = true
+        if (granted) {
+            bluetoothStatusState.value = BluetoothAudio.connectedStatus(context)
+        }
+    }
+    LaunchedEffect(bluetoothStatus != null) {
+        val sinkPresent = bluetoothStatus != null
+        if (!sinkPresent || Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return@LaunchedEffect
+        if (shapePermissionAsked) return@LaunchedEffect
+        shapePermissionAsked = true
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.BLUETOOTH_CONNECT) !=
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            shapePermission.launch(Manifest.permission.BLUETOOTH_CONNECT)
+        }
+    }
 
     EncoreModalBottomSheet(
         onDismissRequest = onDismissRequest,
@@ -250,7 +281,13 @@ fun EncoreConnectDeviceSheet(
                     Spacer(modifier = Modifier.width(EncoreSpacers.Base))
 
                     Icon(
-                        painter = painterResource(id = currentDeviceIconRes(currentDeviceKind, currentDeviceLocal)),
+                        painter = painterResource(
+                            id = currentDeviceIconRes(
+                                currentDeviceKind,
+                                currentDeviceLocal,
+                                bluetoothIcon = bluetoothStatus?.takeIf { currentDeviceLocal }?.iconRes,
+                            )
+                        ),
                         contentDescription = stringResource(R.string.active_device),
                         tint = EncoreColors.TextPrimary,
                         modifier = Modifier.size(36.dp)
@@ -377,7 +414,7 @@ private fun BluetoothStatusRow(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
-            painter = painterResource(id = R.drawable.encore_icon_bluetooth_24),
+            painter = painterResource(id = status.iconRes),
             contentDescription = null,
             tint = EncoreColors.Green,
             modifier = Modifier.size(26.dp)
@@ -628,7 +665,15 @@ fun ConnectDevice.toEncoreDevice(): EncoreDevice = EncoreDevice(
     canControlVolume = canControlVolume
 )
 
-private fun currentDeviceIconRes(kind: DeviceKind?, isLocal: Boolean): Int = when {
+private fun currentDeviceIconRes(
+    kind: DeviceKind?,
+    isLocal: Boolean,
+    bluetoothIcon: Int? = null,
+): Int = when {
+    // Local playback riding a bluetooth sink wears the sink's own shape:
+    // the phone glyph said nothing about where the sound actually lands,
+    // so headphones read as headphones and a car as a car here too.
+    isLocal && bluetoothIcon != null -> bluetoothIcon
     isLocal -> R.drawable.encore_icon_device_mobile_24
     else -> DeviceIcons.of(kind)
 }
