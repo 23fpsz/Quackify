@@ -6686,10 +6686,11 @@ private fun FullscreenTranscriptView(
 
 /**
  * The transcript line as a karaoke sweep: same two stacked copies clipped
- * in the draw phase as the lyrics sweep, with the boundary interpolated
- * between word timings so it travels across each word rather than jumping
- * a word at a time. Both copies fill the layout width so a centered style
- * keeps them overlaid, exactly as in the lyrics sweep.
+ * in the draw phase as the lyrics sweep, with each spoken word carrying its
+ * own front through its own characters from its own start until the next
+ * word begins — so two words spoken at once light together instead of
+ * folding into one boundary. Both copies fill the layout width so a
+ * centered style keeps them overlaid, exactly as in the lyrics sweep.
  */
 @Composable
 private fun TranscriptSweepText(
@@ -6703,6 +6704,7 @@ private fun TranscriptSweepText(
     overflow: TextOverflow = TextOverflow.Clip,
 ) {
     var layout by remember(line.text) { mutableStateOf<TextLayoutResult?>(null) }
+    val fronts = remember(line) { TranscriptCharFronts(line) }
     Box(modifier = modifier.fillMaxWidth()) {
         Text(
             text = line.text,
@@ -6722,63 +6724,14 @@ private fun TranscriptSweepText(
                 .matchParentSize()
                 .drawWithContent {
                     val measured = layout ?: return@drawWithContent
-                    val boundary = transcriptBoundary(line, positionMs.value)
-                    if (boundary <= 0f) return@drawWithContent
-                    val textLength = line.text.length
-                    if (boundary >= textLength) {
-                        drawContent()
+                    if (line.words.isEmpty()) {
+                        if (positionMs.value >= line.startMs) drawContent()
                         return@drawWithContent
                     }
-                    val boundaryIndex = boundary.toInt().coerceIn(0, textLength - 1)
-                    var row = 0
-                    while (row < measured.lineCount - 1 &&
-                        boundaryIndex >= measured.getLineEnd(row, visibleEnd = false)
-                    ) {
-                        row++
-                    }
-                    val fraction = boundary - boundaryIndex
-                    val left = measured.getHorizontalPosition(boundaryIndex, usePrimaryDirection = true)
-                    val right = measured.getHorizontalPosition(
-                        (boundaryIndex + 1).coerceAtMost(textLength),
-                        usePrimaryDirection = true,
-                    )
-                    val boundaryX = left + (right - left) * fraction
-                    val boundaryTop = measured.getLineTop(row)
-                    val boundaryBottom = measured.getLineBottom(row)
-                    clipRect(left = 0f, top = boundaryTop, right = boundaryX, bottom = boundaryBottom) {
-                        this@drawWithContent.drawContent()
-                    }
-                    if (row > 0) {
-                        clipRect(left = 0f, top = 0f, right = size.width, bottom = boundaryTop) {
-                            this@drawWithContent.drawContent()
-                        }
-                    }
+                    drawTextFronts(measured, fronts.at(positionMs.value)) { drawContent() }
                 },
         )
     }
-}
-
-/**
- * Where the sweep boundary sits, in (fractional) characters. Each word is
- * lit continuously from its own startMs to the next word's startMs: within
- * that span the boundary travels the word's own character range, so a word
- * lights up gradually as it is spoken instead of jumping whole at its start.
- */
-private fun transcriptBoundary(line: TranscriptLine, positionMs: Long): Float {
-    val words = line.words
-    if (words.isEmpty()) return if (positionMs >= line.startMs) line.text.length.toFloat() else 0f
-    val start = words.first().startMs
-    if (positionMs < start) return 0f
-    for (index in words.indices.reversed()) {
-        val word = words[index]
-        if (positionMs >= word.startMs) {
-            val span = ((words.getOrNull(index + 1)?.startMs ?: (line.startMs + 1)))
-                .coerceAtLeast(word.startMs + 1L) - word.startMs
-            val frac = ((positionMs - word.startMs).toFloat() / span).coerceIn(0f, 1f)
-            return word.startChar + (word.endChar - word.startChar) * frac
-        }
-    }
-    return 0f
 }
 
 /** The transcript line under either word-sync effect — the karaoke sweep
