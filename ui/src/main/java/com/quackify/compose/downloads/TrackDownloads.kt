@@ -292,8 +292,7 @@ object TrackDownloads {
     private fun entryExists(context: Context, entry: LocalFileEntry): Boolean {
         if (entry.imported) {
             return runSuspendCatching {
-                context.contentResolver.openInputStream(Uri.parse(entry.contentUri))?.close()
-                true
+                context.contentResolver.openInputStream(Uri.parse(entry.contentUri))?.use { true } ?: false
             }.getOrDefault(false)
         }
         if (entry.filePath.isNotBlank() && File(entry.filePath).exists()) return true
