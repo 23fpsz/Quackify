@@ -384,6 +384,7 @@ private fun NowPlayingScreenLayer(
         lyricsCard = LyricsOptions.card,
         previousTrack = playbackState?.previousTrack,
         nextTrack = playbackState?.nextTrack,
+        autoplayOnEnd = playbackState?.autoplayOnEnd ?: false,
         canvasFilePath = env.canvasFilePath,
         isCanvasAllowed = env.isCanvasAllowed,
         isCanvasEnabled = env.isCanvasEnabled,

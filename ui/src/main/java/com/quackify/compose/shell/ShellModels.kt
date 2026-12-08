@@ -249,6 +249,9 @@ data class ComposePlaybackState(
     val queueFromContext: List<TrackItem> = emptyList(),
     val previousTrack: TrackItem? = null,
     val nextTrack: TrackItem? = null,
+    /** Whether autoplay will seed more when the upcoming queue runs dry —
+     *  the next gates read it so an empty queue still answers a skip. */
+    val autoplayOnEnd: Boolean = false,
     val queueContext: String = "",
     val queueContextLabel: String = "",
     val contextUri: String = "",

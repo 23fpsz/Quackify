@@ -433,6 +433,9 @@ fun EncoreNowPlayingScreen(
     showLyricsCard: Boolean = true,
     previousTrack: TrackItem? = null,
     nextTrack: TrackItem? = null,
+    /** Whether autoplay seeds more once the queue runs dry — the swipe gates
+     *  read it so an empty queue still answers a swipe. */
+    autoplayOnEnd: Boolean = false,
     onSkipToPreviousClick: () -> Unit = {},
     lyricsFullscreenState: androidx.compose.runtime.MutableState<Boolean> = remember { mutableStateOf(false) },
 ) {
@@ -853,7 +856,7 @@ fun EncoreNowPlayingScreen(
 
     val artworkSwipeModifier = npvSwipeToSkip(
         canSwipePrevious = canSkipPrevious,
-        canSwipeNext = nextTrack != null,
+        canSwipeNext = nextTrack != null || autoplayOnEnd,
         onSwipePrevious = onSkipToPreviousClick,
         onSwipeNext = onSkipNextClick
     )
@@ -892,7 +895,7 @@ fun EncoreNowPlayingScreen(
                         if (!change.pressed) break
                     }
                     val swipeThreshold = size.width.toFloat() * SWIPE_COMMIT_FRACTION
-                    if (canvasImmersive && !consumed && dragX < -swipeThreshold && nextTrack != null) {
+                    if (canvasImmersive && !consumed && dragX < -swipeThreshold && (nextTrack != null || autoplayOnEnd)) {
                         onSkipNextClick()
                     } else if (canvasImmersive && !consumed && dragX > swipeThreshold && canSkipPrevious) {
                         onSkipToPreviousClick()
@@ -1140,6 +1143,7 @@ fun EncoreNowPlayingScreen(
                     onDeleteComment = onDeleteComment,
                     previousTrack = previousTrack,
                     nextTrack = nextTrack,
+                    autoplayOnEnd = autoplayOnEnd,
                     reveal = reveal,
                     scrollState = scrollState,
                     artworkSwipeModifier = artworkSwipeModifier,
@@ -1231,6 +1235,7 @@ fun EncoreNowPlayingScreen(
                                     cardBackgroundColor = animatedDominantColor,
                                     previousTrack = previousTrack,
                                     nextTrack = nextTrack,
+                                    autoplayOnEnd = autoplayOnEnd,
                                     canSwipePrevious = canSkipPrevious,
                                     onSwipePrevious = onSkipToPreviousClick,
                                     onSwipeNext = onSkipNextClick,
@@ -1595,6 +1600,7 @@ fun EncoreNowPlayingScreen(
                                         cardBackgroundColor = animatedDominantColor,
                                         previousTrack = previousTrack,
                                         nextTrack = nextTrack,
+                                        autoplayOnEnd = autoplayOnEnd,
                                         canSwipePrevious = canSkipPrevious,
                                         onSwipePrevious = onSkipToPreviousClick,
                                         onSwipeNext = onSkipNextClick,
@@ -2572,13 +2578,14 @@ private fun SwipableTrackArtwork(
     cardBackgroundColor: Color,
     previousTrack: TrackItem?,
     nextTrack: TrackItem?,
+    autoplayOnEnd: Boolean = false,
     canSwipePrevious: Boolean,
     onSwipePrevious: () -> Unit,
     onSwipeNext: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val hasPrev = canSwipePrevious && previousTrack != null
-    val hasNext = nextTrack != null
+    val hasNext = nextTrack != null || autoplayOnEnd
     val drag = remember { Animatable(0f) }
     val scope = rememberCoroutineScope()
     val haptics = LocalHapticFeedback.current
@@ -3796,6 +3803,7 @@ private fun TabletFullscreenNowPlaying(
     onDeleteComment: suspend (String) -> Boolean,
     previousTrack: TrackItem?,
     nextTrack: TrackItem?,
+    autoplayOnEnd: Boolean = false,
     reveal: Float,
     scrollState: ScrollState,
     artworkSwipeModifier: Modifier,
@@ -3934,6 +3942,7 @@ private fun TabletFullscreenNowPlaying(
                             cardBackgroundColor = dominantColor,
                             previousTrack = previousTrack,
                             nextTrack = nextTrack,
+                            autoplayOnEnd = autoplayOnEnd,
                             canSwipePrevious = canSkipPrevious,
                             onSwipePrevious = onSkipToPreviousClick,
                             onSwipeNext = onSkipNextClick,

@@ -1168,6 +1168,8 @@ class PlaybackBridge(private val context: Context) {
             val previousTail = queuedTail
             val previousRearranged = rearrangedUris
             val previousOrder = sessionQueue
+            val previousChainRows = chainRows
+            val previousResumeRow = resumeRow
             val sameRows = uris.sorted() ==
                 (previousQueue.map { it.uri } + previousContext.map { it.uri })
                     .filter { it.isNotBlank() }.sorted()
@@ -1219,6 +1221,30 @@ class PlaybackBridge(private val context: Context) {
                 sessionQueue = pendingContext.map { it.uri } + rest.filterNot { it in shown }
                 if (cluster.contextUri.isNotBlank()) sessionQueueContext = cluster.contextUri
             }
+            // The chain and the play order have to hear the edit too: a row
+            // the sheet deleted still sat in both and still came up at the
+            // next advance, and the persisted chain would have resurrected
+            // it after a restart. Only what the sheet dropped goes — the
+            // moves travel through the arrangement the sheet left standing.
+            val dropped = (previousQueue.map { it.uri } + previousContext.map { it.uri })
+                .filter { it.isNotBlank() && it !in uris }
+            if (dropped.isNotEmpty()) {
+                val droppedSet = dropped.toHashSet()
+                if (sessionQueue.isNotEmpty()) {
+                    sessionQueue = sessionQueue.filterNot { it in droppedSet }
+                }
+                if (chainRows.isNotEmpty()) {
+                    val old = chainRows
+                    val kept = old.filterNot { it in droppedSet }
+                    if (kept.size != old.size) {
+                        chainRows = kept
+                        if (resumeRow in old.indices) {
+                            resumeRow = old.take(resumeRow).count { it !in droppedSet }
+                        }
+                        rememberChain(chainContext)
+                    }
+                }
+            }
             publishQueue(cluster)
             scope.launch {
                 val allowed = uris.filter { uri ->
@@ -1252,6 +1278,8 @@ class PlaybackBridge(private val context: Context) {
                     queuedTail = previousTail
                     rearrangedUris = previousRearranged
                     sessionQueue = previousOrder
+                    chainRows = previousChainRows
+                    resumeRow = previousResumeRow
                     state = state.copy(queue = previousQueue, queueFromContext = previousContext)
                     log.w("queue set rolled back, the server refused the new order")
                     publishQueue(connect.cluster.value)
@@ -4542,6 +4570,24 @@ class PlaybackBridge(private val context: Context) {
             finishShuffleOrder(here, chainContext.ifBlank { cluster.contextUri }, cluster)
             return
         }
+        // The flat arrangement a queue edit left standing outranks the
+        // chain walk below: a dragged row skips where it was dragged to,
+        // spent as it hands rows over so the walk takes over once it runs
+        // dry.
+        if (forward && rearrangedUris.isNotEmpty()) {
+            val dragged = rearrangedUris.firstOrNull { it != here && !bannedTrack(it).also { banned ->
+                if (banned) log.i("skip: bypassing banned arranged '${it.takeLast(12)}'")
+            } }
+            if (dragged != null) {
+                rearrangedUris = rearrangedUris.filterNot { it == dragged }
+                log.i("skip next -> '${dragged.takeLast(12)}' where the sheet put it, " +
+                        "${rearrangedUris.size} still standing"
+                )
+                playTrack(dragged, chainContext.ifBlank { cluster.contextUri }, -1)
+                return
+            }
+            rearrangedUris = emptyList()
+        }
         val chain = if (realtimeSyncEnabled() && cluster.nextTracks.isNotEmpty()) emptyList() else chainFor()
         val chainAt = rowOf(chain, here)
         if (chainAt >= 0 && chainAt + 1 < chain.size) {
@@ -4577,6 +4623,13 @@ class PlaybackBridge(private val context: Context) {
             }
             if (cursor !in window.indices) {
                 log.w("skip: there is no ${if (forward) "next" else "previous"} row to move to")
+                // Nothing stands behind this track — no queued row, no play
+                // order, no chain, nothing in the window. With autoplay on
+                // the next press still owes the listener a track, so it
+                // seeds from here instead of leaving the button dead.
+                if (forward && !here.startsWith(AD_PREFIX)) {
+                    autoplayFrom(here)
+                }
                 return
             }
         }
@@ -5964,6 +6017,7 @@ class PlaybackBridge(private val context: Context) {
             .distinctBy { it.uri }
             .map { row -> if (!smartActive && row.isEnhanced) row.copy(isEnhanced = false) else row }
         val previousRow = previousRowFor(anchor)
+        val autoplay = autoplayEnabled()
         val nextRow = (queuedShown.filter { it.uri != anchor } + upcomingShown).firstOrNull()
         val sparse = ((if (enhancedTail.isNotEmpty()) emptyList() else contextRows) + queued)
             .filter { it.title.isBlank() }.map { it.uri }
@@ -5974,7 +6028,8 @@ class PlaybackBridge(private val context: Context) {
         if (missing.isNotEmpty()) scheduleDecorate(missing)
         if (queuedShown == state.queue && upcomingShown == state.queueFromContext &&
             context == state.queueContext && label == state.queueContextLabel &&
-            previousRow == state.previousTrack && nextRow == state.nextTrack
+            previousRow == state.previousTrack && nextRow == state.nextTrack &&
+            autoplay == state.autoplayOnEnd
         ) {
             return
         }
@@ -5985,6 +6040,7 @@ class PlaybackBridge(private val context: Context) {
             queueContextLabel = label,
             previousTrack = previousRow,
             nextTrack = nextRow,
+            autoplayOnEnd = autoplay,
         )
         log.i("queue ${queuedShown.size} queued + ${upcomingShown.size} next from " +
                 "'${label.ifBlank { context.ifBlank { "?" } }}' " +
@@ -7038,6 +7094,11 @@ class PlaybackBridge(private val context: Context) {
             }
         }
         if (next != null && moved != null) {
+            // The server machine walks the arrangement the sheet wrote too;
+            // its pick spends the rows up to itself so the ladder below
+            // never replays what already played.
+            val at = rearrangedUris.indexOf(moved.uri)
+            if (at >= 0) rearrangedUris = rearrangedUris.drop(at + 1)
             log.i("advance -> '${moved.name}' from the server, the context stays put " +
                     "sm=${next.stateMachineId.take(10)} queued=$fromQueue"
             )
@@ -7057,6 +7118,23 @@ class PlaybackBridge(private val context: Context) {
                 return
             }
             log.i("advance: the enhanced queue ran out after '${endedIn.takeLast(12)}'")
+        }
+        // The flat arrangement a queue edit left standing outranks the
+        // tail, the play order and the chain: a row dragged in the sheet
+        // plays where it was dragged to, in the order the sheet left. Each
+        // row is spent as it hands over, so the ladder below takes over
+        // the moment the arrangement runs dry.
+        if (rearrangedUris.isNotEmpty()) {
+            val dragged = rearrangedUris.firstOrNull { it != endedIn && !bannedCachedUri(it) }
+            if (dragged != null) {
+                rearrangedUris = rearrangedUris.filterNot { it == dragged }
+                log.i("advance -> '${dragged.takeLast(12)}' where the sheet put it, " +
+                        "${rearrangedUris.size} still standing"
+                )
+                playTrack(dragged, chainContext.ifBlank { server?.contextUri.orEmpty() }, -1)
+                return
+            }
+            rearrangedUris = emptyList()
         }
         if (queued != null && serverQueued.isNotEmpty() && serverQueued.none { it.uri == queued.uri }) {
             queuedTail = queuedTail.drop(1)
@@ -7111,6 +7189,8 @@ class PlaybackBridge(private val context: Context) {
             return
         }
         if (next != null && moved != null) {
+            val at = rearrangedUris.indexOf(moved.uri)
+            if (at >= 0) rearrangedUris = rearrangedUris.drop(at + 1)
             startFromServer(next, moved)
             return
         }
