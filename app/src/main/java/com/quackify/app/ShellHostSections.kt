@@ -299,35 +299,43 @@ internal fun MainActivity.rememberNowPlayingData(
         LyricsOptions.ytmProviderOrder,
     ) {
         val uri = playback?.trackUri.orEmpty()
-        if (!uri.startsWith("spotify:track:")) {
-            writers.setLyrics(null)
-            return@LaunchedEffect
-        }
-        val bridge = PlaybackHost.bridge
-        val duration = bridge?.progressSnapshot?.durationMs ?: 0L
-        val stream = playback?.streamSource
-            ?.let { key -> StreamSource.entries.firstOrNull { it.key == key } }
-            ?: StreamSource.SPOTIFY
-        val order = LyricsOptions.providerOrderFor(stream)
-        val repository = Krespot.lyricsRepository
-        val result = repository.lyrics(
-            context = this@rememberNowPlayingData,
-            trackUri = uri,
-            title = playback?.title.orEmpty(),
-            artist = playback?.artist.orEmpty(),
-            durationMs = duration,
-            sources = order.toSet(),
-            order = order,
-            prioritizeWordSynced = LyricsOptions.prioritizeWordSynced,
-            stream = stream,
-            videoId = playback?.videoId.orEmpty(),
-        )
-        var trackLyrics = if (result != null) {
-            repository.asTrackLyrics(result)
-        } else if (stream == StreamSource.SPOTIFY) {
-            Krespot.lyrics.lyrics(this@rememberNowPlayingData, uri)
-        } else {
-            null
+        // A Local Files track reads the .lrc that matches the audio's name
+        // before anything else: the download lands one beside its track,
+        // and a file the user dropped in beside it reads the same way. Only
+        // when no file answers does the network get a turn — and imports,
+        // which hold no Spotify identity, never reach it at all.
+        var trackLyrics = TrackDownloads.fileLyrics(this@rememberNowPlayingData, uri)
+        if (trackLyrics == null) {
+            if (!uri.startsWith("spotify:track:")) {
+                writers.setLyrics(null)
+                return@LaunchedEffect
+            }
+            val bridge = PlaybackHost.bridge
+            val duration = bridge?.progressSnapshot?.durationMs ?: 0L
+            val stream = playback?.streamSource
+                ?.let { key -> StreamSource.entries.firstOrNull { it.key == key } }
+                ?: StreamSource.SPOTIFY
+            val order = LyricsOptions.providerOrderFor(stream)
+            val repository = Krespot.lyricsRepository
+            val result = repository.lyrics(
+                context = this@rememberNowPlayingData,
+                trackUri = uri,
+                title = playback?.title.orEmpty(),
+                artist = playback?.artist.orEmpty(),
+                durationMs = duration,
+                sources = order.toSet(),
+                order = order,
+                prioritizeWordSynced = LyricsOptions.prioritizeWordSynced,
+                stream = stream,
+                videoId = playback?.videoId.orEmpty(),
+            )
+            trackLyrics = if (result != null) {
+                repository.asTrackLyrics(result)
+            } else if (stream == StreamSource.SPOTIFY) {
+                Krespot.lyrics.lyrics(this@rememberNowPlayingData, uri)
+            } else {
+                null
+            }
         }
         if (trackLyrics == null) {
             val stored = TrackDownloads.storedLyrics(this@rememberNowPlayingData, uri)
