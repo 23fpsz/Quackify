@@ -256,7 +256,7 @@ fun EncoreAlbumScreen(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(Color(0xFF121212))
+            .background(EncoreColors.Background)
             .onGloballyPositioned { coords ->
                 localLayoutCoordinates = coords
             }
@@ -272,7 +272,7 @@ fun EncoreAlbumScreen(
                             0.35f to smoothCoverColor.copy(alpha = 0.90f),
                             0.65f to smoothCoverColor.copy(alpha = 0.55f),
                             0.85f to smoothCoverColor.copy(alpha = 0.20f),
-                            1.0f to Color(0xFF121212)
+                            1.0f to EncoreColors.Background
                         )
                     )
                 )
