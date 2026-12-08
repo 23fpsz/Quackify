@@ -1119,6 +1119,15 @@ fun SettingsScreen(
                                 com.quackify.compose.bans.ArtistBans.setHideBlocked(context, on)
                             }
                         )
+                        SettingsToggleRow(
+                            title = stringResource(R.string.hide_podcasts),
+                            subtitle = stringResource(R.string.hide_podcasts_subtitle),
+                            isChecked = com.quackify.compose.PodcastOptions.hidden,
+                            enabled = true,
+                            onCheckedChange = { on ->
+                                com.quackify.compose.PodcastOptions.setHidden(context, on)
+                            }
+                        )
                         SettingsSliderRow(
                             title = stringResource(R.string.home_shortcuts),
                             subtitle = stringResource(R.string.home_shortcuts_subtitle),

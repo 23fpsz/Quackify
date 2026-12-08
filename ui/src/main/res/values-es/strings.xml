@@ -900,6 +900,8 @@
     <string name="pure_black_mode_subtitle">Un fondo negro real que apaga los píxeles en pantallas AMOLED</string>
     <string name="hide_blocked_artists">Ocultar artistas bloqueados</string>
     <string name="hide_blocked_artists_subtitle">Sus canciones desaparecen de las listas en lugar de atenuarse</string>
+    <string name="hide_podcasts">Ocultar podcasts</string>
+    <string name="hide_podcasts_subtitle">Los podcasts y programas desaparecen del inicio, la búsqueda, la biblioteca y Novedades</string>
     <string name="ambient_frame_rate">Frecuencia del ambiente</string>
     <string name="ambient_frame_rate_subtitle">Límite de fotogramas de los fondos animados; menos ahorra batería</string>
     <string name="ambient_fps_match_display">Según la pantalla</string>

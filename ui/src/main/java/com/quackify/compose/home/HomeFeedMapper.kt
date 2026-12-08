@@ -7,6 +7,7 @@ import com.quackify.backend.model.TrackRow
 import com.quackify.backend.model.ShelfItem
 import com.quackify.compose.bans.ArtistBans
 import com.quackify.compose.format.parseHexColor
+import com.quackify.compose.PodcastOptions
 import com.quackify.compose.playlist.TrackItem
 import com.quackify.compose.screens.ArtistRelease
 import com.quackify.backend.model.HomeSection
@@ -39,6 +40,12 @@ private fun tagOf(kind: String): String = when {
     else -> kind.uppercase().take(12)
 }
 
+/** Podcast content, by uri or by the feed's own typename for it. */
+fun isPodcastItem(item: HomeItem): Boolean =
+    item.uri.startsWith("spotify:show:") || item.uri.startsWith("spotify:episode:") ||
+        item.kind.contains("Episode", true) || item.kind.contains("Show", true) ||
+        item.kind.contains("Podcast", true)
+
 data class HomeShelf(
     val id: String,
     val title: String,
@@ -66,8 +73,13 @@ fun List<HomeSection>.toShelves(): List<HomeShelf> {
     var runIndex = -1
     for (raw in this) {
         // A banned artist has no place in the feed: blocking is how the
-        // feed is supposed to clear them out for better ones.
-        val section = raw.copy(items = raw.items.filterNot { ArtistBans.isBanned(it.uri) })
+        // feed is supposed to clear them out for better ones. Podcast
+        // cards hide with the music-only switch the same way, and a
+        // section that is nothing else drops whole.
+        val section = raw.copy(items = raw.items.filterNot {
+            ArtistBans.isBanned(it.uri) || (PodcastOptions.hidden && isPodcastItem(it))
+        })
+        if (PodcastOptions.hidden && section.items.isEmpty() && raw.items.isNotEmpty()) continue
         if (section.kind == HomeFeed.SHORTS || section.kind == HomeFeed.RECENT) continue
         if (section.kind == HomeFeed.BASELINE) {
             if (section.items.isEmpty()) continue
@@ -115,14 +127,16 @@ fun List<HomeSection>.toShelves(): List<HomeShelf> {
 }
 
 fun List<HomeSection>.toQuickAccess(): List<QuickAccessItem> =
-    firstOrNull { it.kind == HomeFeed.SHORTS }?.items?.map { item ->
-        QuickAccessItem(
-            title = item.title,
-            coverColor = colorOf(item),
-            uri = item.uri,
-            imageUrl = item.imageUrl.takeIf { it.isNotBlank() },
-        )
-    }.orEmpty()
+    firstOrNull { it.kind == HomeFeed.SHORTS }?.items
+        ?.filterNot { PodcastOptions.hidden && isPodcastItem(it) }
+        ?.map { item ->
+            QuickAccessItem(
+                title = item.title,
+                coverColor = colorOf(item),
+                uri = item.uri,
+                imageUrl = item.imageUrl.takeIf { it.isNotBlank() },
+            )
+        }.orEmpty()
 
 fun List<TrackItem>.toQuickAccessFallback(
     likedSongsTitle: String,
@@ -150,18 +164,21 @@ fun List<TrackItem>.toQuickAccessFallback(
             imageUrl = track.imageUrl,
         )
     }
-    // A half-heard episode from the diary carries its heard share with it.
-    for (track in asSequence().distinctBy { it.uri }) {
-        if (out.size >= QUICK_ACCESS_SIZE) break
-        if (!track.uri.startsWith("spotify:episode:")) continue
-        val fraction = episodeProgress(track.uri) ?: continue
-        out += QuickAccessItem(
-            title = track.title,
-            coverColor = FallbackCardColor,
-            uri = track.uri,
-            imageUrl = track.imageUrl,
-            progress = fraction,
-        )
+    // A half-heard episode from the diary carries its heard share with it —
+    // unless the listener asked for a music-only app.
+    if (!PodcastOptions.hidden) {
+        for (track in asSequence().distinctBy { it.uri }) {
+            if (out.size >= QUICK_ACCESS_SIZE) break
+            if (!track.uri.startsWith("spotify:episode:")) continue
+            val fraction = episodeProgress(track.uri) ?: continue
+            out += QuickAccessItem(
+                title = track.title,
+                coverColor = FallbackCardColor,
+                uri = track.uri,
+                imageUrl = track.imageUrl,
+                progress = fraction,
+            )
+        }
     }
     return out
 }
@@ -172,10 +189,17 @@ fun List<TrackItem>.toRecentlyPlayedShelf(
     episodeProgress: (String) -> Float? = { null },
 ): HomeShelf? {
     if (isEmpty()) return null
+    // The music-only switch keeps episodes — history or not — off the shelf.
+    val history = if (PodcastOptions.hidden) {
+        filterNot { it.uri.startsWith("spotify:episode:") || it.uri.startsWith("spotify:show:") }
+    } else {
+        this
+    }
+    if (history.isEmpty()) return null
     return HomeShelf(
         id = LOCAL_RECENT_SHELF_ID,
         title = title,
-        cards = distinctBy { it.uri }.take(RECENT_SHELF_SIZE).map { track ->
+        cards = history.distinctBy { it.uri }.take(RECENT_SHELF_SIZE).map { track ->
             RecommendationCard(
                 title = track.title,
                 subtitle = track.artist,

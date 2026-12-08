@@ -232,7 +232,17 @@ fun EncoreSearchScreen(
     var selectedSearchTab by remember { mutableIntStateOf(0) }
     var isSearchBarFocused by remember { mutableStateOf(false) }
     var suggestionsPinned by remember { mutableStateOf(false) }
-    val searchTabs = listOf(stringResource(R.string.top_result), stringResource(R.string.songs), stringResource(R.string.artists), stringResource(R.string.playlists), stringResource(R.string.albums), stringResource(R.string.podcasts), stringResource(R.string.profiles))
+    // The tabs drop "Podcasts" with the music-only switch; the kind of a
+    // tab index follows the same switch so Profiles keeps answering.
+    val searchTabs = buildList {
+        add(stringResource(R.string.top_result))
+        add(stringResource(R.string.songs))
+        add(stringResource(R.string.artists))
+        add(stringResource(R.string.playlists))
+        add(stringResource(R.string.albums))
+        if (!com.quackify.compose.PodcastOptions.hidden) add(stringResource(R.string.podcasts))
+        add(stringResource(R.string.profiles))
+    }
     val focusManager = LocalFocusManager.current
     val bottomPadding = rememberBottomPadding()
 
@@ -324,9 +334,9 @@ fun EncoreSearchScreen(
         }
     }
 
-    val allSearchablePodcasts = remember(displaySearchData) {
+    val allSearchablePodcasts = remember(displaySearchData, com.quackify.compose.PodcastOptions.hidden) {
         displaySearchData?.others.orEmpty()
-            .filter { it.kind == SearchKind.SHOW || it.kind == SearchKind.EPISODE }
+            .filter { !com.quackify.compose.PodcastOptions.hidden && (it.kind == SearchKind.SHOW || it.kind == SearchKind.EPISODE) }
             .map { hit ->
                 SearchPodcastItem(
                     title = hit.title,
@@ -658,7 +668,14 @@ fun EncoreSearchScreen(
                 }
 
                 items(
-                    recentSearches.distinctBy { it.uri.ifBlank { "${it.kind}|${it.title.trim().lowercase()}" } },
+                    // The music-only switch keeps show and episode
+                    // recents out of the list with everything else.
+                    recentSearches
+                        .filterNot {
+                            com.quackify.compose.PodcastOptions.hidden &&
+                                (it.kind == SearchKind.SHOW || it.kind == SearchKind.EPISODE)
+                        }
+                        .distinctBy { it.uri.ifBlank { "${it.kind}|${it.title.trim().lowercase()}" } },
                     key = { it.uri.ifBlank { "${it.kind}|${it.title.trim().lowercase()}" } },
                 ) { searchItem ->
                     Row(
@@ -795,8 +812,12 @@ fun EncoreSearchScreen(
                 }
             }
         } else if (showSuggestions) {
-            val dropHits = remember(suggestionHits, savedOverrides) {
-                suggestionHits.map { hit -> savedOverrides[hit.uri]?.let { hit.copy(saved = it) } ?: hit }
+            // The music-only switch keeps shows and episodes out of the
+            // suggestion drops, the same as everywhere else they surface.
+            val dropHits = remember(suggestionHits, savedOverrides, com.quackify.compose.PodcastOptions.hidden) {
+                suggestionHits
+                    .filterNot { com.quackify.compose.PodcastOptions.hidden && (it.kind == SearchKind.SHOW || it.kind == SearchKind.EPISODE) }
+                    .map { hit -> savedOverrides[hit.uri]?.let { hit.copy(saved = it) } ?: hit }
             }
             LazyColumn(
                 modifier = Modifier
@@ -980,7 +1001,16 @@ fun EncoreSearchScreen(
                     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
                 ) {
                     if (selectedSearchTab == 0) {
-                        val topHit = displaySearchData?.top
+                        // A podcast top hit defers to the first music hit
+                        // under the music-only switch, the same way.
+                        val rawTop = displaySearchData?.top
+                        val topHit = if (rawTop != null && com.quackify.compose.PodcastOptions.hidden &&
+                            (rawTop.kind == SearchKind.SHOW || rawTop.kind == SearchKind.EPISODE)
+                        ) {
+                            null
+                        } else {
+                            rawTop
+                        }
                         val topTrack = if (topHit == null) filteredTracks.firstOrNull() else null
                         if (topHit != null || topTrack != null) {
                             item {
@@ -1308,7 +1338,17 @@ fun EncoreSearchScreen(
                             }
                         }
 
-                        displaySearchData?.sections.orEmpty().forEach { section ->
+                        displaySearchData?.sections.orEmpty().forEach { rawSection ->
+                            // The music-only switch drops a section's show
+                            // and episode rows, and the section with them
+                            // when nothing music is left in it.
+                            val section = if (com.quackify.compose.PodcastOptions.hidden) {
+                                rawSection.copy(items = rawSection.items.filterNot {
+                                    it.kind == SearchKind.SHOW || it.kind == SearchKind.EPISODE
+                                })
+                            } else {
+                                rawSection
+                            }
                             if (section.items.isNotEmpty()) {
                                 item(key = "section_${section.title}") {
                                     Text(
@@ -1856,7 +1896,8 @@ private fun kindOfTab(index: Int): SearchKind? = when (index) {
     2 -> SearchKind.ARTIST
     3 -> SearchKind.PLAYLIST
     4 -> SearchKind.ALBUM
-    5 -> SearchKind.SHOW
+    // With the podcasts tab hidden the Profiles tab slides into index 5.
+    5 -> if (com.quackify.compose.PodcastOptions.hidden) SearchKind.USER else SearchKind.SHOW
     6 -> SearchKind.USER
     else -> null
 }

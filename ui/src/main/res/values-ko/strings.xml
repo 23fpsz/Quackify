@@ -896,6 +896,8 @@
     <string name="pure_black_mode_subtitle">AMOLED 디스플레이에서 픽셀이 완전히 꺼지는 진짜 검정 배경</string>
     <string name="hide_blocked_artists">차단한 아티스트 숨기기</string>
     <string name="hide_blocked_artists_subtitle">흐리게 표시하는 대신 목록에서 사라집니다</string>
+    <string name="hide_podcasts">팟캐스트 숨기기</string>
+    <string name="hide_podcasts_subtitle">홈, 검색, 보관함, 새 소식에서 팟캐스트와 프로그램이 사라집니다</string>
     <string name="ambient_frame_rate">배경 프레임 레이트</string>
     <string name="ambient_frame_rate_subtitle">애니메이션 배경의 프레임 상한. 낮을수록 배터리 절약</string>
     <string name="ambient_fps_match_display">디스플레이 따르기</string>
