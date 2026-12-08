@@ -350,7 +350,7 @@ class PlaybackService : MediaBrowserServiceCompat() {
                 if (live.state.trackUri.isNotBlank()) {
                     if (!live.state.isPlaying) live.listener.onPlayPause()
                 } else {
-                    live.listener.onPlayUri("spotify:collection:tracks")
+                    live.armMediaButtonResume()
                 }
             }
 
