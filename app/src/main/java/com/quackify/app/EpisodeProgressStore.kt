@@ -95,8 +95,8 @@ object EpisodeProgressStore {
         return if (fraction >= DRAWABLE_SHARE && fraction < 1f) fraction else null
     }
 
-    private fun read(context: Context): MutableList<Row> {
-        val raw = AppPrefs.prefs(context, PREFS).getString(keyFor(context), null)
+    private fun read(context: Context, key: String = keyFor(context)): MutableList<Row> {
+        val raw = AppPrefs.prefs(context, PREFS).getString(key, null)
             ?: return mutableListOf()
         return runSuspendCatching { parse(raw) }.getOrDefault(mutableListOf())
     }
@@ -130,8 +130,10 @@ object EpisodeProgressStore {
         return rows
     }
 
+    @Synchronized
     private fun write(context: Context, mutate: (MutableList<Row>) -> Unit) {
-        val rows = read(context)
+        val key = keyFor(context)
+        val rows = read(context, key)
         mutate(rows)
         // Trim to the newest rows so the store cannot grow without end:
         // the front is the longest-untouched row, never the episode whose
@@ -142,7 +144,7 @@ object EpisodeProgressStore {
             array.put(JSONObject().put("u", row.uri).put("at", row.at).put("dur", row.dur))
         }
         AppPrefs.prefs(context, PREFS).edit()
-            .putString(keyFor(context), array.toString())
+            .putString(key, array.toString())
             .apply()
     }
 
