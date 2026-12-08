@@ -36,6 +36,13 @@ class AutoMediaTree(private val context: Context) {
     var lastBrowsedContext: String = ""
         internal set
 
+    /** The music-only switch, read live: the car browses the same app. */
+    private fun hidePodcasts(): Boolean = com.quackify.compose.PodcastOptions.hidden
+
+    /** A show or episode uri — the two prefixes podcast content rides. */
+    private fun isPodcastUri(uri: String): Boolean =
+        uri.startsWith("spotify:show:") || uri.startsWith("spotify:episode:")
+
     fun getRoot(
         clientPackageName: String,
         clientUid: Int,
@@ -79,7 +86,11 @@ class AutoMediaTree(private val context: Context) {
                         val feed = cached ?: runSuspendCatching { HomeFeed.load(context) }.getOrNull()
                         feed?.sections?.forEach { section ->
                             if (section.kind !in listOf("HomeShortsSectionData", "HomeWatchFeedSectionData")) {
-                                section.items.forEach { item ->
+                                // The music-only switch keeps shows and
+                                // episodes out of the car the same way.
+                                section.items
+                                    .filterNot { hidePodcasts() && isPodcastUri(it.uri) }
+                                    .forEach { item ->
                                     if (seen.add(item.uri)) {
                                         val isTrack = item.uri.startsWith("spotify:track:") || item.uri.startsWith("spotify:episode:")
                                         if (isTrack) {
@@ -141,7 +152,9 @@ class AutoMediaTree(private val context: Context) {
                                 Profile.recentlyPlayed(context)
                             }
                         }.getOrNull()
-                        recentContexts?.forEach { entry ->
+                        recentContexts
+                            ?.filterNot { hidePodcasts() && isPodcastUri(it.uri) }
+                            ?.forEach { entry ->
                             if (seen.add(entry.uri)) {
                                 when {
                                     entry.uri.startsWith("spotify:playlist:") -> {
@@ -220,7 +233,9 @@ class AutoMediaTree(private val context: Context) {
                                     section.title.contains("Recent", ignoreCase = true) ||
                                     section.title.contains("Jump back in", ignoreCase = true)
                             if (isRecentOrShorts) {
-                                section.items.forEach { item ->
+                                section.items
+                                    .filterNot { hidePodcasts() && isPodcastUri(it.uri) }
+                                    .forEach { item ->
                                     if (seen.add(item.uri)) {
                                         val isTrack = item.uri.startsWith("spotify:track:") || item.uri.startsWith("spotify:episode:")
                                         if (isTrack) {
@@ -267,7 +282,9 @@ class AutoMediaTree(private val context: Context) {
                     TAB_BROWSE -> {
                         val cached = Browse.cachedCards
                         val cards = cached ?: runSuspendCatching { Browse.all(context) }.getOrNull().orEmpty()
-                        cards.forEach { card ->
+                        cards
+                            .filterNot { hidePodcasts() && it.title.contains("podcast", ignoreCase = true) }
+                            .forEach { card ->
                             items.add(
                                 createBrowsableItem(
                                     id = card.uri,
@@ -282,7 +299,11 @@ class AutoMediaTree(private val context: Context) {
                         items.add(createCategoryListItem(NODE_LIBRARY_PLAYLISTS, context.getString(R.string.your_library_content_filter_playlists), R.drawable.ic_eis_playlists))
                         items.add(createCategoryListItem(NODE_LIBRARY_ALBUMS, context.getString(R.string.your_library_content_filter_albums), R.drawable.ic_eis_albums))
                         items.add(createCategoryListItem(NODE_LIBRARY_ARTISTS, context.getString(R.string.your_library_content_filter_artists), R.drawable.ic_eis_artists))
-                        items.add(createCategoryListItem(NODE_LIBRARY_PODCASTS, context.getString(R.string.your_library_content_filter_podcasts), R.drawable.ic_eis_podcasts))
+                        // The music-only switch drops the Podcasts shelf
+                        // from the car's library the same way as the app's.
+                        if (!hidePodcasts()) {
+                            items.add(createCategoryListItem(NODE_LIBRARY_PODCASTS, context.getString(R.string.your_library_content_filter_podcasts), R.drawable.ic_eis_podcasts))
+                        }
                     }
                     NODE_LIBRARY_PLAYLISTS -> {
                         val seen = mutableSetOf<String>()
@@ -341,17 +362,21 @@ class AutoMediaTree(private val context: Context) {
                         }
                     }
                     NODE_LIBRARY_PODCASTS -> {
-                        val page = runSuspendCatching { Krespot.library.page(context) }.getOrNull()
-                        page?.items?.forEach { shelf ->
-                            if (shelf.kind == ShelfKind.SHOW || shelf.kind == ShelfKind.EPISODE) {
-                                items.add(
-                                    createBrowsableItem(
-                                        id = shelf.uri,
-                                        title = shelf.title,
-                                        subtitle = shelf.subtitle.ifBlank { "Podcast" },
-                                        iconUri = shelf.imageUrl.takeIf { it.isNotBlank() }
+                        // A stale browse id the car held from before the
+                        // switch answers nothing rather than the hidden rows.
+                        if (!hidePodcasts()) {
+                            val page = runSuspendCatching { Krespot.library.page(context) }.getOrNull()
+                            page?.items?.forEach { shelf ->
+                                if (shelf.kind == ShelfKind.SHOW || shelf.kind == ShelfKind.EPISODE) {
+                                    items.add(
+                                        createBrowsableItem(
+                                            id = shelf.uri,
+                                            title = shelf.title,
+                                            subtitle = shelf.subtitle.ifBlank { "Podcast" },
+                                            iconUri = shelf.imageUrl.takeIf { it.isNotBlank() }
+                                        )
                                     )
-                                )
+                                }
                             }
                         }
                     }
@@ -568,10 +593,14 @@ class AutoMediaTree(private val context: Context) {
                     }
                 }
 
-                // 1. Top Result
-                searchResults?.top?.let { top ->
-                    addHit(top, groupTitle = "Top result")
-                }
+                // 1. Top Result — a podcast top hit defers to nothing when
+                // the music-only switch is on; the groups below carry the
+                // music instead.
+                searchResults?.top
+                    ?.takeUnless { hidePodcasts() && isPodcastUri(it.uri) }
+                    ?.let { top ->
+                        addHit(top, groupTitle = "Top result")
+                    }
 
                 // 2. Songs (Top 4 most relevant tracks)
                 addGroup("Songs", searchResults?.tracks?.take(4), 4)
@@ -585,14 +614,17 @@ class AutoMediaTree(private val context: Context) {
                 // 5. Playlists (Top 3 playlists)
                 addGroup("Playlists", searchResults?.playlists?.take(3), 3)
 
-                // 6. Podcasts (Top 2 podcasts/shows)
-                val podcasts = searchResults?.others?.filter {
-                    it.kind == SearchKind.SHOW ||
-                    it.kind == SearchKind.EPISODE ||
-                    it.uri.startsWith("spotify:show:") ||
-                    it.uri.startsWith("spotify:episode:")
-                }.orEmpty()
-                addGroup("Podcasts", podcasts.take(2), 2)
+                // 6. Podcasts (Top 2 podcasts/shows) — the music-only
+                // switch drops the group from the car's search too.
+                if (!hidePodcasts()) {
+                    val podcasts = searchResults?.others?.filter {
+                        it.kind == SearchKind.SHOW ||
+                        it.kind == SearchKind.EPISODE ||
+                        it.uri.startsWith("spotify:show:") ||
+                        it.uri.startsWith("spotify:episode:")
+                    }.orEmpty()
+                    addGroup("Podcasts", podcasts.take(2), 2)
+                }
 
                 result.sendResult(items)
             } catch (e: Throwable) {
