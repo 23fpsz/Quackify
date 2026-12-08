@@ -68,7 +68,16 @@ import org.json.JSONArray
 import org.json.JSONObject
 import com.quackify.backend.core.log.Logs
 import com.quackify.backend.core.util.runSuspendCatching
+import com.quackify.backend.core.store.StreamSource
+import com.quackify.backend.library.lyrics.LrcParser
+import com.quackify.backend.library.lyrics.SyncedLyricLine
 import com.quackify.backend.library.lyrics.LyricsRepository
+import com.quackify.backend.model.LyricLine
+import com.quackify.backend.model.SyllableTiming
+import com.quackify.backend.model.TrackLyrics
+import com.quackify.backend.model.WordTimings
+import com.quackify.backend.model.WordTiming
+import com.quackify.compose.player.LyricsOptions
 
 private val restoreLog = Logs.of(Logs.Module.DOWNLOADS)
 
@@ -735,7 +744,7 @@ object TrackDownloads {
                     downloadedAt = System.currentTimeMillis(),
                 )
                 persist(context)
-                saveLyricsFor(context, track)
+                saveLyricsFor(context, track, settledPath ?: target.second)
                 notifySettled(context, track.title, true)
             } finally {
                 connection.disconnect()
@@ -757,7 +766,12 @@ object TrackDownloads {
         }
     }
 
-    private suspend fun saveLyricsFor(context: Context, track: TrackItem) {
+    private suspend fun saveLyricsFor(context: Context, track: TrackItem, filePath: String) {
+        // The download honours the lyrics configuration the player would
+        // use for this track: the same provider order and the same
+        // word-synced priority, so the lyrics that land are the ones the
+        // user asked for, not a default nobody chose.
+        val order = LyricsOptions.providerOrderFor(StreamSource.SPOTIFY)
         val result = runSuspendCatching {
             LyricsRepository.lyrics(
                 context = context,
@@ -765,6 +779,9 @@ object TrackDownloads {
                 title = track.title,
                 artist = track.artist,
                 durationMs = track.durationMs,
+                sources = order.toSet(),
+                order = order,
+                prioritizeWordSynced = LyricsOptions.prioritizeWordSynced,
             )
         }.getOrNull() ?: return
         if (result.lines.isEmpty()) return
@@ -773,6 +790,136 @@ object TrackDownloads {
             track.uri,
             result.lines.map { StoredLyricLine(it.timeMs, it.text) },
         )
+        writeLyricFile(context, filePath, result.lines)
+    }
+
+    /**
+     * The lyrics file that answers to the landed audio by name — the .lrc
+     * the download lands beside its track, or one the user dropped in
+     * beside it — read in the LRC both speak, word stamps included. Null
+     * when no file answers for this entry.
+     */
+    suspend fun fileLyrics(context: Context, uri: String): TrackLyrics? {
+        if (uri.isBlank()) return null
+        load(context)
+        val entry = landed.value.firstOrNull { it.uri == uri } ?: return null
+        if (entry.imported || entry.filePath.isBlank()) return null
+        val text = withContext(Dispatchers.IO) { readLyricFile(context, entry) } ?: return null
+        val lines = runSuspendCatching { LrcParser.parse(text) }.getOrNull().orEmpty()
+        if (lines.isEmpty()) return null
+        return TrackLyrics(
+            lines = lines.map { LyricLine(startTimeMs = it.timeMs, text = it.text) },
+            provider = context.getString(R.string.local_files),
+            synced = true,
+            wordTimings = lines.map { line ->
+                WordTimings(
+                    words = line.words.map { word ->
+                        WordTiming(
+                            startMs = word.startMs,
+                            endMs = word.endMs,
+                            text = word.text,
+                            syllables = word.syllables.map { s ->
+                                SyllableTiming(s.startMs, s.endMs, s.startChar, s.endChar)
+                            },
+                        )
+                    },
+                    sungUntilMs = line.sungUntilMs,
+                )
+            },
+        )
+    }
+
+    /**
+     * The read: the plain file when the filesystem answers for it, and
+     * otherwise — a settled row can wear a path the raw filesystem no
+     * longer honours — the MediaStore row by its own name in the folder
+     * both know.
+     */
+    private fun readLyricFile(context: Context, entry: LocalFileEntry): String? {
+        val audio = File(entry.filePath)
+        val name = audio.nameWithoutExtension + ".lrc"
+        val direct = File(audio.parentFile, name)
+        runCatching { if (direct.exists()) return direct.readText() }
+        if (Build.VERSION.SDK_INT >= 29) {
+            return runSuspendCatching {
+                context.contentResolver.query(
+                    MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+                    arrayOf(MediaStore.MediaColumns._ID),
+                    "${MediaStore.MediaColumns.DISPLAY_NAME}=? AND ${MediaStore.MediaColumns.RELATIVE_PATH} LIKE ?",
+                    arrayOf(name, "$RELATIVE_DIR/%"),
+                    null,
+                )?.use { cursor ->
+                    if (!cursor.moveToFirst()) return@use null
+                    val id = cursor.getLong(0)
+                    context.contentResolver.openInputStream(
+                        ContentUris.withAppendedId(MediaStore.Downloads.EXTERNAL_CONTENT_URI, id)
+                    )?.use { it.readBytes().decodeToString() }
+                }
+            }.getOrNull()
+        }
+        return null
+    }
+
+    /**
+     * The .lrc lands beside the audio under the same base name, so the
+     * player finds it by name the next time the track plays. Scoped storage
+     * takes it through MediaStore like the audio itself; the pre-scoped
+     * years write the file straight down.
+     */
+    private fun writeLyricFile(context: Context, filePath: String, lines: List<SyncedLyricLine>) {
+        if (filePath.isBlank()) return
+        val name = File(filePath).nameWithoutExtension + ".lrc"
+        val text = lines.joinToString("\n") { line -> line.toLrc() }
+        if (text.isBlank()) return
+        if (Build.VERSION.SDK_INT >= 29) {
+            // Any .lrc already sitting under the name goes first: MediaStore
+            // renames a collision instead of replacing it, and the player
+            // reads by name — a stale copy would win.
+            runCatching {
+                context.contentResolver.delete(
+                    MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+                    "${MediaStore.MediaColumns.DATA}=?",
+                    arrayOf(File(filePath).parent + File.separator + name),
+                )
+            }
+            runCatching {
+                val values = ContentValues().apply {
+                    put(MediaStore.Downloads.DISPLAY_NAME, name)
+                    put(MediaStore.Downloads.MIME_TYPE, "text/plain")
+                    put(MediaStore.Downloads.RELATIVE_PATH, RELATIVE_DIR)
+                    put(MediaStore.Downloads.IS_PENDING, 1)
+                }
+                val uri = context.contentResolver.insert(
+                    MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+                    values,
+                ) ?: return
+                context.contentResolver.openOutputStream(uri)?.use { stream ->
+                    stream.write(text.toByteArray())
+                } ?: return
+                context.contentResolver.update(
+                    uri,
+                    ContentValues().apply { put(MediaStore.Downloads.IS_PENDING, 0) },
+                    null,
+                    null,
+                )
+            }
+        } else {
+            runCatching {
+                File(filePath).parentFile?.let { parent -> File(parent, name).writeText(text) }
+            }
+        }
+    }
+
+    private fun SyncedLyricLine.toLrc(): String {
+        if (words.isEmpty()) return "[${lrcStamp(timeMs)}]$text"
+        return words.joinToString(" ", prefix = "[${lrcStamp(timeMs)}]") { word ->
+            "<${lrcStamp(word.startMs)}>${word.text}"
+        }
+    }
+
+    private fun lrcStamp(ms: Long): String {
+        val total = ms.coerceAtLeast(0L)
+        return "%02d:%02d.%02d".format(total / 60_000, (total % 60_000) / 1_000, (total % 1_000) / 10)
     }
 
     /** `Artist - Title.ext`, with the characters a filename cannot carry gone. */
