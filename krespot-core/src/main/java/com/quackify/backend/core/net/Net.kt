@@ -308,7 +308,7 @@ object Net {
             outcome.exceptionOrNull()?.let { if (it is CancellationException) throw it }
             outcome.onFailure {
                 val millis = System.currentTimeMillis() - started
-                log.e("$label ✗ ${it.javaClass.simpleName}: ${it.message} after ${millis}ms ${short(url)}")
+                log.e("$label ✗ ${it.javaClass.simpleName} after ${millis}ms ${short(url)}")
             }
 
             val failure = outcome.exceptionOrNull()
@@ -357,7 +357,7 @@ object Net {
         }
         outcome.exceptionOrNull()?.let { if (it is CancellationException) throw it }
         outcome.onFailure {
-            log.e("$label ✗ ${it.javaClass.simpleName}: ${it.message} ${short(url)}")
+            log.e("$label ✗ ${it.javaClass.simpleName} ${short(url)}")
         }
         outcome.getOrNull()
     }
@@ -451,7 +451,7 @@ object Net {
             return@withContext offlineBlobRefusal(label, url)
         }
         log.i("$label → POST ${short(url)} body(${body.size}B binary)")
-        if (enabled) headers.forEach { (k, v) -> log.i("$label   $k: ${redact(k, v)}") }
+        if (enabled) log.i("$label   ${headers.size} headers")
         val started = System.currentTimeMillis()
         val sent = if (contentType != null) {
             headers + mapOf("Content-Type" to contentType)
@@ -473,7 +473,7 @@ object Net {
         }
         outcome.exceptionOrNull()?.let { if (it is CancellationException) throw it }
         outcome.onFailure {
-            log.e("$label ✗ ${it.javaClass.simpleName}: ${it.message} ${short(url)}")
+            log.e("$label ✗ ${it.javaClass.simpleName} ${short(url)}")
         }
         outcome.getOrNull()
     }
@@ -496,11 +496,11 @@ object Net {
     ) {
         if (!enabled) return
         log.i("$label → $method ${short(url)}")
-        headers.forEach { (k, v) -> log.i("$label   $k: ${redact(k, v)}") }
+        log.i("$label   ${headers.size} headers")
         if (binaryBytes > 0) {
             log.i("$label   body($binaryBytes B binary)")
         } else if (!body.isNullOrEmpty()) {
-            log.i("$label   body(${body.length}B) ${preview(body)}")
+            log.i("$label   body(${body.length}B)")
         }
     }
 
@@ -508,35 +508,11 @@ object Net {
         if (!enabled) return
         val mark = if (code in 200..299) "←" else "✗"
         log.i("$label $mark $code ${millis}ms ${body.length}B ${type.ifBlank { "?" }}")
-        if (body.isNotBlank()) log.i("$label   ${preview(body)}")
     }
 
-    private fun short(url: String): String =
-        if (url.length <= 180) url else url.take(180) + "…(${url.length})"
-
-    private val whitespace = Regex("\\s+")
-
-    private fun preview(body: String): String {
-        val flat = whitespace.replace(body, " ").trim()
-        val safe = tokenValue.replace(flat) { match ->
-            "\"${match.groupValues[1]}\":\"…${match.groupValues[2].length}B\""
-        }
-        return if (safe.length <= 700) safe else safe.take(700) + "…+${safe.length - 700}"
-    }
-
-    private val tokenValue = Regex(
-        "\"(accessToken|access_token|refreshToken|refresh_token|clientToken|client_token|id_token|token)\"\\s*:\\s*\"([^\"]*)\""
-    )
-
-    private fun redact(name: String, value: String): String {
-        val lower = name.lowercase()
-        val sensitive = lower == "authorization" ||
-            lower == "cookie" ||
-            lower == "client-token" ||
-            lower == "set-cookie"
-        if (!sensitive) return value
-        val scheme = value.substringBefore(' ', "")
-        val head = if (scheme == "Bearer" || scheme == "Basic") "$scheme " else ""
-        return "$head${value.takeLast(6)} (${value.length}B)"
-    }
+    // URLs may contain signed query strings or private path components.
+    private fun short(url: String): String = runSuspendCatching {
+        val uri = java.net.URI(url)
+        "${uri.scheme.orEmpty()}://${uri.host ?: "<unknown-host>"}"
+    }.getOrDefault("<invalid-url>")
 }

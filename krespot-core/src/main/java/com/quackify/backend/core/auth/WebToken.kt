@@ -120,7 +120,7 @@ object WebToken {
         val token = json.optString("accessToken")
         if (token.isBlank()) {
             val refused = response.code == 401 && json.optJSONObject("error") != null
-            log.w("api/token ${response.code} no accessToken ${response.body.take(160)}")
+            log.w("api/token ${response.code} no accessToken (body omitted)")
             return if (refused) MintOutcome.Refused else MintOutcome.NoVerdict
         }
         return MintOutcome.Minted(
