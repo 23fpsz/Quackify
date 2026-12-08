@@ -1456,6 +1456,18 @@ class PlaybackBridge(private val context: Context) {
         }
     }
 
+    /** Re-asks the library whether the track on screen is still the liked one. */
+    fun recheckLiked() {
+        val uri = state.trackUri
+        if (!uri.startsWith("spotify:track:")) return
+        scope.launch {
+            val saved = Library.saved(context, listOf(uri))
+            if (state.trackUri == uri) {
+                state = state.copy(isLiked = uri in saved)
+            }
+        }
+    }
+
     fun start() {
         if (dealer != null) return
         adoptLegacySessionPrefs()
@@ -1577,12 +1589,7 @@ class PlaybackBridge(private val context: Context) {
             launch {
                 snapshotFlow { state.trackUri }
                     .filter { it.startsWith("spotify:track:") }
-                    .collect { uri ->
-                        val saved = Library.saved(context, listOf(uri))
-                        if (state.trackUri == uri) {
-                            state = state.copy(isLiked = uri in saved)
-                        }
-                    }
+                    .collect { recheckLiked() }
             }
             launch {
                 snapshotFlow { state.trackUri }.collect { uri ->
