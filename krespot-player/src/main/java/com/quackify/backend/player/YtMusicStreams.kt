@@ -163,6 +163,17 @@ private val TRAILING_NOISE = setOf(
     "hd", "hq", "4k", "mp3", "ost", "soundtrack", "mv", "visualizer",
 )
 
+/** Bracket words the catalogue never files a row under: credit glue, film
+ *  packaging, official-video noise. A bracket's own words ride the query —
+ *  these are the ones that only ever rode the cover. */
+private val BRACKET_GLUE = setOf(
+    "feat", "ft", "featuring", "with", "and", "prod", "produced", "by", "from", "of",
+    "the", "a", "an", "music", "motion", "picture", "film", "movie", "theme", "score",
+)
+
+/** A bare year — a remaster's, a release's — never part of a title's identity. */
+private val YEAR_ONLY = Regex("""\d{4}""")
+
 /** Credits that carry no artist worth asking for. */
 private val QUERY_JUNK_NAMES = setOf(
     "variousartists", "various", "unknownartist", "unknown",
@@ -571,16 +582,17 @@ object YtMusicStreams {
                 val versions = sortedSetOf<String>()
                 repeat(3) {
                     text = text.replace(BRACKETED) { match ->
-                        classify(match.groupValues[1], versions)
-                        " "
+                        val kept = classify(match.groupValues[1], versions)
+                        if (kept.isEmpty()) " " else " ${kept.joinToString(" ")} "
                     }
                 }
                 // An aside the upload never bothered to close keeps the rest
                 // of the line: better to read its words as marks than to let
-                // half of it bleed into the core.
+                // half of it bleed into the core. Its own words still ride
+                // the query with everything the closed ones kept.
                 text.indexOfFirst { it == '(' || it == '[' }.takeIf { it >= 0 }?.let { open ->
-                    classify(text.substring(open + 1), versions)
-                    text = text.substring(0, open)
+                    val kept = classify(text.substring(open + 1), versions)
+                    text = text.substring(0, open) + " " + kept.joinToString(" ")
                 }
                 // A remaster is the same recording wearing a new year, and
                 // the year it drags in would otherwise sit in the core.
@@ -612,13 +624,28 @@ object YtMusicStreams {
                 return TitleParts(words, words.joinToString(""), versions)
             }
 
-            private fun classify(segment: String, versions: MutableSet<String>) {
+            /**
+             * Files the segment's take markers under [versions] and answers
+             * the words of its own that the query should still carry. The
+             * catalogue files "Love Nwatiti (ah, ah, ah)" under the whole
+             * name, and a query asked without its brackets comes back with
+             * the plain original take — so the bracket's own words ride
+             * along now. What stays behind is packaging and credit glue
+             * (the official-video noise, a feat line whose credit the
+             * artist side already carries), a bare remaster year, and the
+             * take markers themselves, which ride as versions instead.
+             */
+            private fun classify(segment: String, versions: MutableSet<String>): List<String> {
                 val words = segment.split(WHITESPACE)
                     .map { it.replace(NON_ALNUM, "") }
                     .filter { it.isNotEmpty() }
-                if (words.isEmpty() || words.joinToString("") in NEUTRAL_SEGMENTS) return
+                if (words.isEmpty() || words.joinToString("") in NEUTRAL_SEGMENTS) return emptyList()
                 val marks = words.filter { it in VERSION_WORDS }
                 if (marks.isNotEmpty()) versions += marks.map { VERSION_FOLD[it] ?: it }
+                return words.filterNot {
+                    it in VERSION_WORDS || it in TRAILING_NOISE || it in TYPE_LABELS ||
+                        it in BRACKET_GLUE || YEAR_ONLY.matches(it)
+                }
             }
         }
     }
@@ -686,11 +713,11 @@ object YtMusicStreams {
 
     private suspend fun search(track: CommandTrack, withoutCredit: Boolean = false): SearchMatch {
         // The catalogue is asked in the words it files the track under: the
-        // title with its packaging stripped but its take markers kept, plus
-        // the whole credit. A raw title hands the backend the film the
-        // song is from and every guest it can carry — words no row was ever
-        // filed under, and a track written off as missing before any of the
-        // matching ever ran.
+        // title with its packaging stripped but its bracketed identity and
+        // its take markers kept, plus the whole credit. A raw title hands the
+        // backend the film the song is from and every guest it can carry —
+        // words no row was ever filed under, and a track written off as
+        // missing before any of the matching ever ran.
         val query = buildString {
             append(TitleParts.of(track.name).spaced())
             if (!withoutCredit) creditedArtists(track.artists)?.let { append(' ').append(it) }
