@@ -564,6 +564,17 @@ internal class AutomixAnalysis(private val context: Context) {
                     .setCustomCacheKey(cut.cacheKey)
                     .build()
             }
+            is Cut.Local -> {
+                // A local file needs no licence and no table: the plain url
+                // reads straight through the factory, and the window decodes
+                // like any other cut's — which is the whole point: a local
+                // transition deserves the same grid-aware blend a streamed
+                // one gets.
+                MediaItem.Builder()
+                    .setMediaId(cut.uri)
+                    .setUri(Uri.parse(cut.url))
+                    .build()
+            }
         }
         tap.start((windowSec * MAX_TAP_RATE).toInt() + 64)
         try {

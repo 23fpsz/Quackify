@@ -310,6 +310,15 @@ class KrespotPlayer(private val context: Context) {
     @Volatile
     private var playingTrack: CommandTrack? = null
 
+    /**
+     * The local file the engine is really playing, its uri to its url, when
+     * it is one: the spec planner builds the same cut the engine is on, so
+     * a local transition plans over the local files themselves instead of
+     * falling back to the plain slider timing.
+     */
+    @Volatile
+    private var currentLocal: Pair<String, String>? = null
+
     private val queueTicket = java.util.concurrent.atomic.AtomicLong(0L)
 
     /**
@@ -399,6 +408,9 @@ class KrespotPlayer(private val context: Context) {
             val queued = when (cut) {
                 is Cut.Catalogue -> still.queueNext(track.uri, cut.source, askedFor, file?.gainDb ?: 0.0, spec) { ticket == queueTicket.get() && engine === live && _state.value.trackUri == askedFor }
                 is Cut.Alternate -> still.queueNextAlternate(track.uri, cut.stream, askedFor, spec) { ticket == queueTicket.get() && engine === live && _state.value.trackUri == askedFor }
+                // A local next file rides queueNextLocal, its own door —
+                // it never resolves through the streaming side.
+                is Cut.Local -> false
             }
             if (!queued) {
                 log.i("seamless: the engine left '${askedFor.takeLast(12)}' before '${track.name}' landed")
@@ -529,11 +541,15 @@ class KrespotPlayer(private val context: Context) {
             return null
         }
         val currentUri = _state.value.trackUri
-        if (!currentUri.startsWith("spotify:track:")) {
+        // Local files plan over the files themselves: an import never
+        // carried a Spotify identity, and a download's spotify:track: says
+        // nothing about which url the engine is really reading. What is
+        // still declined is anything that is not a music track.
+        if (!currentUri.startsWith("spotify:track:") && currentLocal?.first != currentUri) {
             log.i("automix declined: the playing item is not a track")
             return null
         }
-        if (!next.uri.startsWith("spotify:track:")) {
+        if (next.contentType == com.quackify.backend.connect.command.ContentType.EPISODE) {
             log.i("automix declined: '${next.name}' is not a track")
             return null
         }
@@ -605,11 +621,18 @@ class KrespotPlayer(private val context: Context) {
 
     /**
      * The cut the playing track is actually on: the alternate stream when the
-     * engine is playing one, the catalogue file otherwise. Automix plans the
+     * engine is playing one, the catalogue file otherwise, and the plain
+     * local file when that is what the engine holds. Automix plans the
      * transition over the cuts that will really meet, so the blend's timing
-     * survives a mid-queue handover between the two sources.
+     * survives a mid-queue handover between the sources.
      */
     private fun currentCutFor(uri: String): Cut? {
+        currentLocal?.let { (localUri, url) ->
+            if (localUri == uri) {
+                val duration = _state.value.durationMs.takeIf { it > 0L } ?: 0L
+                return Cut.Local(url, uri, duration)
+            }
+        }
         if (!uri.startsWith("spotify:track:")) return null
         if (_state.value.source == StreamSource.YT_MUSIC) {
             val stream = YtStreamTable.of(YtStreamTable.keyFor(uri)) ?: return null
@@ -620,14 +643,14 @@ class KrespotPlayer(private val context: Context) {
     }
 
     private fun tailSilenceMsFor(cut: Cut): Long =
-        if (cut.uri.startsWith("spotify:track:")) {
+        if (cut is Cut.Local || cut.uri.startsWith("spotify:track:")) {
             (automixAnalysis.tailSilenceSec(cut) * 1000.0).roundToLong().coerceAtLeast(0L)
         } else {
             0L
         }
 
     private fun headSilenceCachedMsFor(cut: Cut): Long =
-        if (cut.uri.startsWith("spotify:track:")) {
+        if (cut is Cut.Local || cut.uri.startsWith("spotify:track:")) {
             automixAnalysis.headSilenceCached(cut)
                 ?.let { (it * 1000.0).roundToLong().coerceAtLeast(0L) }
                 ?: 0L
@@ -641,7 +664,7 @@ class KrespotPlayer(private val context: Context) {
         budgetMs: Long,
         stillWanted: () -> Boolean,
     ): Long =
-        if (cut.uri.startsWith("spotify:track:")) {
+        if (cut is Cut.Local || cut.uri.startsWith("spotify:track:")) {
             automixAnalysis.headSilence(cut, durationMs, budgetMs, stillWanted)
                 ?.let { (it * 1000.0).roundToLong().coerceAtLeast(0L) }
                 ?: 0L
@@ -1021,6 +1044,8 @@ class KrespotPlayer(private val context: Context) {
         val id = ++generation
         pendingPause = false
         playingTrack = track
+        // Whatever plays now is not the local file the marker remembers.
+        currentLocal = null
         queuedNextUri = ""
         queuedNextTrack = null
         // The spot playback will start from, stamped up front: if this load
@@ -1357,6 +1382,7 @@ class KrespotPlayer(private val context: Context) {
         val id = ++generation
         pendingPause = false
         playingTrack = track
+        currentLocal = null
         // The resume point rides the track's timeline; the stream is the
         // alternate cut's, so fold it across before anything reads it — a
         // handover at 2:00 of a 3:00 track must not land at 2:00 of a 3:20
@@ -1448,6 +1474,7 @@ class KrespotPlayer(private val context: Context) {
         val id = ++generation
         pendingPause = false
         playingTrack = track
+        currentLocal = null
         _state.value = PlayerState(playing = true, buffering = true, trackUri = track.uri)
         log.i("play direct '${track.name.ifBlank { track.uri }}' ${file?.bitrate ?: 0}b ${url.take(72)}")
         job = scope.launch {
@@ -1519,6 +1546,7 @@ class KrespotPlayer(private val context: Context) {
         val id = ++generation
         pendingPause = false
         playingTrack = track
+        currentLocal = track.uri to url
         queuedNextUri = ""
         queuedNextTrack = null
         _state.value = PlayerState(
@@ -1587,12 +1615,21 @@ class KrespotPlayer(private val context: Context) {
         if (askedFor.isBlank() || live.currentUri != askedFor) return false
         if (queuedNextUri == track.uri) return true
         scope.launch {
-            val queued = live.queueNextLocal(track.uri, file.url, askedFor, track.durationMs)
+            // A local handover deserves the same grid-aware blend a streamed
+            // one gets: with automix on (or a crossfade set for the plain
+            // fade) the sides are decoded from the local files themselves,
+            // so the fade lands on the bars of the actual music instead of
+            // the plain slider timing. The engine holds whatever comes back
+            // — a null spec blends on the slider, exactly as before.
+            val nextCut = Cut.Local(file.url, track.uri, track.durationMs)
+            val spec = runSuspendCatching { automixSpecFor(track, nextCut) }.getOrNull()
+            val queued = live.queueNextLocal(track.uri, file.url, askedFor, track.durationMs, spec)
             if (queued) {
                 queuedNextUri = track.uri
                 queuedNextTrack = track
                 queuedGainDb = 0.0
-                log.i("seamless: the local '${track.uri.takeLast(12)}' handed behind the current track")
+                log.i("seamless: the local '${track.uri.takeLast(12)}' handed behind the current track" +
+                    (spec?.let { " fade=${it.fadeMs}ms" } ?: ""))
             } else {
                 log.i("seamless: the engine left before the local '${track.uri.takeLast(12)}' landed")
             }
