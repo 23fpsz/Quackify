@@ -179,6 +179,10 @@ class KrespotConnect(private val context: Context) {
     fun frames(): Flow<DealerFrame> = flow {
         var attempt = 0
         while (true) {
+            if (ConnectivityMonitor.isOffline()) {
+                if (ConnectivityMonitor.awaitOnline(30_000L)) attempt = 0
+                continue
+            }
             val host = DealerHost.resolve(context)
             if (host == null) {
                 val next = attempt + 1
@@ -188,11 +192,16 @@ class KrespotConnect(private val context: Context) {
             }
             spclient = host.second
             val token = usableToken()
+            if (token.isBlank() || ConnectivityMonitor.isOffline()) {
+                attempt = redialBackoff(attempt + 1)
+                continue
+            }
             log.i("device=$deviceId dealer=${host.first} token=${token.length}B")
             if (_cluster.value == null) {
                 runSuspendCatching { seedCluster() }
                     .onFailure { log.w("cluster seed failed ${it.javaClass.simpleName}: ${it.message}") }
             }
+            if (ConnectivityMonitor.isOffline()) continue
             try {
                 emitAll(dealer.open(host.first, token).onEach(::absorb))
                 log.w("dealer stream ended")
@@ -225,7 +234,7 @@ class KrespotConnect(private val context: Context) {
      * reconnect path after a drop, with no app restart involved. Returns the
      * attempt counter to keep dialling with (0 = redial right away). */
     private suspend fun redialBackoff(attempt: Int): Int {
-        val wait = backoff(attempt)
+        val wait = backoff(attempt) + kotlin.random.Random.nextLong(0L, 500L)
         if (!ConnectivityMonitor.isOffline()) {
             delay(wait)
             return attempt
