@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
@@ -723,21 +724,18 @@ fun EncorePlaylistScreen(
             val chipsScrollState = rememberScrollState()
 
             var localLayoutCoordinates: LayoutCoordinates? by remember { mutableStateOf(null) }
-            var playButtonRestAnchorYInLocal by remember { mutableFloatStateOf(-1f) }
+            var inlinePlayButtonTopY by remember { mutableFloatStateOf(Float.MAX_VALUE) }
+
+            val isPlayButtonFloating by remember {
+                derivedStateOf {
+                    listState.firstVisibleItemIndex > 0 || inlinePlayButtonTopY <= toolbarBottomPx
+                }
+            }
 
             val currentPlayButtonY by remember {
                 derivedStateOf {
-                    if (playButtonRestAnchorYInLocal <= 0f) {
-                        -1f
-                    } else {
-                        val item0 = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.index == 0 }
-                        if (item0 != null) {
-                            val scroll = (-item0.offset).toFloat().coerceAtLeast(0f)
-                            (playButtonRestAnchorYInLocal - scroll + searchOffset).coerceAtLeast(pinnedTopPx)
-                        } else {
-                            pinnedTopPx
-                        }
-                    }
+                    if (listState.firstVisibleItemIndex > 0) pinnedTopPx
+                    else inlinePlayButtonTopY.coerceAtLeast(pinnedTopPx)
                 }
             }
 
@@ -1259,51 +1257,22 @@ fun EncorePlaylistScreen(
                                         modifier = Modifier
                                             .size(playButtonSize)
                                             .onGloballyPositioned { coords ->
-                                                // The anchor is captured at the true rest of
-                                                // the list: item 0 leading, its scroll offset
-                                                // zero and the search reveal collapsed. The
-                                                // capture is not one-shot: the slot below
-                                                // stays composed (its button faded out once
-                                                // the pinned twin stands) so every settle at
-                                                // the top re-measures the anchor. A lagged
-                                                // layout racing a fast fling home could
-                                                // park the anchor — and with it the pinned
-                                                // button — at a position no later frame
-                                                // corrected, because a settled list
-                                                // dispatches no further layout callbacks;
-                                                // re-anchoring on every settle makes the
-                                                // drift self-healing instead of permanent.
                                                 localLayoutCoordinates?.let { rootCoords ->
-                                                    if (rootCoords.isAttached && coords.isAttached &&
-                                                        listState.firstVisibleItemIndex == 0 &&
-                                                        listState.firstVisibleItemScrollOffset < 1 &&
-                                                        searchOffset < 1f
-                                                    ) {
-                                                        playButtonRestAnchorYInLocal =
+                                                    if (rootCoords.isAttached && coords.isAttached) {
+                                                        inlinePlayButtonTopY =
                                                             rootCoords.localPositionOf(coords, Offset.Zero).y
                                                     }
                                                 }
                                             },
                                         contentAlignment = Alignment.Center
                                     ) {
-                                        // The header's own button renders only until the
-                                        // pinned twin takes over the position; after that
-                                        // it stays laid out — so the anchor keeps its
-                                        // callback — but invisible, both to avoid the
-                                        // double draw at rest and to keep re-anchoring.
-                                        Box(
-                                            modifier = Modifier.graphicsLayer {
-                                                alpha = if (playButtonRestAnchorYInLocal > 0f) 0f else 1f
-                                            }
-                                        ) {
-                                            if (!hasNoTracks) {
-                                                EncorePlayButton(
-                                                    isPlaying = isPlaying,
-                                                    onClick = onPlayPauseClick,
-                                                    size = playButtonSize,
-                                                    iconSize = 24.dp
-                                                )
-                                            }
+                                        if (!isPlayButtonFloating && !hasNoTracks) {
+                                            EncorePlayButton(
+                                                isPlaying = isPlaying,
+                                                onClick = onPlayPauseClick,
+                                                size = playButtonSize,
+                                                iconSize = 24.dp
+                                            )
                                         }
                                     }
                                 }
@@ -1603,11 +1572,8 @@ fun EncorePlaylistScreen(
                     .fillMaxWidth()
                     .align(Alignment.TopCenter)
                     .height(toolbarBottom)
-                    .graphicsLayer {
-                        alpha = topBarAlpha
-                    }
-                    .background(smoothHeaderColor)
                     .zIndex(9.8f)
+                    .background(smoothHeaderColor.copy(alpha = topBarAlpha))
             )
 
             Row(
@@ -1647,13 +1613,12 @@ fun EncorePlaylistScreen(
                         text = title,
                         style = EncoreTheme.typography.titleMedium.copy(
                             fontWeight = FontWeight.Bold,
-                            color = Color.White,
+                            color = Color.White.copy(alpha = topBarTitleAlpha),
                             fontSize = 17.sp
                         ),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.graphicsLayer { alpha = topBarTitleAlpha }
+                        textAlign = TextAlign.Center
                     )
                 }
 
@@ -1680,13 +1645,13 @@ fun EncorePlaylistScreen(
                 }
             }
 
-            if (playButtonRestAnchorYInLocal > 0f && !hasNoTracks) {
+            if (isPlayButtonFloating && !hasNoTracks) {
                 Box(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
                         .padding(end = 16.dp)
-                        .graphicsLayer {
-                            translationY = currentPlayButtonY
+                        .offset {
+                            androidx.compose.ui.unit.IntOffset(0, kotlin.math.round(currentPlayButtonY).toInt())
                         }
                         .zIndex(20f)
                 ) {
