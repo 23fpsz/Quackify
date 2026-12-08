@@ -27,6 +27,7 @@ data class AudioPipelineSnapshot(
 ) {
     companion object {
         const val SOURCE_VIDEO = "music_video"
+        const val SOURCE_LOCAL = "local"
     }
 }
 

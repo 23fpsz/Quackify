@@ -661,6 +661,7 @@
     <string name="pipeline_sample_rate">샘플레이트</string>
     <string name="pipeline_source">소스</string>
     <string name="pipeline_source_spotify">Spotify</string>
+    <string name="pipeline_source_local">로컬 파일</string>
     <string name="pipeline_source_video">뮤직비디오</string>
     <string name="pipeline_source_ytmusic">YouTube Music</string>
     <string name="pipeline_stream_id">스트림 ID</string>

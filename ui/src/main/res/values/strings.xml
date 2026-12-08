@@ -458,6 +458,7 @@
     <string name="pipeline_sample_rate">Sample rate</string>
     <string name="pipeline_source">Source</string>
     <string name="pipeline_source_spotify">Spotify</string>
+    <string name="pipeline_source_local">Local Files</string>
     <string name="pipeline_source_video">Music video</string>
     <string name="pipeline_source_ytmusic">YouTube Music</string>
     <string name="pipeline_stream_id">Stream ID</string>

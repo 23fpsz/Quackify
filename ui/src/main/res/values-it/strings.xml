@@ -387,6 +387,7 @@
     <string name="pipeline_sample_rate">Frequenza di campionamento</string>
     <string name="pipeline_source">Fonte</string>
     <string name="pipeline_source_spotify">Spotify</string>
+    <string name="pipeline_source_local">File locali</string>
     <string name="pipeline_source_video">Video musicale</string>
     <string name="pipeline_source_ytmusic">YouTube Music</string>
     <string name="pipeline_stream_id">ID dello stream</string>

@@ -823,6 +823,7 @@
     <string name="pipeline_sample_rate">Laju sampel</string>
     <string name="pipeline_source">Sumber</string>
     <string name="pipeline_source_spotify">Spotify</string>
+    <string name="pipeline_source_local">File Lokal</string>
     <string name="pipeline_source_video">Video musik</string>
     <string name="pipeline_source_ytmusic">YouTube Music</string>
     <string name="pipeline_stream_id">ID stream</string>

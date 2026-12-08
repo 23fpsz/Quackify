@@ -673,6 +673,7 @@
     <string name="pipeline_sample_rate">Частота дискретизации</string>
     <string name="pipeline_source">Источник</string>
     <string name="pipeline_source_spotify">Spotify</string>
+    <string name="pipeline_source_local">Локальные файлы</string>
     <string name="pipeline_source_video">Видеоклип</string>
     <string name="pipeline_source_ytmusic">YouTube Music</string>
     <string name="pipeline_stream_id">Идентификатор потока</string>

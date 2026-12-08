@@ -664,6 +664,7 @@
     <string name="pipeline_sample_rate">Fréquence d\'échantillonnage</string>
     <string name="pipeline_source">Source</string>
     <string name="pipeline_source_spotify">Spotify</string>
+    <string name="pipeline_source_local">Fichiers locaux</string>
     <string name="pipeline_source_video">Clip</string>
     <string name="pipeline_source_ytmusic">YouTube Music</string>
     <string name="pipeline_stream_id">ID du flux</string>
