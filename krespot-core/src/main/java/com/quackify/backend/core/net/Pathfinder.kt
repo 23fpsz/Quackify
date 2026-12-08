@@ -421,7 +421,7 @@ object Pathfinder {
         var response = attempt(context, token, operation, variables, hash, post = false) ?: return null
         if (staleHash(response)) {
             val fresh = freshHash(context, operation)
-            if (fresh != null) {
+            if (fresh != null && fresh != hash) {
                 response = attempt(context, token, operation, variables, fresh, post = false) ?: return null
             }
         }
@@ -444,7 +444,7 @@ object Pathfinder {
         var response = attempt(context, token, operation, variables, hash, post = true) ?: return null
         if (staleHash(response)) {
             val fresh = freshHash(context, operation)
-            if (fresh != null) {
+            if (fresh != null && fresh != hash) {
                 response = attempt(context, token, operation, variables, fresh, post = true) ?: return null
             }
         }
