@@ -979,6 +979,10 @@
     <string name="loudness_target_balanced">バランス</string>
     <string name="loudness_target_quiet">静か</string>
     <string name="loudness_target_very_quiet">とても静か</string>
+    <string name="loudness_target_loud_detail">より大きく、騒がしい環境に最適</string>
+    <string name="loudness_target_balanced_detail">日常のリスニングに最適なバランス</string>
+    <string name="loudness_target_quiet_detail">より柔らかく、ゆったりとしたリスニングに</string>
+    <string name="loudness_target_very_quiet_detail">控えめで、夜間に最適</string>
     <string name="add_to_local_playlist">ローカルプレイリストに追加</string>
     <string name="added_to_local_playlist">ローカルプレイリストに追加しました</string>
     <string name="removed_from_local_playlist">ローカルプレイリストから削除しました</string>

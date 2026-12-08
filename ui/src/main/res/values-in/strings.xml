@@ -983,6 +983,10 @@
     <string name="loudness_target_balanced">Seimbang</string>
     <string name="loudness_target_quiet">Pelankan</string>
     <string name="loudness_target_very_quiet">Sangat pelan</string>
+    <string name="loudness_target_loud_detail">Lebih keras, cocok untuk lingkungan bising</string>
+    <string name="loudness_target_balanced_detail">Seimbang untuk penggunaan sehari-hari</string>
+    <string name="loudness_target_quiet_detail">Lebih lembut untuk mendengarkan santai</string>
+    <string name="loudness_target_very_quiet_detail">Pelan, cocok untuk malam hari</string>
     <string name="add_to_local_playlist">Tambahkan ke playlist lokal</string>
     <string name="added_to_local_playlist">Ditambahkan ke playlist lokal</string>
     <string name="removed_from_local_playlist">Dihapus dari playlist lokal</string>

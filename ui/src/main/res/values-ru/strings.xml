@@ -991,6 +991,10 @@
     <string name="loudness_target_balanced">Сбалансированно</string>
     <string name="loudness_target_quiet">Тихо</string>
     <string name="loudness_target_very_quiet">Очень тихо</string>
+    <string name="loudness_target_loud_detail">Громче — для шумных мест</string>
+    <string name="loudness_target_balanced_detail">Сбалансированно для повседневного прослушивания</string>
+    <string name="loudness_target_quiet_detail">Мягче — для спокойного прослушивания</string>
+    <string name="loudness_target_very_quiet_detail">Тихо — для ночи</string>
     <string name="add_to_local_playlist">Добавить в локальный плейлист</string>
     <string name="added_to_local_playlist">Добавлено в локальный плейлист</string>
     <string name="removed_from_local_playlist">Удалено из локального плейлиста</string>

@@ -38,10 +38,20 @@ private const val ENABLED_PREF = "loudnessNormalizeEnabled"
 private const val TARGET_PREF = "loudnessTargetLufs"
 
 /** The default target, matching what the global players aim for. */
-internal const val DEFAULT_TARGET_LUFS = -16.0
+internal const val DEFAULT_TARGET_LUFS = -14.0
 
 /** The choices the settings offer, in the order they are shown. */
-internal val TARGET_CHOICES_LUFS = listOf(-14.0, -16.0, -18.0, -23.0)
+internal val TARGET_CHOICES_LUFS = listOf(-11.0, -14.0, -17.0, -20.0)
+
+/** A legacy target's equal on the current scale: the level the old choice
+ * stood for keeps its name, at the number the scale now gives it. */
+fun migrateLegacyTargetLufs(lufs: Double): Double = when (lufs) {
+    -14.0 -> -11.0
+    -16.0 -> -14.0
+    -18.0 -> -17.0
+    -23.0 -> -20.0
+    else -> lufs
+}
 
 /** The ceiling the true-peak guard keeps the corrected track under. */
 private const val PEAK_CEILING_DB = -1.0
@@ -87,7 +97,7 @@ internal class LoudnessNormalizer(
             AppPrefs.prefs(context, CLIENT_STORE)
                 .getString(TARGET_PREF, DEFAULT_TARGET_LUFS.toString())?.toDoubleOrNull()
         }.getOrNull()
-        return raw?.takeIf { it.isFinite() } ?: DEFAULT_TARGET_LUFS
+        return raw?.takeIf { it.isFinite() }?.let(::migrateLegacyTargetLufs) ?: DEFAULT_TARGET_LUFS
     }
 
     /**

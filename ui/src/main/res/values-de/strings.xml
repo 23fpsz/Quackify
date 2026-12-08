@@ -981,6 +981,10 @@
     <string name="loudness_target_balanced">Ausgeglichen</string>
     <string name="loudness_target_quiet">Leise</string>
     <string name="loudness_target_very_quiet">Sehr leise</string>
+    <string name="loudness_target_loud_detail">Lauter, ideal für laute Umgebungen</string>
+    <string name="loudness_target_balanced_detail">Ausgeglichen für den Alltag</string>
+    <string name="loudness_target_quiet_detail">Sanfter, für entspanntes Hören</string>
+    <string name="loudness_target_very_quiet_detail">Leise, ideal für nachts</string>
     <string name="add_to_local_playlist">Zur lokalen Playlist hinzufügen</string>
     <string name="added_to_local_playlist">Zur lokalen Playlist hinzugefügt</string>
     <string name="removed_from_local_playlist">Aus der lokalen Playlist entfernt</string>

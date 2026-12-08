@@ -979,6 +979,10 @@
     <string name="loudness_target_balanced">均衡</string>
     <string name="loudness_target_quiet">安静</string>
     <string name="loudness_target_very_quiet">非常安静</string>
+    <string name="loudness_target_loud_detail">更响，适合嘈杂环境</string>
+    <string name="loudness_target_balanced_detail">适合日常收听的均衡音量</string>
+    <string name="loudness_target_quiet_detail">更柔和，适合轻松聆听</string>
+    <string name="loudness_target_very_quiet_detail">更安静，适合夜间</string>
     <string name="add_to_local_playlist">添加到本地播放列表</string>
     <string name="added_to_local_playlist">已添加到本地播放列表</string>
     <string name="removed_from_local_playlist">已从本地播放列表移除</string>
