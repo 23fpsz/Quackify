@@ -751,6 +751,8 @@ internal class AudioEngine(
         runOnMain {
             crossfade?.release()
             crossfade = null
+            player?.removeListener(listener)
+            sparePlayer?.removeListener(listener)
             player?.release()
             player = null
             sparePlayer?.release()

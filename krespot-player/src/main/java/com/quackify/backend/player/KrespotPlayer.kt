@@ -1171,8 +1171,8 @@ class KrespotPlayer(private val context: Context) {
                 val startAt = if (pendingSeekMs >= 0L) pendingSeekMs.also { pendingSeekMs = -1L } else fromMs
                 val ready = player.prepare(source, track.uri, startAt, autoplay = !pendingPause, file?.gainDb ?: 0.0)
                 if (!ready || id != generation) {
-                    player.stop()
                     if (id == generation) {
+                        player.stop()
                         settleStopped()
                         _events.emit(PlayerEvent.Failed("prepare"))
                     } else {
@@ -1393,8 +1393,8 @@ class KrespotPlayer(private val context: Context) {
                     ?: AudioEngine(context, scope, sink).also { engine = it }
                 val ready = player.prepareAlternate(track.uri, stream, startAtMs, autoplay = !pendingPause)
                 if (!ready || id != generation) {
-                    player.stop()
                     if (id == generation) {
+                        player.stop()
                         settleStopped()
                         _events.emit(PlayerEvent.Failed("prepare"))
                     } else {
@@ -1458,8 +1458,8 @@ class KrespotPlayer(private val context: Context) {
                     autoplay = !pendingPause, trackDurationMs = track.durationMs,
                 )
                 if (!ready || id != generation) {
-                    player.stop()
                     if (id == generation) {
+                        player.stop()
                         settleStopped()
                         _events.emit(PlayerEvent.Failed("prepare"))
                     } else {
