@@ -140,8 +140,12 @@ class PlaybackService : MediaBrowserServiceCompat() {
         // service that was only bound (Auto's browser) never ran onCreate's
         // foreground leg while alive, and leaving the obligation unanswered is
         // what makes the system kill the app with "did not then call
-        // Service.startForeground()" a few seconds later.
-        if (intent.action != ACTION_STOP) {
+        // Service.startForeground()" a few seconds later. The loudness
+        // refresh is excepted: it arrives from the settings while nothing
+        // may be playing at all, and it must not conjure the service (or
+        // its notification) out of a dead player — with no live bridge it
+        // quietly leaves again.
+        if (intent.action != ACTION_STOP && intent.action != ACTION_REFRESH_LOUDNESS) {
             promoteForeground(PlaybackHost.bridge?.state ?: ComposePlaybackState())
         }
         val session = session
@@ -154,6 +158,15 @@ class PlaybackService : MediaBrowserServiceCompat() {
                 log.i("stop requested, leaving the foreground")
                 stopPlayback()
                 return START_NOT_STICKY
+            }
+            ACTION_REFRESH_LOUDNESS -> {
+                val bridge = PlaybackHost.bridge
+                if (bridge == null || bridge.state.trackUri.isBlank()) {
+                    log.i("loudness refresh arrived to a dead player, leaving")
+                    stopSelf(startId)
+                } else {
+                    bridge.refreshLoudness()
+                }
             }
             ACTION_TOGGLE -> PlaybackHost.bridge?.listener?.onPlayPause()
             ACTION_NEXT -> PlaybackHost.bridge?.listener?.onSkipNext()
@@ -1241,6 +1254,9 @@ class PlaybackService : MediaBrowserServiceCompat() {
         /** The most one accounting step may add (see accountListening). */
         private const val LISTEN_STEP_CAP_MS = 120_000L
         private const val ACTION_TOGGLE = "com.quackify.app.TOGGLE"
+        /** Set from the settings screen (a different module), so the string
+         *  is the contract: the ui sends the same literal. */
+        const val ACTION_REFRESH_LOUDNESS = "com.quackify.app.REFRESH_LOUDNESS"
         private const val ACTION_NEXT = "com.quackify.app.NEXT"
         private const val ACTION_PREVIOUS = "com.quackify.app.PREVIOUS"
         private const val ACTION_LIKE = "com.quackify.app.LIKE"

@@ -291,10 +291,21 @@ internal class LoudnessAnalyzer(private val context: Context) {
     private companion object {
         const val MIN_TRACK_SECONDS = 30.0
         const val MIN_BUDGET_MS = 8_000L
-        const val FULL_WINDOW_LIMIT_MS = 150_000L
-        const val PARTIAL_WINDOW_SECONDS = 60.0
-        const val CHUNK_SECONDS = 30.0
-        const val DECODE_SPEED = 2f
+        /* The whole track is the window only under a minute — a full
+         * decode of anything longer kept the correction away from the
+         * listener for most of a minute on real networks, which read as
+         * "the feature does nothing". Above the limit a middle window
+         * answers instead: twenty seconds around the middle carries the
+         * track's level closely enough to steer a volume correction,
+         * and it decodes in a fraction of the time. */
+        const val FULL_WINDOW_LIMIT_MS = 60_000L
+        const val PARTIAL_WINDOW_SECONDS = 20.0
+        const val CHUNK_SECONDS = 10.0
+        /* A muted decode has nothing to render well; four times realtime
+         * empties even the partial window in five wall seconds without
+         * stressing the codecs, and the tap still measures every frame
+         * at the session's own rate. */
+        const val DECODE_SPEED = 4f
         const val POLL_MS = 200L
     }
 }

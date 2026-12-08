@@ -340,6 +340,21 @@ fun SettingsScreen(
         )
     }
     var loudnessTargetSheetOpen by remember { mutableStateOf(false) }
+    // The normalizer's correction is read by the player, not the settings:
+    // a fresh write alone would only be picked up when the next track
+    // loads. This pokes the playback service by action string (the module
+    // boundary keeps the service's class to itself), which hands the
+    // refresh to the engine so the buffers already playing hear the new
+    // switch position or target in the same second. A service that never
+    // existed answers by leaving quietly.
+    val refreshLoudness: () -> Unit = {
+        runSuspendCatching {
+            context.startService(
+                Intent("com.quackify.app.REFRESH_LOUDNESS")
+                    .setPackage(context.packageName)
+            )
+        }
+    }
     var pauseOnDisconnect by remember {
         mutableStateOf(clientPrefs.getBoolean("pauseOnDisconnect", true))
     }
@@ -1556,6 +1571,10 @@ fun SettingsScreen(
                             onCheckedChange = { on ->
                                 loudnessNormalize = on
                                 clientPrefs.edit().putBoolean("loudnessNormalizeEnabled", on).apply()
+                                // The correction must leave the buffers it
+                                // is already shaping the moment the switch
+                                // flips, not at the next track.
+                                refreshLoudness()
                             }
                         )
                         if (loudnessNormalize) {
@@ -1970,6 +1989,7 @@ fun SettingsScreen(
             onPick = { lufs ->
                 loudnessTarget = lufs
                 clientPrefs.edit().putString("loudnessTargetLufs", lufs.toString()).apply()
+                refreshLoudness()
                 loudnessTargetSheetOpen = false
             },
             onDismiss = { loudnessTargetSheetOpen = false },

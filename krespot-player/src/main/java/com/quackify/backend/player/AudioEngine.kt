@@ -244,6 +244,15 @@ internal class AudioEngine(
     @Volatile
     private var pendingGain: Pair<String, Double>? = null
 
+    /**
+     * The cut the normalizer last armed a slot for, with its duration and
+     * slot, kept so the correction can be re-derived without waiting for
+     * the next track: the toggle and the target both change under a live
+     * cut, and the new answer must land on the very same buffers.
+     */
+    @Volatile
+    private var armed: Triple<Cut, Long, GainProcessor?>? = null
+
     private val loudness = LoudnessNormalizer(context, scope)
 
     @Volatile
@@ -889,6 +898,7 @@ internal class AudioEngine(
         lastItemUri = ""
         tailSilence = null
         pendingGain = null
+        armed = null
         loudness.cancel()
         resetStall()
         progressJob?.cancel()
@@ -907,6 +917,7 @@ internal class AudioEngine(
         lastItemUri = ""
         tailSilence = null
         pendingGain = null
+        armed = null
         loudness.cancel()
         progressJob?.cancel()
         progressJob = null
@@ -989,12 +1000,28 @@ internal class AudioEngine(
     private fun normalize(cut: Cut, durationMs: Long, slot: GainProcessor?) {
         if (slot == null) return
         val uri = cut.uri
+        armed = Triple(cut, durationMs, slot)
         loudness.prepare(
             cut = cut,
             durationMs = durationMs,
             stillWanted = { lastItemUri == uri },
             onGain = { db -> slot.setTargetDb(db) },
         )
+    }
+
+    /**
+     * Re-derives the correction for whatever the normalizer last armed:
+     * a settings change — the switch or the target — flips mid-track, and
+     * the answer it lands on the buffers immediately instead of riding
+     * unity (or the stale correction) until a fresh track loads. Turning
+     * the feature off answers unity at once; turning it on (or moving the
+     * target) re-reads the cache, which a measured track answers from in
+     * the same frame.
+     */
+    fun refreshNormalization() {
+        val (cut, duration, slot) = armed ?: return
+        if (lastItemUri != cut.uri) return
+        normalize(cut, duration, slot)
     }
 
     /**
