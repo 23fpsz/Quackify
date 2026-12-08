@@ -21,6 +21,7 @@
 package com.quackify.backend.library
 
 import android.content.Context
+import com.quackify.backend.core.auth.EncoreAuth
 import com.quackify.backend.core.log.Logs
 import java.io.File
 import java.security.MessageDigest
@@ -44,6 +45,11 @@ internal object LibraryPageCache {
     /** How many shelves stay on disk before the oldest falls off. */
     private const val LIMIT = 16
 
+    /** A page older than this no longer answers for the library: it is a
+     * stale copy, not the wire's last word, and serving it any longer would
+     * hide every change made elsewhere since. */
+    private const val MAX_AGE_MS = 60 * 60_000L
+
     fun store(context: Context, key: String, page: JSONObject) {
         runSuspendCatching {
             val file = fileFor(context, key)
@@ -58,6 +64,7 @@ internal object LibraryPageCache {
     fun load(context: Context, key: String): JSONObject? {
         val file = fileFor(context, key)
         if (!file.exists()) return null
+        if (System.currentTimeMillis() - file.lastModified() > MAX_AGE_MS) return null
         return runSuspendCatching { JSONObject(file.readText()) }
             .onFailure {
                 log.w("library cache could not read '$key': ${it.message}")
@@ -76,7 +83,7 @@ internal object LibraryPageCache {
     private fun dir(context: Context): File = File(context.filesDir, DIR)
 
     private fun fileFor(context: Context, key: String): File =
-        File(dir(context), sha256(key) + ".json")
+        File(dir(context), sha256(EncoreAuth.activeAccountId(context) + "|" + key) + ".json")
 
     private fun sha256(text: String): String {
         val digest = MessageDigest.getInstance("SHA-256").digest(text.toByteArray())

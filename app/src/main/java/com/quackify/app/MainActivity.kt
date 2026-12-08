@@ -1584,6 +1584,12 @@ class MainActivity : ComponentActivity() {
         if (away > RESUME_REFRESH_AFTER_MS) {
             log.i("back after ${away / 1000}s, refreshing")
             resumeSignal++
+            // Library state someone else changed while we were away — likes
+            // landed on another client — has to meet a wire here, not the
+            // shelf copy the visit before left standing.
+            Krespot.library.invalidate()
+            if (playlistUri.isNotBlank()) playlistFetch++
+            PlaybackHost.bridge?.recheckLiked()
         }
         episodeProgressSignal = HomeProgressRelay.count.value
     }
