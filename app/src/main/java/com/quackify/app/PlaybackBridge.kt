@@ -1424,6 +1424,23 @@ class PlaybackBridge(private val context: Context) {
         )
     }
 
+    /**
+     * A system PLAY key with no track loaded — a dead session revived by the
+     * Quick Panel, a headset's play button — resumes the server's last session
+     * instead of restarting a fresh queue from its first track.
+     */
+    fun armMediaButtonResume() {
+        autoplayOnStartup = true
+        autoplayPending = true
+        autoplayArmedAt = SystemClock.elapsedRealtime()
+        val seeded = connect.cluster.value
+        if (seeded != null && seeded.track.uri.isNotBlank()) {
+            mirror(seeded)
+        } else {
+            scope.launch { runSuspendCatching { connect.refreshCluster() } }
+        }
+    }
+
     fun start() {
         if (dealer != null) return
         adoptLegacySessionPrefs()
