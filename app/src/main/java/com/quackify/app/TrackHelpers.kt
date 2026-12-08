@@ -336,13 +336,9 @@ internal suspend fun buildPlaylistRecommendations(
         }
     }
     val picks = LinkedHashMap<String, TrackItem>()
-    val overviews = coroutineScope {
-        seedArtists.map { artist ->
-            async { Krespot.artists.artist(context, artist) }
-        }.awaitAll()
-    }
-    for (detail in overviews.filterNotNull()) {
-        for (row in detail.topTracks) {
+    for (artist in seedArtists.distinct()) {
+        val rows = Krespot.artists.recommendationTracks(context, artist)
+        for (row in rows) {
             if (row.uri in inPlaylist || picks.containsKey(row.uri)) continue
             picks[row.uri] = row.toTrackItem()
             if (picks.size >= 10) break

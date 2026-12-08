@@ -950,7 +950,8 @@ class MainActivity : ComponentActivity() {
                             }.getOrDefault(emptyList())
                         }
 
-                        LaunchedEffect(playlistUri, playlistTracks, recommendationsNonce) {
+                        val recommendationKey = playlistTracks?.map { it.uri to it.artistUri }
+                        LaunchedEffect(playlistUri, recommendationKey, recommendationsNonce) {
                             val tracks = playlistTracks
                             if (!playlistUri.startsWith("spotify:playlist:") || tracks == null) {
                                 playlistRecommendations = emptyList()
@@ -961,6 +962,8 @@ class MainActivity : ComponentActivity() {
                                 .toHashSet()
                             recommendationsLoading = true
                             try {
+                                // Pagination can append several pages in quick succession.
+                                delay(2000L)
                                 playlistRecommendations = buildPlaylistRecommendations(context, tracks, inPlaylist)
                             } finally {
                                 recommendationsLoading = false
