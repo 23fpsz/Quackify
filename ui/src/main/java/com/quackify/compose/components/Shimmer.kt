@@ -29,13 +29,10 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithCache
-
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Dp
@@ -94,28 +91,16 @@ fun ShimmerBlock(
     Box(
         modifier = modifier
             .clip(shape)
-            .drawWithCache {
-                // The gradient is built once per size in local coordinates.
-                // The draw then shifts the canvas by the sweep position and
-                // hands the rect the OPPOSITE offset, so the rect stays put
-                // on screen while only the gradient travels underneath —
-                // that is the sweep the eye follows. Translating the rect
-                // together with the gradient (the first cut of this cache)
-                // moved them as one rigid picture: the highlight never
-                // crossed the block, and the parts of the block the moving
-                // rect left behind were never painted at all.
+            .drawBehind {
                 val sweep = size.width * 1.6f + size.height
-                val brush = Brush.linearGradient(
-                    colors = listOf(base, highlight, base),
-                    start = Offset(0f, 0f),
-                    end = Offset(sweep, size.height)
+                val startX = -sweep + (size.width + sweep) * phase.value
+                drawRect(
+                    brush = Brush.linearGradient(
+                        colors = listOf(base, highlight, base),
+                        start = Offset(startX, 0f),
+                        end = Offset(startX + sweep, size.height)
+                    )
                 )
-                onDrawBehind {
-                    val startX = -sweep + (size.width + sweep) * phase.value
-                    translate(left = startX) {
-                        drawRect(brush = brush, topLeft = Offset(-startX, 0f))
-                    }
-                }
             }
     )
 }
