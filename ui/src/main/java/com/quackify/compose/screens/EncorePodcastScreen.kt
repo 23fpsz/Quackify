@@ -219,7 +219,7 @@ fun EncorePodcastScreen(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(Color(0xFF121212))
+            .background(EncoreColors.Background)
             .onGloballyPositioned { coords ->
                 rootHeightPx = coords.size.height.toFloat()
             }
@@ -236,7 +236,7 @@ fun EncorePodcastScreen(
                             0.40f to coverColor.copy(alpha = 0.85f),
                             0.70f to coverColor.copy(alpha = 0.40f),
                             0.90f to coverColor.copy(alpha = 0.15f),
-                            1.0f to Color(0xFF121212)
+                            1.0f to EncoreColors.Background
                         )
                     )
                 )
@@ -459,7 +459,7 @@ fun EncorePodcastScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(tabsHeight)
-                    .background(Color(0xFF121212))
+                    .background(EncoreColors.Background)
                     .zIndex(5f)
             ) {
                 Row(
@@ -513,7 +513,7 @@ fun EncorePodcastScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(availablePagerHeightDp)
-                    .background(Color(0xFF121212))
+                    .background(EncoreColors.Background)
             ) { page ->
                 when (page) {
                     0 -> {
@@ -526,7 +526,7 @@ fun EncorePodcastScreen(
                                 Box(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .background(Color(0xFF121212))
+                                        .background(EncoreColors.Background)
                                         .padding(horizontal = 16.dp, vertical = 8.dp)
                                 ) {
                                     Box(
