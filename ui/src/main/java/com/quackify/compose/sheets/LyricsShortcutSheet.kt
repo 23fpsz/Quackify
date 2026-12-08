@@ -197,8 +197,19 @@ fun LyricsShortcutSheet(
 
             // The list runs alphabetically, A-Z, the way the Settings pages
             // and the track options sheet sort: every row below sits where
-            // its label spells.
-            //
+            // its label spells — with one deliberate exception: Share
+            // Lyrics stands at the very top, the sheet's one action and
+            // the reason many open it at all, before the wall of switches.
+            ShortcutActionRow(
+                title = stringResource(R.string.share_lyrics),
+                subtitle = stringResource(R.string.share_lyrics_desc),
+                iconRes = R.drawable.encore_icon_share_android_24,
+                onClick = {
+                    onDismiss()
+                    onShareClick()
+                }
+            )
+
             // CoolLyrics draws one word-sung line at a time on a landscape
             // canvas: with line-synced lyrics it has no word timings to
             // reveal and never takes over the reader, so the row only reads
@@ -291,16 +302,6 @@ fun LyricsShortcutSheet(
                 onCheckedChange = { on ->
                     onDismiss()
                     LyricsOptions.setPrioritizeWordSynced(context, on)
-                }
-            )
-
-            ShortcutActionRow(
-                title = stringResource(R.string.share_lyrics),
-                subtitle = stringResource(R.string.share_lyrics_desc),
-                iconRes = R.drawable.encore_icon_share_android_24,
-                onClick = {
-                    onDismiss()
-                    onShareClick()
                 }
             )
 
