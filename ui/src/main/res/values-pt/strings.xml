@@ -663,6 +663,7 @@
     <string name="pipeline_sample_rate">Taxa de amostragem</string>
     <string name="pipeline_source">Fonte</string>
     <string name="pipeline_source_spotify">Spotify</string>
+    <string name="pipeline_source_local">Arquivos locais</string>
     <string name="pipeline_source_video">Videoclipe</string>
     <string name="pipeline_source_ytmusic">YouTube Music</string>
     <string name="pipeline_stream_id">ID do stream</string>

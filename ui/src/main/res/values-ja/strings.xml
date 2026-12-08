@@ -661,6 +661,7 @@
     <string name="pipeline_sample_rate">サンプルレート</string>
     <string name="pipeline_source">ソース</string>
     <string name="pipeline_source_spotify">Spotify</string>
+    <string name="pipeline_source_local">ローカルファイル</string>
     <string name="pipeline_source_video">ミュージックビデオ</string>
     <string name="pipeline_source_ytmusic">YouTube Music</string>
     <string name="pipeline_stream_id">ストリーム ID</string>

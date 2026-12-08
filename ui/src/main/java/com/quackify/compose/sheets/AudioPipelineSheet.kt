@@ -155,6 +155,7 @@ private fun sourceLabel(sourceKey: String): String = when (sourceKey) {
     "spotify" -> stringResource(R.string.pipeline_source_spotify)
     "ytmusic" -> stringResource(R.string.pipeline_source_ytmusic)
     "music_video" -> stringResource(R.string.pipeline_source_video)
+    "local" -> stringResource(R.string.pipeline_source_local)
     else -> sourceKey
 }
 

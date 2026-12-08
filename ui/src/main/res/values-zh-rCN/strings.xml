@@ -661,6 +661,7 @@
     <string name="pipeline_sample_rate">采样率</string>
     <string name="pipeline_source">来源</string>
     <string name="pipeline_source_spotify">Spotify</string>
+    <string name="pipeline_source_local">本地文件</string>
     <string name="pipeline_source_video">音乐视频</string>
     <string name="pipeline_source_ytmusic">YouTube Music</string>
     <string name="pipeline_stream_id">流 ID</string>

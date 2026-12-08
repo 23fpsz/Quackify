@@ -387,6 +387,7 @@
     <string name="pipeline_sample_rate">Frecuencia de muestreo</string>
     <string name="pipeline_source">Fuente</string>
     <string name="pipeline_source_spotify">Spotify</string>
+    <string name="pipeline_source_local">Archivos locales</string>
     <string name="pipeline_source_video">Vídeo musical</string>
     <string name="pipeline_source_ytmusic">YouTube Music</string>
     <string name="pipeline_stream_id">ID de transmisión</string>

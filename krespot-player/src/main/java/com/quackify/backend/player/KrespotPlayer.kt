@@ -996,7 +996,11 @@ class KrespotPlayer(private val context: Context) {
         val catalogue = sourceFor(uri)
         val alternate = YtStreamTable.of(YtStreamTable.keyFor(uri))
         return AudioPipelineSnapshot(
-            sourceKey = _state.value.source.key,
+            sourceKey = if (engine?.onLocalItem == true) {
+                AudioPipelineSnapshot.SOURCE_LOCAL
+            } else {
+                _state.value.source.key
+            },
             mimeType = decoder?.mimeType ?: alternate?.mime,
             codecs = decoder?.codecs,
             sampleRateHz = decoder?.sampleRateHz,

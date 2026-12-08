@@ -663,6 +663,7 @@
     <string name="pipeline_sample_rate">Abtastrate</string>
     <string name="pipeline_source">Quelle</string>
     <string name="pipeline_source_spotify">Spotify</string>
+    <string name="pipeline_source_local">Lokale Dateien</string>
     <string name="pipeline_source_video">Musikvideo</string>
     <string name="pipeline_source_ytmusic">YouTube Music</string>
     <string name="pipeline_stream_id">Stream-ID</string>

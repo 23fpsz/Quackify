@@ -295,6 +295,17 @@ internal class AudioEngine(
             return queued || crossfade?.hasHold() == true
         }
 
+    /**
+     * Whether the item the engine is actually on is a local file, told by
+     * the local suffix its cache key carries: a landed download or an
+     * import, either way the audio never left the device.
+     */
+    val onLocalItem: Boolean
+        get() = runOnMain {
+            player?.currentMediaItem?.localConfiguration?.customCacheKey
+                ?.endsWith(YtStreamTable.LOCAL_SUFFIX) == true
+        } ?: false
+
     @Volatile
     private var progressJob: Job? = null
 
