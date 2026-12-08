@@ -53,8 +53,10 @@ private const val GAIN_CEILING_DB = 12.0
 /** The loudness below which a track reads as silent and stays untouched. */
 private const val SILENT_LUFS_FLOOR = -120.0
 
-/** The default analysis budget, generous enough for a muted full decode. */
-internal const val ANALYSIS_BUDGET_MS = 120_000L
+/** The default analysis budget: a twenty-second mid window at four-times
+ *  realtime decodes in five wall seconds, and this leaves the licence
+ *  round trip, the seek and a stalled network their own breathing room. */
+internal const val ANALYSIS_BUDGET_MS = 40_000L
 
 /**
  * The volume normalizer's orchestrator: the cache answers first, the

@@ -1640,6 +1640,15 @@ class KrespotPlayer(private val context: Context) {
         engine?.volume(level)
     }
 
+    /**
+     * The normalizer's settings moved under the live track: the engine
+     * re-derives the armed cut's correction so the switch and the target
+     * both land on the playing buffers, not on the next track.
+     */
+    fun refreshNormalization() {
+        engine?.refreshNormalization()
+    }
+
     fun seekTo(ms: Long) {
         if (videoActive) {
             log.i("video seek -> ${ms}ms")

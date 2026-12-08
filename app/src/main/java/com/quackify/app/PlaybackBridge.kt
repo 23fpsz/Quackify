@@ -716,6 +716,18 @@ class PlaybackBridge(private val context: Context) {
         return connect.cluster.value?.window()?.firstOrNull { it.uri == uri }?.albumTitle.orEmpty()
     }
 
+    /**
+     * The volume normalizer's settings moved under the live track — the
+     * switch flipped or the target picked: the engine re-derives the
+     * armed cut's correction right away, so the change is heard on the
+     * buffers that are already playing instead of on the next track.
+     */
+    fun refreshLoudness() {
+        if (state.trackUri.isBlank()) return
+        runCatching { player.refreshNormalization() }
+            .onFailure { log.w("loudness refresh failed: ${it.message}") }
+    }
+
     val listener = object : ComposePlayerListener {
         override fun onPlayPause() {
             scope.launch { toggle() }
