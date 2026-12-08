@@ -285,7 +285,22 @@ class PlaybackBridge(private val context: Context) {
             rest.firstOrNull { it != ended && !bannedCachedUri(it) }?.let { return commandFor(it, context) }
         }
         if (shuffleOn(server) && !smartOn(server)) {
-            log.i("seamless: shuffle is on, the next pick is not predictable yet")
+            // The shuffle order is as predictable as the linear one: the
+            // permutation is kept for the list, and the advance walks the
+            // same tail this computes. The old gate turned every seamless,
+            // automix, crossfade and normalizer warm-up off under shuffle —
+            // the transitions went cold exactly when the listener had asked
+            // for them — so the pick is answered from the shuffle order
+            // itself. Only Smart Shuffle stays unpredictable: its walk
+            // spends rows as it goes, and guessing it wrong twice is worse
+            // than not guessing.
+            val tail = shuffleTail(context, rows, ended)
+                .filter { it.isNotBlank() && it != ended && !bannedCachedUri(it) }
+            val pick = tail.firstOrNull()
+            if (pick != null) {
+                return commandFor(pick, context)
+            }
+            log.i("seamless: the shuffle order has nothing after '${ended.takeLast(12)}', nothing pre-queued")
             return null
         }
         val at = rowOf(rows, ended)
@@ -2239,16 +2254,18 @@ class PlaybackBridge(private val context: Context) {
                 next = true
                 nextSmart = !nowSmart
             }
-            // The plain tap is a two-way switch: OFF -> SHUFFLE, and
-            // anything on — plain or smart — goes OFF. The official app
-            // keeps Smart Shuffle off the tap for the same reason: a user
-            // pressing "off" must never land on a mode that still
-            // shuffles (and reports of exactly that — "the shuffle is
-            // turned off but the individual songs are still being
-            // shuffled, so u gotta turn both off").
+            // The plain tap walks the full cycle: OFF -> SHUFFLE, SHUFFLE
+            // -> SMART SHUFFLE where the context can carry the lens, and
+            // anything on -> OFF. Where the lens cannot live, the tap from
+            // plain shuffle reads as off — the one-press-off guarantee
+            // holds everywhere Smart Shuffle cannot land.
             !now -> {
                 next = true
                 nextSmart = false
+            }
+            now && !nowSmart && smartAllowed -> {
+                next = true
+                nextSmart = true
             }
             else -> {
                 next = false
@@ -2293,8 +2310,27 @@ class PlaybackBridge(private val context: Context) {
                 shuffleLoadFailedContext = ""
                 shuffleNoticeContext = ""
             }
+            // Turning the switch off must leave nothing shuffling behind.
+            // The linear restore rebuilds the play order when it can run;
+            // when it cannot — the playing row came from outside the
+            // context's own list, the list could not be loaded, or
+            // realtime sync keeps the server state authoritative — the
+            // shuffled order survives it and keeps answering every
+            // advance, which is exactly the "shuffle is off but the songs
+            // keep shuffling" report. The stale order is dropped instead:
+            // the chain's own rows, in their own order, answer from here
+            // on. (applyShuffleOrder reassigns the queue on success, so
+            // the reference surviving the call means the restore never
+            // ran.)
+            val staleOrder = sessionQueue
             if (!realtimeSyncEnabled()) {
                 applyShuffleOrder(next)
+            }
+            if (!next && sessionQueue === staleOrder && staleOrder.isNotEmpty()) {
+                sessionQueue = emptyList()
+                sessionQueueContext = ""
+                log.i("shuffle off: dropped ${staleOrder.size} stale shuffled row(s), the linear chain answers")
+                publishQueue(connect.cluster.value)
             }
         }
         publishModes()
