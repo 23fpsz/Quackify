@@ -155,19 +155,23 @@ object Net {
         return builder.build()
     }
 
-    private suspend fun Call.await(): RawResponse = suspendCancellableCoroutine { continuation ->
+    // Keep cancellation wired until the complete body has been consumed.
+    private suspend fun <T> Call.awaitBody(consume: (RawResponse) -> T): T = suspendCancellableCoroutine { continuation ->
+        continuation.invokeOnCancellation { cancel() }
         enqueue(object : Callback {
             override fun onResponse(call: Call, response: RawResponse) {
-                // A response that lands after the caller was cancelled is
-                // never read: close it, or its connection leaks.
-                continuation.resume(response) { _, _, _ -> response.close() }
+                if (!continuation.isActive) { response.close(); return }
+                try {
+                    val result = response.use(consume)
+                    continuation.resumeWith(Result.success(result))
+                } catch (error: Exception) {
+                    continuation.resumeWith(Result.failure(error))
+                }
             }
-
             override fun onFailure(call: Call, e: IOException) {
                 continuation.resumeWith(Result.failure(e))
             }
         })
-        continuation.invokeOnCancellation { cancel() }
     }
 
     suspend fun get(
@@ -297,7 +301,7 @@ object Net {
         while (true) {
             val started = System.currentTimeMillis()
             val outcome = runCatching {
-                baseClient.newCall(buildRequest(method, url, headers, body)).await().use { raw ->
+                baseClient.newCall(buildRequest(method, url, headers, body)).awaitBody { raw ->
                     val text = raw.body.string()
                     val type = raw.header("Content-Type").orEmpty()
                     val millis = System.currentTimeMillis() - started
@@ -345,7 +349,7 @@ object Net {
         log.i("$label → GET ${short(url)} ${headers.size} headers")
         val started = System.currentTimeMillis()
         val outcome = runCatching {
-            longClient.newCall(buildRequest("GET", url, headers, null)).await().use { raw ->
+            longClient.newCall(buildRequest("GET", url, headers, null)).awaitBody { raw ->
                 val bytes = raw.body.bytes()
                 val type = raw.header("Content-Type").orEmpty()
                 val fromServer = received(raw.headers)
@@ -367,42 +371,43 @@ object Net {
                       headers: Map<String, String> = emptyMap(), tag: String = "cdn"): ByteArray? =
         withContext(Dispatchers.IO) {
             require(start >= 0 && end >= start && end < total && end - start < 1024 * 1024)
+            val callerContext = kotlinx.coroutines.currentCoroutineContext()
             try {
                 val sent = headers + mapOf("Range" to "bytes=$start-$end", "Accept-Encoding" to "identity")
-                longClient.newCall(buildRequest("GET", url, sent, null)).await().use { raw ->
+                longClient.newCall(buildRequest("GET", url, sent, null)).awaitBody { raw ->
                     when (raw.code) {
                         206 -> {
                             val match = Regex("bytes (\\d+)-(\\d+)/(\\d+)")
-                                .matchEntire(raw.header("Content-Range").orEmpty()) ?: return@withContext null
+                                .matchEntire(raw.header("Content-Range").orEmpty()) ?: return@awaitBody null
                             val numbers = match.groupValues.drop(1).map { it.toLongOrNull() }
-                            if (numbers != listOf(start, end, total)) return@withContext null
+                            if (numbers != listOf(start, end, total)) return@awaitBody null
                         }
                         200 -> {
                             // A server ignoring Range starts its body at zero, not at 'start'.
-                            if (raw.body.contentLength() != total) return@withContext null
+                            if (raw.body.contentLength() != total) return@awaitBody null
                         }
-                        else -> return@withContext null
+                        else -> return@awaitBody null
                     }
                     raw.body.byteStream().use { input ->
                         if (raw.code == 200) {
                             var remaining = start
                             val discard = ByteArray(64 * 1024)
                             while (remaining > 0) {
-                                kotlinx.coroutines.currentCoroutineContext().ensureActive()
+                                callerContext.ensureActive()
                                 val n = input.read(discard, 0, minOf(remaining, discard.size.toLong()).toInt())
-                                if (n <= 0) return@withContext null
+                                if (n <= 0) return@awaitBody null
                                 remaining -= n
                             }
                         }
                         val bytes = ByteArray((end - start + 1).toInt())
                         var at = 0
                         while (at < bytes.size) {
-                            kotlinx.coroutines.currentCoroutineContext().ensureActive()
+                            callerContext.ensureActive()
                             val n = input.read(bytes, at, bytes.size - at)
-                            if (n <= 0) return@withContext null
+                            if (n <= 0) return@awaitBody null
                             at += n
                         }
-                        if (raw.code == 206 && input.read() != -1) return@withContext null
+                        if (raw.code == 206 && input.read() != -1) return@awaitBody null
                         bytes
                     }
                 }
@@ -461,7 +466,7 @@ object Net {
         val outcome = runCatching {
             longClient.newCall(
                 buildRequest("POST", url, sent, body)
-            ).await().use { raw ->
+            ).awaitBody { raw ->
                 val bytes = raw.body.bytes()
                 val type = raw.header("Content-Type").orEmpty()
                 val fromServer = received(raw.headers)
