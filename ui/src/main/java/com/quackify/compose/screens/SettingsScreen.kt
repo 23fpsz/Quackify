@@ -582,19 +582,14 @@ fun SettingsScreen(
                 if (target == 0) {
                     item {
                         SettingsSectionHeader(title = stringResource(R.string.account))
-                        val detail = listOfNotNull(
-                            product.takeIf { it.isNotBlank() },
-                            country.takeIf { it.isNotBlank() },
-                        ).joinToString(" · ")
-                        if (detail.isNotBlank()) {
-                            SettingsInfoRow(title = stringResource(R.string.plan), value = detail)
-                        }
                         // The account's own ban list: every artist banned
                         // through their page collects here — one tap opens
                         // the list, and the sheet lifts a ban without going
                         // back to the artist's page. No session, no list:
                         // the row waits for a login like the Log out row
-                        // beside it.
+                        // below. It stands at the section's very top: it is
+                        // the account's own content, above the plan badge
+                        // and the way out.
                         if (signedIn) {
                             Row(
                                 modifier = Modifier
@@ -627,6 +622,13 @@ fun SettingsScreen(
                                     }
                                 )
                             }
+                        }
+                        val detail = listOfNotNull(
+                            product.takeIf { it.isNotBlank() },
+                            country.takeIf { it.isNotBlank() },
+                        ).joinToString(" · ")
+                        if (detail.isNotBlank()) {
+                            SettingsInfoRow(title = stringResource(R.string.plan), value = detail)
                         }
                         // With no session there is nothing to log out of, so
                         // the row stays visible but grey and inert; a custom
@@ -1055,6 +1057,8 @@ fun SettingsScreen(
                                 )
                             }
                         }
+                        // The section runs alphabetically, A-Z, like the
+                        // other settings lists.
                         SettingsToggleRow(
                             title = stringResource(R.string.fullscreen_mesh_shimmer),
                             subtitle = stringResource(R.string.fullscreen_mesh_shimmer_subtitle),
@@ -1065,21 +1069,12 @@ fun SettingsScreen(
                             }
                         )
                         SettingsToggleRow(
-                            title = stringResource(R.string.miniplayer_mesh_shimmer),
-                            subtitle = stringResource(R.string.miniplayer_mesh_shimmer_subtitle),
-                            isChecked = AmbientOptions.miniMeshShimmer,
+                            title = stringResource(R.string.hide_blocked_artists),
+                            subtitle = stringResource(R.string.hide_blocked_artists_subtitle),
+                            isChecked = com.quackify.compose.bans.ArtistBans.hideBlocked,
                             enabled = true,
                             onCheckedChange = { on ->
-                                AmbientOptions.setMiniMeshShimmer(context, on)
-                            }
-                        )
-                        SettingsToggleRow(
-                            title = stringResource(R.string.pure_black_mode),
-                            subtitle = stringResource(R.string.pure_black_mode_subtitle),
-                            isChecked = ThemeOptions.pureBlack,
-                            enabled = true,
-                            onCheckedChange = { on ->
-                                ThemeOptions.setPureBlack(context, on)
+                                com.quackify.compose.bans.ArtistBans.setHideBlocked(context, on)
                             }
                         )
                         SettingsSliderRow(
@@ -1109,15 +1104,6 @@ fun SettingsScreen(
                             }
                         )
                         SettingsToggleRow(
-                            title = stringResource(R.string.tablet_fullscreen_ambience),
-                            subtitle = stringResource(R.string.tablet_fullscreen_ambience_subtitle),
-                            isChecked = AmbientOptions.tabletNpvAmbience,
-                            enabled = true,
-                            onCheckedChange = { on ->
-                                AmbientOptions.setTabletNpvAmbience(context, on)
-                            }
-                        )
-                        SettingsToggleRow(
                             title = stringResource(R.string.idle_mode),
                             subtitle = stringResource(R.string.idle_mode_subtitle),
                             isChecked = PlayerViewOptions.idleMode,
@@ -1127,12 +1113,30 @@ fun SettingsScreen(
                             }
                         )
                         SettingsToggleRow(
-                            title = stringResource(R.string.hide_blocked_artists),
-                            subtitle = stringResource(R.string.hide_blocked_artists_subtitle),
-                            isChecked = com.quackify.compose.bans.ArtistBans.hideBlocked,
+                            title = stringResource(R.string.miniplayer_mesh_shimmer),
+                            subtitle = stringResource(R.string.miniplayer_mesh_shimmer_subtitle),
+                            isChecked = AmbientOptions.miniMeshShimmer,
                             enabled = true,
                             onCheckedChange = { on ->
-                                com.quackify.compose.bans.ArtistBans.setHideBlocked(context, on)
+                                AmbientOptions.setMiniMeshShimmer(context, on)
+                            }
+                        )
+                        SettingsToggleRow(
+                            title = stringResource(R.string.pure_black_mode),
+                            subtitle = stringResource(R.string.pure_black_mode_subtitle),
+                            isChecked = ThemeOptions.pureBlack,
+                            enabled = true,
+                            onCheckedChange = { on ->
+                                ThemeOptions.setPureBlack(context, on)
+                            }
+                        )
+                        SettingsToggleRow(
+                            title = stringResource(R.string.tablet_fullscreen_ambience),
+                            subtitle = stringResource(R.string.tablet_fullscreen_ambience_subtitle),
+                            isChecked = AmbientOptions.tabletNpvAmbience,
+                            enabled = true,
+                            onCheckedChange = { on ->
+                                AmbientOptions.setTabletNpvAmbience(context, on)
                             }
                         )
                     }
@@ -1699,39 +1703,21 @@ fun SettingsScreen(
                     }
                     item {
                         SettingsSectionHeader(title = stringResource(R.string.tools))
-                        // The benchmark is a one-shot: the tap arms it and
-                        // restarts the app itself, so the fixture decodes
-                        // through the player's own startup on the very next
-                        // boot — the old arm-then-restart-yourself dance is
-                        // gone, and the row is a plain button because there
-                        // is nothing left to keep switched on.
-                        if (debuggable) {
-                            SettingsCategoryRow(
-                                title = stringResource(R.string.automix_benchmark),
-                                description = stringResource(R.string.automix_benchmark_subtitle),
-                                onClick = {
-                                    runSuspendCatching {
-                                        automixPrefs.edit().putBoolean("automix.benchmark", true).apply()
-                                    }
-                                    val launch = context.packageManager
-                                        .getLaunchIntentForPackage(context.packageName)
-                                        ?.apply {
-                                            addFlags(
-                                                Intent.FLAG_ACTIVITY_NEW_TASK or
-                                                    Intent.FLAG_ACTIVITY_CLEAR_TASK
-                                            )
-                                        }
-                                    if (launch != null) {
-                                        runSuspendCatching { context.startActivity(launch) }
-                                    }
-                                    Runtime.getRuntime().exit(0)
-                                }
-                            )
+                        // The tools run alphabetically, A-Z, like the other
+                        // settings lists.
+                        // The door reads as destructive only while it can
+                        // actually hand something over: the title stays red
+                        // on an exportable session and the whole row greys
+                        // out and goes inert otherwise.
+                        val customSpDcLength = remember(spDcRevision) {
+                            EncoreAuth.customSpDcLength(context)
                         }
                         SettingsCategoryRow(
-                            title = stringResource(R.string.open_logcat),
-                            description = stringResource(R.string.open_logcat_subtitle),
-                            onClick = { onOpenLogcat() }
+                            title = stringResource(R.string.export_my_sp_dc),
+                            description = stringResource(R.string.export_my_sp_dc_subtitle),
+                            onClick = { spDcExportWarnOpen = true },
+                            enabled = spDcExportable,
+                            titleColor = if (spDcExportable) EncoreColors.Error else null
                         )
                         // The layout picker wears the category look too, but
                         // answers with the current value where its neighbours
@@ -1776,6 +1762,70 @@ fun SettingsScreen(
                                 style = EncoreTheme.typography.bodyMediumBold.copy(color = EncoreColors.Green)
                             )
                         }
+                        SettingsCategoryRow(
+                            title = stringResource(R.string.open_logcat),
+                            description = stringResource(R.string.open_logcat_subtitle),
+                            onClick = { onOpenLogcat() }
+                        )
+                        // The benchmark is a one-shot: the tap arms it and
+                        // restarts the app itself, so the fixture decodes
+                        // through the player's own startup on the very next
+                        // boot — the old arm-then-restart-yourself dance is
+                        // gone, and the row is a plain button because there
+                        // is nothing left to keep switched on.
+                        if (debuggable) {
+                            SettingsCategoryRow(
+                                title = stringResource(R.string.automix_benchmark),
+                                description = stringResource(R.string.automix_benchmark_subtitle),
+                                onClick = {
+                                    runSuspendCatching {
+                                        automixPrefs.edit().putBoolean("automix.benchmark", true).apply()
+                                    }
+                                    val launch = context.packageManager
+                                        .getLaunchIntentForPackage(context.packageName)
+                                        ?.apply {
+                                            addFlags(
+                                                Intent.FLAG_ACTIVITY_NEW_TASK or
+                                                    Intent.FLAG_ACTIVITY_CLEAR_TASK
+                                            )
+                                        }
+                                    if (launch != null) {
+                                        runSuspendCatching { context.startActivity(launch) }
+                                    }
+                                    Runtime.getRuntime().exit(0)
+                                }
+                            )
+                        }
+                        // When a custom sp_dc is installed the subtitle says
+                        // so — with the cookie's length in bytes, never its
+                        // value — so the debug door keeps reminding the
+                        // tinkerer what session they are actually running on.
+                        SettingsCategoryRow(
+                            title = stringResource(R.string.sign_in_with_sp_dc),
+                            description = if (customSpDcLength > 0) {
+                                stringResource(R.string.sp_dc_installed_subtitle, customSpDcLength)
+                            } else {
+                                stringResource(R.string.sign_in_with_sp_dc_subtitle)
+                            },
+                            descriptionColor = if (customSpDcLength > 0) {
+                                EncoreColors.Green
+                            } else {
+                                null
+                            },
+                            onClick = { spDcDialogOpen = true }
+                        )
+                        SettingsCategoryRow(
+                            title = stringResource(R.string.debug_spdc_preview),
+                            description = stringResource(R.string.debug_spdc_preview_subtitle),
+                            onClick = {
+                                runSuspendCatching {
+                                    context.startActivity(
+                                        Intent(TestSpDcInvalidAction)
+                                            .setPackage(context.packageName)
+                                    )
+                                }
+                            }
+                        )
                         // The notice preview rehearses a popup whose rows are
                         // the account's own feed: with no session there is no
                         // feed to sample, so the row stays visible but grey
@@ -1803,50 +1853,6 @@ fun SettingsScreen(
                                     )
                                 }
                             }
-                        )
-                        SettingsCategoryRow(
-                            title = stringResource(R.string.debug_spdc_preview),
-                            description = stringResource(R.string.debug_spdc_preview_subtitle),
-                            onClick = {
-                                runSuspendCatching {
-                                    context.startActivity(
-                                        Intent(TestSpDcInvalidAction)
-                                            .setPackage(context.packageName)
-                                    )
-                                }
-                            }
-                        )
-                        // When a custom sp_dc is installed the subtitle says
-                        // so — with the cookie's length in bytes, never its
-                        // value — so the debug door keeps reminding the
-                        // tinkerer what session they are actually running on.
-                        val customSpDcLength = remember(spDcRevision) {
-                            EncoreAuth.customSpDcLength(context)
-                        }
-                        SettingsCategoryRow(
-                            title = stringResource(R.string.sign_in_with_sp_dc),
-                            description = if (customSpDcLength > 0) {
-                                stringResource(R.string.sp_dc_installed_subtitle, customSpDcLength)
-                            } else {
-                                stringResource(R.string.sign_in_with_sp_dc_subtitle)
-                            },
-                            descriptionColor = if (customSpDcLength > 0) {
-                                EncoreColors.Green
-                            } else {
-                                null
-                            },
-                            onClick = { spDcDialogOpen = true }
-                        )
-                        // The door reads as destructive only while it can
-                        // actually hand something over: the title stays red
-                        // on an exportable session and the whole row greys
-                        // out and goes inert otherwise.
-                        SettingsCategoryRow(
-                            title = stringResource(R.string.export_my_sp_dc),
-                            description = stringResource(R.string.export_my_sp_dc_subtitle),
-                            onClick = { spDcExportWarnOpen = true },
-                            enabled = spDcExportable,
-                            titleColor = if (spDcExportable) EncoreColors.Error else null
                         )
                     }
                 }
