@@ -482,6 +482,112 @@ object TrackDownloads {
         return true
     }
 
+    /**
+     * Sweeps what nothing uses anymore out of Local Files: entries whose
+     * source no longer answers go through delete() (the file, the row, the
+     * grant), the zero-byte husks broken flights leave behind go with
+     * them, and whatever then sits in the folder with no live entry
+     * claiming it — a .lrc with no matching track, a track the registry
+     * no longer holds — follows. The count it hands back is what the
+     * toast says.
+     */
+    suspend fun clearUnused(context: Context): Int = withContext(Dispatchers.IO) {
+        load(context)
+        var swept = 0
+        landed.value.toList().forEach { entry ->
+            val husk = !entry.imported && entry.filePath.isNotBlank() &&
+                File(entry.filePath).let { it.exists() && it.length() == 0L }
+            if (husk || !entryOpens(context, entry)) {
+                if (delete(context, entry)) swept++
+            }
+        }
+        load(context)
+        swept + sweepOrphans(context)
+    }
+
+    /**
+     * Resets Local Files to a fresh install: every entry goes through
+     * delete() — files, MediaStore rows, import grants — the folder keeps
+     * nothing unclaimed after it, and the lyric store and the local
+     * playlists built out of the files follow the registry into nothing.
+     */
+    suspend fun reset(context: Context): Unit = withContext(Dispatchers.IO) {
+        load(context)
+        landed.value.toList().forEach { entry -> delete(context, entry) }
+        load(context)
+        sweepOrphans(context)
+        synchronized(lyricLines) {
+            lyricLines.clear()
+            runSuspendCatching { File(context.filesDir, LYRICS_STORE).delete() }
+        }
+        LocalPlaylists.clear(context)
+    }
+
+    /**
+     * What sits in the Local Files folder with no live entry claiming it:
+     * lyrics with no track to answer, tracks the registry no longer holds
+     * and anything else a broken flight left parked. The .lrc beside a
+     * claimed track is claimed with it, and a pending row belongs to a
+     * flight still in the air.
+     */
+    private fun sweepOrphans(context: Context): Int {
+        // A flight in the air owns its half-landed bytes: the sweep waits
+        // for a quiet folder, or it would count the very file landing now.
+        if (flight.value.isNotEmpty()) return 0
+        val claimed = HashSet<String>()
+        landed.value.forEach { entry ->
+            if (entry.imported || entry.filePath.isBlank()) return@forEach
+            val audio = File(entry.filePath).name
+            claimed += audio
+            claimed += audio.substringBeforeLast('.') + ".lrc"
+        }
+        var swept = 0
+        if (Build.VERSION.SDK_INT >= 29) {
+            runSuspendCatching {
+                context.contentResolver.query(
+                    MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+                    arrayOf(
+                        MediaStore.MediaColumns._ID,
+                        MediaStore.MediaColumns.DISPLAY_NAME,
+                        MediaStore.MediaColumns.IS_PENDING,
+                    ),
+                    "${MediaStore.MediaColumns.RELATIVE_PATH} LIKE ?",
+                    arrayOf("$RELATIVE_DIR/%"),
+                    null,
+                )?.use { cursor ->
+                    while (cursor.moveToNext()) {
+                        if (cursor.getInt(2) == 1) continue
+                        val name = cursor.getString(1) ?: continue
+                        if (name in claimed) continue
+                        val id = cursor.getLong(0)
+                        if (context.contentResolver.delete(
+                                ContentUris.withAppendedId(
+                                    MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+                                    id,
+                                ),
+                                null,
+                                null,
+                            ) > 0
+                        ) {
+                            swept++
+                        }
+                    }
+                }
+            }
+        } else {
+            runSuspendCatching {
+                val dir = File(
+                    Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
+                    "Quackify/Local Files",
+                )
+                dir.listFiles()?.forEach { file ->
+                    if (file.isFile && file.name !in claimed && file.delete()) swept++
+                }
+            }
+        }
+        return swept
+    }
+
     fun importUris(context: Context, uris: List<Uri>): Int {
         if (uris.isEmpty()) return 0
         load(context)

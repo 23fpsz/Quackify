@@ -106,6 +106,8 @@ fun LocalFilesScreen(
     var openEntry by remember { mutableStateOf<TrackDownloads.LocalFileEntry?>(null) }
     var restoreSheetOpen by remember { mutableStateOf(false) }
     var restoreBusy by remember { mutableStateOf(false) }
+    var clearUnusedSheetOpen by remember { mutableStateOf(false) }
+    var resetSheetOpen by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf<TrackDownloads.LocalFileEntry?>(null) }
     var addToPlaylist by remember { mutableStateOf<TrackDownloads.LocalFileEntry?>(null) }
     var selectedPlaylistId by remember { mutableStateOf<String?>(null) }
@@ -294,6 +296,36 @@ fun LocalFilesScreen(
                     Icon(
                         painter = painterResource(R.drawable.encore_icon_reload_24),
                         contentDescription = stringResource(R.string.local_files_restore),
+                        tint = EncoreColors.TextSecondary,
+                        modifier = Modifier.size(22.dp)
+                    )
+                }
+                Spacer(modifier = Modifier.width(8.dp))
+                Box(
+                    modifier = Modifier
+                        .size(32.dp)
+                        .clip(CircleShape)
+                        .clickable { clearUnusedSheetOpen = true },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.encore_icon_delete_24),
+                        contentDescription = stringResource(R.string.clear_unused_local_files),
+                        tint = EncoreColors.TextSecondary,
+                        modifier = Modifier.size(22.dp)
+                    )
+                }
+                Spacer(modifier = Modifier.width(8.dp))
+                Box(
+                    modifier = Modifier
+                        .size(32.dp)
+                        .clip(CircleShape)
+                        .clickable { resetSheetOpen = true },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.encore_icon_trash_24),
+                        contentDescription = stringResource(R.string.reset_local_files),
                         tint = EncoreColors.TextSecondary,
                         modifier = Modifier.size(22.dp)
                     )
@@ -717,6 +749,39 @@ fun LocalFilesScreen(
                     restorePermission.launch(restoreReadPermission)
                 }
             }
+        )
+    }
+
+    if (clearUnusedSheetOpen) {
+        DeleteConfirmDialog(
+            title = stringResource(R.string.clear_unused_local_files),
+            message = stringResource(R.string.clear_unused_local_files_message),
+            confirmLabel = stringResource(R.string.clear_unused_local_files),
+            onConfirm = {
+                clearUnusedSheetOpen = false
+                restoreScope.launch {
+                    val swept = TrackDownloads.clearUnused(context)
+                    toast.show(context.getString(R.string.unused_files_cleared, swept))
+                }
+            },
+            onDismiss = { clearUnusedSheetOpen = false }
+        )
+    }
+
+    if (resetSheetOpen) {
+        DeleteConfirmDialog(
+            title = stringResource(R.string.reset_local_files),
+            message = stringResource(R.string.reset_local_files_message),
+            confirmLabel = stringResource(R.string.reset_local_files),
+            onConfirm = {
+                resetSheetOpen = false
+                selectedPlaylistId = null
+                restoreScope.launch {
+                    TrackDownloads.reset(context)
+                    toast.show(context.getString(R.string.local_files_reset))
+                }
+            },
+            onDismiss = { resetSheetOpen = false }
         )
     }
 }
