@@ -785,16 +785,20 @@ internal class AudioEngine(
      * Hands the queue the next local file, on the session player the current
      * one already rides: gapless when no crossfade is configured, held for
      * the crossfade engine when one is. The item reads the content resolver
-     * directly, so nothing prebuffers into the song cache.
+     * directly, so nothing prebuffers into the song cache. A planned
+     * [spec] makes the hold a grid-aware blend — the same one a streamed
+     * handover gets — and arms the hold even with the slider at zero, so
+     * automix owns the transition entirely.
      */
     suspend fun queueNextLocal(
         uri: String,
         url: String,
         whileOn: String,
         trackDurationMs: Long,
+        spec: TransitionSpec? = null,
     ): Boolean {
         val item = itemForLocal(uri, url)
-        val heldForFade = configuredCrossfadeMs() > 0L
+        val heldForFade = spec != null || configuredCrossfadeMs() > 0L
         val added = runOnMain {
             val p = player ?: return@runOnMain false
             if (p.currentMediaItem?.mediaId != whileOn) return@runOnMain false
@@ -810,7 +814,7 @@ internal class AudioEngine(
         if (!added) return false
         if (uri.isNotBlank() && trackDurationMs > 0L) itemDurations[uri] = trackDurationMs
         if (heldForFade) {
-            crossfadeEngine()?.hold(item, trackDurationMs, null) { true }
+            crossfadeEngine()?.hold(item, trackDurationMs, spec) { true }
             log.i("audio held next local '$uri' for a crossfade")
         } else {
             log.i("audio queued next local '$uri'")

@@ -199,6 +199,16 @@ internal class LoudnessAnalyzer(private val context: Context) {
                     .setCustomCacheKey(cut.cacheKey)
                     .build()
             }
+            is Cut.Local -> {
+                // A local file needs no licence and no table: the plain url
+                // reads straight through the factory, and the window
+                // measures like any other cut's.
+                MediaItem.Builder()
+                    .setMediaId(cut.uri)
+                    .setUri(Uri.parse(cut.url))
+                    .setCustomCacheKey(cut.cacheKey)
+                    .build()
+            }
         }
         tap.start()
         try {

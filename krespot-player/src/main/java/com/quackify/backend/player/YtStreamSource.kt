@@ -61,6 +61,14 @@ internal sealed interface Cut {
         override val cacheKey: String get() = uri + YtStreamTable.SUFFIX
         override val lengthMs: Long get() = stream.lengthMs
     }
+
+    /** A file the device already holds: no licence, no stream, just a path.
+     *  Both flavours ride it — a download that kept its spotify identity and
+     *  an import that never had one — so the grid cache keys on the local
+     *  cache key, never on a Spotify identity. */
+    class Local(val url: String, override val uri: String, override val lengthMs: Long) : Cut {
+        override val cacheKey: String get() = uri + YtStreamTable.LOCAL_SUFFIX
+    }
 }
 
 /**
