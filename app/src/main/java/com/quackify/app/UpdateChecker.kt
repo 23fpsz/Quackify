@@ -40,12 +40,12 @@ object UpdateChecker {
 
     fun parse(text: String): List<Int>? {
         val match = VERSION.find(text.trim()) ?: return null
-        return match.groupValues.drop(1).map { it.toInt() }
+        return match.groupValues.drop(1).map { it.toIntOrNull() ?: return null }
     }
 
     private fun compare(a: List<Int>, b: List<Int>): Int {
         for (i in 0 until minOf(a.size, b.size)) {
-            if (a[i] != b[i]) return a[i] - b[i]
+            if (a[i] != b[i]) return a[i].compareTo(b[i])
         }
         return a.size - b.size
     }
