@@ -100,7 +100,7 @@ object WidgetSync {
                             }
                             refresh(app)
                         }
-                        delay(if (bridge == null) IDLE_INTERVAL_MS else ACTIVE_INTERVAL_MS)
+                        delay(if (bridge == null || !bridge.state.isPlaying) IDLE_INTERVAL_MS else ACTIVE_INTERVAL_MS)
                     } catch (canceled: CancellationException) {
                         throw canceled
                     } catch (t: Throwable) {

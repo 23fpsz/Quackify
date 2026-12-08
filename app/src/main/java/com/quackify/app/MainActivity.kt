@@ -369,6 +369,7 @@ class MainActivity : ComponentActivity() {
         // seat, the engine calls it and the service stands up in the
         // foreground to hold the process through the download.
         TrackDownloads.foregroundStarter = { TrackDownloadService.start(it) }
+        IdlePause.arm(this)
         if (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0) {
             WebView.setWebContentsDebuggingEnabled(true)
         }
