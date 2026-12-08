@@ -127,7 +127,6 @@ class PlaybackService : MediaBrowserServiceCompat() {
         // A widget can bring the service up before any activity ran: make sure
         // the process-wide watchdog (and with it the Net offline gate) is alive.
         ConnectivityMonitor.ensureStarted(applicationContext)
-        IdlePause.arm(this)
         val bridge = PlaybackHost.ensure(this)
         PlaybackHost.markForeground()
         WidgetSync.start(this)
