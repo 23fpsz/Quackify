@@ -55,6 +55,10 @@ object PlaybackHost {
         foreground = true
     }
 
+    fun markBackground() {
+        foreground = false
+    }
+
     fun teardown(context: Context) {
         val bridge = instance
         instance = null

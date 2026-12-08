@@ -113,7 +113,6 @@ class PlaybackService : MediaBrowserServiceCompat() {
         // the process-wide watchdog (and with it the Net offline gate) is alive.
         ConnectivityMonitor.ensureStarted(applicationContext)
         val bridge = PlaybackHost.ensure(this)
-        PlaybackHost.markForeground()
         WidgetSync.start(this)
         setUpSession(bridge)
         runSuspendCatching {
@@ -122,7 +121,7 @@ class PlaybackService : MediaBrowserServiceCompat() {
             } else {
                 startForeground(NOTIFICATION_ID, buildNotification(bridge.state))
             }
-        }.onFailure {
+        }.onSuccess { PlaybackHost.markForeground() }.onFailure {
             log.w("startForeground skipped in background/bind mode (${it.message}), service remaining active for Android Auto")
         }
         watch(bridge)
@@ -181,7 +180,6 @@ class PlaybackService : MediaBrowserServiceCompat() {
         // A service kept alive by an Android Auto binding survives
         // PlaybackHost.reset() (account switch): pick up the new bridge.
         if (session != null && !finished) currentBridge()
-        PlaybackHost.markForeground()
         WidgetSync.start(this)
         return START_NOT_STICKY
     }
@@ -207,6 +205,7 @@ class PlaybackService : MediaBrowserServiceCompat() {
         watcher?.cancel()
         artJob?.cancel()
         stopForeground(STOP_FOREGROUND_REMOVE)
+        PlaybackHost.markBackground()
         getSystemService(NotificationManager::class.java)?.cancel(NOTIFICATION_ID)
         stopSelf()
     }
@@ -227,6 +226,7 @@ class PlaybackService : MediaBrowserServiceCompat() {
         }
         scope.cancel()
         stopForeground(STOP_FOREGROUND_REMOVE)
+        PlaybackHost.markBackground()
         getSystemService(NotificationManager::class.java)?.cancel(NOTIFICATION_ID)
         session?.isActive = false
         session?.release()
@@ -481,7 +481,7 @@ class PlaybackService : MediaBrowserServiceCompat() {
             } else {
                 startForeground(NOTIFICATION_ID, buildNotification(state))
             }
-        }.onFailure {
+        }.onSuccess { PlaybackHost.markForeground() }.onFailure {
             log.w("promoteForeground skipped: ${it.message}")
         }
     }
