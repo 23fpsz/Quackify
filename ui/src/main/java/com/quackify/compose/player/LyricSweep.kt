@@ -25,6 +25,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
@@ -156,27 +157,25 @@ internal fun rememberActiveLyricIndex(
 }
 
 /**
- * A word-synced lyric line with the sung part lit, the rest dimmed, and the
- * boundary travelling smoothly across the words in time with the vocal.
+ * A word-synced lyric line with the sung part lit, the rest dimmed, and
+ * the front travelling across each word in time with the vocal.
  *
- * Two copies of the same text stacked: a dim one, and a bright one clipped in
- * the draw phase to whatever fraction of the width corresponds to
- * [TimeSyncedLyric.revealedChars]. Same string, same style, same layout, so
- * the bright copy lands exactly on top of the dim one and the boundary moves
- * at a steady sub-letter rate instead of jumping a character at a time. Both
- * copies fill the layout width so a centered style (the under-cover preview)
- * keeps them overlaid; a copy that only wrapped its own glyphs would sit at
- * the leading edge while the other centered, and the dimmed words would drift
- * off the highlight.
+ * Two copies of the same text stacked: a dim one, and a bright one clipped
+ * in the draw phase to the lit characters. Same string, same style, same
+ * layout, so the bright copy lands exactly on top of the dim one and the
+ * fronts move at a steady sub-letter rate instead of jumping a character
+ * at a time. Both copies fill the layout width so a centered style (the
+ * under-cover preview) keeps them overlaid; a copy that only wrapped its
+ * own glyphs would sit at the leading edge while the other centered, and
+ * the dimmed words would drift off the highlight.
  *
- * A wrapped line is handled a visual line at a time: the ones the boundary
- * has already passed are lit whole, the one holding the boundary is cut at
- * it, and the ones after it stay with the dim copy. Clipping at a single x
- * across the whole block instead lit the second row of a two-row line in
- * lock-step with the first, which read as two lines sweeping together.
- *
- * The clip is recomputed in the draw phase only; a frame costs one clip and
- * one redraw of already-measured text, no recomposition.
+ * Each word carries its own front through its own characters on its own
+ * clock, so a line with parts sung together — a lead vocal holding a long
+ * note while a backing "(oh, oh, oh)" answers behind it — lights several
+ * stretches at once instead of folding them into one boundary that only
+ * ever moves forward. The lit stretches are drawn run by run, all in the
+ * draw phase: no recomposition, and a line costs a few draws however many
+ * parts it holds.
  */
 @Composable
 internal fun WordSyncedLyricSweepText(
@@ -190,6 +189,7 @@ internal fun WordSyncedLyricSweepText(
     textAlign: TextAlign = TextAlign.Left,
 ) {
     var layout by remember(lyric.text) { mutableStateOf<TextLayoutResult?>(null) }
+    val fronts = remember(lyric) { LyricCharFronts(lyric) }
     Box(modifier = modifier.fillMaxWidth()) {
         Text(
             text = lyric.text,
@@ -209,50 +209,200 @@ internal fun WordSyncedLyricSweepText(
                 .matchParentSize()
                 .drawWithContent {
                     val measured = layout ?: return@drawWithContent
-                    val now = positionMs.value
-                    val revealed = lyric.revealedChars(now)
-                    if (revealed <= 0f) return@drawWithContent
-                    val textLength = lyric.text.length
-                    if (revealed >= textLength) {
-                        drawContent()
+                    if (!lyric.isWordSynced) {
+                        if (positionMs.value >= lyric.startTimeMs) drawContent()
                         return@drawWithContent
                     }
-                    val revealedIndex = revealed.toInt().coerceIn(0, textLength - 1)
-                    // Find the visual row holding the boundary: rows before it
-                    // are lit whole, rows after it not at all, and only the
-                    // boundary row is cut. A single rect spanning the block's
-                    // full height instead lit every row at the same x — which
-                    // read as two wrapped rows sweeping together.
-                    var row = 0
-                    while (row < measured.lineCount - 1 &&
-                        revealedIndex >= measured.getLineEnd(row, visibleEnd = false)
-                    ) {
-                        row++
-                    }
-                    // Interpolate the boundary's x within the character it is
-                    // passing through, so the sweep moves continuously rather
-                    // than a letter at a time.
-                    val fraction = revealed - revealedIndex
-                    val left = measured.getHorizontalPosition(revealedIndex, usePrimaryDirection = true)
-                    val right = measured.getHorizontalPosition(
-                        (revealedIndex + 1).coerceAtMost(textLength),
-                        usePrimaryDirection = true,
-                    )
-                    val boundary = left + (right - left) * fraction
-                    val boundaryTop = measured.getLineTop(row)
-                    val boundaryBottom = measured.getLineBottom(row)
-                    // The boundary row, cut at the boundary.
-                    clipRect(left = 0f, top = boundaryTop, right = boundary, bottom = boundaryBottom) {
-                        this@drawWithContent.drawContent()
-                    }
-                    if (row > 0) {
-                        // Everything above it is already sung: lit whole.
-                        clipRect(left = 0f, top = 0f, right = size.width, bottom = boundaryTop) {
-                            this@drawWithContent.drawContent()
-                        }
-                    }
+                    drawTextFronts(measured, fronts.at(positionMs.value)) { drawContent() }
                 },
         )
+    }
+}
+
+/**
+ * The per-character fronts of one word-synced line: every word fills its
+ * own characters between its own start and end, so parts sung at the same
+ * time light at the same time and the line can carry as many fronts as
+ * the vocal layering calls for. Characters no word owns ride the word
+ * beside them, and once the last word lands the whole line stands sung.
+ */
+internal class LyricCharFronts(lyric: TimeSyncedLyric) {
+
+    private val text = lyric.text
+    private val words = lyric.words
+    private val fractions = FloatArray(text.length)
+    private val owned = BooleanArray(text.length)
+    private val starts = IntArray(words.size)
+    private val ends = IntArray(words.size)
+    private val firstOwned = run {
+        var cursor = 0
+        words.forEachIndexed { index, word ->
+            val start = text.indexOf(word.text, cursor).takeIf { it >= 0 } ?: cursor
+            val end = (start + word.text.length).coerceAtMost(text.length)
+            starts[index] = start
+            ends[index] = end
+            for (c in start until end) owned[c] = true
+            cursor = end
+        }
+        owned.indexOf(true).let { if (it < 0) owned.size else it }
+    }
+
+    fun at(now: Long): FloatArray {
+        fractions.fill(0f)
+        if (words.isEmpty()) return fractions
+        words.forEachIndexed { index, word ->
+            val from = starts[index]
+            val to = ends[index]
+            if (from < to) {
+                if (word.syllables.isEmpty()) {
+                    front(from, to, word.startMs, word.endMs, now)
+                } else {
+                    word.syllables.forEach { syllable ->
+                        front(
+                            (from + syllable.startChar).coerceIn(from, to),
+                            (from + syllable.endChar).coerceIn(from, to),
+                            syllable.startMs,
+                            syllable.endMs,
+                            now,
+                        )
+                    }
+                }
+                // characters a syllable didn't reach still light once the
+                // word they belong to has finished
+                if (now >= word.endMs) {
+                    for (c in from until to) fractions[c] = 1f
+                }
+            }
+        }
+        if (now >= words.last().endMs) {
+            fractions.fill(1f)
+        } else {
+            rideNeighbours(fractions, owned, firstOwned)
+        }
+        return fractions
+    }
+
+    private fun front(from: Int, to: Int, startMs: Long, endMs: Long, now: Long) {
+        val span = (endMs - startMs).coerceAtLeast(1L)
+        val travelled = ((now - startMs).toFloat() / span).coerceIn(0f, 1f) * (to - from)
+        for (c in from until to) {
+            val fraction = (from + travelled - c).coerceIn(0f, 1f)
+            if (fraction > fractions[c]) fractions[c] = fraction
+        }
+    }
+}
+
+/**
+ * The per-character fronts of one transcript line: each spoken word fills
+ * its own range from its own start until the next word begins, so a line
+ * can carry several fronts at once exactly like a sung one. The last word
+ * holds no end of its own, so it lights whole the moment it starts — the
+ * window every other word borrows is the next word's beginning.
+ */
+internal class TranscriptCharFronts(line: TranscriptLine) {
+
+    private val text = line.text
+    private val lineStartMs = line.startMs
+    private val words = line.words
+    private val fractions = FloatArray(text.length)
+    private val owned = BooleanArray(text.length)
+    private val firstOwned = run {
+        words.forEach { word ->
+            val from = word.startChar.coerceIn(0, text.length)
+            val to = word.endChar.coerceIn(from, text.length)
+            for (c in from until to) owned[c] = true
+        }
+        owned.indexOf(true).let { if (it < 0) owned.size else it }
+    }
+
+    fun at(now: Long): FloatArray {
+        fractions.fill(0f)
+        if (words.isEmpty()) {
+            if (now >= lineStartMs) fractions.fill(1f)
+            return fractions
+        }
+        if (now >= words.first().startMs) {
+            words.forEachIndexed { index, word ->
+                val from = word.startChar.coerceIn(0, text.length)
+                val to = word.endChar.coerceIn(from, text.length)
+                if (from >= to) return@forEachIndexed
+                val nextStart = words.getOrNull(index + 1)?.startMs ?: (lineStartMs + 1L)
+                val span = (nextStart - word.startMs).coerceAtLeast(1L)
+                val travelled = ((now - word.startMs).toFloat() / span).coerceIn(0f, 1f) * (to - from)
+                for (c in from until to) fractions[c] = (from + travelled - c).coerceIn(0f, 1f)
+            }
+            rideNeighbours(fractions, owned, firstOwned)
+        }
+        return fractions
+    }
+}
+
+/**
+ * Characters no word covers ride the covered ones beside them — the ones
+ * before the first word move with its opening, the rest with the word
+ * before them — so a separator never hangs dark between lit words.
+ */
+private fun rideNeighbours(fractions: FloatArray, owned: BooleanArray, firstOwned: Int) {
+    if (firstOwned >= fractions.size) return
+    var carry = 0f
+    for (c in fractions.indices) {
+        if (owned[c]) carry = fractions[c]
+        else if (c < firstOwned) fractions[c] = fractions[firstOwned]
+        else fractions[c] = carry
+    }
+}
+
+/**
+ * Draws the bright copy once per lit run of characters, each clipped to
+ * the run's own rectangle, so several fronts can travel one line at
+ * once: the lead vocal's run clips where its front stands while a
+ * backing run elsewhere in the line lights on its own clock. Fully sung
+ * characters merge into the same run, and a run that wraps a line break
+ * is cut per visual row — a single rect across the block lit two wrapped
+ * rows in lock-step, which read as both sweeping together.
+ */
+internal fun DrawScope.drawTextFronts(
+    measured: TextLayoutResult,
+    fractions: FloatArray,
+    content: () -> Unit,
+) {
+    val n = fractions.size
+    var index = 0
+    while (index < n) {
+        if (fractions[index] <= 0f) {
+            index++
+            continue
+        }
+        val runStart = index
+        while (index < n && fractions[index] > 0f) index++
+        var c = runStart
+        while (c < index) {
+            val row = measured.getLineForOffset(c)
+            var rowEnd = c
+            while (rowEnd < index && measured.getLineForOffset(rowEnd) == row) rowEnd++
+            var left = Float.MAX_VALUE
+            var right = Float.MIN_VALUE
+            var k = c
+            while (k < rowEnd) {
+                val x0 = measured.getHorizontalPosition(k, usePrimaryDirection = true)
+                val x1 = measured.getHorizontalPosition((k + 1).coerceAtMost(n), usePrimaryDirection = true)
+                if (x0 < left) left = x0
+                val edge = x0 + (x1 - x0) * fractions[k]
+                if (edge > right) right = edge
+                k++
+            }
+            if (right > left) {
+                clipRect(
+                    left = left,
+                    top = measured.getLineTop(row),
+                    right = right,
+                    bottom = measured.getLineBottom(row),
+                ) {
+                    content()
+                }
+            }
+            c = rowEnd
+        }
     }
 }
 
@@ -337,11 +487,11 @@ internal class WordScaleSegment(
     val isWord: Boolean,
 )
 
-private data class WordFlowState(val active: Int, val started: Int)
+private data class WordFlowState(val started: List<Boolean>, val active: List<Boolean>)
 
 /**
  * The line as word segments with their timings, splitting on the same
- * text-search rules the reveal curve uses so both effects agree on where
+ * text-search rules the sweep's fronts use so both effects agree on where
  * each word starts.
  */
 internal fun lyricScaleSegments(lyric: TimeSyncedLyric): List<WordScaleSegment> {
@@ -415,7 +565,10 @@ private const val WORD_SCALE_PEAK = 1.2f
 /**
  * Word-synced text under the scale effect, laid out as a flow of word
  * segments: each word grows while it is being sung and settles back once
- * it is done, the sung words lit and the coming ones dimmed. The grown
+ * it is done, the sung words lit and the coming ones dimmed. Words sung at
+ * the same time — a lead vocal holding a note while a backing part answers
+ * — grow side by side, each on its own clock, and a word lights from its
+ * own start rather than from the position it holds in the line. The grown
  * word's slot widens with the scale, so it pushes its neighbours apart
  * instead of drawing over them. The per-word state is derived from the
  * frame clock, so a word changing hands costs one recomposition, not one
@@ -436,15 +589,10 @@ internal fun WordScaleFlowText(
     val flow by remember(segments, positionMs) {
         derivedStateOf {
             val now = positionMs.value
-            var active = -1
-            var started = -1
-            segments.forEachIndexed { index, segment ->
-                if (segment.isWord && now >= segment.startMs) {
-                    started = index
-                    if (now < segment.endMs) active = index
-                }
-            }
-            WordFlowState(active, started)
+            WordFlowState(
+                segments.map { it.isWord && now >= it.startMs },
+                segments.map { it.isWord && now >= it.startMs && now < it.endMs },
+            )
         }
     }
     FlowRow(
@@ -454,9 +602,9 @@ internal fun WordScaleFlowText(
     ) {
         segments.forEachIndexed { index, segment ->
             if (segment.text.isEmpty()) return@forEachIndexed
-            val sung = segment.isWord && index <= flow.started
+            val sung = segment.isWord && flow.started[index]
             val scale by animateFloatAsState(
-                targetValue = if (index == flow.active) WORD_SCALE_PEAK else 1f,
+                targetValue = if (segment.isWord && flow.active[index]) WORD_SCALE_PEAK else 1f,
                 animationSpec = spring(
                     dampingRatio = Spring.DampingRatioMediumBouncy,
                     stiffness = Spring.StiffnessMedium,
