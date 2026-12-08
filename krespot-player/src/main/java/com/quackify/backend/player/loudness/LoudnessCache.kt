@@ -95,6 +95,15 @@ internal object LoudnessCache {
         }
     }
 
+    /**
+     * Wipes the shelf: every measured cut answers unmeasured again, so the
+     * next play re-reads the window. The store holds nothing else, so a
+     * plain clear is the whole ask.
+     */
+    fun clear(context: Context) {
+        runSuspendCatching { AppPrefs.prefs(context, STORE).edit().clear().apply() }
+    }
+
     private fun decode(raw: String): LoudnessEntry? = runSuspendCatching {
         val json = JSONObject(raw)
         LoudnessEntry(

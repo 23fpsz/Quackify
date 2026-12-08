@@ -832,7 +832,7 @@ private class PcmTap : BaseAudioProcessor() {
     }
 }
 
-private object GridCache {
+internal object GridCache {
 
     private const val STORE = "quackify.automix"
 
@@ -969,6 +969,22 @@ private object GridCache {
             memoryPacked[key] = packed
             trimToLimit(memoryPacked)
         }
+    }
+
+    /**
+     * Wipes the measured grids and silences, in memory and on disk: every
+     * cut answers unmeasured again, and the next blend decodes its own
+     * windows back.
+     */
+    fun clear(context: Context) {
+        synchronized(lock) {
+            memory.clear()
+            memorySilence.clear()
+            memoryHeadSilence.clear()
+            memoryPacked.clear()
+        }
+        runSuspendCatching { AppPrefs.prefs(context, STORE).edit().clear().apply() }
+        log.i("automix grid cache cleared")
     }
 
     fun getPacked(context: Context, key: String): DoubleArray? {

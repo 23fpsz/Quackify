@@ -939,6 +939,9 @@
     <string name="clear_cache">Clear cache</string>
     <string name="cache_cleared">Cache cleared</string>
     <string name="cache_clear_failed">Couldn\'t clear the cache</string>
+    <string name="clear_all_app_cache">Clear all app cache</string>
+    <string name="clear_all_app_cache_subtitle">Wipes the offline songs, buffers, translations and analysis answers the app keeps</string>
+    <string name="clear_all_app_cache_body">Every cache the app keeps on this device will be removed — offline song copies, audio buffers, lyrics translations, analysis answers and artwork. What is still needed re-downloads as you listen. Your Local Files downloads, playlists and settings are untouched.</string>
     <string name="pure_black_mode">Pure black mode</string>
     <string name="pure_black_mode_subtitle">A true black background that turns pixels off on AMOLED displays</string>
     <string name="hide_blocked_artists">Hide blocked artists</string>

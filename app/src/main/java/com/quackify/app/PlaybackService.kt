@@ -47,6 +47,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
+import android.widget.Toast
 import kotlinx.coroutines.withContext
 import com.quackify.backend.core.util.runSuspendCatching
 
@@ -141,13 +142,14 @@ class PlaybackService : MediaBrowserServiceCompat() {
         // foreground leg while alive, and leaving the obligation unanswered is
         // what makes the system kill the app with "did not then call
         // Service.startForeground()" a few seconds later. The loudness and
-        // transition refreshes are excepted: they arrive from the settings
-        // while nothing may be playing at all, and they must not conjure the
-        // service (or its notification) out of a dead player — with no live
-        // bridge they quietly leave again.
+        // transition refreshes and the cache sweep are excepted: they arrive
+        // from the settings while nothing may be playing at all, and they
+        // must not conjure the service (or its notification) out of a dead
+        // player — with no live bridge they quietly leave again.
         if (intent.action != ACTION_STOP &&
             intent.action != ACTION_REFRESH_LOUDNESS &&
-            intent.action != ACTION_REFRESH_TRANSITION
+            intent.action != ACTION_REFRESH_TRANSITION &&
+            intent.action != ACTION_CLEAR_APP_CACHE
         ) {
             promoteForeground(PlaybackHost.bridge?.state ?: ComposePlaybackState())
         }
@@ -178,6 +180,20 @@ class PlaybackService : MediaBrowserServiceCompat() {
                     stopSelf(startId)
                 } else {
                     bridge.refreshTransition()
+                }
+            }
+            ACTION_CLEAR_APP_CACHE -> {
+                // The sweep needs no player at all, and it may take seconds on
+                // a full cache: it runs on the IO dispatcher and only a dead
+                // player's service leaves again — a live one stays for the
+                // playback it is already serving.
+                val serving = PlaybackHost.bridge?.state?.trackUri?.isNotBlank() == true
+                scope.launch {
+                    AppCaches.clear(this@PlaybackService)
+                    val said = getString(com.quackify.compose.R.string.cache_cleared)
+                    log.i("app cache cleared from settings")
+                    Toast.makeText(this@PlaybackService, said, Toast.LENGTH_SHORT).show()
+                    if (!serving) stopSelf(startId)
                 }
             }
             ACTION_TOGGLE -> PlaybackHost.bridge?.listener?.onPlayPause()
@@ -1272,6 +1288,8 @@ class PlaybackService : MediaBrowserServiceCompat() {
         /** Same contract as the loudness one: the settings fire it when the
          *  automix or crossfade value moves under a live track. */
         const val ACTION_REFRESH_TRANSITION = "com.quackify.app.REFRESH_TRANSITION"
+        /** Same contract again: the About row's confirmation sheet fires it. */
+        const val ACTION_CLEAR_APP_CACHE = "com.quackify.app.CLEAR_APP_CACHE"
         private const val ACTION_NEXT = "com.quackify.app.NEXT"
         private const val ACTION_PREVIOUS = "com.quackify.app.PREVIOUS"
         private const val ACTION_LIKE = "com.quackify.app.LIKE"

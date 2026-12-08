@@ -82,6 +82,11 @@ object LyricsTranslation {
         fun put(key: String, value: CachedTranslation) {
             entries[key] = value
         }
+
+        @Synchronized
+        fun clear() {
+            entries.clear()
+        }
     }
 
     private val client by lazy {
@@ -301,6 +306,19 @@ object LyricsTranslation {
         return MessageDigest.getInstance("SHA-256")
             .digest(source.toByteArray(Charsets.UTF_8))
             .joinToString("") { "%02x".format(it) }
+    }
+
+    /**
+     * Drops the memory mirror and the gzipped files, so a sweep starts
+     * clean: nothing the app parked on this device outlives the ask.
+     */
+    suspend fun clear(context: Context) = withContext(Dispatchers.IO) {
+        memory.clear()
+        diskMutex.withLock {
+            runSuspendCatching {
+                File(context.cacheDir, CACHE_DIRECTORY).deleteRecursively()
+            }
+        }
     }
 
     private suspend fun readCache(context: Context, key: String): CachedTranslation? =
