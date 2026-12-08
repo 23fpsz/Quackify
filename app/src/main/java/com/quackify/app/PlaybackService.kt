@@ -140,12 +140,15 @@ class PlaybackService : MediaBrowserServiceCompat() {
         // service that was only bound (Auto's browser) never ran onCreate's
         // foreground leg while alive, and leaving the obligation unanswered is
         // what makes the system kill the app with "did not then call
-        // Service.startForeground()" a few seconds later. The loudness
-        // refresh is excepted: it arrives from the settings while nothing
-        // may be playing at all, and it must not conjure the service (or
-        // its notification) out of a dead player — with no live bridge it
-        // quietly leaves again.
-        if (intent.action != ACTION_STOP && intent.action != ACTION_REFRESH_LOUDNESS) {
+        // Service.startForeground()" a few seconds later. The loudness and
+        // transition refreshes are excepted: they arrive from the settings
+        // while nothing may be playing at all, and they must not conjure the
+        // service (or its notification) out of a dead player — with no live
+        // bridge they quietly leave again.
+        if (intent.action != ACTION_STOP &&
+            intent.action != ACTION_REFRESH_LOUDNESS &&
+            intent.action != ACTION_REFRESH_TRANSITION
+        ) {
             promoteForeground(PlaybackHost.bridge?.state ?: ComposePlaybackState())
         }
         val session = session
@@ -166,6 +169,15 @@ class PlaybackService : MediaBrowserServiceCompat() {
                     stopSelf(startId)
                 } else {
                     bridge.refreshLoudness()
+                }
+            }
+            ACTION_REFRESH_TRANSITION -> {
+                val bridge = PlaybackHost.bridge
+                if (bridge == null || bridge.state.trackUri.isBlank()) {
+                    log.i("transition refresh arrived to a dead player, leaving")
+                    stopSelf(startId)
+                } else {
+                    bridge.refreshTransition()
                 }
             }
             ACTION_TOGGLE -> PlaybackHost.bridge?.listener?.onPlayPause()
@@ -1257,6 +1269,9 @@ class PlaybackService : MediaBrowserServiceCompat() {
         /** Set from the settings screen (a different module), so the string
          *  is the contract: the ui sends the same literal. */
         const val ACTION_REFRESH_LOUDNESS = "com.quackify.app.REFRESH_LOUDNESS"
+        /** Same contract as the loudness one: the settings fire it when the
+         *  automix or crossfade value moves under a live track. */
+        const val ACTION_REFRESH_TRANSITION = "com.quackify.app.REFRESH_TRANSITION"
         private const val ACTION_NEXT = "com.quackify.app.NEXT"
         private const val ACTION_PREVIOUS = "com.quackify.app.PREVIOUS"
         private const val ACTION_LIKE = "com.quackify.app.LIKE"
