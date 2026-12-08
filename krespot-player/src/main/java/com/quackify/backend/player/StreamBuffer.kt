@@ -265,10 +265,12 @@ internal class StreamBuffer private constructor(
         }
     }
 
-    private fun have(): Long {
+    private fun have(): Long = lock.withLock {
         var held = 0L
-        for (index in 0 until chunks) if (present[index]) held++
-        return held * CHUNK
+        for (index in 0 until chunks) {
+            if (present[index]) held += minOf(CHUNK, total - index.toLong() * CHUNK)
+        }
+        held
     }
 
     companion object {
