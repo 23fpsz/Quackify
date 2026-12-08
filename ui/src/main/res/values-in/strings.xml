@@ -900,6 +900,8 @@
     <string name="pure_black_mode_subtitle">Latar belakang hitam pekat yang mematikan piksel pada layar AMOLED</string>
     <string name="hide_blocked_artists">Sembunyikan artis yang diblokir</string>
     <string name="hide_blocked_artists_subtitle">Lagu mereka menghilang dari daftar alih-alih diredupkan</string>
+    <string name="hide_podcasts">Sembunyikan podcast</string>
+    <string name="hide_podcasts_subtitle">Podcast dan acara menghilang dari Beranda, pencarian, pustaka, dan Yang baru</string>
     <string name="ambient_frame_rate">Frame rate latar</string>
     <string name="ambient_frame_rate_subtitle">Batas frame untuk latar animasi; lebih rendah lebih hemat baterai</string>
     <string name="ambient_fps_match_display">Sesuai layar</string>

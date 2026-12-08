@@ -121,7 +121,10 @@ internal fun MainActivity.rememberHomeFeedData(): ShellHomeData {
             }
         fractions
     }
-    val quick = remember(feed, playHistory, loading) {
+    // PodcastOptions.hidden rides every key below: the mappers read the
+    // switch at call time, and a flip must rebuild the shelves in the same
+    // frame, not when the feed next changes.
+    val quick = remember(feed, playHistory, loading, com.quackify.compose.PodcastOptions.hidden) {
         val fromFeed = feed.toQuickAccess()
         when {
             fromFeed.isNotEmpty() -> fromFeed
@@ -136,7 +139,7 @@ internal fun MainActivity.rememberHomeFeedData(): ShellHomeData {
     LaunchedEffect(quick) {
         log.i("home quick access tiles=${quick.size}")
     }
-    val shelves = remember(feed) { feed.toShelves() }
+    val shelves = remember(feed, com.quackify.compose.PodcastOptions.hidden) { feed.toShelves() }
     val historyShelves = remember(
         playHistory,
         homeArtistImages.size,
@@ -145,6 +148,7 @@ internal fun MainActivity.rememberHomeFeedData(): ShellHomeData {
         likedSongsTitle,
         recentlyPlayedTitle,
         favoriteArtistsTitle,
+        com.quackify.compose.PodcastOptions.hidden,
     ) {
         listOfNotNull(
             playHistory.map { it.item }.toRecentlyPlayedShelf(recentlyPlayedTitle) { episodeProgress[it] },

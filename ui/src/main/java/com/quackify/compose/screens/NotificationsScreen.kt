@@ -87,14 +87,31 @@ fun NotificationsScreen(
     modifier: Modifier = Modifier
 ) {
     var selectedFilterIndex by remember { mutableIntStateOf(0) }
-    val filters = listOf(stringResource(R.string.all), stringResource(R.string.music), stringResource(R.string.podcasts_and_shows))
+    // The music-only switch drops the third chip and the episodes it would
+    // filter for.
+    val filters = buildList {
+        add(stringResource(R.string.all))
+        add(stringResource(R.string.music))
+        if (!com.quackify.compose.PodcastOptions.hidden) {
+            add(stringResource(R.string.podcasts_and_shows))
+        }
+    }
     val bottomPadding = rememberBottomPadding()
 
-    val filtered = remember(selectedFilterIndex, notifications) {
+    val filtered = remember(
+        selectedFilterIndex,
+        notifications,
+        com.quackify.compose.PodcastOptions.hidden,
+    ) {
+        val pool = if (com.quackify.compose.PodcastOptions.hidden) {
+            notifications.filter { it.isMusic }
+        } else {
+            notifications
+        }
         when (selectedFilterIndex) {
-            1 -> notifications.filter { it.isMusic }
-            2 -> notifications.filter { !it.isMusic }
-            else -> notifications
+            1 -> pool.filter { it.isMusic }
+            2 -> pool.filter { !it.isMusic }
+            else -> pool
         }
     }
 

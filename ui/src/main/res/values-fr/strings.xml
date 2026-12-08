@@ -899,6 +899,8 @@
     <string name="pure_black_mode_subtitle">Un arrière-plan d\'un noir profond qui éteint les pixels sur les écrans AMOLED</string>
     <string name="hide_blocked_artists">Masquer les artistes bloqués</string>
     <string name="hide_blocked_artists_subtitle">Leurs titres disparaissent des listes au lieu d\'être grisés</string>
+    <string name="hide_podcasts">Masquer les podcasts</string>
+    <string name="hide_podcasts_subtitle">Podcasts et émissions disparaissent de l\'accueil, la recherche, la bibliothèque et les nouveautés</string>
     <string name="ambient_frame_rate">Fréquence d\'ambiance</string>
     <string name="ambient_frame_rate_subtitle">Limite d\'images des arrière-plans animés ; plus basse économise la batterie</string>
     <string name="ambient_fps_match_display">Suivre l\'écran</string>

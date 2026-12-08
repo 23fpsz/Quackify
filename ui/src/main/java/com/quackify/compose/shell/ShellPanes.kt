@@ -654,16 +654,23 @@ internal fun ShellSearchPane(
         onTrackHeartLong = onTrackHeartLong,
         savedOverrides = searchSavedOverrides,
         onLoadSection = onLoadSearchSection,
-        browseCategories = remember(browseCategories) {
-            browseCategories.orEmpty().map { card ->
-                CategoryCard(
-                    title = card.title,
-                    color = parseHexColor(card.colorHex) ?: getCategoryColor(card.title),
-                    uri = card.uri,
-                    imageUrl = card.imageUrl.takeIf { it.isNotBlank() },
-                    subtitle = card.subtitle
-                )
-            }
+        browseCategories = remember(browseCategories, com.quackify.compose.PodcastOptions.hidden) {
+            browseCategories.orEmpty()
+                // The music-only switch drops the Podcasts category card
+                // from the browse grid, by the title the grid sorts by.
+                .filterNot {
+                    com.quackify.compose.PodcastOptions.hidden &&
+                        it.title.contains("podcast", ignoreCase = true)
+                }
+                .map { card ->
+                    CategoryCard(
+                        title = card.title,
+                        color = parseHexColor(card.colorHex) ?: getCategoryColor(card.title),
+                        uri = card.uri,
+                        imageUrl = card.imageUrl.takeIf { it.isNotBlank() },
+                        subtitle = card.subtitle
+                    )
+                }
         },
         userDisplayName = userDisplayName,
         userAvatarUrl = userAvatarUrl,

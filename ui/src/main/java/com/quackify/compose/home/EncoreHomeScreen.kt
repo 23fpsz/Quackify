@@ -199,10 +199,18 @@ fun EncoreHomeScreen(
     }
 
     val allChipLabel = stringResource(R.string.all)
-    val filterChips = remember(chips) {
+    // The music-only switch drops the "Podcasts" chip by its own label:
+    // the id is backend-driven and never promised, while the label is what
+    // the listener reads.
+    val filterChips = remember(chips, com.quackify.compose.PodcastOptions.hidden) {
         buildList {
             add(HomeChip(id = "", label = allChipLabel))
-            addAll(chips)
+            addAll(
+                chips.filterNot {
+                    com.quackify.compose.PodcastOptions.hidden &&
+                        it.label.contains("podcast", ignoreCase = true)
+                }
+            )
         }
     }
 

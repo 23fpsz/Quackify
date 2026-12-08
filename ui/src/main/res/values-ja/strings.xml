@@ -896,6 +896,8 @@
     <string name="pure_black_mode_subtitle">AMOLEDディスプレイのピクセルを完全にオフにする、真の黒の背景</string>
     <string name="hide_blocked_artists">ブロックしたアーティストを非表示</string>
     <string name="hide_blocked_artists_subtitle">グレー表示ではなくリストから消えます</string>
+    <string name="hide_podcasts">ポッドキャストを非表示</string>
+    <string name="hide_podcasts_subtitle">ポッドキャストと番組がホーム、検索、ライブラリ、新着から消えます</string>
     <string name="ambient_frame_rate">背景のフレームレート</string>
     <string name="ambient_frame_rate_subtitle">アニメーション背景のフレーム上限。低いほどバッテリーを節約</string>
     <string name="ambient_fps_match_display">ディスプレイに合わせる</string>

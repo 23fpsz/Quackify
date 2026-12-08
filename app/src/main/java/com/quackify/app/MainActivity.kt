@@ -408,6 +408,7 @@ class MainActivity : ComponentActivity() {
         com.quackify.compose.library.LibraryViewStore.load(applicationContext)
         com.quackify.compose.theme.ThemeOptions.load(applicationContext)
         com.quackify.compose.bans.ArtistBans.load(applicationContext)
+        com.quackify.compose.PodcastOptions.load(applicationContext)
         syncLauncherIcon(applicationContext)
         canvasResolution = clientPrefs.getInt("canvasResolution", 1080)
         systemBarsMode = SystemBarsMode.fromRaw(clientPrefs.getInt("systemBarsMode", SystemBarsMode.BOTH.raw))

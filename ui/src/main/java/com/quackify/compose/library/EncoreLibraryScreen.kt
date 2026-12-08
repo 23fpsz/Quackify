@@ -131,13 +131,17 @@ fun EncoreLibraryScreen(
     var searchFilterText by remember { mutableStateOf("") }
     val bottomPadding = rememberBottomPadding()
 
-    val filters = listOf(
-        "Playlists" to stringResource(R.string.playlists),
-        "Podcasts" to stringResource(R.string.podcasts),
-        "Albums" to stringResource(R.string.albums),
-        "Artists" to stringResource(R.string.artists),
-        "Downloaded" to stringResource(R.string.downloaded)
-    )
+    // The music-only switch drops the Podcasts chip — and its rows go with
+    // it, filtered below.
+    val filters = buildList {
+        add("Playlists" to stringResource(R.string.playlists))
+        if (!com.quackify.compose.PodcastOptions.hidden) {
+            add("Podcasts" to stringResource(R.string.podcasts))
+        }
+        add("Albums" to stringResource(R.string.albums))
+        add("Artists" to stringResource(R.string.artists))
+        add("Downloaded" to stringResource(R.string.downloaded))
+    }
 
     // The landed downloads' home shelf, synthesised rather than loaded: it
     // opens the Local Files page and rides the type filters like any other
@@ -150,8 +154,18 @@ fun EncoreLibraryScreen(
         uri = LOCAL_FILES_URI
     )
     val allLibraryItems = if (isFolder) items.orEmpty() else listOf(localFilesItem) + items.orEmpty()
-    val filteredItems = remember(allLibraryItems, selectedFilter, searchFilterText, currentSort, sortDirection) {
+    val filteredItems = remember(
+        allLibraryItems,
+        selectedFilter,
+        searchFilterText,
+        currentSort,
+        sortDirection,
+        com.quackify.compose.PodcastOptions.hidden,
+    ) {
         var result = allLibraryItems.filter { item ->
+            if (com.quackify.compose.PodcastOptions.hidden && item.type == LibraryItemType.PODCAST) {
+                return@filter false
+            }
             val matchesFilter = when (selectedFilter) {
                 "Playlists" -> item.type == LibraryItemType.PLAYLIST || item.type == LibraryItemType.FOLDER
                 "Podcasts" -> item.type == LibraryItemType.PODCAST

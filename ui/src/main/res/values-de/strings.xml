@@ -898,6 +898,8 @@
     <string name="pure_black_mode_subtitle">Ein tiefschwarzer Hintergrund, der die Pixel auf AMOLED-Displays komplett ausschaltet</string>
     <string name="hide_blocked_artists">Blockierte Künstler ausblenden</string>
     <string name="hide_blocked_artists_subtitle">Deren Songs verschwinden aus Listen, statt abgeblendet zu werden</string>
+    <string name="hide_podcasts">Podcasts ausblenden</string>
+    <string name="hide_podcasts_subtitle">Podcasts und Shows verschwinden aus Startseite, Suche, Bibliothek und Neuigkeiten</string>
     <string name="ambient_frame_rate">Bildrate des Hintergrunds</string>
     <string name="ambient_frame_rate_subtitle">Bildbegrenzung der animierten Hintergründe; niedriger spart Akku</string>
     <string name="ambient_fps_match_display">Wie das Display</string>

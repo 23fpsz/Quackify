@@ -908,6 +908,8 @@
     <string name="pure_black_mode_subtitle">По-настоящему чёрный фон, полностью отключающий пиксели на экранах AMOLED</string>
     <string name="hide_blocked_artists">Скрывать заблокированных исполнителей</string>
     <string name="hide_blocked_artists_subtitle">Их песни исчезают из списков, а не тускнеют</string>
+    <string name="hide_podcasts">Скрыть подкасты</string>
+    <string name="hide_podcasts_subtitle">Подкасты и шоу исчезают из главной страницы, поиска, библиотеки и новинок</string>
     <string name="ambient_frame_rate">Частота кадров фона</string>
     <string name="ambient_frame_rate_subtitle">Предел кадров анимированных фонов; ниже экономит батарею</string>
     <string name="ambient_fps_match_display">Как у дисплея</string>
