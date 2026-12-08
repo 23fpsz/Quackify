@@ -25,7 +25,6 @@ import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
-import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.lerp
@@ -330,10 +329,6 @@ internal class TabletWaveSheet(
      *  variant bends the sine differently, and the draw cross-fades around
      *  the ring continuously, which reads as the wave reshaping itself. */
     val variants: List<android.graphics.Bitmap>,
-    /** The same variants wrapped as ImageBitmaps, once at bake time: the
-     *  draw used to re-wrap the pair it was cross-fading on every tick,
-     *  which was the last allocation left in the sheet path. */
-    val images: List<ImageBitmap>,
     /** Fraction of screen width the sheet covers from the right edge. */
     val widthFraction: Float,
     /** Vertical travel per wave loop; sign gives the roll direction. */
@@ -531,7 +526,6 @@ private fun bakeWaveSheets(
         }
         TabletWaveSheet(
             variants = variants,
-            images = variants.map { it.asImageBitmap() },
             widthFraction = widthFraction,
             // Whole sheets of travel per loop — anything fractional
             // leaves the roll mid-travel when the clock restarts, which
@@ -713,42 +707,34 @@ private object DeepFeelMasks {
 }
 
 /**
- * The per-surface constants of the mesh shimmer, built once per palette and
- * size change instead of once per frame: the four pool colours, their tint
- * filters, the backdrop luma verdict with the sweep tint and alpha it
- * picks, and the shared sweep stop ladder. The draw path reads only this —
- * nothing boxed, nothing rebuilt on a tick.
- */
-internal class MeshShimmerKit(
-    palette: DeepFeelPalette,
-    dominantColor: Color,
-    brightSweepAlpha: Float,
-    darkSweepAlpha: Float,
-) {
-    internal val poolColors: Array<Color> =
-        arrayOf(palette.base, palette.accent, palette.glow, dominantColor)
-    internal val poolFilters: Array<ColorFilter> =
-        Array(poolColors.size) { ColorFilter.tint(poolColors[it]) }
-    internal val bloomFilter: ColorFilter = ColorFilter.tint(palette.glow)
-    private val backdropLuma: Float = poolColors.fold(0f) { acc, c ->
-        acc + 0.299f * c.red + 0.587f * c.green + 0.114f * c.blue
-    } / poolColors.size
-    internal val brightBackdrop: Boolean = backdropLuma > 0.66f
-    internal val sweepTint: Color = if (brightBackdrop) Color(0xFF0A0A0C) else Color.White
-    internal val sweepAlpha: Float = if (brightBackdrop) brightSweepAlpha else darkSweepAlpha
-    internal val sweepStops: Array<Pair<Float, Color>> = meshSweepStops(sweepTint, sweepAlpha)
-}
-
-/**
  * The mesh gradient shimmer shared by every fullscreen backdrop: four
  * soft colour pools from the artwork palette drifting on lissajous paths,
- * their overlaps reading as one blended mesh. The pools draw straight from
- * the kit — one scaled mask per pool — so a tick costs positions only.
+ * their overlaps reading as one blended mesh, and a slow band of light
+ * sweeping across the whole backdrop like light catching the fabric of
+ * the mesh. [sweepTopToBottom] runs the band downward instead of the
+ * tablet's diagonal crosswise pass.
  */
-private fun DrawScope.drawNpvMeshPools(kit: MeshShimmerKit, clock: Float, mask: ImageBitmap) {
+private fun DrawScope.drawNpvMeshShimmer(
+    dominantColor: Color,
+    palette: DeepFeelPalette,
+    clock: Float,
+    sweepTopToBottom: Boolean,
+) {
     val w = size.width
     val h = size.height
-    for (i in kit.poolColors.indices) {
+    val poolColors = listOf(palette.base, palette.accent, palette.glow, dominantColor)
+    // How light the backdrop already is: the pools and the white sweep
+    // vanish into a near-white palette, so the sweep carries a shadow
+    // tint there instead — darker than what it crosses, so the pass
+    // always reads against both dark and light palettes alike.
+    val backdropLuma = listOf(
+        palette.base, palette.accent, palette.glow, dominantColor
+    ).map { 0.299f * it.red + 0.587f * it.green + 0.114f * it.blue }.average().toFloat()
+    val brightBackdrop = backdropLuma > 0.66f
+    val sweepTint = if (brightBackdrop) Color(0xFF0A0A0C) else Color.White
+    val sweepAlpha = if (brightBackdrop) 0.14f else 0.10f
+    val mask = meshPoolMask()
+    for (i in poolColors.indices) {
         // Every drift term is a whole multiple of the clock's turn, so
         // the pools return to their loop-start pose when it restarts.
         val phase = clock * DEEP_FEEL_TAU + i * (DEEP_FEEL_TAU / 4f)
@@ -756,8 +742,11 @@ private fun DrawScope.drawNpvMeshPools(kit: MeshShimmerKit, clock: Float, mask: 
         val cy = h * (0.26f + 0.32f * sin(phase * 2f + i * 2.4f))
         val r = w * (0.42f + 0.12f * sin(phase + i))
         // Each pool blooms to a third alpha and holds most of it deep
-        // into the radius: the overlaps carry real colour, so the mesh
-        // reads as a moving wash instead of a hint.
+        // into the radius: the overlaps carry real colour now, so the
+        // mesh reads as a moving wash instead of a hint. The baked mask
+        // carries the eased falloff (the 8-bit banding cure), the tint
+        // the colour, and the draw alpha the bloom — one scaled image
+        // per pool, nothing rebuilt per tick.
         val poolAlpha = 0.20f + 0.10f * (0.5f + 0.5f * sin(phase))
         val side = (r * 2f).toInt().coerceAtLeast(1)
         drawImage(
@@ -765,7 +754,41 @@ private fun DrawScope.drawNpvMeshPools(kit: MeshShimmerKit, clock: Float, mask: 
             dstOffset = IntOffset((cx - r).toInt(), (cy - r).toInt()),
             dstSize = IntSize(side, side),
             alpha = poolAlpha,
-            colorFilter = kit.poolFilters[i]
+            colorFilter = ColorFilter.tint(poolColors[i])
+        )
+    }
+    // The shimmer sweep: a band of light crossing the mesh, one pass per
+    // two loops. It should be the first thing the eye catches. Over a
+    // light palette the band flips to a shadow pass: same geometry, dark
+    // tint, so the shimmer stays visible against near-white art.
+    val sweepPhase = (clock % 0.5f) / 0.5f
+    val sweepStops = meshSweepStops(sweepTint, sweepAlpha)
+    if (sweepTopToBottom) {
+        val sweepCenterY = h * (-0.3f + 1.6f * sweepPhase)
+        // The band's stops run alpha-zero at both ends, so everything
+        // outside the band is invisible: only the band itself is filled
+        // now instead of the whole backdrop.
+        val bandTop = (sweepCenterY - h * 0.35f).coerceIn(0f, h)
+        val bandBottom = (sweepCenterY + h * 0.35f).coerceIn(0f, h)
+        if (bandBottom > bandTop) {
+            clipRect(left = 0f, top = bandTop, right = w, bottom = bandBottom) {
+                drawRect(
+                    brush = Brush.linearGradient(
+                        *sweepStops,
+                        start = Offset(0f, sweepCenterY - h * 0.35f),
+                        end = Offset(0f, sweepCenterY + h * 0.35f)
+                    )
+                )
+            }
+        }
+    } else {
+        val sweepCenterX = w * (-0.3f + 1.6f * sweepPhase)
+        drawRect(
+            brush = Brush.linearGradient(
+                *sweepStops,
+                start = Offset(sweepCenterX - w * 0.35f, 0f),
+                end = Offset(sweepCenterX + w * 0.35f, h)
+            )
         )
     }
 }
@@ -775,50 +798,19 @@ private fun DrawScope.drawNpvMeshPools(kit: MeshShimmerKit, clock: Float, mask: 
  * tablet shore carries — pools and a downward sweep — laid over the
  * caller's own base wash. Video and the docked dual pane keep their
  * flat colour; only the expanded phone player breathes.
- *
- * The sweep band is a fixed brush in local coordinates, translated to
- * the band's position each tick: translating a linear gradient moves it
- * without rebuilding it, so the band costs a canvas offset instead of a
- * fresh gradient brush per frame.
  */
 internal fun Modifier.npvMeshShimmerBackdrop(
     dominantColor: Color,
     palette: DeepFeelPalette,
     clock: State<Float>?,
-): Modifier = drawWithCache {
-    val kit = MeshShimmerKit(palette, dominantColor, brightSweepAlpha = 0.14f, darkSweepAlpha = 0.10f)
-    val mask = meshPoolMask()
-    val w = size.width
-    val h = size.height
-    val bandHalf = h * 0.35f
-    val sweep = Brush.linearGradient(
-        *kit.sweepStops,
-        start = Offset(0f, -bandHalf),
-        end = Offset(0f, bandHalf)
+): Modifier = drawBehind {
+    if (clock == null || size.width <= 0f || size.height <= 0f) return@drawBehind
+    drawNpvMeshShimmer(
+        dominantColor = dominantColor,
+        palette = palette,
+        clock = clock.value,
+        sweepTopToBottom = true,
     )
-    onDrawBehind {
-        if (clock == null || w <= 0f || h <= 0f) return@onDrawBehind
-        drawNpvMeshPools(kit, clock.value, mask)
-        val sweepPhase = (clock.value % 0.5f) / 0.5f
-        val sweepCenterY = h * (-0.3f + 1.6f * sweepPhase)
-        // The band is clipped to its own span inside the backdrop: without
-        // the clip its strongest part rides past the surface and paints
-        // whatever sits above it — the status bar, the shelves — as a plain
-        // white slab that visibly does not blend with anything.
-        val bandTop = (sweepCenterY - bandHalf).coerceIn(0f, h)
-        val bandBottom = (sweepCenterY + bandHalf).coerceIn(0f, h)
-        if (bandBottom > bandTop) {
-            clipRect(left = 0f, top = bandTop, right = w, bottom = bandBottom) {
-                translate(top = sweepCenterY) {
-                    drawRect(
-                        brush = sweep,
-                        topLeft = Offset(0f, -bandHalf),
-                        size = Size(w, bandHalf * 2f)
-                    )
-                }
-            }
-        }
-    }
 }
 
 /**
@@ -829,158 +821,135 @@ internal fun Modifier.npvMeshShimmerBackdrop(
  * (its wavelength) on independent multi-harmonic rhythms, so the wave keeps
  * changing size and shape the way open water does; because the sheets are
  * pre-baked, per-frame work is three scaled image draws.
- *
- * Everything static — the base wash, the mesh kit, the sweep brush — is
- * built in the cache block; a tick reads the clock, moves numbers, draws
- * images, and translates the sweep band into place. Nothing allocates.
  */
 internal fun Modifier.tabletWaveBackdrop(
     dominantColor: Color,
     palette: DeepFeelPalette,
-    phases: TabletWavePhases?,
+    phases: TabletWavePhases?
 ): Modifier = drawWithCache {
+    // The base wash changes only when the dominant colour does; the sheets
+    // change every tick — cache the one, draw the other.
     val base = Brush.horizontalGradient(
         0.0f to dominantColor,
         0.42f to lerp(dominantColor, Color(0xFF101012), 0.30f),
         0.75f to lerp(dominantColor, Color(0xFF0B0B0D), 0.62f),
         1.0f to Color(0xFF08080A)
     )
-    val kit = MeshShimmerKit(palette, dominantColor, brightSweepAlpha = 0.14f, darkSweepAlpha = 0.10f)
-    val mask = meshPoolMask()
+    onDrawBehind { drawRect(brush = base) }
+}.drawBehind {
     val w = size.width
     val h = size.height
-    val bandHalf = w * 0.35f
-    val sweep = Brush.linearGradient(
-        *kit.sweepStops,
-        start = Offset(-bandHalf, 0f),
-        end = Offset(bandHalf, h)
-    )
-    onDrawBehind {
-        drawRect(brush = base)
-        if (w <= 0f || h <= 0f) return@onDrawBehind
-        if (phases == null) return@onDrawBehind
+    if (w <= 0f || h <= 0f) return@drawBehind
 
-        val clock = phases.clock.value
-        drawNpvMeshPools(kit, clock, mask)
-        // The shimmer sweep: a band of light crossing the mesh on the
-        // diagonal, one pass per two loops, translated into place. The
-        // clip keeps the band inside the backdrop — unclipped, its
-        // strongest part paints past the surface over the shelves and the
-        // status bar as a plain white slab.
-        val sweepPhase = (clock % 0.5f) / 0.5f
-        val sweepCenterX = w * (-0.3f + 1.6f * sweepPhase)
-        val bandLeft = (sweepCenterX - bandHalf).coerceIn(0f, w)
-        val bandRight = (sweepCenterX + bandHalf).coerceIn(0f, w)
-        if (bandRight > bandLeft) {
-            clipRect(left = bandLeft, top = 0f, right = bandRight, bottom = h) {
-                translate(left = sweepCenterX) {
-                    drawRect(
-                        brush = sweep,
-                        topLeft = Offset(-bandHalf, 0f),
-                        size = Size(bandHalf * 2f, h)
-                    )
-                }
-            }
-        }
-
-        for (sheet in phases.sheets) {
-            // The size breathe, remade as living water: the width (which is the
-            // crest's amplitude - how far the wave reaches across the screen) and
-            // the height (which is its wavelength - how far apart the crests sit)
-            // each swell on their own rhythm, and each rhythm is two harmonics of
-            // the loop clock blended together - a main swell with a quicker
-            // wobble riding it - so the amplitude and the wavelength change
-            // smoothly but never in step, never quite the same way twice inside
-            // a loop. Every harmonic runs whole cycles, so at the loop seam the
-            // size is exactly where it started and the wrap stays invisible. The
-            // right edge stays anchored: a wider sheet reaches further across
-            // the screen, it does not drift off the edge.
-            val turn = clock * DEEP_FEEL_TAU
-            val amplitudeSwell = 0.5f + 0.5f * sin(turn * WAVE_AMPLITUDE_SWELL_CYCLES + sheet.breathePhase)
-            val amplitudeWobble = 0.5f + 0.5f * sin(turn * WAVE_AMPLITUDE_WOBBLE_CYCLES + sheet.wobblePhase)
-            val wavelengthSwell = 0.5f + 0.5f * sin(turn * WAVE_WAVELENGTH_SWELL_CYCLES + sheet.breathePhase + PI.toFloat())
-            val wavelengthWobble = 0.5f + 0.5f * sin(turn * WAVE_WAVELENGTH_WOBBLE_CYCLES + sheet.wobblePhase * 1.7f)
-            val widthBreathe = 1f + WAVE_WIDTH_BREATHE * (
-                WAVE_BREATHE_SWELL_SHARE * amplitudeSwell +
-                    (1f - WAVE_BREATHE_SWELL_SHARE) * amplitudeWobble
-                )
-            val heightBreathe = 1f + WAVE_HEIGHT_BREATHE * (
-                WAVE_BREATHE_SWELL_SHARE * wavelengthSwell +
-                    (1f - WAVE_BREATHE_SWELL_SHARE) * wavelengthWobble
-                )
-            val sheetW = w * sheet.widthFraction * widthBreathe
-            val sheetH = h * WAVE_SHEET_HEIGHT_FACTOR * heightBreathe
-
-            // The roll: the whole sheet travels top to bottom (or the reverse),
-            // wrapping seamlessly — the sheet overtops the screen and each copy
-            // is drawn twice, one full sheet apart, so the seam stays off-screen.
-            val travel = (clock * sheet.driftPerLoop) % 1f
-            val wrapped = if (travel < 0f) travel + 1f else travel
-            val top = -sheetH * wrapped
-
-            // The morph: the crest cross-fades around its baked variant ring.
-            // Position (which pair) and blend (how far between them) both come
-            // off the same clock, so the loop restarts mid-blend on the pair
-            // that ends where the first began — seamless with the wave loop.
-            val morphPos = clock * sheet.morphPerLoop
-            val ringIdx = morphPos.toInt() % sheet.variants.size
-            val nextIdx = (ringIdx + 1) % sheet.variants.size
-            val blend = morphPos - morphPos.toInt()
-
-            // The sway: a slow side-to-side lean, so the shore breathes
-            // horizontally as well as rolling vertically.
-            val sway = sin(clock * DEEP_FEEL_TAU + sheet.breathePhase) * 10.dp.toPx()
-            val left = (w - sheetW).toInt() + sway.toInt()
-
-            // The breathe: each layer's gradient opacity swells and settles out
-            // of phase with its neighbours.
-            val breathe = 0.62f + 0.38f *
-                (0.5f + 0.5f * sin(clock * DEEP_FEEL_TAU + sheet.breathePhase))
-            val alpha = (sheet.maxAlpha * breathe).coerceIn(0f, 1f)
-
-            // Both variants drawn in the same pass, blended by alpha: the
-            // outgoing fades as the incoming swells, and the sum stays capped
-            // because each variant already carries the layer's gradient fill.
-            val from = sheet.images[ringIdx]
-            val to = sheet.images[nextIdx]
-            val fromAlpha = alpha * (1f - blend)
-            val toAlpha = alpha * blend
-            // Draw twice for the wrap: the seam between copies falls off-screen.
-            for (copy in 0..1) {
-                val copyTop = top + copy * sheetH
-                if (fromAlpha > 0.01f) {
-                    drawImage(
-                        image = from,
-                        dstOffset = IntOffset(left, copyTop.toInt()),
-                        dstSize = IntSize(sheetW.toInt(), sheetH.toInt()),
-                        alpha = fromAlpha
-                    )
-                }
-                if (toAlpha > 0.01f) {
-                    drawImage(
-                        image = to,
-                        dstOffset = IntOffset(left, copyTop.toInt()),
-                        dstSize = IntSize(sheetW.toInt(), sheetH.toInt()),
-                        alpha = toAlpha
-                    )
-                }
-            }
-        }
-
-        // The light bloom: a soft glow that breathes against the right edge,
-        // like the waves catching the artwork's light. A baked linear falloff,
-        // tinted and placed — the radial brush was rebuilt every tick.
-        val bloomPhase = sin(clock * DEEP_FEEL_TAU * 0.5f)
-        val bloomRadius = w * 0.22f
-        drawImage(
-            image = DeepFeelMasks.radial,
-            dstOffset = IntOffset(
-                (w * 0.94f - bloomRadius).toInt(),
-                (h * (0.42f + 0.06f * bloomPhase) - bloomRadius).toInt()
-            ),
-            dstSize = IntSize((bloomRadius * 2f).toInt(), (bloomRadius * 2f).toInt()),
-            alpha = 0.16f + 0.08f * (0.5f + 0.5f * bloomPhase),
-            colorFilter = kit.bloomFilter,
+    if (phases != null) {
+        drawNpvMeshShimmer(
+            dominantColor = dominantColor,
+            palette = palette,
+            clock = phases.clock.value,
+            sweepTopToBottom = false,
         )
     }
+    if (phases == null) return@drawBehind
+
+    val clock = phases.clock.value
+    for (sheet in phases.sheets) {
+        // The size breathe, remade as living water: the width (which is the
+        // crest's amplitude - how far the wave reaches across the screen) and
+        // the height (which is its wavelength - how far apart the crests sit)
+        // each swell on their own rhythm, and each rhythm is two harmonics of
+        // the loop clock blended together - a main swell with a quicker
+        // wobble riding it - so the amplitude and the wavelength change
+        // smoothly but never in step, never quite the same way twice inside
+        // a loop. Every harmonic runs whole cycles, so at the loop seam the
+        // size is exactly where it started and the wrap stays invisible. The
+        // right edge stays anchored: a wider sheet reaches further across
+        // the screen, it does not drift off the edge.
+        val turn = clock * DEEP_FEEL_TAU
+        val amplitudeSwell = 0.5f + 0.5f * sin(turn * WAVE_AMPLITUDE_SWELL_CYCLES + sheet.breathePhase)
+        val amplitudeWobble = 0.5f + 0.5f * sin(turn * WAVE_AMPLITUDE_WOBBLE_CYCLES + sheet.wobblePhase)
+        val wavelengthSwell = 0.5f + 0.5f * sin(turn * WAVE_WAVELENGTH_SWELL_CYCLES + sheet.breathePhase + PI.toFloat())
+        val wavelengthWobble = 0.5f + 0.5f * sin(turn * WAVE_WAVELENGTH_WOBBLE_CYCLES + sheet.wobblePhase * 1.7f)
+        val widthBreathe = 1f + WAVE_WIDTH_BREATHE * (
+            WAVE_BREATHE_SWELL_SHARE * amplitudeSwell +
+                (1f - WAVE_BREATHE_SWELL_SHARE) * amplitudeWobble
+            )
+        val heightBreathe = 1f + WAVE_HEIGHT_BREATHE * (
+            WAVE_BREATHE_SWELL_SHARE * wavelengthSwell +
+                (1f - WAVE_BREATHE_SWELL_SHARE) * wavelengthWobble
+            )
+        val sheetW = w * sheet.widthFraction * widthBreathe
+        val sheetH = h * WAVE_SHEET_HEIGHT_FACTOR * heightBreathe
+
+        // The roll: the whole sheet travels top to bottom (or the reverse),
+        // wrapping seamlessly — the sheet overtops the screen and each copy
+        // is drawn twice, one full sheet apart, so the seam stays off-screen.
+        val travel = (clock * sheet.driftPerLoop) % 1f
+        val wrapped = if (travel < 0f) travel + 1f else travel
+        val top = -sheetH * wrapped
+
+        // The morph: the crest cross-fades around its baked variant ring.
+        // Position (which pair) and blend (how far between them) both come
+        // off the same clock, so the loop restarts mid-blend on the pair
+        // that ends where the first began — seamless with the wave loop.
+        val morphPos = clock * sheet.morphPerLoop
+        val ringIdx = morphPos.toInt() % sheet.variants.size
+        val nextIdx = (ringIdx + 1) % sheet.variants.size
+        val blend = morphPos - morphPos.toInt()
+
+        // The sway: a slow side-to-side lean, so the shore breathes
+        // horizontally as well as rolling vertically.
+        val sway = sin(clock * DEEP_FEEL_TAU + sheet.breathePhase) * 10.dp.toPx()
+        val left = (w - sheetW).toInt() + sway.toInt()
+
+        // The breathe: each layer's gradient opacity swells and settles out
+        // of phase with its neighbours.
+        val breathe = 0.62f + 0.38f *
+            (0.5f + 0.5f * sin(clock * DEEP_FEEL_TAU + sheet.breathePhase))
+        val alpha = (sheet.maxAlpha * breathe).coerceIn(0f, 1f)
+
+        // Both variants drawn in the same pass, blended by alpha: the
+        // outgoing fades as the incoming swells, and the sum stays capped
+        // because each variant already carries the layer's gradient fill.
+        val from = sheet.variants[ringIdx].asImageBitmap()
+        val to = sheet.variants[nextIdx].asImageBitmap()
+        val fromAlpha = alpha * (1f - blend)
+        val toAlpha = alpha * blend
+        // Draw twice for the wrap: the seam between copies falls off-screen.
+        for (copy in 0..1) {
+            val copyTop = top + copy * sheetH
+            if (fromAlpha > 0.01f) {
+                drawImage(
+                    image = from,
+                    dstOffset = IntOffset(left, copyTop.toInt()),
+                    dstSize = IntSize(sheetW.toInt(), sheetH.toInt()),
+                    alpha = fromAlpha
+                )
+            }
+            if (toAlpha > 0.01f) {
+                drawImage(
+                    image = to,
+                    dstOffset = IntOffset(left, copyTop.toInt()),
+                    dstSize = IntSize(sheetW.toInt(), sheetH.toInt()),
+                    alpha = toAlpha
+                )
+            }
+        }
+    }
+
+    // The light bloom: a soft glow that breathes against the right edge,
+    // like the waves catching the artwork's light. A baked linear falloff,
+    // tinted and placed — the radial brush was rebuilt every tick.
+    val bloomPhase = sin(clock * DEEP_FEEL_TAU * 0.5f)
+    val bloomRadius = w * 0.22f
+    drawImage(
+        image = DeepFeelMasks.radial,
+        dstOffset = IntOffset(
+            (w * 0.94f - bloomRadius).toInt(),
+            (h * (0.42f + 0.06f * bloomPhase) - bloomRadius).toInt()
+        ),
+        dstSize = IntSize((bloomRadius * 2f).toInt(), (bloomRadius * 2f).toInt()),
+        alpha = 0.16f + 0.08f * (0.5f + 0.5f * bloomPhase),
+        colorFilter = ColorFilter.tint(palette.glow),
+    )
 }
+
