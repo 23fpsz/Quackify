@@ -219,6 +219,12 @@
     <string name="local_file_deleted">Local file deleted</string>
     <string name="local_file_delete_failed">Couldn\'t delete the local file</string>
     <string name="local_file_play_failed">Couldn\'t play this file — it may be missing or its access was revoked. Try re-importing it.</string>
+    <string name="clear_unused_local_files">Clear unused files</string>
+    <string name="clear_unused_local_files_message">Sweeps what nothing uses anymore out of Local Files — lyrics files with no matching track, tracks the index no longer claims and zero-byte leftovers. Everything else stays as it is.</string>
+    <string name="unused_files_cleared">%1$d unused files removed</string>
+    <string name="reset_local_files">Reset Local Files</string>
+    <string name="reset_local_files_message">Wipes Local Files back to a fresh start — every entry, all audio and lyrics files in the folder and the playlists made from them. Nothing of it comes back.</string>
+    <string name="local_files_reset">Local Files reset</string>
     <string name="downloads_channel_name">Downloads</string>
     <string name="download_complete">Download complete</string>
     <string name="download_failed">Download failed</string>

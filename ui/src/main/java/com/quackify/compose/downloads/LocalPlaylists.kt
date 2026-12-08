@@ -110,6 +110,14 @@ object LocalPlaylists {
         persist(context)
     }
 
+    /** Wipes every local playlist — the reset of Local Files takes the
+     *  playlists built out of the files with them. */
+    fun clear(context: Context) {
+        load(context)
+        store.value = emptyList()
+        persist(context)
+    }
+
     fun contains(id: String, trackUri: String): Boolean =
         byId(id)?.trackUris?.contains(trackUri) == true
 
