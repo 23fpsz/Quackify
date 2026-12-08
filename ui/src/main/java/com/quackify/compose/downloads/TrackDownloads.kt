@@ -63,6 +63,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import java.util.concurrent.ConcurrentHashMap
 import org.json.JSONArray
 import org.json.JSONObject
@@ -162,6 +163,9 @@ object TrackDownloads {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val flight = MutableStateFlow<Map<String, LiveProgress>>(emptyMap())
+
+    /** The idle pause holds the flights: a held flight stops transferring until the hold lifts. */
+    private val flightHold = MutableStateFlow(false)
     private val landed = MutableStateFlow<List<LocalFileEntry>>(emptyList())
     private val gate = Mutex()
     private val jobs = ConcurrentHashMap<String, Job>()
@@ -328,6 +332,15 @@ object TrackDownloads {
      */
     fun cancelAll() {
         flight.value.keys.toList().forEach(::cancel)
+    }
+
+    /** The Idle Time hold: flights stop transferring until the app is back. */
+    fun holdFlights() {
+        flightHold.value = true
+    }
+
+    fun releaseFlights() {
+        flightHold.value = false
     }
 
     /**
@@ -820,6 +833,7 @@ object TrackDownloads {
                 target.first.use { out ->
                     while (true) {
                         currentCoroutineContext().ensureActive()
+                        if (flightHold.value) flightHold.first { !it }
                         val read = input.read(buffer)
                         if (read < 0) break
                         out.write(buffer, 0, read)
