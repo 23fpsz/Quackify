@@ -18,6 +18,7 @@ import com.quackify.backend.model.ArtistDetail
 import com.quackify.backend.model.CollectionDetail
 import com.quackify.backend.model.ShowDetail
 import com.quackify.compose.components.QuackifyToastState
+import com.quackify.compose.downloads.TrackDownloads
 import com.quackify.compose.playlist.TrackItem
 import com.quackify.compose.player.LyricsOptions
 import com.quackify.compose.sheets.EntityOptions
@@ -412,6 +413,8 @@ internal fun ShellSheetsHost(env: ShellSheetsEnv) {
         onPlaylistPrivacyToggle = playlistPrivacyToggle,
         pipeline = playbackState?.pipeline ?: PipelineInfo(),
         trackOptionsFromPlayer = flags.isTrackOptionsFromPlayer,
+        trackOptionsFromLocalFiles = flags.isTrackOptionsFromPlayer &&
+                playbackState?.contextUri == TrackDownloads.LOCAL_QUEUE_CONTEXT,
         onAudioPipeline = { flags.isAudioPipelineSheetOpen = true },
         onDismissAudioPipeline = { flags.isAudioPipelineSheetOpen = false },
         onShowCredits = {
