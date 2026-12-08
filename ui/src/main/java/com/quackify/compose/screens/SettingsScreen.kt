@@ -932,6 +932,19 @@ fun SettingsScreen(
                         }
                     }
 
+                    item {
+                        SettingsSectionHeader(title = stringResource(R.string.storage))
+                        // The sweep hands itself to the playback service and
+                        // a clean one ends in a relaunch, so the row needs no
+                        // session and no live player behind it — it works the
+                        // same signed out, mid-song or idle.
+                        SettingsCategoryRow(
+                            title = stringResource(R.string.clear_all_app_cache),
+                            description = stringResource(R.string.clear_all_app_cache_subtitle),
+                            onClick = { clearCacheSheetOpen = true }
+                        )
+                    }
+
                     if (signedIn) {
                         item {
                             SettingsSectionHeader(title = stringResource(R.string.videos_and_canvas))
@@ -1242,14 +1255,6 @@ fun SettingsScreen(
                             text = stringResource(R.string.quackify_is_a_native_android_music_client_built),
                             style = EncoreTheme.typography.bodySmall.copy(color = EncoreColors.TextSecondary),
                             modifier = Modifier.padding(bottom = 8.dp)
-                        )
-                        // The section runs alphabetically like the other
-                        // lists: Clear all app cache reads before Latest
-                        // version and Version.
-                        SettingsCategoryRow(
-                            title = stringResource(R.string.clear_all_app_cache),
-                            description = stringResource(R.string.clear_all_app_cache_subtitle),
-                            onClick = { clearCacheSheetOpen = true }
                         )
                         Row(
                             modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
@@ -3378,10 +3383,10 @@ private fun CachedSongsSheet(
 }
 
 /**
- * The About row's one-question sheet: the ask is plain — whether the whole
+ * The Storage row's one-question sheet: the ask is plain — whether the whole
  * app cache really goes — and the answer stays quiet until the sweep is
  * done, so the confirm only fires the service and drops the sheet. The
- * sweep's own toast says the rest.
+ * service does the rest: it sweeps, toasts and relaunches.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
