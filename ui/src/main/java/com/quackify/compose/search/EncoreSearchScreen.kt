@@ -36,6 +36,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
@@ -72,6 +73,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -215,6 +217,18 @@ fun EncoreSearchScreen(
     modifier: Modifier = Modifier
 ) {
     var searchQuery by remember { mutableStateOf(initialQuery) }
+    // The field's own editor state, carrying the selection the plain
+    // String value cannot. The text follows `searchQuery` — recents,
+    // clear, voice all rewrite it from outside — while the selection
+    // survives untouched between frames, so typing mid-word works the
+    // way the caret says it does.
+    var searchField by remember { mutableStateOf(TextFieldValue(searchQuery)) }
+    if (searchField.text != searchQuery) {
+        searchField = searchField.copy(
+            text = searchQuery,
+            selection = TextRange(searchQuery.length)
+        )
+    }
     var selectedSearchTab by remember { mutableIntStateOf(0) }
     var isSearchBarFocused by remember { mutableStateOf(false) }
     var suggestionsPinned by remember { mutableStateOf(false) }
@@ -498,11 +512,12 @@ fun EncoreSearchScreen(
                 }
 
                 BasicTextField(
-                    value = searchQuery,
-                    onValueChange = {
+                    value = searchField,
+                    onValueChange = { value ->
                         suggestionsPinned = false
-                        searchQuery = it
-                        onSearchQueryChange(it)
+                        searchField = value
+                        searchQuery = value.text
+                        onSearchQueryChange(value.text)
                     },
                     textStyle = EncoreTheme.typography.bodyMedium.copy(
                         fontWeight = FontWeight.Medium,
@@ -581,7 +596,22 @@ fun EncoreSearchScreen(
                         .background(if (isSearching) Color(0xFF282828) else Color.White)
                         .onFocusChanged {
                             isSearchBarFocused = it.isFocused
-                            if (it.isFocused) suggestionsPinned = false
+                            if (it.isFocused) {
+                                suggestionsPinned = false
+                                // Landing back in the field with the query
+                                // still standing, the caret goes to the end
+                                // with the whole text blocked — the standard
+                                // re-entry gesture for a kept query: one
+                                // keystroke starts over, one tap places the
+                                // caret. The old path reset the caret to the
+                                // start, so a fresh character landed in the
+                                // least useful place.
+                                if (searchField.text.isNotEmpty()) {
+                                    searchField = searchField.copy(
+                                        selection = TextRange(0, searchField.text.length)
+                                    )
+                                }
+                            }
                         }
                         .padding(horizontal = 12.dp)
                 )
