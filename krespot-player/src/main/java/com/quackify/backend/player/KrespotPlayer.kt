@@ -658,6 +658,20 @@ class KrespotPlayer(private val context: Context) {
         manifests[trackUri] = scope.async { SourceResolver.manifest(context, spclient, trackUri) }
     }
 
+    // Browsing awaits the elected job instead of launching a whole page at once.
+    // This semaphore is not used by foreground playback or queue advancement.
+    private val visibleWarmPermit = kotlinx.coroutines.sync.Semaphore(1)
+
+    suspend fun warmVisibleTrack(trackUri: String, spclient: String) {
+        if (!trackUri.startsWith("spotify:track:") || spclient.isBlank()) return
+        visibleWarmPermit.acquire()
+        try {
+            if (sourceFor(trackUri) == null) warmSource(trackUri, spclient)
+        } finally {
+            visibleWarmPermit.release()
+        }
+    }
+
     /** Fire-and-forget full source warm for a visible row: manifest, seektable and CDN url. */
     fun warmTrack(trackUri: String, spclient: String) {
         if (trackUri.isBlank() || spclient.isBlank()) return
