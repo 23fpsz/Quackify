@@ -43,6 +43,7 @@ import com.quackify.compose.screens.EncoreNotification
 import com.quackify.compose.shell.ShellProfileState
 import com.quackify.compose.shell.ShellRouteData
 import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import com.quackify.backend.api.Library
 import com.quackify.backend.api.Podcasts
@@ -1288,13 +1289,18 @@ internal fun MainActivity.onLeaveWhatsNewHandler(
         // item older than an hour stayed unseen forever and the dot never
         // cleared no matter how often What's New was opened. Leaving the
         // screen marks the whole feed it just showed, old and new alike.
-        val ids = whatsNew.filter { it.id.isNotBlank() }.map { it.id }
+        val epoch = com.quackify.backend.core.auth.AccountEpoch.current()
+        val ids = whatsNew.filter { it.id.isNotBlank() }.map { it.id }.distinct()
         if (ids.isNotEmpty()) {
             val ok = runSuspendCatching { com.quackify.backend.api.WhatsNew.markSeen(context, ids) }
                 .getOrDefault(false)
             log.i("whats new markSeen ${ids.size} item(s) ok=$ok")
+            if (ok && epoch == com.quackify.backend.core.auth.AccountEpoch.current()) {
+                val seen = ids.toHashSet()
+                whatsNew = whatsNew.map { if (it.id in seen) it.copy(isNew = false) else it }
+            }
         }
-        refreshWhatsNewDot(scope, context)
+        if (epoch == com.quackify.backend.core.auth.AccountEpoch.current()) refreshWhatsNewDot(scope, context)
     }
 }
 
@@ -1302,9 +1308,13 @@ internal fun MainActivity.refreshWhatsNewDot(
     scope: kotlinx.coroutines.CoroutineScope,
     context: Context,
 ) {
-    scope.launch {
-        whatsNewHasNew = runSuspendCatching { com.quackify.backend.api.WhatsNew.hasNew(context) }
-            .getOrDefault(false)
+    whatsNewDotJob?.cancel()
+    val epoch = com.quackify.backend.core.auth.AccountEpoch.current()
+    whatsNewDotJob = scope.launch {
+        kotlinx.coroutines.delay(250L)
+        val result = runSuspendCatching { com.quackify.backend.api.WhatsNew.hasNewOrNull(context) }.getOrNull()
+        kotlinx.coroutines.currentCoroutineContext().ensureActive()
+        if (result != null && epoch == com.quackify.backend.core.auth.AccountEpoch.current()) whatsNewHasNew = result
     }
 }
 

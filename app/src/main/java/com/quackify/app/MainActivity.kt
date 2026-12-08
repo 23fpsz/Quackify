@@ -227,6 +227,7 @@ class MainActivity : ComponentActivity() {
     internal var whatsNewHasMore by mutableStateOf(false)
     internal var whatsNewLoadingMore by mutableStateOf(false)
     internal var whatsNewHasNew by mutableStateOf(false)
+    internal var whatsNewDotJob: kotlinx.coroutines.Job? = null
     internal var whatsNewNextOffset by mutableStateOf<Int?>(null)
     internal var recentlyPlayedLoading by mutableStateOf(false)
     internal var recentlyPlayedFailed by mutableStateOf(false)
