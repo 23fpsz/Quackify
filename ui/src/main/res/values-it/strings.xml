@@ -983,7 +983,7 @@
     <string name="loudness_target_quiet">Basso</string>
     <string name="loudness_target_very_quiet">Molto basso</string>
     <string name="loudness_target_loud_detail">Più alto, adatto agli ambienti rumorosi</string>
-    <string name="loudness_target_balanced_detail">Bilanciato per l'uso quotidiano</string>
+    <string name="loudness_target_balanced_detail">Bilanciato per l\'uso quotidiano</string>
     <string name="loudness_target_quiet_detail">Più delicato, per un ascolto rilassato</string>
     <string name="loudness_target_very_quiet_detail">Piano, adatto alla notte</string>
     <string name="add_to_local_playlist">Aggiungi alla playlist locale</string>
