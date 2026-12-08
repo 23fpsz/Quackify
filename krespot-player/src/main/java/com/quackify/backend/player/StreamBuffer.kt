@@ -185,27 +185,49 @@ internal class StreamBuffer private constructor(
 
     private suspend fun pull(index: Int) {
         try {
-            val from = index.toLong() * CHUNK
-            val to = minOf(from + CHUNK, total) - 1
-            val got = Net.range(url, from, to, total, headers, "$tag#$index")
-                ?: throw IOException("invalid or incomplete range $from-$to")
-            val take = got.size
-            synchronized(body) {
-                body.seek(from)
-                body.write(got, 0, take)
-            }
-            // The last chunk to land fires the completion once: the body is
-            // whole on disk, so the store can promote it as it is.
-            val landed = lock.withLock {
-                present[index] = true
-                if (!completed && present.all { it }) {
-                    completed = true
-                    true
-                } else {
-                    false
+            // One flaky range answer must not kill a playing stream: the CDN
+            // resets and truncates the odd request, so the pull retries the
+            // wire a few times before it lets the reader's read fail. The
+            // busy flag stays held across the retries — a waiter parked on
+            // this chunk keeps waiting instead of claiming a second fetch of
+            // the same range — and the outer finally clears it once, on
+            // success and on the last failure alike.
+            var attempts = 0
+            while (true) {
+                try {
+                    val from = index.toLong() * CHUNK
+                    val to = minOf(from + CHUNK, total) - 1
+                    val got = Net.range(url, from, to, total, headers, "$tag#$index")
+                        ?: throw IOException("invalid or incomplete range $from-$to")
+                    val take = got.size
+                    synchronized(body) {
+                        body.seek(from)
+                        body.write(got, 0, take)
+                    }
+                    // The last chunk to land fires the completion once: the body is
+                    // whole on disk, so the store can promote it as it is.
+                    val landed = lock.withLock {
+                        present[index] = true
+                        if (!completed && present.all { it }) {
+                            completed = true
+                            true
+                        } else {
+                            false
+                        }
+                    }
+                    if (landed) onComplete?.invoke(this)
+                    return
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (failure: Throwable) {
+                    if (closed) throw failure
+                    attempts++
+                    if (attempts >= PULL_ATTEMPTS) throw failure
+                    log.w("$tag pull $index hit ${failure.javaClass.simpleName}: " +
+                            "${failure.message}, retry $attempts of ${PULL_ATTEMPTS - 1}")
+                    delay(PULL_RETRY_BACKOFF_MS * attempts)
                 }
             }
-            if (landed) onComplete?.invoke(this)
         } finally {
             lock.withLock {
                 busy[index] = false
@@ -273,6 +295,12 @@ internal class StreamBuffer private constructor(
 
     companion object {
         const val CHUNK = 64L * 1024
+
+        /** Wire tries a single chunk pull makes before the failure surfaces. */
+        const val PULL_ATTEMPTS = 4
+
+        /** The pause before the next wire try, multiplied by the attempt. */
+        const val PULL_RETRY_BACKOFF_MS = 150L
 
         /**
          * Opens the url for progressive playback: one range probe learns the
