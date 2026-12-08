@@ -677,7 +677,7 @@ object PlaylistSource {
             .put("playlistUri", playlistUri)
             .put(
                 "newPosition",
-                JSONObject().put("moveType", "TOP_OF_PLAYLIST").put("fromUid", JSONObject.NULL),
+                JSONObject().put("moveType", "BOTTOM_OF_PLAYLIST").put("fromUid", JSONObject.NULL),
             )
             .put("interactionId", JSONObject.NULL)
             .toString()
