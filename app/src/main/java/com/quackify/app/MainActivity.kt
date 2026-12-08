@@ -1198,11 +1198,12 @@ class MainActivity : ComponentActivity() {
                         LaunchedEffect(settingsSwitches.musicVideos, settingsSwitches.otherVideos) {
                             bridge.setVideoPolicy(settingsSwitches.musicVideos, settingsSwitches.otherVideos)
                         }
-                        LaunchedEffect(playlistTracks) {
-                            val rows = playlistTracks.orEmpty()
-                                .take(PLAYLIST_PREFETCH_ROWS)
-                                .mapNotNull { it.uri.takeIf { uri -> uri.startsWith("spotify:track:") } }
-                            if (rows.isNotEmpty()) bridge.prefetchUris(rows)
+                        val prefetchRows = playlistTracks.orEmpty()
+                            .take(PLAYLIST_PREFETCH_ROWS)
+                            .mapNotNull { it.uri.takeIf { uri -> uri.startsWith("spotify:track:") } }
+                            .distinct()
+                        LaunchedEffect(bridge, playlistUri, prefetchRows) {
+                            if (prefetchRows.isNotEmpty()) bridge.prefetchUris(prefetchRows)
                         }
                         LaunchedEffect(bridge) {
                             log.i("starting playback bridge device=${bridge.deviceId}")
