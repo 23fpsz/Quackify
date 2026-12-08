@@ -979,6 +979,10 @@
     <string name="loudness_target_balanced">균형</string>
     <string name="loudness_target_quiet">조용히</string>
     <string name="loudness_target_very_quiet">아주 조용히</string>
+    <string name="loudness_target_loud_detail">더 크게, 시끄러운 환경에 적합</string>
+    <string name="loudness_target_balanced_detail">일상적인 청취를 위한 균형</string>
+    <string name="loudness_target_quiet_detail">더 부드럽게, 편안한 청취에 적합</string>
+    <string name="loudness_target_very_quiet_detail">조용하게, 밤에 적합</string>
     <string name="add_to_local_playlist">로컬 플레이리스트에 추가</string>
     <string name="added_to_local_playlist">로컬 플레이리스트에 추가했어요</string>
     <string name="removed_from_local_playlist">로컬 플레이리스트에서 제거했어요</string>

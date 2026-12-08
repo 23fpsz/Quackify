@@ -112,6 +112,7 @@ import com.quackify.backend.core.log.Logs
 import com.quackify.backend.core.store.StreamSource
 import com.quackify.backend.core.store.StreamSources
 import com.quackify.backend.player.SongCache
+import com.quackify.backend.player.loudness.migrateLegacyTargetLufs
 import com.quackify.compose.bans.ArtistBans
 import com.quackify.compose.components.EncoreIconButton
 import com.quackify.compose.components.QuackifyToastState
@@ -336,7 +337,7 @@ fun SettingsScreen(
     var loudnessTarget by remember {
         mutableStateOf(
             clientPrefs.getString("loudnessTargetLufs", null)?.toDoubleOrNull()
-                ?.takeIf { it.isFinite() } ?: -16.0
+                ?.takeIf { it.isFinite() }?.let(::migrateLegacyTargetLufs) ?: -14.0
         )
     }
     var loudnessTargetSheetOpen by remember { mutableStateOf(false) }
@@ -3253,9 +3254,9 @@ private fun FineTuneSliderSheet(
 private fun loudnessTargetLabel(lufs: Double): String {
     val name = stringResource(
         when (lufs) {
-            -14.0 -> R.string.loudness_target_loud
-            -18.0 -> R.string.loudness_target_quiet
-            -23.0 -> R.string.loudness_target_very_quiet
+            -11.0 -> R.string.loudness_target_loud
+            -17.0 -> R.string.loudness_target_quiet
+            -20.0 -> R.string.loudness_target_very_quiet
             else -> R.string.loudness_target_balanced
         }
     )
@@ -3285,11 +3286,11 @@ private fun LoudnessTargetSheet(
             modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp)
         )
         listOf(
-            -14.0 to R.string.loudness_target_loud,
-            -16.0 to R.string.loudness_target_balanced,
-            -18.0 to R.string.loudness_target_quiet,
-            -23.0 to R.string.loudness_target_very_quiet,
-        ).forEach { (lufs, label) ->
+            Triple(-11.0, R.string.loudness_target_loud, R.string.loudness_target_loud_detail),
+            Triple(-14.0, R.string.loudness_target_balanced, R.string.loudness_target_balanced_detail),
+            Triple(-17.0, R.string.loudness_target_quiet, R.string.loudness_target_quiet_detail),
+            Triple(-20.0, R.string.loudness_target_very_quiet, R.string.loudness_target_very_quiet_detail),
+        ).forEach { (lufs, label, detail) ->
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -3298,10 +3299,16 @@ private fun LoudnessTargetSheet(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = stringResource(label) + "  (${lufs.toInt()} LUFS)",
-                    style = EncoreTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium)
-                )
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(label) + "  (${lufs.toInt()} LUFS)",
+                        style = EncoreTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium)
+                    )
+                    Text(
+                        text = stringResource(detail),
+                        style = EncoreTheme.typography.bodySmall.copy(color = EncoreColors.TextSecondary)
+                    )
+                }
                 if (lufs == current) {
                     Icon(
                         painter = painterResource(R.drawable.encore_icon_check_24),

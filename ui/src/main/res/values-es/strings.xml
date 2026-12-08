@@ -983,6 +983,10 @@
     <string name="loudness_target_balanced">Equilibrado</string>
     <string name="loudness_target_quiet">Bajo</string>
     <string name="loudness_target_very_quiet">Muy bajo</string>
+    <string name="loudness_target_loud_detail">Más alto, para entornos ruidosos</string>
+    <string name="loudness_target_balanced_detail">Equilibrado para el uso diario</string>
+    <string name="loudness_target_quiet_detail">Más suave, para escuchar relajado</string>
+    <string name="loudness_target_very_quiet_detail">Bajo, para la noche</string>
     <string name="add_to_local_playlist">Añadir a playlist local</string>
     <string name="added_to_local_playlist">Añadido a la playlist local</string>
     <string name="removed_from_local_playlist">Quitado de la playlist local</string>
