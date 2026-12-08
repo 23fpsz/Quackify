@@ -62,9 +62,6 @@ object ConnectivityMonitor {
     /** True while the device has no usable internet; starts out optimistic. */
     private val offlineState = MutableStateFlow(false)
 
-    /** Flips once per offline -> online transition, see [awaitOnline]. */
-    private val reconnectSignal = MutableStateFlow(0)
-
     private var manager: ConnectivityManager? = null
 
     fun isOffline(): Boolean = offlineState.value
@@ -139,8 +136,8 @@ object ConnectivityMonitor {
     suspend fun awaitOnline(timeoutMs: Long): Boolean {
         if (!isOffline()) return true
         return withTimeoutOrNull(timeoutMs) {
-            reconnectSignal.first { it > 0 }
-            !isOffline()
+            offlineState.first { !it }
+            true
         } ?: !isOffline()
     }
 
@@ -157,10 +154,8 @@ object ConnectivityMonitor {
         offlineState.value = offline
         if (before == offline) return
         if (offline) {
-            reconnectSignal.value = 0
             log.w("offline ($reason): refusing outbound traffic")
         } else {
-            reconnectSignal.value += 1
             log.i("online again ($reason): outbound traffic re-opened")
         }
         val notify = { listeners.forEach { listener -> runSuspendCatching { listener(offline) } } }
