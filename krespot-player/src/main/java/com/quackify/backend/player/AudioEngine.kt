@@ -1298,6 +1298,9 @@ internal class AudioEngine(
             // treating the corpse as a live source — play resumed nothing,
             // seek moved nothing — until a track change rebuilt the engine.
             loaded = false
+            started = false
+            progressJob?.cancel()
+            progressJob = null
             onEvent(PlayerEvent.Failed("${error.errorCodeName}: ${error.message ?: "audio error"}"))
         }
     }
