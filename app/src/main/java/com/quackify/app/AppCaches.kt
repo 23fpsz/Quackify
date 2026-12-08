@@ -16,11 +16,11 @@ object AppCaches {
      * instance corrupts it — and the same pass also empties the offline
      * song copies, the lyric translations and the analysis answers the
      * player keeps in its own stores. The rest of the cache directory
-     * follows: video manifests, canvas art, widget art, share cards and
-     * the stream scratch files, along with anything else the app parked
-     * there. The update APKs are left alone — the installer owns those —
-     * and Local Files downloads live in the files directory, so a sweep
-     * never touches user data.
+     * follows: video manifests, canvas art, widget art, share cards, the
+     * stream scratch files, the update downloads the installer parked
+     * and anything else the app left there — the updater re-downloads a
+     * still-wanted update on its next check. Local Files downloads live
+     * in the files directory, so a sweep never touches user data.
      */
     suspend fun clear(context: Context) = withContext(Dispatchers.IO) {
         // A fresh process holds no cache instance yet, and SongCache.clear
@@ -34,7 +34,6 @@ object AppCaches {
         context.cacheDir.listFiles()?.forEach { entry ->
             when {
                 entry.name == "song_cache" -> Unit
-                entry.name.startsWith("update-") -> Unit
                 entry.isDirectory -> entry.deleteRecursively()
                 else -> entry.delete()
             }

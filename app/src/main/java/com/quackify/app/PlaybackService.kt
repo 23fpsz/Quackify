@@ -9,7 +9,9 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
 import android.os.SystemClock
 import androidx.compose.runtime.snapshotFlow
 import androidx.core.app.NotificationCompat
@@ -65,6 +67,18 @@ import com.quackify.backend.core.util.runSuspendCatching
 class PlaybackService : MediaBrowserServiceCompat() {
 
     private val log = Logs.of(Logs.Module.SERVICE)
+
+    // The toast rides the system's queue, so a short beat lets it land
+    // before the process goes down and the launcher intent brings the app
+    // back from a cold start.
+    private fun relaunchApp() {
+        Handler(Looper.getMainLooper()).postDelayed({
+            val intent = packageManager.getLaunchIntentForPackage(packageName)
+            intent?.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
+            if (intent != null) startActivity(intent)
+            Runtime.getRuntime().exit(0)
+        }, 800L)
+    }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
@@ -183,17 +197,25 @@ class PlaybackService : MediaBrowserServiceCompat() {
                 }
             }
             ACTION_CLEAR_APP_CACHE -> {
-                // The sweep needs no player at all, and it may take seconds on
-                // a full cache: it runs on the IO dispatcher and only a dead
-                // player's service leaves again — a live one stays for the
-                // playback it is already serving.
-                val serving = PlaybackHost.bridge?.state?.trackUri?.isNotBlank() == true
+                // The sweep needs no player at all, and it may take seconds
+                // on a full cache: it runs on the IO dispatcher and only a
+                // clean one ends in the relaunch — every cache instance,
+                // dead or live, goes down with the old process and the
+                // fresh one is the only state a swept cache can be trusted
+                // from. A failed sweep only says so and leaves the app
+                // standing.
                 scope.launch {
-                    AppCaches.clear(this@PlaybackService)
-                    val said = getString(com.quackify.compose.R.string.cache_cleared)
-                    log.i("app cache cleared from settings")
-                    Toast.makeText(this@PlaybackService, said, Toast.LENGTH_SHORT).show()
-                    if (!serving) stopSelf(startId)
+                    try {
+                        AppCaches.clear(this@PlaybackService)
+                        val said = getString(com.quackify.compose.R.string.cache_cleared)
+                        log.i("app cache cleared from settings, relaunching")
+                        Toast.makeText(this@PlaybackService, said, Toast.LENGTH_SHORT).show()
+                        relaunchApp()
+                    } catch (error: Exception) {
+                        log.e("app cache clear failed: ${error.message}")
+                        val failed = getString(com.quackify.compose.R.string.cache_clear_failed)
+                        Toast.makeText(this@PlaybackService, failed, Toast.LENGTH_SHORT).show()
+                    }
                 }
             }
             ACTION_TOGGLE -> PlaybackHost.bridge?.listener?.onPlayPause()
