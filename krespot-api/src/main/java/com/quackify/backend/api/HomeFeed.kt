@@ -47,7 +47,7 @@ object HomeFeed {
     const val MUSIC_VIDEOS = "HomeMusicVideosSectionData"
     const val PODCAST_VIDEOS = "HomePodcastVideosCarouselSectionData"
 
-    private data class AccountFeed(val epoch: Long, val payload: HomeFeedPayload)
+    private data class AccountFeed(val epoch: Long, val facet: String, val payload: HomeFeedPayload)
     @Volatile private var cached: AccountFeed? = null
     val cachedPayload: HomeFeedPayload?
         get() = cached?.takeIf { it.epoch == com.quackify.backend.core.auth.AccountEpoch.current() }?.payload
@@ -84,10 +84,14 @@ object HomeFeed {
             token = token,
             operation = "home",
             variables = variables,
-        ) ?: return HomeFeedPayload()
+        ) ?: return cached?.takeIf { it.epoch == epoch && it.facet == facet &&
+            epoch == com.quackify.backend.core.auth.AccountEpoch.current() }?.payload ?: HomeFeedPayload()
         val payload = withContext(Dispatchers.Default) { parse(json) }
         if (epoch != com.quackify.backend.core.auth.AccountEpoch.current()) return HomeFeedPayload()
-        cached = AccountFeed(epoch, payload)
+        if (payload.sections.isEmpty()) {
+            return cached?.takeIf { it.epoch == epoch && it.facet == facet }?.payload ?: payload
+        }
+        cached = AccountFeed(epoch, facet, payload)
         val colored = payload.sections.sumOf { section -> section.items.count { it.colorHex.isNotBlank() } }
         log.i("facet='$facet' parsed ${payload.sections.size} sections, " +
                 "${payload.sections.sumOf { it.items.size }} items, $colored with extracted color, " +
