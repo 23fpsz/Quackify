@@ -370,7 +370,12 @@ internal class CrossfadeEngine(
         handedOff = false
         outgoing = out
         incoming = into
-        into.setPlaybackSpeed(out.playbackParameters.speed * armedTrack.incomingRate.toFloat())
+        // The incoming's base speed is the user's rate, never the outgoing
+        // player's live one: a still-easing outgoing (its last blend's
+        // walk-back unfinished, a skip out of a stretch) reads above the
+        // nominal rate, and multiplying that into the incoming compounds
+        // stretch on stretch across consecutive blends.
+        into.setPlaybackSpeed(userRate() * armedTrack.incomingRate.toFloat())
         into.volume = 0f
         into.setMediaSource(buildSource(hold.item))
         into.prepare()
@@ -674,7 +679,7 @@ internal class CrossfadeEngine(
         player.stop()
         player.clearMediaItems()
         player.volume = 1f
-        session()?.let { player.setPlaybackSpeed(it.playbackParameters.speed) }
+        player.setPlaybackSpeed(userRate())
     }
 
     private companion object {

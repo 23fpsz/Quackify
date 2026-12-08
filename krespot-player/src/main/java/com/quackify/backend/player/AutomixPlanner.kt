@@ -77,9 +77,9 @@ internal object AutomixPlanner {
 
     private const val DEFAULT_FADE_SECONDS = 8.0
 
-    private const val MIN_INCOMING_RATE = 0.9
+    private const val MIN_INCOMING_RATE = 0.94
 
-    private const val MAX_INCOMING_RATE = 1.25
+    private const val MAX_INCOMING_RATE = 1.06
 
     private const val MIN_BEATMATCH_CONFIDENCE = 0.55
 
