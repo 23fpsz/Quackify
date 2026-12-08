@@ -1468,9 +1468,6 @@ class PlaybackBridge(private val context: Context) {
         }
     }
 
-    /** True when this phone's own engine is the one making sound right now. */
-    val playsLocally: Boolean get() = player.hasSource && player.isPlaying
-
     fun start() {
         if (dealer != null) return
         adoptLegacySessionPrefs()
