@@ -728,6 +728,28 @@ class PlaybackBridge(private val context: Context) {
             .onFailure { log.w("loudness refresh failed: ${it.message}") }
     }
 
+    /**
+     * The automix or crossfade setting moved under the live track: the
+     * engine may already hold the next item armed with the old blend. The
+     * armed handover is dropped and re-planned with the fresh settings, so
+     * the change is heard on this track's ending instead of on the next
+     * track. The window only stays open while the seekbar sits under 65%
+     * of the duration — past that the blend may already be easing in, and
+     * a swap there would cut it mid-word, so the change waits a track.
+     */
+    fun refreshTransition() {
+        if (state.trackUri.isBlank()) return
+        val duration = progress.durationMs
+        if (duration > 0L && progress.positionMs * 100L >= duration * 65L) {
+            log.i("transition refresh declined: '${state.trackUri.takeLast(12)}' is past 65% of ${duration}ms")
+            return
+        }
+        log.i("transition refresh: re-planning the handover behind '${state.trackUri.takeLast(12)}'")
+        player.clearQueuedNext()
+        gaplessQueuedUri = ""
+        queueGaplessNext(state.trackUri)
+    }
+
     val listener = object : ComposePlayerListener {
         override fun onPlayPause() {
             scope.launch { toggle() }

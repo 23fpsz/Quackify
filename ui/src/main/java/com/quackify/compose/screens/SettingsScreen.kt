@@ -355,6 +355,19 @@ fun SettingsScreen(
             )
         }
     }
+    // Same door as the loudness refresh: the automix and crossfade values
+    // are read by the player at plan time, so a fresh write alone would
+    // only reach the track after this one. The poke re-plans the live
+    // handover while the seekbar still sits under 65%, and the service
+    // declines it quietly past that point.
+    val refreshTransition: () -> Unit = {
+        runSuspendCatching {
+            context.startService(
+                Intent("com.quackify.app.REFRESH_TRANSITION")
+                    .setPackage(context.packageName)
+            )
+        }
+    }
     var pauseOnDisconnect by remember {
         mutableStateOf(clientPrefs.getBoolean("pauseOnDisconnect", true))
     }
@@ -1363,6 +1376,7 @@ fun SettingsScreen(
                             onCheckedChange = { on ->
                                 automix = on
                                 clientPrefs.edit().putBoolean("automix", on).apply()
+                                refreshTransition()
                             }
                         )
                         SettingsToggleRow(
@@ -1398,6 +1412,7 @@ fun SettingsScreen(
                             onValueChange = { seconds ->
                                 crossfadeSeconds = seconds
                                 clientPrefs.edit().putInt("crossfadeMs", seconds * 1000).apply()
+                                refreshTransition()
                             },
                             onLongClick = { crossfadeFineTuneOpen = true }
                         )
@@ -1974,10 +1989,12 @@ fun SettingsScreen(
             onValueChange = { seconds ->
                 crossfadeSeconds = seconds
                 clientPrefs.edit().putInt("crossfadeMs", seconds * 1000).apply()
+                refreshTransition()
             },
             onReset = {
                 crossfadeSeconds = 0
                 clientPrefs.edit().putInt("crossfadeMs", 0).apply()
+                refreshTransition()
             },
             onDismiss = { crossfadeFineTuneOpen = false },
         )
