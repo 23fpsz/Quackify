@@ -90,11 +90,13 @@ object WhatsNew {
         return feed.newCount
     }
 
-    suspend fun hasNew(context: Context): Boolean {
+    suspend fun hasNew(context: Context): Boolean = hasNewOrNull(context) ?: false
+
+    suspend fun hasNewOrNull(context: Context): Boolean? {
         val token = EncoreAuth.token(context)
-        if (token.isBlank()) return false
-        val data = Pathfinder.queryPost(context, token, OP_NEW, "{}") ?: return false
-        return data.optJSONObject("data")?.optBoolean("whatsNewFeedHasNewItems", false) ?: false
+        if (token.isBlank()) return null
+        val data = Pathfinder.queryPost(context, token, OP_NEW, "{}") ?: return null
+        return data.optJSONObject("data")?.opt("whatsNewFeedHasNewItems") as? Boolean
     }
 
     suspend fun markSeen(context: Context, ids: List<String>): Boolean {
@@ -113,7 +115,8 @@ object WhatsNew {
         val answer = Pathfinder.queryPost(context, token, OP_SEEN, variables) ?: return false
         val errors = answer.optJSONArray("errors")?.length() ?: 0
         log.i("markSeen ${ids.size} item(s), errors=$errors")
-        return errors == 0
+        return errors == 0 && answer.optJSONObject("data")
+            ?.let { it.has("setItemsStateInWhatsNewFeed") && !it.isNull("setItemsStateInWhatsNewFeed") } == true
     }
 
     private fun parse(item: JSONObject?): WhatsNewItem? {
@@ -164,7 +167,9 @@ object WhatsNew {
     }
 
     private fun isNew(timestamp: String, state: String): Boolean {
-        if (timestamp.isBlank()) return state == "NEW"
+        if (state == "NEW") return true
+        if (state == "SEEN") return false
+        if (timestamp.isBlank()) return false
         // IsoTime, not java.time.Instant: the app runs from API 24 and
         // java.time only exists from API 26, so on Android 7 every stamp
         // failed to parse and read here as "nothing new".
