@@ -340,6 +340,7 @@ fun SettingsScreen(
         )
     }
     var loudnessTargetSheetOpen by remember { mutableStateOf(false) }
+    var clearCacheSheetOpen by remember { mutableStateOf(false) }
     // The normalizer's correction is read by the player, not the settings:
     // a fresh write alone would only be picked up when the next track
     // loads. This pokes the playback service by action string (the module
@@ -1242,6 +1243,14 @@ fun SettingsScreen(
                             style = EncoreTheme.typography.bodySmall.copy(color = EncoreColors.TextSecondary),
                             modifier = Modifier.padding(bottom = 8.dp)
                         )
+                        // The section runs alphabetically like the other
+                        // lists: Clear all app cache reads before Latest
+                        // version and Version.
+                        SettingsCategoryRow(
+                            title = stringResource(R.string.clear_all_app_cache),
+                            description = stringResource(R.string.clear_all_app_cache_subtitle),
+                            onClick = { clearCacheSheetOpen = true }
+                        )
                         Row(
                             modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
@@ -2010,6 +2019,21 @@ fun SettingsScreen(
                 loudnessTargetSheetOpen = false
             },
             onDismiss = { loudnessTargetSheetOpen = false },
+        )
+    }
+
+    if (clearCacheSheetOpen) {
+        ClearAllCacheSheet(
+            onConfirm = {
+                clearCacheSheetOpen = false
+                runSuspendCatching {
+                    context.startService(
+                        Intent("com.quackify.app.CLEAR_APP_CACHE")
+                            .setPackage(context.packageName)
+                    )
+                }
+            },
+            onDismiss = { clearCacheSheetOpen = false },
         )
     }
 
@@ -3348,6 +3372,56 @@ private fun CachedSongsSheet(
                 ) {
                     Text(text = stringResource(R.string.clear_cache), color = EncoreColors.Green)
                 }
+            }
+        }
+    }
+}
+
+/**
+ * The About row's one-question sheet: the ask is plain — whether the whole
+ * app cache really goes — and the answer stays quiet until the sweep is
+ * done, so the confirm only fires the service and drops the sheet. The
+ * sweep's own toast says the rest.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ClearAllCacheSheet(
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = EncoreColors.Card) {
+        Text(
+            text = stringResource(R.string.clear_all_app_cache),
+            style = EncoreTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+        )
+        Text(
+            text = stringResource(R.string.clear_all_app_cache_body),
+            style = EncoreTheme.typography.bodyMedium.copy(color = EncoreColors.TextSecondary),
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
+        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 8.dp, vertical = 10.dp)
+                .padding(bottom = 20.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            TextButton(
+                onClick = onDismiss,
+                modifier = Modifier.weight(1f)
+            ) {
+                Text(text = stringResource(R.string.cancel), color = EncoreColors.TextSecondary)
+            }
+            TextButton(
+                onClick = onConfirm,
+                modifier = Modifier.weight(1f)
+            ) {
+                Text(
+                    text = stringResource(R.string.clear_cache),
+                    color = EncoreColors.Green,
+                    fontWeight = FontWeight.Bold
+                )
             }
         }
     }

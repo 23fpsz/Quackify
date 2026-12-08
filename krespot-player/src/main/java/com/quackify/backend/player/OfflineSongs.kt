@@ -118,6 +118,16 @@ object OfflineSongs {
         }
     }
 
+    /** Drops every stored copy — the bodies and their meta side by side. */
+    fun clear(context: Context) {
+        runSuspendCatching {
+            dir(context).listFiles()?.forEach { file ->
+                runSuspendCatching { file.delete() }
+            }
+            log.i("offline songs cleared")
+        }
+    }
+
     private fun trim(context: Context) {
         val dir = dir(context)
         val bodies = dir.listFiles { file -> file.extension == "bin" } ?: return
