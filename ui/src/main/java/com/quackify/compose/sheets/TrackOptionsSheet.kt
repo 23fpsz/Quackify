@@ -72,6 +72,8 @@ fun TrackOptionsSheet(
     onViewShow: () -> Unit = {},
     onViewEpisode: () -> Unit = {},
     onShare: () -> Unit = {},
+    /** Whether the Share row is offered; hidden for playback that cannot share a link. */
+    showShare: Boolean = true,
     onShowCredits: () -> Unit = {},
     canvasAvailable: Boolean = false,
     isCanvasEnabled: Boolean = false,
@@ -417,14 +419,16 @@ fun TrackOptionsSheet(
                 )
             }
 
-            ContextMenuRowItem(
-                title = stringResource(R.string.share),
-                iconRes = R.drawable.encore_icon_share_android_24,
-                onClick = {
-                    onDismiss()
-                    onShare()
-                }
-            )
+            if (showShare) {
+                ContextMenuRowItem(
+                    title = stringResource(R.string.share),
+                    iconRes = R.drawable.encore_icon_share_android_24,
+                    onClick = {
+                        onDismiss()
+                        onShare()
+                    }
+                )
+            }
 
             if (onSleepTimerClick != null) {
                 val activeTimer = sleepTimer?.takeIf { it != SleepTimerOption.Off }

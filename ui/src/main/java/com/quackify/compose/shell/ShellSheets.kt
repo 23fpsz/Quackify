@@ -120,6 +120,7 @@ internal fun ShellSheets(
     onDismissCanvasResolution: () -> Unit = {},
     pipeline: PipelineInfo = PipelineInfo(),
     trackOptionsFromPlayer: Boolean = false,
+    trackOptionsFromLocalFiles: Boolean = false,
     onAudioPipeline: () -> Unit = {},
     onDismissAudioPipeline: () -> Unit = {},
     playlistIsPrivate: Boolean = false,
@@ -287,6 +288,7 @@ internal fun ShellSheets(
         canPlaylistMoveToFolder = canPlaylistMoveToFolder,
         sleepTimer = sleepTimer,
         trackOptionsFromPlayer = trackOptionsFromPlayer,
+        trackOptionsFromLocalFiles = trackOptionsFromLocalFiles,
         onAudioPipeline = onAudioPipeline,
         playlistIsPrivate = playlistIsPrivate,
         canAdministratePlaylist = canAdministratePlaylist,
@@ -471,6 +473,7 @@ private fun ShellEntityOptionsSheets(
     onPlaylistMoveToFolder: (() -> Unit)? = null,
     canPlaylistMoveToFolder: Boolean = false,
     trackOptionsFromPlayer: Boolean = false,
+    trackOptionsFromLocalFiles: Boolean = false,
     onAudioPipeline: () -> Unit = {},
     playlistIsPrivate: Boolean = false,
     canAdministratePlaylist: Boolean = false,
@@ -499,12 +502,16 @@ private fun ShellEntityOptionsSheets(
         isTasteExcluded = trackTasteExcluded,
         onToggleTasteExclusion = onToggleTasteExclusion,
         onRemoveFromPlaylist = onRemoveTrackFromPlaylist,
-        onAddToPlaylist = onAddToPlaylistFromTrack,
-        onDownload = {
-            // The download always rides the YTM catalogue alone, whatever
-            // the Source Stream order says; the queue itself skips tracks
-            // that already landed.
-            selectedTrack?.let { TrackDownloads.enqueue(downloadsContext, it) }
+        onAddToPlaylist = onAddToPlaylistFromTrack?.takeIf { !trackOptionsFromLocalFiles },
+        onDownload = if (trackOptionsFromLocalFiles) {
+            null
+        } else {
+            {
+                // The download always rides the YTM catalogue alone, whatever
+                // the Source Stream order says; the queue itself skips tracks
+                // that already landed.
+                selectedTrack?.let { TrackDownloads.enqueue(downloadsContext, it) }
+            }
         },
         onSongRadio = onSongRadio,
         onSleepTimerClick = onSleepTimerClick,
@@ -520,6 +527,7 @@ private fun ShellEntityOptionsSheets(
         onTranscriptCardToggle = onTranscriptCardToggle,
         showAudioPipeline = trackOptionsFromPlayer &&
                 selectedTrack?.uri.orEmpty().startsWith("spotify:track:") == true,
+        showShare = !trackOptionsFromLocalFiles,
         onAudioPipeline = onAudioPipeline
     )
 
