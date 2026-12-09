@@ -473,6 +473,9 @@ object YtMusicStreams {
 
     private val songflipUntil = HashMap<String, Long>()
 
+    @Volatile
+    private var lastVisitor = ""
+
     suspend fun resolve(context: Context, track: CommandTrack): YtStream? {
         cached(track.uri)?.let { warm ->
             // A url that served when it was warmed can be dead minutes later,
@@ -501,10 +504,13 @@ object YtMusicStreams {
         // guesswork; the search round trip only runs when it cannot answer.
         val linked = songflipVideo(context, track)
         if (linked != null) {
-            val stream = streamOf(context, track, YtCandidate(linked, track.name), "")
+            // the unattested device clients turn an empty visitor away at
+            // the player door; a search-borrowed one still gets served
+            val linkedVisitor = lastVisitor
+            val stream = streamOf(context, track, YtCandidate(linked, track.name), linkedVisitor)
             if (stream != null) {
                 remember(track.uri, stream)
-                rememberVideo(context, track.uri, stream.videoId, "")
+                rememberVideo(context, track.uri, stream.videoId, linkedVisitor)
                 return stream
             }
             log.w("the songflip-linked video '$linked' would not serve, searching")
@@ -979,6 +985,7 @@ object YtMusicStreams {
         val visitor = json.optJSONObject("responseContext")?.text("visitorData")
             ?.let { runSuspendCatching { java.net.URLDecoder.decode(it, "UTF-8") }.getOrNull() }
             .orEmpty()
+        if (visitor.isNotBlank()) lastVisitor = visitor
         log.i("search '${query.take(48)}' -> ${parsed.size} songs")
         return SearchMatch(parsed, visitor)
     }
