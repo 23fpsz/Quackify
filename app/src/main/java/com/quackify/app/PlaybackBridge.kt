@@ -4756,10 +4756,9 @@ class PlaybackBridge(private val context: Context) {
             return
         }
         val old = at.activeDevice?.takeIf { it.id != deviceId }
-        if (old != null && at.isPlaying) {
-            log.i("back home: pausing '${old.name}' before the move")
-            connect.setPausedOn(old.id, playing = true)
-            rememberRemoteIntent(false)
+        if (old != null) {
+            log.i("back home: transferring the stream from '${old.name}'")
+            connect.transferTo(deviceId, settle = false)
         }
         if (player.hasSource && player.state.value.trackUri == track.uri) {
             log.i("back home: the engine already holds '${track.title}', claiming the stream")

@@ -845,7 +845,11 @@ class KrespotConnect(private val context: Context) {
         return response?.ok == true
     }
 
-    suspend fun transferTo(targetDeviceId: String, restorePaused: String = CommandClient.RESTORE): Boolean {
+    suspend fun transferTo(
+        targetDeviceId: String,
+        restorePaused: String = CommandClient.RESTORE,
+        settle: Boolean = true,
+    ): Boolean {
         if (spclient.isBlank()) {
             log.w("transfer: dealer not connected yet")
             return false
@@ -862,7 +866,7 @@ class KrespotConnect(private val context: Context) {
         val ok = response?.ok == true
         if (ok) {
             log.i("transfer accepted, watching for it to land")
-            settleTransfer(targetDeviceId)
+            if (settle) settleTransfer(targetDeviceId)
         } else {
             log.w("transfer to " + targetDeviceId.take(8) + " answered " + (response?.code ?: "nothing"))
         }
