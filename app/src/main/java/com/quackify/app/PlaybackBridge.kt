@@ -80,6 +80,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -2073,15 +2074,13 @@ class PlaybackBridge(private val context: Context) {
     }
 
     /** Speculative manifests for playlist rows, so a tap skips that round trip. */
-    fun prefetchUris(uris: List<String>) {
-        if (uris.isEmpty()) return
+    suspend fun prefetchUris(uris: List<String>) {
         var wanted = 0
-        uris.forEach { uri ->
-            if ((uri.startsWith("spotify:track:") || uri.startsWith("spotify:episode:")) && !bannedCachedUri(uri)) {
-                wanted++
-                player.prefetch(uri, connect.spclientHost)
-                player.warmTrack(uri, connect.spclientHost)
-            }
+        for (uri in uris.distinct()) {
+            kotlinx.coroutines.currentCoroutineContext().ensureActive()
+            if (!uri.startsWith("spotify:track:") || bannedCachedUri(uri) || player.hasSourceFor(uri)) continue
+            wanted++
+            player.warmVisibleTrack(uri, connect.spclientHost)
         }
         if (wanted > 0) log.i("prefetch $wanted playlist row(s)")
     }
