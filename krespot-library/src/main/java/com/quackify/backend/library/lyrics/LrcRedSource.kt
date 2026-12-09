@@ -36,8 +36,9 @@ object LrcRedSource {
     }
 
     private suspend fun search(title: String, artist: String, durationMs: Long): JSONObject? {
-        val url = "${BASE}search.json?q=" +
-            URLEncoder.encode("$title $artist".trim(), "UTF-8")
+        val query = "$title $artist".trim()
+        if (query.isBlank()) return null
+        val url = "${BASE}search.json?q=" + URLEncoder.encode(query, "UTF-8")
         val response = Net.get(url, headers(), "lyrics.lrcred") ?: return null
         if (!response.ok) return null
         val hits = response.json()?.optJSONArray("hits") ?: return null

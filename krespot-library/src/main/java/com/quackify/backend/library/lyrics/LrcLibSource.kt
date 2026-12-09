@@ -19,6 +19,7 @@ object LrcLibSource {
         artist: String,
         durationMs: Long,
     ): List<SyncedLyricLine>? = withContext(Dispatchers.IO) {
+        if (title.isBlank() && artist.isBlank()) return@withContext null
         val seconds = (durationMs / 1000).toInt()
         val exact = runSuspendCatching { exactMatch(context, title, artist, seconds) }.getOrNull()
         val synced = exact ?: runSuspendCatching { bestSearchHit(context, title, artist, seconds) }.getOrNull()
