@@ -78,7 +78,7 @@ object Library {
                 }
             }.awaitAll()
         }.flatten().toSet()
-        log.i("saved: ${out.size} of ${unique.size} (${unique.size / BATCH + 1} batch max)")
+        log.i("saved: ${out.size} of ${unique.size} (${(unique.size + BATCH - 1) / BATCH} batches)")
         return out
     }
 
