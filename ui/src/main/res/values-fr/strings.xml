@@ -272,8 +272,8 @@
     <string name="automix_subtitle">Transitions façon DJ qui calent le prochain morceau sur le beat et ajustent son tempo.</string>
     <string name="automix_warning">Automix est en bêta. Il lit la grille de beats de chaque morceau et ajuste le tempo entrant pour enchaîner comme un DJ. Les morceaux sans grille retombent sur un simple fondu, et cela peut consommer des données.</string>
     <string name="canvas">Canvas</string>
-    <string name="turn_on_canvas">Activer Canvas</string>
-    <string name="turn_off_canvas">Désactiver Canvas</string>
+    <string name="turn_on_canvas">Activer Canvas Video</string>
+    <string name="turn_off_canvas">Désactiver Canvas Video</string>
     <string name="video_quality">Qualité vidéo</string>
     <string name="volume">Volume</string>
     <string name="voice_search">Recherche vocale</string>
@@ -495,7 +495,7 @@
     <string name="bluetooth_detail_format">Format audio</string>
     <string name="bluetooth_detail_sample_rate">Fréquence d\'échantillonnage</string>
     <string name="browse_all">Parcourir tout</string>
-    <string name="canvas_resolution">Résolution du canvas</string>
+    <string name="canvas_resolution">Résolution vidéo Canvas</string>
     <string name="change">Modifier</string>
     <string name="check">Vérifier</string>
     <string name="close_lyrics">Fermer les paroles</string>

@@ -115,7 +115,7 @@
     <string name="cancel">Cancel</string>
     <string name="cancel_search">Cancel search</string>
     <string name="canvas">Canvas</string>
-    <string name="canvas_resolution">Canvas resolution</string>
+    <string name="canvas_resolution">Canvas video resolution</string>
     <string name="change">Change</string>
     <string name="check">Check</string>
     <string name="check_your_internet_connection_and_try_again">Check your internet connection and try again.</string>
@@ -823,8 +823,8 @@
     <string name="couldnt_update_this_playlist">Couldn\'t update this playlist</string>
     <string name="include_in_taste_profile">Include in your taste profile</string>
     <string name="exclude_from_taste_profile">Exclude from your taste profile</string>
-    <string name="turn_off_canvas">Turn off Canvas</string>
-    <string name="turn_on_canvas">Turn on Canvas</string>
+    <string name="turn_off_canvas">Turn off Canvas Video</string>
+    <string name="turn_on_canvas">Turn on Canvas Video</string>
     <string name="episode">Episode</string>
     <string name="show">Show</string>
     <string name="ep_badge">Ep</string>

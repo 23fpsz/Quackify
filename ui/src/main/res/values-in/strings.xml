@@ -143,7 +143,7 @@
 <string name="cancel">Batal</string>
 <string name="cancel_search">Batalkan pencarian</string>
 <string name="canvas">Canvas</string>
-<string name="canvas_resolution">Resolusi Canvas</string>
+<string name="canvas_resolution">Resolusi video Canvas</string>
 <string name="change">Ubah</string>
 <string name="check">Periksa</string>
 <string name="check_your_internet_connection_and_try_again">Periksa koneksi internet Anda, lalu coba lagi.</string>
@@ -667,8 +667,8 @@
 <string name="couldnt_update_taste_profile">Tidak dapat memperbarui profil selera Anda</string>
 <string name="include_in_taste_profile">Sertakan dalam profil selera Anda</string>
 <string name="exclude_from_taste_profile">Kecualikan dari profil selera Anda</string>
-<string name="turn_off_canvas">Nonaktifkan Canvas</string>
-<string name="turn_on_canvas">Aktifkan Canvas</string>
+<string name="turn_off_canvas">Nonaktifkan Canvas Video</string>
+<string name="turn_on_canvas">Aktifkan Canvas Video</string>
 <string name="episode">Episode</string>
 <string name="show">Acara</string>
 <string name="ep_badge">Ep</string>

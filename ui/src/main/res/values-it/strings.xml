@@ -85,7 +85,7 @@
     <string name="cancel">Annulla</string>
     <string name="cancel_search">Annulla ricerca</string>
     <string name="canvas">Canvas</string>
-    <string name="canvas_resolution">Risoluzione Canvas</string>
+    <string name="canvas_resolution">Risoluzione video Canvas</string>
     <string name="change">Modifica</string>
     <string name="check">Verifica</string>
     <string name="check_your_internet_connection_and_try_again">Controlla la connessione a Internet e riprova.</string>
@@ -713,8 +713,8 @@
     <string name="couldnt_update_this_playlist">Impossibile aggiornare questa playlist</string>
     <string name="include_in_taste_profile">Includi nel tuo gusto</string>
     <string name="exclude_from_taste_profile">Escludi dal tuo gusto</string>
-    <string name="turn_off_canvas">Disattiva Canvas</string>
-    <string name="turn_on_canvas">Attiva Canvas</string>
+    <string name="turn_off_canvas">Disattiva Canvas Video</string>
+    <string name="turn_on_canvas">Attiva Canvas Video</string>
     <string name="episode">Episodio</string>
     <string name="show">Podcast</string>
     <string name="ep_badge">Ep</string>

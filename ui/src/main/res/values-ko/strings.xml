@@ -272,8 +272,8 @@
     <string name="automix_subtitle">DJ처럼 다음 곡의 비트를 맞추고 템포를 조정해 자연스럽게 이어주는 트랜지션.</string>
     <string name="automix_warning">오토믹스는 베타입니다. 곡마다 비트 그리드를 읽고 DJ처럼 템포를 조정합니다. 그리드가 없는 곡은 일반 크로스페이드로 동작하며, 데이터를 추가로 사용할 수 있습니다.</string>
     <string name="canvas">Canvas</string>
-    <string name="turn_on_canvas">Canvas 켜기</string>
-    <string name="turn_off_canvas">Canvas 끄기</string>
+    <string name="turn_on_canvas">Canvas 비디오 켜기</string>
+    <string name="turn_off_canvas">Canvas 비디오 끄기</string>
     <string name="video_quality">동영상 화질</string>
     <string name="volume">음량</string>
     <string name="voice_search">음성 검색</string>
@@ -492,7 +492,7 @@
     <string name="bluetooth_detail_format">오디오 형식</string>
     <string name="bluetooth_detail_sample_rate">샘플 레이트</string>
     <string name="browse_all">모두 둘러보기</string>
-    <string name="canvas_resolution">캔버스 해상도</string>
+    <string name="canvas_resolution">Canvas 비디오 해상도</string>
     <string name="change">변경</string>
     <string name="check">확인</string>
     <string name="close_lyrics">가사 닫기</string>

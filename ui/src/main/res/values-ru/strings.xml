@@ -272,8 +272,8 @@
     <string name="automix_subtitle">Переходы в стиле DJ: следующий трек подстраивается под бит и темп.</string>
     <string name="automix_warning">Автомикс — бета. Он читает сетку битов каждого трека и меняет темп входящего, смешивая как DJ. Треки без сетки переходят обычным кроссфейдом, и может расходовать трафик.</string>
     <string name="canvas">Canvas</string>
-    <string name="turn_on_canvas">Включить Canvas</string>
-    <string name="turn_off_canvas">Выключить Canvas</string>
+    <string name="turn_on_canvas">Включить видео Canvas</string>
+    <string name="turn_off_canvas">Выключить видео Canvas</string>
     <string name="video_quality">Качество видео</string>
     <string name="volume">Громкость</string>
     <string name="voice_search">Голосовой поиск</string>
@@ -504,7 +504,7 @@
     <string name="bluetooth_detail_format">Формат звука</string>
     <string name="bluetooth_detail_sample_rate">Частота дискретизации</string>
     <string name="browse_all">Смотреть всё</string>
-    <string name="canvas_resolution">Разрешение канваса</string>
+    <string name="canvas_resolution">Разрешение видео Canvas</string>
     <string name="change">Изменить</string>
     <string name="check">Проверить</string>
     <string name="close_lyrics">Закрыть текст песни</string>
