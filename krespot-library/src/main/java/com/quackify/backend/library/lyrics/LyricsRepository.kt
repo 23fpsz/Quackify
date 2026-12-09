@@ -15,6 +15,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.sync.withPermit
+import com.quackify.backend.core.auth.AccountEpoch
 import org.json.JSONObject
 import com.quackify.backend.core.util.runSuspendCatching
 
@@ -26,6 +31,44 @@ object LyricsRepository {
         val source: LyricsProvider,
         val lines: List<SyncedLyricLine>,
     )
+
+    private data class FetchKey(
+        val epoch: Long, val provider: LyricsProvider, val uri: String,
+        val title: String, val artist: String, val album: String?, val duration: Long,
+        val isrc: String?, val videoId: String,
+    )
+    private data class Cached(val result: Result?, val expiresAt: Long)
+    private val cache = LinkedHashMap<FetchKey, Cached>(64, 0.75f, true)
+    private val stripes = Array(64) { Mutex() }
+    private val providerSlots = Semaphore(4)
+
+    private suspend fun fetchShared(context: Context, key: FetchKey): Result? {
+        val stripe = stripes[(key.hashCode() and Int.MAX_VALUE) % stripes.size]
+        return stripe.withLock {
+            if (key.epoch != AccountEpoch.current()) return@withLock null
+            val now = android.os.SystemClock.elapsedRealtime()
+            val saved = synchronized(cache) {
+                cache[key]?.takeIf { it.expiresAt > now }
+            }
+            if (saved != null) return@withLock saved.result
+            val result = providerSlots.withPermit {
+                if (key.epoch != AccountEpoch.current()) null else fetch(
+                    context, key.provider, key.uri, key.title, key.artist,
+                    key.album, key.duration, key.isrc, key.videoId,
+                )
+            }?.takeIf { it.lines.isNotEmpty() }
+            if (key.epoch != AccountEpoch.current()) return@withLock null
+            // Null may mean a transient outage, not a confirmed missing lyric.
+            // Keep that suppression short; provider-specific 404s have their own TTL.
+            val ttl = if (result == null) 20_000L else 300_000L
+            synchronized(cache) {
+                cache.entries.removeAll { it.key.epoch != key.epoch || it.value.expiresAt <= now }
+                cache[key] = Cached(result, android.os.SystemClock.elapsedRealtime() + ttl)
+                while (cache.size > 128) cache.remove(cache.keys.first())
+            }
+            result
+        }
+    }
 
     suspend fun lyrics(
         context: Context,
@@ -48,10 +91,12 @@ object LyricsRepository {
         val searchTitle = title.forLyricsSearch()
         val searchArtist = artist.artistForLyricsSearch()
 
-        val racing = sequence.map { provider ->
+        val epoch = AccountEpoch.current()
+        val racing = sequence.distinct().map { provider ->
             provider to async(Dispatchers.IO) {
                 runSuspendCatching {
-                    fetch(context, provider, trackUri, searchTitle, searchArtist, album, durationMs, isrc, videoId)
+                    fetchShared(context, FetchKey(epoch, provider, trackUri, searchTitle, searchArtist,
+                        album, durationMs, isrc, videoId))
                 }.getOrNull()
             }
         }
@@ -59,13 +104,14 @@ object LyricsRepository {
         try {
             var lineSynced: Result? = null
             for ((provider, job) in racing) {
-                val found = runCatching { job.await() }.getOrNull() ?: continue
+                val found = runSuspendCatching { job.await() }.getOrNull() ?: continue
+                if (epoch != AccountEpoch.current()) return@coroutineScope null
                 if (found.lines.isEmpty()) continue
                 if (found.lines.any { it.isWordSynced }) return@coroutineScope found
                 if (!prioritizeWordSynced) return@coroutineScope found
                 if (lineSynced == null) lineSynced = found
             }
-            lineSynced
+            lineSynced.takeIf { epoch == AccountEpoch.current() }
         } finally {
             racing.forEach { it.second.cancel() }
         }
