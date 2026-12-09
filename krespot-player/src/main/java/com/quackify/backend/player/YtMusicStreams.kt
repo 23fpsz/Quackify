@@ -44,6 +44,14 @@ private const val STREAM_CACHE = 8
 
 private const val URL_TTL_MS = 15 * 60_000L
 
+private const val SONGFLIP_API = "https://songflip.link/api/resolve"
+
+private const val SONGFLIP_HOLD_MS = 10 * 60_000L
+
+private const val SONGFLIP_HOLD_CACHE = 32
+
+private val VIDEO_ID = Regex("""[?&]v=([A-Za-z0-9_-]{11})""")
+
 private const val CREDIT_EXACT = 40
 
 private const val CREDIT_SHARED = 15
@@ -454,6 +462,8 @@ object YtMusicStreams {
 
     private val expiresAt = HashMap<String, Long>()
 
+    private val songflipUntil = HashMap<String, Long>()
+
     suspend fun resolve(context: Context, track: CommandTrack): YtStream? {
         cached(track.uri)?.let { warm ->
             // A url that served when it was warmed can be dead minutes later,
@@ -477,6 +487,19 @@ object YtMusicStreams {
             }
             log.w("the remembered video '${remembered.videoId}' stopped serving, searching fresh")
             forgetVideo(context, track.uri)
+        }
+        // songflip's cross-service mapping outranks the search engine's
+        // guesswork; the search round trip only runs when it cannot answer.
+        val linked = songflipVideo(track)
+        if (linked != null) {
+            val stream = streamOf(context, track, YtCandidate(linked, track.name), "")
+            if (stream != null) {
+                remember(track.uri, stream)
+                rememberVideo(context, track.uri, stream.videoId, "")
+                return stream
+            }
+            log.w("the songflip-linked video '$linked' would not serve, searching")
+            holdSongflip(track.uri)
         }
         val found = search(track)
         var ranked = officialRank(track, found.candidates)
@@ -802,8 +825,57 @@ object YtMusicStreams {
             streamFor.clear()
             expiresAt.clear()
         }
+        synchronized(songflipUntil) { songflipUntil.clear() }
         runSuspendCatching { AppPrefs.prefs(context, VIDEO_STORE).edit().clear().apply() }
         log.i("ytm video matches cleared")
+    }
+
+    /**
+     * The video songflip files under the track, or null when the service
+     * refuses to answer. A refusal holds the track away from the service
+     * for a few minutes so a dead api never blocks the search fallback.
+     */
+    private suspend fun songflipVideo(track: CommandTrack): String? {
+        if (!track.uri.startsWith("spotify:track:")) return null
+        if (songflipHeld(track.uri)) return null
+        val open = "https://open.spotify.com/track/" + track.uri.substringAfterLast(':')
+        val url = SONGFLIP_API + "?url=" + java.net.URLEncoder.encode(open, "UTF-8")
+        // the api answers 401 without the client header
+        val response = Net.get(
+            url,
+            mapOf(
+                "Accept" to "application/json",
+                "Referer" to "https://songflip.link/converter.html",
+                "User-Agent" to Net.DESKTOP_UA,
+                "X-Web-Client" to "songflip",
+            ),
+            tag = "songflip",
+        )
+        val links = response?.takeIf { it.ok }?.json()
+            ?.takeIf { it.optString("status") == "success" }
+            ?.optJSONObject("item")
+            ?.optJSONObject("links")
+        val videoId = VIDEO_ID.find(links?.text("youtubeMusic").orEmpty())?.groupValues?.getOrNull(1)
+        if (videoId == null) {
+            log.w("songflip would not resolve '${track.name.ifBlank { track.uri.takeLast(12) }.take(32)}' " +
+                    "${response?.code ?: "no response"}"
+            )
+            holdSongflip(track.uri)
+            return null
+        }
+        log.i("songflip files '${track.name.ifBlank { track.uri.takeLast(12) }.take(32)}' under video '$videoId'")
+        return videoId
+    }
+
+    private fun songflipHeld(uri: String): Boolean = synchronized(songflipUntil) {
+        songflipUntil[uri]?.let { it > System.currentTimeMillis() } ?: false
+    }
+
+    private fun holdSongflip(uri: String) {
+        synchronized(songflipUntil) {
+            songflipUntil[uri] = System.currentTimeMillis() + SONGFLIP_HOLD_MS
+            while (songflipUntil.size > SONGFLIP_HOLD_CACHE) songflipUntil.remove(songflipUntil.keys.first())
+        }
     }
 
     private suspend fun search(track: CommandTrack, withoutCredit: Boolean = false): SearchMatch {
