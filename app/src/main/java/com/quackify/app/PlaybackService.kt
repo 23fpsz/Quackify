@@ -83,6 +83,7 @@ class PlaybackService : MediaBrowserServiceCompat() {
     private var currentArtUrl = ""
     private var currentArt: Bitmap? = null
     private var artRefused = ""
+    private var artRetryAt = 0L
     private var artJob: Job? = null
 
     /** Album title and album artist per album uri, for the session's album slots. */
@@ -630,7 +631,12 @@ class PlaybackService : MediaBrowserServiceCompat() {
             "${state.contextLabel}|$hasArt|" +
             "${state.isLiked}|${state.shuffleMode}|${state.repeatMode}|$isEpisode|" +
             "${state.albumName}|${state.albumUri}"
-        if (identity == lastIdentity) return
+        if (identity == lastIdentity) {
+            // State/progress ticks are also an opportunity to recover a failed cover.
+            if (hasTrack && resolvedCover.isNotBlank() && resolvedCover == artRefused &&
+                SystemClock.elapsedRealtime() >= artRetryAt) maybeLoadArt(state.trackUri, resolvedCover)
+            return
+        }
         lastIdentity = identity
         log.i("setMetadata: title='${state.title}' artist='${state.artist}' playing=${state.isPlaying}")
         setMetadata(session, state, progress)
@@ -942,11 +948,12 @@ class PlaybackService : MediaBrowserServiceCompat() {
             currentArtUrl = ""
             currentArt = null
             artRefused = ""
+            artRetryAt = 0L
             return
         }
         if (currentArt != null && currentArtTrackUri == trackUri && currentArtUrl == target) return
         if (currentArtTrackUri == trackUri && currentArtUrl == target && artJob?.isActive == true) return
-        if (target == artRefused) return
+        if (target == artRefused && SystemClock.elapsedRealtime() < artRetryAt) return
 
         currentArtTrackUri = trackUri
         currentArtUrl = target
@@ -954,9 +961,10 @@ class PlaybackService : MediaBrowserServiceCompat() {
         artJob?.cancel()
         artJob = scope.launch {
             val bitmap = withContext(Dispatchers.IO) { fetchArt(target) }
-            if (finished) return@launch
+            if (finished || currentArtTrackUri != trackUri || currentArtUrl != target) return@launch
             if (bitmap == null) {
                 artRefused = target
+                artRetryAt = SystemClock.elapsedRealtime() + 30_000L
                 log.w("cover '${target.takeLast(28)}' could not be decoded, the notification stays bare")
                 return@launch
             }
@@ -967,6 +975,8 @@ class PlaybackService : MediaBrowserServiceCompat() {
                 log.i("cover decoded for '${trackUri.takeLast(12)}' but player is now at '${currentState.trackUri.takeLast(12)}', discarding")
                 return@launch
             }
+            artRefused = ""
+            artRetryAt = 0L
             currentArt = bitmap
             val session = session
             if (session != null) {
