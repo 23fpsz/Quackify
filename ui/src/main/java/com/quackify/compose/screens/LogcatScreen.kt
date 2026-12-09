@@ -20,10 +20,10 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
+import com.quackify.compose.components.animatedNavigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
+import com.quackify.compose.components.animatedStatusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -209,7 +209,7 @@ fun LogcatScreen(
         modifier = modifier
             .fillMaxSize()
             .background(EncoreColors.Background)
-            .statusBarsPadding()
+            .animatedStatusBarsPadding()
     ) {
         Row(
             modifier = Modifier
@@ -398,7 +398,7 @@ fun LogcatScreen(
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
                     .padding(end = 16.dp, bottom = 16.dp)
-                    .navigationBarsPadding(),
+                    .animatedNavigationBarsPadding(),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
                 horizontalAlignment = Alignment.End
             ) {

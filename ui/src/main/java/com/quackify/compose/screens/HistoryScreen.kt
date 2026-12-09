@@ -4,7 +4,7 @@ import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.layout.navigationBarsPadding
+import com.quackify.compose.components.animatedNavigationBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -20,7 +20,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
+import com.quackify.compose.components.animatedStatusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
@@ -180,7 +180,7 @@ fun HistoryScreen(
         modifier = modifier
             .fillMaxSize()
             .background(EncoreColors.Background)
-            .statusBarsPadding()
+            .animatedStatusBarsPadding()
     ) {
         Row(
             modifier = Modifier
@@ -748,7 +748,7 @@ private fun StatsDetailSheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .navigationBarsPadding()
+                .animatedNavigationBarsPadding()
                 .padding(horizontal = 16.dp, vertical = 8.dp)
         ) {
             val todayLabel = stringResource(R.string.today)

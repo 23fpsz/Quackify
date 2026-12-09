@@ -6,8 +6,11 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import com.quackify.compose.screens.LocalSystemBarsMode
+import com.quackify.compose.screens.SystemBarsMode
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
@@ -24,11 +27,15 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -1010,6 +1017,40 @@ fun EncoreProfileAvatar(
             )
         }
     }
+}
+
+@Composable
+fun Modifier.animatedStatusBarsPadding(): Modifier {
+    val mode = LocalSystemBarsMode.current
+    val statusBarVisible = mode == SystemBarsMode.BOTH || mode == SystemBarsMode.STATUS_BAR_ONLY
+    val target = if (statusBarVisible) {
+        WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    } else {
+        0.dp
+    }
+    val animated by animateDpAsState(
+        targetValue = target,
+        animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing),
+        label = "animatedStatusBarsPadding"
+    )
+    return this.padding(top = animated)
+}
+
+@Composable
+fun Modifier.animatedNavigationBarsPadding(): Modifier {
+    val mode = LocalSystemBarsMode.current
+    val navBarVisible = mode == SystemBarsMode.BOTH || mode == SystemBarsMode.NAV_BAR_ONLY
+    val target = if (navBarVisible) {
+        WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    } else {
+        0.dp
+    }
+    val animated by animateDpAsState(
+        targetValue = target,
+        animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing),
+        label = "animatedNavigationBarsPadding"
+    )
+    return this.padding(bottom = animated)
 }
 
 

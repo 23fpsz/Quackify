@@ -26,7 +26,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
+import com.quackify.compose.components.animatedNavigationBarsPadding
+import com.quackify.compose.components.animatedStatusBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -511,7 +512,7 @@ fun SettingsScreen(
         modifier = modifier
             .fillMaxSize()
             .background(EncoreColors.Background)
-            .statusBarsPadding()
+            .animatedStatusBarsPadding()
     ) {
         Row(
             modifier = Modifier
@@ -3489,7 +3490,7 @@ private fun ClearAllCacheSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .navigationBarsPadding()
+                .animatedNavigationBarsPadding()
                 .padding(horizontal = 16.dp, vertical = 8.dp)
         ) {
             Text(

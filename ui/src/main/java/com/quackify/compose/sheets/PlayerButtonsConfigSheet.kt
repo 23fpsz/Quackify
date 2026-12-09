@@ -19,7 +19,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
+import com.quackify.compose.components.animatedNavigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -157,7 +157,7 @@ private fun ConfigurePlayerButtonsPage(
             .fillMaxWidth()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 20.dp, vertical = 8.dp)
-            .navigationBarsPadding(),
+            .animatedNavigationBarsPadding(),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
@@ -353,7 +353,7 @@ private fun SlotActionPickerPage(
             .verticalScroll(rememberScrollState())
             .heightIn(max = LocalConfiguration.current.screenHeightDp.dp * 0.72f)
             .padding(horizontal = 20.dp, vertical = 8.dp)
-            .navigationBarsPadding(),
+            .animatedNavigationBarsPadding(),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(

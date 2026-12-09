@@ -15,10 +15,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
+import com.quackify.compose.components.animatedNavigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
+import com.quackify.compose.components.animatedStatusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
@@ -216,7 +216,7 @@ internal fun ShellLoadingState(loading: Boolean, onRetry: () -> Unit) {
             modifier = Modifier
                 .fillMaxSize()
                 .background(EncoreColors.Background)
-                .statusBarsPadding()
+                .animatedStatusBarsPadding()
         )
         return
     }
@@ -224,7 +224,7 @@ internal fun ShellLoadingState(loading: Boolean, onRetry: () -> Unit) {
         modifier = Modifier
             .fillMaxSize()
             .background(EncoreColors.Background)
-            .statusBarsPadding(),
+            .animatedStatusBarsPadding(),
         contentAlignment = Alignment.Center
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -1414,7 +1414,7 @@ internal fun ShellAddTracksPane(
         modifier = Modifier
             .fillMaxSize()
             .background(EncoreColors.Background)
-            .statusBarsPadding()
+            .animatedStatusBarsPadding()
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
             // TOOLBAR (56.dp)
@@ -1514,7 +1514,7 @@ internal fun ShellAddTracksPane(
                         modifier = Modifier
                             .fillMaxSize()
                             .imePadding()
-                            .navigationBarsPadding()
+                            .animatedNavigationBarsPadding()
                             .padding(bottom = 68.dp),
                         contentAlignment = Alignment.Center
                     ) {
@@ -1870,7 +1870,7 @@ internal fun ShellAddTracksPane(
             Box(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
-                    .navigationBarsPadding()
+                    .animatedNavigationBarsPadding()
                     .padding(horizontal = 16.dp)
                     .padding(bottom = 12.dp)
                     .fillMaxWidth()
@@ -1906,7 +1906,7 @@ internal fun ShellAddTracksPane(
             Box(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
-                    .navigationBarsPadding()
+                    .animatedNavigationBarsPadding()
                     .imePadding()
                     .padding(horizontal = 16.dp)
                     .padding(bottom = 12.dp)
@@ -1985,7 +1985,7 @@ private fun SearchEmptyState(query: String) {
         modifier = Modifier
             .fillMaxSize()
             .imePadding()
-            .navigationBarsPadding()
+            .animatedNavigationBarsPadding()
             .padding(bottom = 68.dp),
         contentAlignment = Alignment.Center
     ) {

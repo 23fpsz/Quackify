@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
@@ -117,7 +116,7 @@ fun StartupNoticeDialog(
         modifier = Modifier
             .fillMaxWidth()
             .zIndex(60f)
-            .statusBarsPadding()
+            .animatedStatusBarsPadding()
             .padding(horizontal = if (isLandscape) 24.dp else 12.dp, vertical = 8.dp),
         contentAlignment = Alignment.TopCenter
     ) {

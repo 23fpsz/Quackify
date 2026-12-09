@@ -31,7 +31,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.statusBarsPadding
+import com.quackify.compose.components.animatedStatusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.zIndex
 import androidx.compose.foundation.lazy.LazyColumn
@@ -557,7 +557,7 @@ fun EncorePlaylistScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .then(if (isSplitPane) Modifier else Modifier.statusBarsPadding())
+                    .then(if (isSplitPane) Modifier else Modifier.animatedStatusBarsPadding())
                     .background(EncoreColors.Background)
                     .padding(horizontal = 8.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
@@ -1581,7 +1581,7 @@ fun EncorePlaylistScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .align(Alignment.TopCenter)
-                    .then(if (isSplitPane) Modifier else Modifier.statusBarsPadding())
+                    .then(if (isSplitPane) Modifier else Modifier.animatedStatusBarsPadding())
                     .height(toolbarHeight)
                     .padding(horizontal = 16.dp)
                     .zIndex(10f),

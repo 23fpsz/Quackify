@@ -18,7 +18,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.statusBarsPadding
+import com.quackify.compose.components.animatedStatusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -718,7 +718,7 @@ fun EncoreAlbumScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .align(Alignment.TopCenter)
-                .then(if (isSplitPane) Modifier else Modifier.statusBarsPadding())
+                .then(if (isSplitPane) Modifier else Modifier.animatedStatusBarsPadding())
                 .height(toolbarHeight)
                 .padding(horizontal = 16.dp)
                 .zIndex(10f),

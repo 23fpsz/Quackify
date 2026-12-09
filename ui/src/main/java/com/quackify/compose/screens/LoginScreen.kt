@@ -24,10 +24,10 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
+import com.quackify.compose.components.animatedNavigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
+import com.quackify.compose.components.animatedStatusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -284,7 +284,7 @@ fun LoginScreen(
         AndroidView(
             modifier = Modifier
                 .fillMaxSize()
-                .statusBarsPadding()
+                .animatedStatusBarsPadding()
                 .alpha(webAlpha),
             factory = { host.container },
         )
@@ -306,7 +306,7 @@ fun LoginScreen(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
-                    .navigationBarsPadding()
+                    .animatedNavigationBarsPadding()
                     .height(2.dp),
             )
         }
@@ -318,7 +318,7 @@ fun LoginScreen(
                 onClick = { onOpenSettings?.invoke() },
                 tint = EncoreColors.TextPrimary,
                 modifier = Modifier
-                    .statusBarsPadding()
+                    .animatedStatusBarsPadding()
                     .padding(start = 12.dp, top = 8.dp)
                     .background(EncoreColors.CardElevated.copy(alpha = 0.92f), CircleShape),
             )
@@ -334,7 +334,7 @@ fun LoginScreen(
             tint = EncoreColors.TextPrimary,
             modifier = Modifier
                 .align(Alignment.TopEnd)
-                .statusBarsPadding()
+                .animatedStatusBarsPadding()
                 .padding(end = 12.dp, top = 8.dp)
                 .background(EncoreColors.CardElevated.copy(alpha = 0.92f), CircleShape),
         )
@@ -391,7 +391,7 @@ fun LoginScreen(
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
                     .background(EncoreColors.Background.copy(alpha = 0.96f))
-                    .navigationBarsPadding()
+                    .animatedNavigationBarsPadding()
                     .padding(horizontal = 16.dp, vertical = 12.dp)
             ) {
                 Text(

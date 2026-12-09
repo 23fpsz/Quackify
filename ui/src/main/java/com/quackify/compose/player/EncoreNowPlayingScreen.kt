@@ -56,11 +56,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
+import com.quackify.compose.components.animatedNavigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
+import com.quackify.compose.components.animatedStatusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -1187,8 +1187,8 @@ fun EncoreNowPlayingScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxSize()
-                        .statusBarsPadding()
-                        .navigationBarsPadding()
+                        .animatedStatusBarsPadding()
+                        .animatedNavigationBarsPadding()
                 ) {
                     Box(
                         modifier = Modifier
@@ -1536,7 +1536,7 @@ fun EncoreNowPlayingScreen(
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .then(if (!docked) Modifier.statusBarsPadding() else Modifier)
+                                    .then(if (!docked) Modifier.animatedStatusBarsPadding() else Modifier)
                                     // Idle keeps the header's place — the artwork
                                     // must not move — and only dims it.
                                     .graphicsLayer { alpha = idleChromeAlpha }
@@ -3864,8 +3864,8 @@ private fun TabletFullscreenNowPlaying(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .statusBarsPadding()
-            .navigationBarsPadding()
+            .animatedStatusBarsPadding()
+            .animatedNavigationBarsPadding()
     ) {
         // Idle keeps the header's place and only dims it.
         Box(modifier = Modifier.graphicsLayer { alpha = idleChromeAlpha }) {
@@ -5459,8 +5459,8 @@ private fun FullscreenLyricsView(
                 phases = flowPhases,
                 flowReveal = flowReveal
             )
-            .statusBarsPadding()
-            .navigationBarsPadding()
+            .animatedStatusBarsPadding()
+            .animatedNavigationBarsPadding()
         // No horizontal padding here: the DeepFeel highlight wash runs from
         // screen edge to screen edge, so the list itself is full-bleed and
         // each line pads its own text inward.
@@ -6544,8 +6544,8 @@ private fun FullscreenTranscriptView(
         modifier = Modifier
             .fillMaxSize()
             .background(dominantColor)
-            .statusBarsPadding()
-            .navigationBarsPadding()
+            .animatedStatusBarsPadding()
+            .animatedNavigationBarsPadding()
             .padding(horizontal = EncoreSpacers.Looser2)
     ) {
         Row(
@@ -6864,7 +6864,7 @@ private fun TranscriptShortcutSheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp)
-                .navigationBarsPadding()
+                .animatedNavigationBarsPadding()
         ) {
             Text(
                 text = stringResource(R.string.transcript_menu),

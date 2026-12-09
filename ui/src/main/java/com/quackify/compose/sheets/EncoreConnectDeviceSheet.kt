@@ -27,7 +27,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
+import com.quackify.compose.components.animatedNavigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
@@ -211,7 +211,7 @@ fun EncoreConnectDeviceSheet(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .navigationBarsPadding()
+                    .animatedNavigationBarsPadding()
                     .padding(vertical = EncoreSpacers.Base)
             ) {
                 Row(
@@ -456,7 +456,7 @@ private fun BluetoothAudioStatusPage(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .navigationBarsPadding()
+            .animatedNavigationBarsPadding()
             .padding(vertical = EncoreSpacers.Base)
     ) {
         Row(

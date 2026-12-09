@@ -35,10 +35,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
+import com.quackify.compose.components.animatedNavigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
+import com.quackify.compose.components.animatedStatusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -174,7 +174,7 @@ class SpDcInvalidActivity : ComponentActivity() {
                             onPick = { previewWithAccounts = it },
                             modifier = Modifier
                                 .align(Alignment.TopStart)
-                                .statusBarsPadding()
+                                .animatedStatusBarsPadding()
                                 .padding(start = 16.dp, top = 12.dp),
                         )
                     }
@@ -390,7 +390,7 @@ internal fun SpDcStartupGate() {
         Wordmark(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .navigationBarsPadding()
+                .animatedNavigationBarsPadding()
                 .padding(bottom = 26.dp),
             reveal = reveal,
         )
@@ -573,7 +573,7 @@ private fun SpDcInvalidPage(
         Wordmark(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .navigationBarsPadding()
+                .animatedNavigationBarsPadding()
                 .padding(bottom = 24.dp),
             reveal = actionsReveal,
         )
