@@ -1,6 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="custom_spdc_startup_toast">Sessione sp_dc personalizzata in uso (%1$d byte)</string>
+    <string name="sp_dc_startup_checking">Verifica della sessione sp_dc personalizzata…</string>
+    <string name="sp_dc_invalid_eyebrow">Sessione non valida</string>
+    <string name="sp_dc_invalid_title">Questa sp_dc non è più valida</string>
+    <string name="sp_dc_invalid_body">La sp_dc personalizzata salvata in Impostazioni &gt; Debug è stata rifiutata dal server, quindi l\'app non può accedervi.</string>
+    <string name="sp_dc_invalid_login">Accedi di nuovo</string>
     <string name="widget_4x1_desc">Barra di riproduzione con copertina, mi piace e controlli</string>
     <string name="widget_3x2_desc">Scheda di riproduzione con copertina, avanzamento e controlli</string>
     <string name="widget_3x3_desc">Scheda di riproduzione grande con copertina grande e controlli</string>

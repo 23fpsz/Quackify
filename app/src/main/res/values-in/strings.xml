@@ -2,6 +2,11 @@
 <resources>
     <string name="app_name">Quackify</string>
     <string name="custom_spdc_startup_toast">Berjalan dengan sesi sp_dc kustom (%1$d byte)</string>
+    <string name="sp_dc_startup_checking">Memeriksa sesi sp_dc kustom…</string>
+    <string name="sp_dc_invalid_eyebrow">Sesi tidak valid</string>
+    <string name="sp_dc_invalid_title">sp_dc itu sudah tidak valid</string>
+    <string name="sp_dc_invalid_body">sp_dc kustom yang disimpan dari Pengaturan &gt; Debug ditolak oleh server, sehingga aplikasi tidak bisa masuk dengannya.</string>
+    <string name="sp_dc_invalid_login">Masuk lagi</string>
     <string name="widget_4x1_label">Quackify 4x1</string>
     <string name="widget_3x2_label">Quackify 3x2</string>
     <string name="widget_3x3_label">Quackify 3x3</string>

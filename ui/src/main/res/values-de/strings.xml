@@ -550,6 +550,12 @@
     <string name="local_file_deleted">Lokale Datei gelöscht</string>
     <string name="local_file_delete_failed">Lokale Datei konnte nicht gelöscht werden</string>
     <string name="local_file_play_failed">Diese Datei konnte nicht abgespielt werden – sie fehlt vielleicht oder der Zugriff wurde entzogen. Importiere sie erneut.</string>
+    <string name="clear_unused_local_files">Unbenutzte Dateien entfernen</string>
+    <string name="clear_unused_local_files_message">Räumt in Lokale Dateien auf, was nichts mehr nutzt — Songtextdateien ohne passenden Titel, Titel, die der Index nicht mehr kennt, und leere Überreste. Alles andere bleibt, wie es ist.</string>
+    <string name="unused_files_cleared">%1$d unbenutzte Dateien entfernt</string>
+    <string name="reset_local_files">Lokale Dateien zurücksetzen</string>
+    <string name="reset_local_files_message">Setzt Lokale Dateien zurück auf den Anfang — jeder Eintrag, alle Audio- und Songtextdateien im Ordner und die daraus gemachten Playlists. Nichts davon kommt zurück.</string>
+    <string name="local_files_reset">Lokale Dateien zurückgesetzt</string>
     <string name="downloads_channel_name">Downloads</string>
     <string name="download_complete">Download abgeschlossen</string>
     <string name="download_failed">Download fehlgeschlagen</string>
@@ -861,6 +867,10 @@
     <string name="clear_cache">Cache leeren</string>
     <string name="cache_cleared">Cache geleert</string>
     <string name="cache_clear_failed">Cache konnte nicht geleert werden</string>
+    <string name="storage">Speicher</string>
+    <string name="clear_all_app_cache">Gesamten App-Cache leeren</string>
+    <string name="clear_all_app_cache_subtitle">Entfernt die Offline-Songs, Puffer, Übersetzungen, Analyseergebnisse, anstehenden Update-Downloads und WebView-Caches, die die App vorhält</string>
+    <string name="clear_all_app_cache_body">Jeder Cache, den die App auf diesem Gerät hält, wird entfernt — Offline-Kopien der Songs, Audiopuffer, Songtextübersetzungen, Analyseergebnisse, Cover, die wartenden Update-Downloads und die Seitencaches der Login-WebView und der Discord-Login-WebView. Was noch gebraucht wird, lädt beim Hören neu, und die App startet nach dem Aufräumen neu. Deine Downloads aus Lokale Dateien, Playlists, Einstellungen und WebView-Anmeldungen bleiben unberührt.</string>
     <string name="jump_to_best_part">Bester Teil</string>
     <string name="best_part_jump">Zum besten Teil eines Songs springen</string>
     <string name="best_part_jump_desc">Zeigt im Player eine Schaltfläche, die zum meist wiederholten Abschnitt eines Songs springt</string>
@@ -1055,4 +1065,13 @@
     <string name="local_files_all_formats">Alle Formate</string>
     <string name="local_files_no_matches">Nichts passt zu den aktuellen Filtern</string>
     <string name="local_files_header_count">%1$d Dateien • %2$s</string>
+    <string name="realtime_connect_sync">Echtzeit-Connect-Sync</string>
+    <string name="realtime_connect_sync_subtitle">Synchronisiert Warteschlange, Zufallsreihenfolge und Wiedergabestatus in Echtzeit über alle Spotify-Connect-Geräte</string>
+    <string name="broadcast_device_name">Übertragener Gerätename</string>
+    <string name="broadcast_device_name_desc">Name, der anderen Spotify-Connect-Geräten angezeigt wird</string>
+    <string name="broadcast_name_default">Standard</string>
+    <string name="broadcast_name_custom">Benutzerdefiniert</string>
+    <string name="broadcast_name_model">Modell</string>
+    <string name="broadcast_name_dialog_title">Benutzerdefinierter Gerätename</string>
+    <string name="broadcast_name_dialog_hint">Gerätenamen eingeben</string>
 </resources>

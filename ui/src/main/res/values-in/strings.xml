@@ -223,6 +223,12 @@
     <string name="local_file_deleted">File lokal dihapus</string>
     <string name="local_file_delete_failed">File lokal gagal dihapus</string>
     <string name="local_file_play_failed">Tidak bisa memutar berkas ini — mungkin hilang atau aksesnya dicabut. Coba impor ulang.</string>
+    <string name="clear_unused_local_files">Hapus file yang tidak terpakai</string>
+    <string name="clear_unused_local_files_message">Membersihkan dari File Lokal semua yang sudah tak terpakai — file lirik tanpa trek yang cocok, trek yang sudah tidak diakui indeks, dan sisa file nol byte. Selebihnya tetap seperti adanya.</string>
+    <string name="unused_files_cleared">%1$d file tidak terpakai dihapus</string>
+    <string name="reset_local_files">Atur ulang File Lokal</string>
+    <string name="reset_local_files_message">Mengembalikan File Lokal ke kondisi awal — semua entri, seluruh file audio dan lirik di folder, serta playlist yang dibuat darinya. Tidak ada yang bisa dikembalikan.</string>
+    <string name="local_files_reset">File Lokal diatur ulang</string>
     <string name="downloads_channel_name">Unduhan</string>
     <string name="download_complete">Unduhan selesai</string>
     <string name="download_failed">Unduhan gagal</string>
@@ -863,6 +869,10 @@
     <string name="clear_cache">Hapus cache</string>
     <string name="cache_cleared">Cache dihapus</string>
     <string name="cache_clear_failed">Gagal menghapus cache</string>
+    <string name="storage">Penyimpanan</string>
+    <string name="clear_all_app_cache">Hapus semua cache aplikasi</string>
+    <string name="clear_all_app_cache_subtitle">Menghapus lagu offline, buffer, terjemahan, jawaban analisis, unduhan pembaruan tertunda, dan cache webview yang disimpan aplikasi</string>
+    <string name="clear_all_app_cache_body">Semua cache yang disimpan aplikasi di perangkat ini akan dihapus — salinan lagu offline, buffer audio, terjemahan lirik, jawaban analisis, sampul album, unduhan pembaruan yang menunggu dipasang, serta cache halaman yang disimpan webview login dan webview login Discord. Yang masih dibutuhkan akan diunduh ulang saat Anda mendengarkan, dan aplikasi dimulai ulang setelah pembersihan selesai. Unduhan File Lokal, playlist, pengaturan, dan sesi login webview Anda tidak tersentuh.</string>
     <string name="jump_to_best_part">Bagian terbaik</string>
     <string name="best_part_jump">Lompat ke bagian terbaik lagu</string>
     <string name="best_part_jump_desc">Menampilkan tombol di pemutar yang lompat ke bagian lagu yang paling sering diputar ulang</string>
@@ -1057,4 +1067,13 @@
     <string name="local_files_all_formats">Semua format</string>
     <string name="local_files_no_matches">Tidak ada yang cocok dengan filter saat ini</string>
     <string name="local_files_header_count">%1$d berkas • %2$s</string>
+    <string name="realtime_connect_sync">Sinkronisasi Connect real-time</string>
+    <string name="realtime_connect_sync_subtitle">Menyinkronkan antrean, urutan acak, dan status pemutaran secara real-time di seluruh perangkat Spotify Connect</string>
+    <string name="broadcast_device_name">Nama perangkat yang disiarkan</string>
+    <string name="broadcast_device_name_desc">Nama yang ditampilkan ke perangkat Spotify Connect lainnya</string>
+    <string name="broadcast_name_default">Bawaan</string>
+    <string name="broadcast_name_custom">Kustom</string>
+    <string name="broadcast_name_model">Model</string>
+    <string name="broadcast_name_dialog_title">Nama perangkat kustom</string>
+    <string name="broadcast_name_dialog_hint">Masukkan nama perangkat</string>
 </resources>

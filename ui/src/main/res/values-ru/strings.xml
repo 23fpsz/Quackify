@@ -560,6 +560,12 @@
     <string name="local_file_deleted">Локальный файл удалён</string>
     <string name="local_file_delete_failed">Не удалось удалить локальный файл</string>
     <string name="local_file_play_failed">Не удалось воспроизвести этот файл — возможно, он отсутствует или доступ к нему отозван. Импортируйте его заново.</string>
+    <string name="clear_unused_local_files">Очистить неиспользуемые файлы</string>
+    <string name="clear_unused_local_files_message">Выметает из «Локальных файлов» всё, что уже никто не использует — файлы текстов песен без подходящего трека, треки, которые индекс больше не знает, и пустые остатки. Всё остальное остаётся как есть.</string>
+    <string name="unused_files_cleared">Удалено неиспользуемых файлов: %1$d</string>
+    <string name="reset_local_files">Сбросить «Локальные файлы»</string>
+    <string name="reset_local_files_message">Стирает «Локальные файлы» до начального состояния — все записи, все аудиофайлы и файлы текстов в папке и плейлисты, собранные из них. Ничто из этого не вернётся.</string>
+    <string name="local_files_reset">«Локальные файлы» сброшены</string>
     <string name="downloads_channel_name">Загрузки</string>
     <string name="download_complete">Загрузка завершена</string>
     <string name="download_failed">Не удалось загрузить</string>
@@ -871,6 +877,10 @@
     <string name="clear_cache">Очистить кэш</string>
     <string name="cache_cleared">Кэш очищен</string>
     <string name="cache_clear_failed">Не удалось очистить кэш</string>
+    <string name="storage">Хранилище</string>
+    <string name="clear_all_app_cache">Очистить весь кэш приложения</string>
+    <string name="clear_all_app_cache_subtitle">Стирает офлайн-песни, буферы, переводы, результаты анализа, ожидающие загрузки обновления и кэши WebView, которые хранит приложение</string>
+    <string name="clear_all_app_cache_body">Весь кэш, который приложение хранит на этом устройстве, будет удалён — офлайн-копии песен, аудиобуферы, переводы текстов, результаты анализа, обложки, обновления, ожидающие установки, и страничные кэши, которые держат WebView входа и WebView входа в Discord. Нужное скачается заново по мере прослушивания, а приложение перезапустится после уборки. Загрузки «Локальных файлов», плейлисты, настройки и сессии входа в WebView не затрагиваются.</string>
     <string name="jump_to_best_part">Лучший момент</string>
     <string name="best_part_jump">Переходить к лучшему моменту песни</string>
     <string name="best_part_jump_desc">Показывает кнопку в плеере, которая переходит к самому переслушиваемому фрагменту песни</string>
@@ -1065,4 +1075,13 @@
     <string name="local_files_all_formats">Все форматы</string>
     <string name="local_files_no_matches">Ничего не подходит под текущие фильтры</string>
     <string name="local_files_header_count">Файлов: %1$d • %2$s</string>
+    <string name="realtime_connect_sync">Синхронизация Connect в реальном времени</string>
+    <string name="realtime_connect_sync_subtitle">Синхронизирует очередь, порядок перемешивания и состояние воспроизведения в реальном времени между устройствами Spotify Connect</string>
+    <string name="broadcast_device_name">Имя устройства для вещания</string>
+    <string name="broadcast_device_name_desc">Имя, которое видят другие устройства Spotify Connect</string>
+    <string name="broadcast_name_default">По умолчанию</string>
+    <string name="broadcast_name_custom">Пользовательский</string>
+    <string name="broadcast_name_model">Модель</string>
+    <string name="broadcast_name_dialog_title">Пользовательское имя устройства</string>
+    <string name="broadcast_name_dialog_hint">Введите имя устройства</string>
 </resources>

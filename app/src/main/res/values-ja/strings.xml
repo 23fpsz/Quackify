@@ -1,6 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="custom_spdc_startup_toast">カスタム sp_dc セッションで実行中（%1$d バイト）</string>
+    <string name="sp_dc_startup_checking">カスタム sp_dc セッションを確認しています…</string>
+    <string name="sp_dc_invalid_eyebrow">セッションが無効です</string>
+    <string name="sp_dc_invalid_title">この sp_dc は有効ではなくなりました</string>
+    <string name="sp_dc_invalid_body">設定 &gt; デバッグ に保存されたカスタム sp_dc がサーバーに拒否されたため、アプリはこれでログインできません。</string>
+    <string name="sp_dc_invalid_login">もう一度ログイン</string>
     <string name="widget_4x1_desc">カバー、いいね、操作ボタンを備えた再生バー</string>
     <string name="widget_3x2_desc">カバー、進行状況、操作ボタンを備えた再生カード</string>
     <string name="widget_3x3_desc">大きなカバーと操作ボタンを備えた大型再生カード</string>
