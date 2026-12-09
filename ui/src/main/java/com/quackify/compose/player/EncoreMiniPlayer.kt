@@ -114,6 +114,8 @@ fun EncoreMiniPlayer(
     onSeekFraction: ((Float) -> Unit)? = null,
     connectedDeviceName: String? = null,
     connectedDeviceKind: DeviceKind? = null,
+    /** The resolved icon of the device the stream lands on, when known. */
+    connectedDeviceIconRes: Int? = null,
     coverColor: Color = Color(0xFF5A3E85),
     coverUrl: String? = null,
     hasTrack: Boolean = true,
@@ -368,7 +370,7 @@ fun EncoreMiniPlayer(
 
                 val hasConnectedDevice = !connectedDeviceName.isNullOrBlank()
                 val connectIconRes = if (hasConnectedDevice) {
-                    resolveDeviceIcon(connectedDeviceKind)
+                    connectedDeviceIconRes ?: resolveDeviceIcon(connectedDeviceKind)
                 } else {
                     R.drawable.encore_icon_device_mobile_24
                 }

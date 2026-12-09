@@ -282,7 +282,7 @@ fun EncoreConnectDeviceSheet(
 
                     Icon(
                         painter = painterResource(
-                            id = currentDeviceIconRes(
+                            id = DeviceIcons.activeDeviceIcon(
                                 currentDeviceKind,
                                 currentDeviceLocal,
                                 bluetoothIcon = bluetoothStatus?.takeIf { currentDeviceLocal }?.iconRes,
@@ -664,16 +664,3 @@ fun ConnectDevice.toEncoreDevice(): EncoreDevice = EncoreDevice(
     volume = volumeFraction,
     canControlVolume = canControlVolume
 )
-
-private fun currentDeviceIconRes(
-    kind: DeviceKind?,
-    isLocal: Boolean,
-    bluetoothIcon: Int? = null,
-): Int = when {
-    // Local playback riding a bluetooth sink wears the sink's own shape:
-    // the phone glyph said nothing about where the sound actually lands,
-    // so headphones read as headphones and a car as a car here too.
-    isLocal && bluetoothIcon != null -> bluetoothIcon
-    isLocal -> R.drawable.encore_icon_device_mobile_24
-    else -> DeviceIcons.of(kind)
-}
