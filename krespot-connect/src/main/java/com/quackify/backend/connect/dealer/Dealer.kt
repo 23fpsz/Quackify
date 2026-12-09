@@ -132,9 +132,14 @@ class Dealer {
         val pinger = launch {
             while (true) {
                 delay(PING_MS)
-                if (!socket.send("""{"type":"ping"}""")) return@launch
+                if (!socket.send("""{"type":"ping"}""")) {
+                    close()
+                    socket.cancel()
+                    return@launch
+                }
                 if (SystemClock.elapsedRealtime() - listener.lastReceiveAt > SILENCE_MS) {
                     log.w("dealer silent for ${SILENCE_MS / 1000}s, forcing a reconnect")
+                    close()
                     socket.cancel()
                     return@launch
                 }
