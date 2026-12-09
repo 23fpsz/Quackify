@@ -267,6 +267,10 @@ fun LocalFilesScreen(
                         .size(32.dp)
                         .clip(CircleShape)
                         .clickable {
+                            if (allEntries.isEmpty()) {
+                                toast.show(context.getString(R.string.local_files_empty))
+                                return@clickable
+                            }
                             val missing = TrackDownloads.missingCount(context)
                             if (missing > 0) {
                                 toast.show(
