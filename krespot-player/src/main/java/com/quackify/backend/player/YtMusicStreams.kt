@@ -176,6 +176,13 @@ private val BRACKET_GLUE = setOf(
 /** A bare year — a remaster's, a release's — never part of a title's identity. */
 private val YEAR_ONLY = Regex("""\d{4}""")
 
+/**
+ * The openers that make a bracket a credit line rather than title identity.
+ * The catalogue files the guest under the row's credit, never under the
+ * title, so such a bracket's words ride the query but never the core.
+ */
+private val CREDIT_OPENERS = setOf("with", "feat", "ft", "featuring")
+
 /** Credits that carry no artist worth asking for. */
 private val QUERY_JUNK_NAMES = setOf(
     "variousartists", "various", "unknownartist", "unknown",
@@ -705,6 +712,13 @@ object YtMusicStreams {
                     .map { it.replace(NON_ALNUM, "") }
                     .filter { it.isNotEmpty() }
                 if (words.isEmpty() || words.joinToString("") in NEUTRAL_SEGMENTS) return emptyList()
+                // A bracket a credit opener introduces is the credit it
+                // spells: "Ojos Tristes (with The Marías)" is filed by the
+                // catalogue under "Ojos Tristes" with the guest in the credit,
+                // and the guest's name left in the core would outgrow the row
+                // and refuse the very song the query asked for. The query keeps
+                // asking with the guest; only the core drops the line.
+                if (words.first() in CREDIT_OPENERS && !withMarks) return emptyList()
                 val marks = words.filter { it in VERSION_WORDS }
                 if (marks.isNotEmpty()) versions += marks.map { VERSION_FOLD[it] ?: it }
                 return words.filterNot {
