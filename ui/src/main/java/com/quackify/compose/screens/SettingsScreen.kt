@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -49,6 +50,7 @@ import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -132,7 +134,9 @@ import com.quackify.compose.player.TRANSLATION_DEVICE_LANGUAGE
 import com.quackify.compose.player.WordSyncEffect
 import com.quackify.compose.sheets.AppLanguageSheet
 import com.quackify.compose.sheets.ArtistBansSheet
+import com.quackify.compose.sheets.DarkSystemBarsSheet
 import com.quackify.compose.sheets.DeleteConfirmDialog
+import com.quackify.compose.sheets.EncoreModalBottomSheet
 import com.quackify.compose.sheets.LyricsProviderSheet
 import com.quackify.compose.sheets.PlayerButtonsConfigSheet
 import com.quackify.compose.sheets.StreamSourcesSheet
@@ -3403,7 +3407,9 @@ private fun CachedSongsSheet(
  * The Storage row's one-question sheet: the ask is plain — whether the whole
  * app cache really goes — and the answer stays quiet until the sweep is
  * done, so the confirm only fires the service and drops the sheet. The
- * service does the rest: it sweeps, toasts and relaunches.
+ * service does the rest: it sweeps, toasts and relaunches. The sheet wears
+ * the restore-index look — the pill buttons and the full-open handle — so
+ * the two confirmation sheets read as one family.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -3411,40 +3417,81 @@ private fun ClearAllCacheSheet(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = EncoreColors.Card) {
-        Text(
-            text = stringResource(R.string.clear_all_app_cache),
-            style = EncoreTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
-        )
-        Text(
-            text = stringResource(R.string.clear_all_app_cache_body),
-            style = EncoreTheme.typography.bodyMedium.copy(color = EncoreColors.TextSecondary),
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
-        )
-        Row(
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    EncoreModalBottomSheet(
+        onDismissRequest = onDismiss,
+        properties = DarkSystemBarsSheet,
+        sheetState = sheetState,
+        containerColor = EncoreColors.Card,
+        dragHandle = {
+            Box(
+                modifier = Modifier
+                    .padding(vertical = 10.dp)
+                    .width(36.dp)
+                    .height(4.dp)
+                    .clip(RoundedCornerShape(2.dp))
+                    .background(Color.White.copy(alpha = 0.3f))
+            )
+        }
+    ) {
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 8.dp, vertical = 10.dp)
-                .padding(bottom = 20.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                .navigationBarsPadding()
+                .padding(horizontal = 16.dp, vertical = 8.dp)
         ) {
-            TextButton(
-                onClick = onDismiss,
-                modifier = Modifier.weight(1f)
+            Text(
+                text = stringResource(R.string.clear_all_app_cache),
+                style = EncoreTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
+            )
+            Text(
+                text = stringResource(R.string.clear_all_app_cache_body),
+                style = EncoreTheme.typography.bodySmall.copy(color = EncoreColors.TextSecondary),
+                modifier = Modifier.padding(top = 8.dp, bottom = 20.dp)
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(text = stringResource(R.string.cancel), color = EncoreColors.TextSecondary)
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(48.dp)
+                        .clip(RoundedCornerShape(24.dp))
+                        .background(EncoreColors.TextSecondary.copy(alpha = 0.14f))
+                        .clickable(onClick = onDismiss),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = stringResource(R.string.cancel),
+                        style = EncoreTheme.typography.bodyMedium.copy(
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White,
+                            fontSize = 14.sp
+                        )
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(48.dp)
+                        .clip(RoundedCornerShape(24.dp))
+                        .background(EncoreColors.Green)
+                        .clickable(onClick = onConfirm),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = stringResource(R.string.clear_cache),
+                        style = EncoreTheme.typography.bodyMedium.copy(
+                            fontWeight = FontWeight.Bold,
+                            color = Color.Black,
+                            fontSize = 14.sp
+                        )
+                    )
+                }
             }
-            TextButton(
-                onClick = onConfirm,
-                modifier = Modifier.weight(1f)
-            ) {
-                Text(
-                    text = stringResource(R.string.clear_cache),
-                    color = EncoreColors.Green,
-                    fontWeight = FontWeight.Bold
-                )
-            }
+            Spacer(modifier = Modifier.height(8.dp))
         }
     }
 }
