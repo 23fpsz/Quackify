@@ -1084,12 +1084,21 @@ class PlaybackBridge(private val context: Context) {
                     takeBackHere()
                     return@launch
                 }
+                val wasPlaying = player.hasSource && player.isPlaying
+                if (wasPlaying) {
+                    log.i("device select: pausing this phone's audio for the handoff")
+                    player.pause()
+                }
+                handoffAwayAt = SystemClock.elapsedRealtime()
+                connect.holdsStream = false
                 val ok = connect.transferTo(target.id)
                 if (!ok) {
                     log.w("device select: the transfer to '" + target.name + "' was refused")
+                    handoffAwayAt = 0L
+                    connect.holdsStream = player.hasSource
+                    if (wasPlaying) player.resume()
                     return@launch
                 }
-                connect.holdsStream = false
                 state = state.copy(
                     controllingRemote = true,
                     activeDeviceName = target.name,
@@ -1535,10 +1544,15 @@ class PlaybackBridge(private val context: Context) {
                         val cluster = connect.cluster.value
                         val other = cluster?.activeDeviceId
                             ?.takeIf { it.isNotBlank() && it != deviceId }
+                        if (other != null && handoffAwayAt > 0L) handoffAwayAt = 0L
                         val remoteLive = other != null && cluster != null &&
                                 cluster.isPlaying &&
                                 System.currentTimeMillis() - cluster.stateAtMs < TRANSFER_FRESH_MS
                         if (other != null && (!player.isPlaying || remoteLive)) {
+                            connect.holdsStream = false
+                            connect.refreshCluster()
+                        } else if (handoffAwayInFlight()) {
+                            log.i("a handoff is walking to another device, not claiming the slot back")
                             connect.holdsStream = false
                             connect.refreshCluster()
                         } else {
@@ -3549,6 +3563,20 @@ class PlaybackBridge(private val context: Context) {
     @Volatile
     private var remoteIntentAt = 0L
 
+    /**
+     * Elapsed stamp of the handoff this phone gave its stream away on. While
+     * it is fresh the claim loop stays quiet: the engine has just been paused
+     * and the other device's state may not read as live yet, and claiming the
+     * slot back by publishing in that window is exactly the steal the handoff
+     * was supposed to avoid.
+     */
+    @Volatile
+    private var handoffAwayAt = 0L
+
+    private fun handoffAwayInFlight(): Boolean =
+        handoffAwayAt > 0L &&
+                SystemClock.elapsedRealtime() - handoffAwayAt < HANDOFF_GRACE_MS
+
     private fun rememberRemoteIntent(playing: Boolean) {
         remoteIntentPlaying = playing
         remoteIntentAt = System.currentTimeMillis()
@@ -3660,7 +3688,7 @@ class PlaybackBridge(private val context: Context) {
         startEngine: Boolean = true,
     ) {
         var row = track
-        if (row.title.isBlank() &&
+        if ((row.title.isBlank() || row.artistName.isBlank() || row.artistUri.isBlank()) &&
             (row.uri.startsWith("spotify:track:") || row.uri.startsWith("spotify:episode:"))
         ) {
             runSuspendCatching { TrackSource.decorate(context, listOf(row.uri))[row.uri] }.getOrNull()?.let { found ->
@@ -4745,6 +4773,7 @@ class PlaybackBridge(private val context: Context) {
      * is what transfer means for the device that ends up with the audio.
      */
     private suspend fun takeBackHere() {
+        handoffAwayAt = 0L
         val at = connect.cluster.value
         val track = at?.track
         if (at == null || track == null || track.uri.isBlank()) {
@@ -4765,6 +4794,11 @@ class PlaybackBridge(private val context: Context) {
             return
         }
         val old = at.activeDevice?.takeIf { it.id != deviceId }
+        if (old != null && at.isPlaying) {
+            log.i("back home: pausing '${old.name}' before the move")
+            connect.setPausedOn(old.id, playing = true)
+            rememberRemoteIntent(false)
+        }
         if (old != null) {
             log.i("back home: transferring the stream from '${old.name}'")
             connect.transferTo(deviceId, settle = false)
@@ -5547,7 +5581,9 @@ class PlaybackBridge(private val context: Context) {
         val nextUris = if (sameTrack) state.artistUris else artistUrisOf(cluster.track.uri)
         state = state.copy(
             title = cluster.track.title.ifBlank { if (sameTrack) state.title else "" },
-            artist = cluster.track.artistName.ifBlank { if (sameTrack) state.artist else "" },
+            artist = cluster.track.artistName
+                .ifBlank { decorated[cluster.track.uri]?.artist.orEmpty() }
+                .ifBlank { if (sameTrack) state.artist else "" },
             coverUrl = cluster.track.imageUrl
                 .ifBlank { decorated[cluster.track.uri]?.imageUrl.orEmpty() }
                 .ifBlank { if (sameTrack) state.coverUrl else "" },
@@ -5802,11 +5838,20 @@ class PlaybackBridge(private val context: Context) {
             cluster?.let { publishDevices(it) }
             return
         }
+        val wasPlaying = player.hasSource && player.isPlaying
+        if (wasPlaying) {
+            log.i("device select: pausing this phone's audio for the lan handoff")
+            player.pause()
+        }
+        handoffAwayAt = SystemClock.elapsedRealtime()
+        connect.holdsStream = false
         val ok = connect.transferTo(lan.deviceId)
         if (!ok) {
             log.w("device select: the transfer to '${lan.name}' was refused")
+            handoffAwayAt = 0L
+            connect.holdsStream = player.hasSource
+            if (wasPlaying) player.resume()
         }
-        connect.holdsStream = false
         state = state.copy(
             controllingRemote = true,
             activeDeviceName = lan.name,
@@ -7485,6 +7530,8 @@ class PlaybackBridge(private val context: Context) {
         const val MODE_SETTLE_MS = 1200L
         const val MODE_OVERRIDE_MS = 8000L
         const val REMOTE_INTENT_MS = 10_000L
+        /** How long after a handoff the claim loop stays quiet waiting for the other device's state. */
+        const val HANDOFF_GRACE_MS = 15_000L
         const val BLANK = "blank"
         const val AUTOPLAY_WINDOW_MS = 30_000L
         const val AUTOPLAY_HISTORY = 50
