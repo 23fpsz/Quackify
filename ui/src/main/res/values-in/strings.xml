@@ -871,8 +871,8 @@
     <string name="cache_clear_failed">Gagal menghapus cache</string>
     <string name="storage">Penyimpanan</string>
     <string name="clear_all_app_cache">Hapus semua cache aplikasi</string>
-    <string name="clear_all_app_cache_subtitle">Menghapus lagu offline, buffer, terjemahan, jawaban analisis, unduhan pembaruan tertunda, dan cache webview yang disimpan aplikasi</string>
-    <string name="clear_all_app_cache_body">Semua cache yang disimpan aplikasi di perangkat ini akan dihapus — salinan lagu offline, buffer audio, terjemahan lirik, jawaban analisis, sampul album, unduhan pembaruan yang menunggu dipasang, serta cache halaman yang disimpan webview login dan webview login Discord. Yang masih dibutuhkan akan diunduh ulang saat Anda mendengarkan, dan aplikasi dimulai ulang setelah pembersihan selesai. Unduhan File Lokal, playlist, pengaturan, dan sesi login webview Anda tidak tersentuh.</string>
+    <string name="clear_all_app_cache_subtitle">Menghapus lagu offline, buffer, terjemahan, jawaban analisis, pencocokan stream, hash kueri, unduhan pembaruan tertunda, dan cache webview yang disimpan aplikasi</string>
+    <string name="clear_all_app_cache_body">Semua cache yang disimpan aplikasi di perangkat ini akan dihapus — salinan lagu offline, buffer audio, terjemahan lirik, jawaban analisis, pencocokan stream dan hash kueri yang disimpan resolver, sampul album, unduhan pembaruan yang menunggu dipasang, serta cache halaman yang disimpan webview login dan webview login Discord. Yang masih dibutuhkan akan diunduh ulang saat Anda mendengarkan, dan aplikasi dimulai ulang setelah pembersihan selesai. Unduhan File Lokal, playlist, pengaturan, dan sesi login webview Anda tidak tersentuh.</string>
     <string name="jump_to_best_part">Bagian terbaik</string>
     <string name="best_part_jump">Lompat ke bagian terbaik lagu</string>
     <string name="best_part_jump_desc">Menampilkan tombol di pemutar yang lompat ke bagian lagu yang paling sering diputar ulang</string>

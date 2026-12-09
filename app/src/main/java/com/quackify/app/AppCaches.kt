@@ -1,10 +1,13 @@
 package com.quackify.app
 
 import android.content.Context
+import com.quackify.backend.core.net.BundleHashes
+import com.quackify.backend.core.net.Pathfinder
 import com.quackify.backend.library.lyrics.LyricsTranslation
 import com.quackify.backend.player.OfflineSongs
 import com.quackify.backend.player.PlayerCaches
 import com.quackify.backend.player.SongCache
+import com.quackify.backend.player.YtMusicStreams
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -17,6 +20,9 @@ object AppCaches {
         OfflineSongs.clear(context)
         PlayerCaches.clear(context)
         LyricsTranslation.clear(context)
+        YtMusicStreams.clearCache(context)
+        BundleHashes.clear(context)
+        Pathfinder.clear(context)
         clearWebViewCaches(context)
         context.cacheDir.listFiles()?.forEach { entry ->
             when {

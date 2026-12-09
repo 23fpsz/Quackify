@@ -997,7 +997,9 @@ internal object GridCache {
     /**
      * Wipes the measured grids and silences, in memory and on disk: every
      * cut answers unmeasured again, and the next blend decodes its own
-     * windows back.
+     * windows back. Only the keys this cache owns leave — the store it
+     * lives in also carries the engine's runtime toggles, and a plain
+     * clear would take those with it.
      */
     fun clear(context: Context) {
         synchronized(lock) {
@@ -1006,7 +1008,15 @@ internal object GridCache {
             memoryHeadSilence.clear()
             memoryPacked.clear()
         }
-        runSuspendCatching { AppPrefs.prefs(context, STORE).edit().clear().apply() }
+        runSuspendCatching {
+            val prefs = AppPrefs.prefs(context, STORE)
+            val editor = prefs.edit()
+            prefs.getString(KEY_INDEX, "").orEmpty()
+                .split(',').filter { it.isNotBlank() }
+                .forEach { editor.remove(it) }
+            editor.remove(KEY_INDEX)
+            editor.apply()
+        }
         log.i("automix grid cache cleared")
     }
 

@@ -869,8 +869,8 @@
     <string name="cache_clear_failed">Impossibile svuotare la cache</string>
     <string name="storage">Archiviazione</string>
     <string name="clear_all_app_cache">Svuota tutta la cache dell\'app</string>
-    <string name="clear_all_app_cache_subtitle">Elimina i brani offline, i buffer, le traduzioni, le risposte dell\'analisi, i download di aggiornamento in attesa e le cache delle webview che l\'app conserva</string>
-    <string name="clear_all_app_cache_body">Ogni cache che l\'app conserva su questo dispositivo verrà eliminata — copie dei brani offline, buffer audio, traduzioni dei testi, risposte dell\'analisi, copertine, i download di aggiornamento in attesa di installazione e le cache di pagina che le webview di accesso e di accesso Discord conservano. Ciò che serve ancora si riscarica durante l\'ascolto, e l\'app si riavvia al termine della pulizia. I download di File locali, le playlist, le impostazioni e le sessioni delle webview restano intatti.</string>
+    <string name="clear_all_app_cache_subtitle">Elimina i brani offline, i buffer, le traduzioni, le risposte dell\'analisi, le corrispondenze di stream, gli hash delle query, i download di aggiornamento in attesa e le cache delle webview che l\'app conserva</string>
+    <string name="clear_all_app_cache_body">Ogni cache che l\'app conserva su questo dispositivo verrà eliminata — copie dei brani offline, buffer audio, traduzioni dei testi, risposte dell\'analisi, le corrispondenze di stream e gli hash delle query che i resolver conservano, copertine, i download di aggiornamento in attesa di installazione e le cache di pagina che le webview di accesso e di accesso Discord conservano. Ciò che serve ancora si riscarica durante l\'ascolto, e l\'app si riavvia al termine della pulizia. I download di File locali, le playlist, le impostazioni e le sessioni delle webview restano intatti.</string>
     <string name="jump_to_best_part">Parte migliore</string>
     <string name="best_part_jump">Salta alla parte migliore di un brano</string>
     <string name="best_part_jump_desc">Mostra un pulsante nel lettore che salta al passaggio più riascoltato di un brano</string>
