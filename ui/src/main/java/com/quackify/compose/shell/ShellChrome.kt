@@ -70,6 +70,8 @@ internal fun ShellBottomBar(
     isSmartShuffle: Boolean = false,
     connectedDevice: String?,
     connectedDeviceKind: DeviceKind? = null,
+    /** The resolved icon of the device the stream lands on, when known. */
+    connectedDeviceIconRes: Int? = null,
     navItems: List<NavItem>,
     currentNavIndex: Int,
     onNavSelect: (Int) -> Unit,
@@ -148,6 +150,7 @@ internal fun ShellBottomBar(
                 isSmartShuffle = isSmartShuffle,
                 connectedDeviceName = connectedDevice,
                 connectedDeviceKind = connectedDeviceKind,
+                connectedDeviceIconRes = connectedDeviceIconRes,
                 onPlayPauseClick = onPlayPause,
                 onLikeClick = onLike,
                 onLikeLongClick = onLikeLongClick,

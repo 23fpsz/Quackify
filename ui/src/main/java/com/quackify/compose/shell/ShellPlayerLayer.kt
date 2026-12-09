@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -25,6 +26,8 @@ import com.quackify.compose.player.LyricsOptions
 import com.quackify.compose.player.TimeSyncedLyric
 import com.quackify.compose.player.TranscriptLine
 import com.quackify.compose.playlist.TrackItem
+import com.quackify.compose.sheets.BluetoothAudio
+import com.quackify.compose.sheets.DeviceIcons
 import com.quackify.compose.util.rememberDominantColor
 import com.quackify.compose.util.rememberIsOffline
 import kotlinx.coroutines.CoroutineScope
@@ -139,6 +142,22 @@ internal fun BoxScope.ShellPlayerLayer(
     val activeDevice = playbackState?.devices?.firstOrNull { it.active || it.id == playbackState.activeDeviceId }
         ?: playbackState?.devices?.firstOrNull { it.name == effectiveConnectedDevice }
     val activeDeviceKind = activeDevice?.kind
+    val activeDeviceLocal = activeDevice?.local ?: true
+    // The button asks the connect sheet's own question — what shape does the
+    // sink the sound rides on have — so a classic A2DP headphone reads as
+    // headphones here too, instead of falling back to the local row's
+    // coarse speaker kind. The remember re-reads whenever the connected
+    // label moves, which is exactly when the sink changed.
+    val bluetoothIcon = if (activeDeviceLocal) {
+        remember(effectiveConnectedDevice, activeDeviceLocal) {
+            BluetoothAudio.connectedStatus(androidContext)
+        }?.iconRes
+    } else {
+        null
+    }
+    val activeDeviceIconRes = DeviceIcons.activeDeviceIcon(
+        activeDeviceKind, activeDeviceLocal, bluetoothIcon
+    )
 
     if (!env.flags.isPlaylistEditMode && env.currentScreen != ShellScreen.ADD_TRACKS &&
         !env.flags.isLogcatOpen && !landscapeDual
@@ -156,6 +175,7 @@ internal fun BoxScope.ShellPlayerLayer(
             isSmartShuffle = playbackState?.isEnhanced ?: false,
             connectedDevice = effectiveConnectedDevice,
             connectedDeviceKind = activeDeviceKind,
+            connectedDeviceIconRes = activeDeviceIconRes,
             navItems = env.navItems,
             currentNavIndex = env.selectedNavIndex,
             onNavSelect = { index ->
