@@ -602,7 +602,7 @@ private fun DeviceRow(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val iconRes = when (device.type) {
+    val iconRes = DeviceIconOptions.forcedIcon() ?: when (device.type) {
         DeviceType.PHONE -> R.drawable.encore_icon_device_mobile_24
         DeviceType.SPEAKER -> R.drawable.encore_icon_device_speaker_24
         DeviceType.COMPUTER -> R.drawable.encore_icon_devices_24

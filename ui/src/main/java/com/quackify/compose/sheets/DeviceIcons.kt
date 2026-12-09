@@ -51,12 +51,14 @@ object DeviceIcons {
      * target wears its kind's shape, while local playback rides the sink it
      * plays through — a bluetooth sink wears its own shape (headphones read
      * as headphones, a car as a car) and the bare phone falls back to its
-     * glyph.
+     * glyph. A forced debug glyph answers for every shape at once.
      */
-    fun activeDeviceIcon(kind: DeviceKind?, isLocal: Boolean, bluetoothIcon: Int? = null): Int =
-        when {
+    fun activeDeviceIcon(kind: DeviceKind?, isLocal: Boolean, bluetoothIcon: Int? = null): Int {
+        DeviceIconOptions.forcedIcon()?.let { return it }
+        return when {
             isLocal && bluetoothIcon != null -> bluetoothIcon
             isLocal -> R.drawable.encore_icon_device_mobile_24
             else -> of(kind)
         }
+    }
 }

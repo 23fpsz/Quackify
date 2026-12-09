@@ -136,6 +136,7 @@ import com.quackify.compose.sheets.AppLanguageSheet
 import com.quackify.compose.sheets.ArtistBansSheet
 import com.quackify.compose.sheets.DarkSystemBarsSheet
 import com.quackify.compose.sheets.DeleteConfirmDialog
+import com.quackify.compose.sheets.DeviceIconOptions
 import com.quackify.compose.sheets.EncoreModalBottomSheet
 import com.quackify.compose.sheets.LyricsProviderSheet
 import com.quackify.compose.sheets.PlayerButtonsConfigSheet
@@ -401,6 +402,7 @@ fun SettingsScreen(
         mutableStateOf(clientPrefs.getBoolean("debugLogging", false))
     }
     var fullscreenLayout by remember { mutableStateOf(PlayerViewOptions.fullscreenLayout) }
+    var deviceIconForce by remember { mutableStateOf(DeviceIconOptions.force) }
     var versionTaps by remember { mutableIntStateOf(0) }
     val versionCopiedLabel = stringResource(R.string.version_copied)
     val debugUnlockedLabel = stringResource(R.string.debug_unlocked)
@@ -1770,6 +1772,56 @@ fun SettingsScreen(
                         // pinned to the bottom of the section.
                         val customSpDcLength = remember(spDcRevision) {
                             EncoreAuth.customSpDcLength(context)
+                        }
+                        // The forced connect glyph wears the layout picker's own
+                        // dress: the value on the right names the shape every
+                        // connect surface answers with, and a tap walks the set,
+                        // Automatically first.
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(10.dp))
+                                .clickable {
+                                    val entries = DeviceIconOptions.Force.entries
+                                    val next = entries[(entries.indexOf(deviceIconForce) + 1) % entries.size]
+                                    deviceIconForce = next
+                                    DeviceIconOptions.setForce(context, next)
+                                }
+                                .padding(vertical = 12.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .padding(end = 16.dp)
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.force_device_icons),
+                                    style = EncoreTheme.typography.bodyMedium.copy(
+                                        fontWeight = FontWeight.Medium,
+                                        color = EncoreColors.TextPrimary
+                                    )
+                                )
+                                Text(
+                                    text = stringResource(R.string.force_device_icons_subtitle),
+                                    style = EncoreTheme.typography.bodySmall.copy(color = EncoreColors.TextSecondary)
+                                )
+                            }
+                            Text(
+                                text = when (deviceIconForce) {
+                                    DeviceIconOptions.Force.AUTO -> stringResource(R.string.layout_automatically)
+                                    DeviceIconOptions.Force.PHONE -> stringResource(R.string.layout_phone)
+                                    DeviceIconOptions.Force.TABLET -> stringResource(R.string.layout_tablet)
+                                    DeviceIconOptions.Force.COMPUTER -> stringResource(R.string.device_icon_computer)
+                                    DeviceIconOptions.Force.TV -> stringResource(R.string.device_icon_tv)
+                                    DeviceIconOptions.Force.SPEAKER -> stringResource(R.string.device_icon_speaker)
+                                    DeviceIconOptions.Force.CAST -> stringResource(R.string.device_icon_chromecast)
+                                    DeviceIconOptions.Force.CAR -> stringResource(R.string.device_icon_car)
+                                    DeviceIconOptions.Force.HEADPHONES -> stringResource(R.string.device_icon_headphones)
+                                },
+                                style = EncoreTheme.typography.bodyMediumBold.copy(color = EncoreColors.Green)
+                            )
                         }
                         // The layout picker wears the category look too, but
                         // answers with the current value where its neighbours

@@ -1043,6 +1043,14 @@
     <string name="automix_benchmark_key">Tonalité</string>
     <string name="automix_benchmark_lufs">LUFS</string>
     <string name="automix_benchmark_confidence">Confiance</string>
+    <string name="force_device_icons">Forcer le changement d\'icônes d\'appareil</string>
+    <string name="force_device_icons_subtitle">La forme que porte chaque surface Connect — le bouton Écoute sur du mini-lecteur et la feuille des appareils — quel que soit ce que disent les appareils eux-mêmes.</string>
+    <string name="device_icon_computer">Ordinateur</string>
+    <string name="device_icon_tv">TV</string>
+    <string name="device_icon_speaker">Haut-parleur</string>
+    <string name="device_icon_chromecast">Chromecast</string>
+    <string name="device_icon_car">Voiture</string>
+    <string name="device_icon_headphones">Casque</string>
     <string name="local_files_filter_source">Source</string>
     <string name="local_files_filter_file_type">Type de fichier</string>
     <string name="local_files_all_formats">Tous les formats</string>
