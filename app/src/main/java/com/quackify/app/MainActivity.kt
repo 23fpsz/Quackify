@@ -82,6 +82,7 @@ import com.quackify.backend.model.ProfileUser
 import com.quackify.backend.model.SearchHit
 import com.quackify.backend.model.SearchKind
 import com.quackify.backend.model.SearchResults
+import com.quackify.backend.model.ShelfItem
 import com.quackify.backend.model.ShelfKind
 import com.quackify.backend.model.ShowDetail
 import com.quackify.backend.model.TrackLyrics
@@ -1110,7 +1111,22 @@ class MainActivity : ComponentActivity() {
                 page = Krespot.library.page(context)
                 retries++
             }
-            libraryItems = page?.items?.map { item ->
+            // The root page only carries the first fifty rows and the library
+            // tab has no load-more to walk the rest, so a shelf past fifty
+            // was simply invisible here — the playlists the report missed.
+            // The pages walk on until the total says the shelf is whole,
+            // deduped by uri because a folder's child can ride a boundary
+            // twice; a page that adds nothing new or answers nothing ends
+            // the walk, because the total also counts folder children the
+            // collapsed root never lists.
+            val rows = LinkedHashMap<String, ShelfItem>()
+            while (page != null && page.fetched > 0) {
+                val before = rows.size
+                page.items.forEach { if (it.uri.isNotBlank()) rows[it.uri] = it }
+                if (rows.size == before || !page.hasMore || rows.size >= page.total) break
+                page = Krespot.library.page(context, offset = page.offset + page.fetched)
+            }
+            libraryItems = rows.values.map { item ->
                 LibraryItem(
                     title = item.title,
                     subtitle = item.subtitle,
