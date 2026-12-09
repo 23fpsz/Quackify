@@ -52,6 +52,47 @@ object ArtistSource {
     private const val SPCLIENT = "https://spclient.wg.spotify.com"
     private const val DISCOGRAPHY_PAGE = 20
 
+    // Recommendations need only top tracks, not discovery shelves or full artist profiles.
+    private data class RecommendationEntry(val at: Long, val rows: List<TrackRow>)
+    private val recommendationLock = kotlinx.coroutines.sync.Mutex()
+    private val recommendationCache = LinkedHashMap<String, RecommendationEntry>()
+    private var recommendationEpoch = -1L
+
+    suspend fun recommendationTracks(context: Context, uri: String): List<TrackRow> {
+        val epoch = com.quackify.backend.core.auth.AccountEpoch.current()
+        recommendationLock.lock()
+        try {
+            if (epoch != com.quackify.backend.core.auth.AccountEpoch.current()) return emptyList()
+            if (recommendationEpoch != epoch) {
+                recommendationCache.clear()
+                recommendationEpoch = epoch
+            }
+            val now = android.os.SystemClock.elapsedRealtime()
+            recommendationCache[uri]?.takeIf { now - it.at < 30_000L }?.let { return it.rows }
+            val token = EncoreAuth.token(context)
+            if (token.isBlank()) return emptyList()
+            val variables = JSONObject().put("uri", uri).put("locale", "").put("preReleaseV2", true).toString()
+            val data = Pathfinder.queryPost(context, token, OP_ARTIST, variables) ?: return emptyList()
+            val top = data.optJSONObject("data")?.optJSONObject("artistUnion")
+                ?.optJSONObject("discography")?.optJSONObject("topTracks")?.optJSONArray("items")
+                ?: return emptyList()
+            val rows = withContext(Dispatchers.Default) {
+                (0 until top.length()).mapNotNull { i ->
+                    val item = top.optJSONObject(i) ?: return@mapNotNull null
+                    track(item.optJSONObject("track") ?: item, "")
+                }
+            }
+            val savedRows = withSaved(context, rows)
+            if (epoch != com.quackify.backend.core.auth.AccountEpoch.current()) return emptyList()
+            recommendationCache.remove(uri)
+            recommendationCache[uri] = RecommendationEntry(android.os.SystemClock.elapsedRealtime(), savedRows)
+            while (recommendationCache.size > 24) recommendationCache.remove(recommendationCache.keys.first())
+            return savedRows
+        } finally {
+            recommendationLock.unlock()
+        }
+    }
+
     suspend fun artist(context: Context, uri: String): ArtistDetail? {
         val token = EncoreAuth.token(context)
         if (token.isBlank()) return null
