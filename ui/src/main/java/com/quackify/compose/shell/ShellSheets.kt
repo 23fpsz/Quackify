@@ -172,6 +172,7 @@ internal fun ShellSheets(
     onSelectDevice: (String) -> Unit,
     onVolumeChange: (String, Float) -> Unit = { _, _ -> },
     onDeviceVisible: (Boolean) -> Unit,
+    onScanLocalNetwork: (() -> Unit)? = null,
     onQueueTrackSelect: (TrackItem) -> Unit,
     onRemoveFromQueue: (TrackItem) -> Unit,
     onHideRecommendation: (TrackItem) -> Unit = {},
@@ -332,6 +333,7 @@ internal fun ShellSheets(
         onSelectDevice = onSelectDevice,
         onVolumeChange = onVolumeChange,
         onDeviceVisible = onDeviceVisible,
+        onScanLocalNetwork = onScanLocalNetwork,
         onQueueTrackSelect = onQueueTrackSelect,
         onRemoveFromQueue = onRemoveFromQueue,
         onHideRecommendation = onHideRecommendation,
@@ -635,6 +637,7 @@ private fun ShellLibrarySheets(
     onSelectDevice: (String) -> Unit,
     onVolumeChange: (String, Float) -> Unit = { _, _ -> },
     onDeviceVisible: (Boolean) -> Unit,
+    onScanLocalNetwork: (() -> Unit)? = null,
     onQueueTrackSelect: (TrackItem) -> Unit,
     onRemoveFromQueue: (TrackItem) -> Unit,
     onHideRecommendation: (TrackItem) -> Unit = {},
@@ -673,7 +676,8 @@ private fun ShellLibrarySheets(
             onSelectDevice = { device -> onSelectDevice(device.id) },
             onVolumeChange = { level ->
                 devices.firstOrNull { it.active }?.let { onVolumeChange(it.id, level) }
-            }
+            },
+            onScanLocalNetwork = onScanLocalNetwork,
         )
     }
 

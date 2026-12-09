@@ -537,6 +537,7 @@ internal fun ShellSheetsHost(env: ShellSheetsEnv) {
         },
         onVolumeChange = { id, level -> env.playerListener?.onVolumeChange(id, level) },
         onDeviceVisible = { visible -> env.playerListener?.onDeviceSheetVisible(visible) },
+        onScanLocalNetwork = { env.playerListener?.onScanLocalNetworkDevices() },
         userQueue = playbackState?.queue.orEmpty(),
         toastState = env.toastState,
         trackTasteExcluded = env.trackTasteExcluded,

@@ -1034,11 +1034,15 @@ class PlaybackBridge(private val context: Context) {
         override fun onDeviceSheetVisible(visible: Boolean) {
             deviceSheetOpen = visible
             if (visible) {
-                LanDiscovery.start(context)
                 scope.launch { connect.refreshCluster() }
             } else {
                 LanDiscovery.stop()
             }
+        }
+
+        override fun onScanLocalNetworkDevices() {
+            LanDiscovery.stop()
+            LanDiscovery.start(context)
         }
 
         override fun onVolumeChange(deviceId: String, level: Float) {

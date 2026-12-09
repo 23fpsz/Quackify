@@ -333,6 +333,7 @@ interface ComposePlayerListener {
     fun onVolumeChange(deviceId: String, level: Float) {}
     fun onBroadcastNameChanged() {}
     fun onDeviceSheetVisible(visible: Boolean) {}
+    fun onScanLocalNetworkDevices() {}
     fun onQueueSet(uris: List<String>) {}
     fun onSearch(query: String) {}
     fun onLoadPlaylist(uri: String) {}

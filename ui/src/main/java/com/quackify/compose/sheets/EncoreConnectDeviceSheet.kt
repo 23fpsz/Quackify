@@ -55,6 +55,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
@@ -110,6 +111,7 @@ fun EncoreConnectDeviceSheet(
     currentDeviceLocal: Boolean,
     onSelectDevice: (EncoreDevice) -> Unit,
     onVolumeChange: (Float) -> Unit = {},
+    onScanLocalNetwork: (() -> Unit)? = null,
     devices: List<EncoreDevice> = emptyList(),
     modifier: Modifier = Modifier
 ) {
@@ -348,11 +350,55 @@ fun EncoreConnectDeviceSheet(
 
                 Spacer(modifier = Modifier.height(EncoreSpacers.Looser2))
 
-                Text(
-                    text = stringResource(R.string.select_another_device),
-                    style = EncoreTheme.typography.bodySmallBold.copy(color = EncoreColors.TextSecondary),
-                    modifier = Modifier.padding(horizontal = EncoreSpacers.Base)
-                )
+                var scanningLocal by remember { mutableStateOf(false) }
+                var lostFocusDuringScan by remember { mutableStateOf(false) }
+                val windowFocused = LocalWindowInfo.current.isWindowFocused
+                LaunchedEffect(scanningLocal, windowFocused) {
+                    if (!scanningLocal) {
+                        lostFocusDuringScan = false
+                        return@LaunchedEffect
+                    }
+                    if (!windowFocused) {
+                        lostFocusDuringScan = true
+                    } else if (lostFocusDuringScan) {
+                        scanningLocal = false
+                        lostFocusDuringScan = false
+                    }
+                }
+                LaunchedEffect(scanningLocal) {
+                    if (scanningLocal) {
+                        kotlinx.coroutines.delay(8_000L)
+                        scanningLocal = false
+                    }
+                }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = EncoreSpacers.Base),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        text = stringResource(R.string.select_another_device),
+                        style = EncoreTheme.typography.bodySmallBold.copy(color = EncoreColors.TextSecondary)
+                    )
+                    if (onScanLocalNetwork != null) {
+                        Text(
+                            text = if (scanningLocal) "Scanning…" else "Scan Wi-Fi",
+                            style = EncoreTheme.typography.bodySmallBold.copy(
+                                color = if (scanningLocal) EncoreColors.TextSecondary else EncoreColors.Green
+                            ),
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(4.dp))
+                                .clickable {
+                                    scanningLocal = true
+                                    lostFocusDuringScan = false
+                                    onScanLocalNetwork()
+                                }
+                                .padding(horizontal = 8.dp, vertical = 4.dp)
+                        )
+                    }
+                }
 
                 Spacer(modifier = Modifier.height(EncoreSpacers.Tighter2))
 
