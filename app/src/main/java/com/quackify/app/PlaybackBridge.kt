@@ -5984,7 +5984,7 @@ class PlaybackBridge(private val context: Context) {
             .orEmpty()
         val contextRows = if (pendingQueueOrder.isNotEmpty()) {
             pendingContextRows
-                .map { if (it.title.isBlank()) decorated[it.uri] ?: it else it }
+                .map { it.filledFromDecorated() }
                 .filterNot { bannedCachedUri(it.uri) }
         } else {
             localRows.ifEmpty { serverRows }
@@ -6002,7 +6002,7 @@ class PlaybackBridge(private val context: Context) {
         val queued = if (pendingQueueOrder.isNotEmpty()) {
             val shown = pendingQueueRows.mapTo(HashSet()) { it.uri }
             (pendingQueueRows + queuedTail.filterNot { it.uri in shown })
-                .map { if (it.title.isBlank()) decorated[it.uri] ?: it else it }
+                .map { it.filledFromDecorated() }
                 .filterNot { bannedCachedUri(it.uri) }
         } else if (server) {
             val onServer = cluster.queued
@@ -6011,10 +6011,10 @@ class PlaybackBridge(private val context: Context) {
             val known = onServer.mapTo(HashSet()) { it.uri }
             (onServer + queuedTail.filterNot { it.uri in known })
                 .filterNot { bannedCachedUri(it.uri) }
-                .map { if (it.title.isBlank()) decorated[it.uri] ?: it else it }
+                .map { it.filledFromDecorated() }
         } else {
             queuedTail
-                .map { if (it.title.isBlank()) decorated[it.uri] ?: it else it }
+                .map { it.filledFromDecorated() }
                 .filterNot { bannedCachedUri(it.uri) }
         }
         val queuedUris = buildSet {
@@ -6061,7 +6061,7 @@ class PlaybackBridge(private val context: Context) {
         val upcoming = if (enhancedTail.isNotEmpty()) {
             tailRowsFilled
         } else {
-            (contextRows.map { if (it.title.isBlank()) decorated[it.uri] ?: it else it } +
+            (contextRows.map { it.filledFromDecorated() } +
                 tailRowsFilled)
                 .filterNot { it.uri == anchor }
         }
@@ -6078,10 +6078,10 @@ class PlaybackBridge(private val context: Context) {
         val autoplay = autoplayEnabled()
         val nextRow = (queuedShown.filter { it.uri != anchor } + upcomingShown).firstOrNull()
         val sparse = ((if (enhancedTail.isNotEmpty()) emptyList() else contextRows) + queued)
-            .filter { it.title.isBlank() }.map { it.uri }
+            .filter { it.title.isBlank() || it.artist.isBlank() }.map { it.uri }
         val missing = (sparse + tailUris.filterNot { it in knownUpcoming } +
             listOfNotNull(previousRow, nextRow).filter { it.title.isBlank() }.map { it.uri })
-            .filterNot { decorated.containsKey(it) || it in undecoratable }
+            .filterNot { (decorated[it]?.artist?.isNotBlank() == true) || it in undecoratable }
             .distinct()
         if (missing.isNotEmpty()) scheduleDecorate(missing)
         if (queuedShown == state.queue && upcomingShown == state.queueFromContext &&
@@ -6109,6 +6109,20 @@ class PlaybackBridge(private val context: Context) {
     private fun rowItem(uri: String): TrackItem =
         decorated[uri] ?: TrackItem(title = "", artist = "", uri = uri)
 
+    private fun TrackItem.filledFromDecorated(): TrackItem {
+        val known = decorated[uri] ?: return this
+        if (title.isNotBlank() && artist.isNotBlank()) return this
+        return copy(
+            title = title.ifBlank { known.title },
+            artist = artist.ifBlank { known.artist },
+            imageUrl = imageUrl ?: known.imageUrl,
+            durationMs = durationMs.takeIf { it > 0L } ?: known.durationMs,
+            albumUri = albumUri.ifBlank { known.albumUri },
+            artistUri = artistUri.ifBlank { known.artistUri },
+            artistUris = artistUris.ifEmpty { known.artistUris },
+        )
+    }
+
     private fun previousRowFor(anchor: String): TrackItem? {
         val chain = chainFor()
         val chainAt = rowOf(chain, anchor)
@@ -6122,7 +6136,7 @@ class PlaybackBridge(private val context: Context) {
         return window.getOrNull(cursor)
             ?.takeIf { it.isVisible && it.uri != anchor }
             ?.asTrackItem()
-            ?.let { if (it.title.isBlank()) decorated[it.uri] ?: it else it }
+            ?.let { it.filledFromDecorated() }
     }
 
     private fun isContainerUri(uri: String): Boolean =
@@ -6183,7 +6197,7 @@ class PlaybackBridge(private val context: Context) {
                 decorateInFlight -= wanted.toSet()
             }
             if (!isActive || generation != decorateGeneration) return@launch
-            wanted.forEach { uri -> if (rows[uri] == null) undecoratable += uri }
+            wanted.forEach { uri -> if (rows[uri] == null || rows[uri]!!.artists.isBlank()) undecoratable += uri }
             rows.forEach { (uri, track) ->
                 decorated[uri] = TrackItem(
                     title = track.title,
