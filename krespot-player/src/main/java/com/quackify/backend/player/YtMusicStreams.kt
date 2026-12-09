@@ -243,7 +243,32 @@ data class YtStream(
     override val total: Long,
     /** The video's own length in ms, so callers never have to fall back on the track metadata. */
     val lengthMs: Long,
-) : StreamBody
+) : StreamBody {
+    override fun equals(other: Any?): Boolean {
+        if (this === other) return true
+        if (other !is YtStream) return false
+        return videoId == other.videoId &&
+            url == other.url &&
+            bitrate == other.bitrate &&
+            mime == other.mime &&
+            headers == other.headers &&
+            head.contentEquals(other.head) &&
+            total == other.total &&
+            lengthMs == other.lengthMs
+    }
+
+    override fun hashCode(): Int {
+        var result = videoId.hashCode()
+        result = 31 * result + url.hashCode()
+        result = 31 * result + bitrate
+        result = 31 * result + mime.hashCode()
+        result = 31 * result + headers.hashCode()
+        result = 31 * result + head.contentHashCode()
+        result = 31 * result + total.hashCode()
+        result = 31 * result + lengthMs.hashCode()
+        return result
+    }
+}
 
 private class YtClient(
     val clientName: String,
