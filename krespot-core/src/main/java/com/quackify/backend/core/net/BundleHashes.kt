@@ -88,6 +88,21 @@ object BundleHashes {
         return at
     }
 
+    /**
+     * The scraped table and the moment it landed: the next caller that
+     * needs a hash scrapes a fresh one. The cooldown rides the age the
+     * clear resets, so a scrape asked right after runs instead of being
+     * told the table is young.
+     */
+    @Synchronized
+    fun clear(context: Context) {
+        table = emptyMap()
+        loaded = false
+        at = 0L
+        runSuspendCatching { AppPrefs.prefs(context, PREFS).edit().clear().apply() }
+        log.i("bundle hash table cleared")
+    }
+
     suspend fun refresh(context: Context, reason: String): Map<String, String>? = lock.withLock {
         load(context)
         val now = System.currentTimeMillis()

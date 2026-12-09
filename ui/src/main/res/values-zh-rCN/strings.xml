@@ -867,8 +867,8 @@
     <string name="cache_clear_failed">无法清除缓存</string>
     <string name="storage">存储空间</string>
     <string name="clear_all_app_cache">清除全部应用缓存</string>
-    <string name="clear_all_app_cache_subtitle">清除应用保存的离线歌曲、缓冲、翻译、分析结果、待处理的更新下载和 WebView 缓存</string>
-    <string name="clear_all_app_cache_body">应用在这台设备上保存的所有缓存都将被清除——离线歌曲副本、音频缓冲、歌词翻译、分析结果、封面、等待安装的更新下载，以及登录 WebView 和 Discord 登录 WebView 保存的页面缓存。仍然需要的内容会在收听时重新下载，清理完成后应用会重启。你的本地文件下载、播放列表、设置和 WebView 登录会话不受影响。</string>
+    <string name="clear_all_app_cache_subtitle">清除应用保存的离线歌曲、缓冲、翻译、分析结果、流匹配、查询哈希、待处理的更新下载和 WebView 缓存</string>
+    <string name="clear_all_app_cache_body">应用在这台设备上保存的所有缓存都将被清除——离线歌曲副本、音频缓冲、歌词翻译、分析结果、解析器保存的流匹配与查询哈希、封面、等待安装的更新下载，以及登录 WebView 和 Discord 登录 WebView 保存的页面缓存。仍然需要的内容会在收听时重新下载，清理完成后应用会重启。你的本地文件下载、播放列表、设置和 WebView 登录会话不受影响。</string>
     <string name="jump_to_best_part">最佳部分</string>
     <string name="best_part_jump">跳到歌曲的最佳部分</string>
     <string name="best_part_jump_desc">在播放器中显示按钮，可跳到歌曲中被重播最多的段落</string>

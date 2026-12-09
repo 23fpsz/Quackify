@@ -776,6 +776,22 @@ object YtMusicStreams {
         }
     }
 
+    /**
+     * The remembered video matches and the stream urls resolved on their
+     * backs: the url side is only ever a minutes-long lease, the match side
+     * is what skips the search round trip, and both rebuild themselves as
+     * tracks play. Login and other credentials sit in their own stores and
+     * never pass through here.
+     */
+    fun clearCache(context: Context) {
+        synchronized(streamFor) {
+            streamFor.clear()
+            expiresAt.clear()
+        }
+        runSuspendCatching { AppPrefs.prefs(context, VIDEO_STORE).edit().clear().apply() }
+        log.i("ytm video matches cleared")
+    }
+
     private suspend fun search(track: CommandTrack, withoutCredit: Boolean = false): SearchMatch {
         // The catalogue is asked in the words it files the track under: the
         // title with its packaging stripped but its bracketed identity and

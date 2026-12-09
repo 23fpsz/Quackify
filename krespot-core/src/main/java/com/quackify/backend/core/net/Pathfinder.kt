@@ -28,6 +28,7 @@ import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.net.URLEncoder
 import com.quackify.backend.core.log.Logs
+import com.quackify.backend.core.store.AppPrefs
 import com.quackify.backend.core.util.runSuspendCatching
 
 private val log = Logs.of(Logs.Module.PATHFINDER)
@@ -284,6 +285,21 @@ object Pathfinder {
 
     fun markAttempt(context: Context) {
         prefs(context).edit().putLong(KEY_ATTEMPT, System.currentTimeMillis()).apply()
+    }
+
+    /**
+     * The captured operations and the capture attempt's own backoff: the
+     * seeds answer until a fresh capture runs again. Keyed hashes the
+     * bundle table carries rebuild through their own sweep.
+     */
+    @Synchronized
+    fun clear(context: Context) {
+        ops.clear()
+        loaded = false
+        runSuspendCatching {
+            AppPrefs.prefs(context, PREFS).edit().clear().apply()
+        }
+        log.i("pathfinder operations cleared")
     }
 
     private fun prefs(context: Context) = com.quackify.backend.core.store.AppPrefs.prefs(context, PREFS)

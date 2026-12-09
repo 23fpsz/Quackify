@@ -867,8 +867,8 @@
     <string name="cache_clear_failed">キャッシュを削除できませんでした</string>
     <string name="storage">ストレージ</string>
     <string name="clear_all_app_cache">アプリのキャッシュをすべて削除</string>
-    <string name="clear_all_app_cache_subtitle">アプリが保持するオフライン楽曲、バッファ、翻訳、分析結果、保留中のアップデートのダウンロード、WebView のキャッシュを削除します</string>
-    <string name="clear_all_app_cache_body">この端末でアプリが保持するすべてのキャッシュが削除されます — オフラインの楽曲コピー、オーディオバッファ、歌詞の翻訳、分析結果、アートワーク、インストール待ちのアップデート、そしてログイン用 WebView と Discord ログイン用 WebView が保持するページキャッシュ。必要なものは再生しながら再ダウンロードされ、整理が終わるとアプリが再起動します。ローカルファイルのダウンロード、プレイリスト、設定、WebView のログインセッションは影響を受けません。</string>
+    <string name="clear_all_app_cache_subtitle">アプリが保持するオフライン楽曲、バッファ、翻訳、分析結果、ストリームの一致、クエリハッシュ、保留中のアップデートのダウンロード、WebView のキャッシュを削除します</string>
+    <string name="clear_all_app_cache_body">この端末でアプリが保持するすべてのキャッシュが削除されます — オフラインの楽曲コピー、オーディオバッファ、歌詞の翻訳、分析結果、リゾルバが保持するストリームの一致とクエリハッシュ、アートワーク、インストール待ちのアップデート、そしてログイン用 WebView と Discord ログイン用 WebView が保持するページキャッシュ。必要なものは再生しながら再ダウンロードされ、整理が終わるとアプリが再起動します。ローカルファイルのダウンロード、プレイリスト、設定、WebView のログインセッションは影響を受けません。</string>
     <string name="jump_to_best_part">ベストパート</string>
     <string name="best_part_jump">楽曲のベストパートへスキップ</string>
     <string name="best_part_jump_desc">再生画面にボタンを表示し、楽曲の中で最もリプレイされる区間へスキップします</string>

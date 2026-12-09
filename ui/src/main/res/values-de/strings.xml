@@ -869,8 +869,8 @@
     <string name="cache_clear_failed">Cache konnte nicht geleert werden</string>
     <string name="storage">Speicher</string>
     <string name="clear_all_app_cache">Gesamten App-Cache leeren</string>
-    <string name="clear_all_app_cache_subtitle">Entfernt die Offline-Songs, Puffer, Übersetzungen, Analyseergebnisse, anstehenden Update-Downloads und WebView-Caches, die die App vorhält</string>
-    <string name="clear_all_app_cache_body">Jeder Cache, den die App auf diesem Gerät hält, wird entfernt — Offline-Kopien der Songs, Audiopuffer, Songtextübersetzungen, Analyseergebnisse, Cover, die wartenden Update-Downloads und die Seitencaches der Login-WebView und der Discord-Login-WebView. Was noch gebraucht wird, lädt beim Hören neu, und die App startet nach dem Aufräumen neu. Deine Downloads aus Lokale Dateien, Playlists, Einstellungen und WebView-Anmeldungen bleiben unberührt.</string>
+    <string name="clear_all_app_cache_subtitle">Entfernt die Offline-Songs, Puffer, Übersetzungen, Analyseergebnisse, Stream-Treffer, Abfrage-Hashes, anstehenden Update-Downloads und WebView-Caches, die die App vorhält</string>
+    <string name="clear_all_app_cache_body">Jeder Cache, den die App auf diesem Gerät hält, wird entfernt — Offline-Kopien der Songs, Audiopuffer, Songtextübersetzungen, Analyseergebnisse, die Stream-Treffer und Abfrage-Hashes, die die Resolver vorhalten, Cover, die wartenden Update-Downloads und die Seitencaches der Login-WebView und der Discord-Login-WebView. Was noch gebraucht wird, lädt beim Hören neu, und die App startet nach dem Aufräumen neu. Deine Downloads aus Lokale Dateien, Playlists, Einstellungen und WebView-Anmeldungen bleiben unberührt.</string>
     <string name="jump_to_best_part">Bester Teil</string>
     <string name="best_part_jump">Zum besten Teil eines Songs springen</string>
     <string name="best_part_jump_desc">Zeigt im Player eine Schaltfläche, die zum meist wiederholten Abschnitt eines Songs springt</string>
