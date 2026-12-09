@@ -265,7 +265,9 @@ fun TrackOptionsSheet(
             // Settings pages sort: every row below sits where its label
             // spells. Toggle rows are placed by their base label (the
             // "Turn off …" branch), so a row never jumps positions when
-            // its state flips.
+            // its state flips. The canvas video pair is the one break: its
+            // resolution row sits right under its own toggle instead of
+            // spelling under the C's, because the two rows are one setting.
             if (onAddToPlaylist != null && track.uri.startsWith("spotify:track:")) {
                 ContextMenuRowItem(
                     title = stringResource(R.string.add_to_playlist),
@@ -284,26 +286,6 @@ fun TrackOptionsSheet(
                     onClick = {
                         onDismiss()
                         onAudioPipeline()
-                    }
-                )
-            }
-
-            if (canvasAvailable) {
-                ContextMenuRowItem(
-                    title = stringResource(R.string.canvas_resolution),
-                    iconRes = R.drawable.encore_icon_settings_24,
-                    trailing = {
-                        Text(
-                            text = "${canvasResolution}p",
-                            style = EncoreTheme.typography.bodyMedium.copy(
-                                fontSize = 14.sp,
-                                color = EncoreColors.TextSecondary
-                            )
-                        )
-                    },
-                    onClick = {
-                        onDismiss()
-                        onCanvasResolutionClick()
                     }
                 )
             }
@@ -466,6 +448,23 @@ fun TrackOptionsSheet(
                     onClick = {
                         onDismiss()
                         onCanvasToggle()
+                    }
+                )
+                ContextMenuRowItem(
+                    title = stringResource(R.string.canvas_resolution),
+                    iconRes = R.drawable.encore_icon_settings_24,
+                    trailing = {
+                        Text(
+                            text = "${canvasResolution}p",
+                            style = EncoreTheme.typography.bodyMedium.copy(
+                                fontSize = 14.sp,
+                                color = EncoreColors.TextSecondary
+                            )
+                        )
+                    },
+                    onClick = {
+                        onDismiss()
+                        onCanvasResolutionClick()
                     }
                 )
             }

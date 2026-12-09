@@ -272,8 +272,8 @@
     <string name="automix_subtitle">DJのように次の曲をビートに合わせ、テンポを伸縮して自然につないでくれるトランジション。</string>
     <string name="automix_warning">オートミックスはベータ版です。曲ごとのビートグリッドを読み取り、次の曲のテンポをDJのように調整します。グリッドのない曲は通常のクロスフェードに戻り、追加のデータを使う場合があります。</string>
     <string name="canvas">Canvas</string>
-    <string name="turn_on_canvas">Canvasをオン</string>
-    <string name="turn_off_canvas">Canvasをオフ</string>
+    <string name="turn_on_canvas">Canvasビデオをオン</string>
+    <string name="turn_off_canvas">Canvasビデオをオフ</string>
     <string name="video_quality">画質</string>
     <string name="volume">音量</string>
     <string name="voice_search">音声検索</string>
@@ -492,7 +492,7 @@
     <string name="bluetooth_detail_format">オーディオ形式</string>
     <string name="bluetooth_detail_sample_rate">サンプルレート</string>
     <string name="browse_all">すべて見る</string>
-    <string name="canvas_resolution">キャンバスの解像度</string>
+    <string name="canvas_resolution">Canvasビデオの解像度</string>
     <string name="change">変更</string>
     <string name="check">確認</string>
     <string name="close_lyrics">歌詞を閉じる</string>

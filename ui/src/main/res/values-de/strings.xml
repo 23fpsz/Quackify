@@ -272,8 +272,8 @@
     <string name="automix_subtitle">DJ-Übergänge, die den nächsten Titel beatgenau und tempoverzerrt in den aktuellen einfügen.</string>
     <string name="automix_warning">Automix ist beta. Es liest das Beat-Raster jedes Titels und passt das Tempo des nächsten an, um Songs wie ein DJ zu überblenden. Titel ohne Beat-Raster fallen auf einen einfachen Crossfade zurück, und es kann mehr Daten verbrauchen.</string>
     <string name="canvas">Canvas</string>
-    <string name="turn_on_canvas">Canvas aktivieren</string>
-    <string name="turn_off_canvas">Canvas deaktivieren</string>
+    <string name="turn_on_canvas">Canvas-Video aktivieren</string>
+    <string name="turn_off_canvas">Canvas-Video deaktivieren</string>
     <string name="video_quality">Videoqualität</string>
     <string name="volume">Lautstärke</string>
     <string name="voice_search">Sprachsuche</string>
@@ -494,7 +494,7 @@
     <string name="bluetooth_detail_format">Audioformat</string>
     <string name="bluetooth_detail_sample_rate">Abtastrate</string>
     <string name="browse_all">Alle durchsuchen</string>
-    <string name="canvas_resolution">Canvas-Auflösung</string>
+    <string name="canvas_resolution">Canvas-Video-Auflösung</string>
     <string name="change">Ändern</string>
     <string name="check">Prüfen</string>
     <string name="close_lyrics">Songtexte schließen</string>
