@@ -7,6 +7,7 @@ import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.media.AudioManager
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -21,6 +22,7 @@ import android.support.v4.media.MediaDescriptionCompat
 import android.support.v4.media.MediaMetadataCompat
 import android.support.v4.media.session.MediaSessionCompat
 import android.support.v4.media.session.PlaybackStateCompat
+import androidx.media.VolumeProviderCompat
 import androidx.media.MediaBrowserServiceCompat
 import androidx.media.session.MediaButtonReceiver
 import com.quackify.app.auto.AutoMediaTree
@@ -83,6 +85,10 @@ class PlaybackService : MediaBrowserServiceCompat() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     private var session: MediaSessionCompat? = null
+
+    /** The device the session routes volume to, or null while playback is local. */
+    private var remoteRoutingDeviceId: String? = null
+    private var remoteVolumeProvider: VolumeProviderCompat? = null
 
     private var watcher: Job? = null
 
@@ -655,6 +661,7 @@ class PlaybackService : MediaBrowserServiceCompat() {
         log.d("apply: track='${state.title}' playing=${state.isPlaying} buffering=${state.isBuffering} pos=${progress.positionMs}/${progress.durationMs}")
         accountListening(listening = hasTrack && state.isPlaying && !state.isBuffering && !state.controllingRemote)
         updatePlaybackState(session, state, progress, hasTrack)
+        syncPlaybackRouting(state)
         stampEpisodeProgress(state, progress)
 
         // The queue only changes on track/queue edits; re-sending 50 parcelled
@@ -692,7 +699,8 @@ class PlaybackService : MediaBrowserServiceCompat() {
             "$resolvedCover|${state.isPlaying}|" +
             "${state.contextLabel}|$hasArt|" +
             "${state.isLiked}|${state.shuffleMode}|${state.repeatMode}|$isEpisode|" +
-            "${state.albumName}|${state.albumUri}"
+            "${state.albumName}|${state.albumUri}|" +
+            "${state.controllingRemote}|${state.activeDeviceId}|${state.activeDeviceName}"
         if (identity == lastIdentity) return
         lastIdentity = identity
         log.i("setMetadata: title='${state.title}' artist='${state.artist}' playing=${state.isPlaying}")
@@ -729,6 +737,62 @@ class PlaybackService : MediaBrowserServiceCompat() {
             }
         }
         notify(buildNotification(state))
+    }
+
+    /**
+     * While another device holds the stream the phone is only the remote's
+     * controller: the session says so, which drops the "This phone" output
+     * chip the media card would otherwise wear while the sound actually
+     * plays elsewhere, and the hardware volume keys land on the remote
+     * through its own volume steps. Local playback takes the session back
+     * to the phone's own output.
+     */
+    private fun syncPlaybackRouting(state: ComposePlaybackState) {
+        val session = this.session ?: return
+        val activeId = state.activeDeviceId.takeIf { state.controllingRemote && it.isNotBlank() }
+        if (activeId == remoteRoutingDeviceId) {
+            val device = state.devices.firstOrNull { it.id == activeId }
+            if (device != null && device.canControlVolume) {
+                remoteVolumeProvider?.setCurrentVolume(device.volume)
+            }
+            return
+        }
+        if (activeId == null) {
+            if (remoteRoutingDeviceId != null) {
+                session.setPlaybackToLocal(AudioManager.STREAM_MUSIC)
+                remoteRoutingDeviceId = null
+                remoteVolumeProvider = null
+            }
+            return
+        }
+        val device = state.devices.firstOrNull { it.id == activeId }
+        val controllable = device?.canControlVolume ?: true
+        val steps = device?.volumeSteps?.takeIf { it > 0 } ?: 64
+        val provider = object : VolumeProviderCompat(
+            if (controllable) VolumeProviderCompat.VOLUME_CONTROL_ABSOLUTE
+            else VolumeProviderCompat.VOLUME_CONTROL_FIXED,
+            steps,
+            (device?.volume ?: 0).coerceIn(0, steps)
+        ) {
+            override fun onSetVolumeTo(value: Int) {
+                pushRemoteVolume(value)
+            }
+
+            override fun onAdjustVolume(direction: Int) {
+                pushRemoteVolume((currentVolume + direction).coerceIn(0, maxVolume))
+            }
+        }
+        remoteVolumeProvider = provider
+        remoteRoutingDeviceId = activeId
+        session.setPlaybackToRemote(provider)
+    }
+
+    private fun pushRemoteVolume(step: Int) {
+        val deviceId = remoteRoutingDeviceId ?: return
+        val steps = remoteVolumeProvider?.maxVolume ?: 0
+        if (steps <= 0) return
+        val level = (step * 65535 / steps).coerceIn(0, 65535)
+        PlaybackHost.bridge?.setRemoteVolume(deviceId, level)
     }
 
     /** Episode position stamping: which episode, when, and whether it was playing. */
@@ -1096,7 +1160,9 @@ class PlaybackService : MediaBrowserServiceCompat() {
             .setContentTitle(state.title.ifBlank { "Unknown track" })
             .setContentText(state.artist.ifBlank { "Unknown artist" })
             .setLargeIcon(matchingArt)
-        if (state.contextLabel.isNotBlank()) {
+        if (state.controllingRemote && state.activeDeviceName.isNotBlank()) {
+            builder.setSubText(state.activeDeviceName)
+        } else if (state.contextLabel.isNotBlank()) {
             builder.setSubText(state.contextLabel)
         }
         val isEpisode = state.trackUri.startsWith("spotify:episode:") || state.contextUri.startsWith("spotify:show:")
