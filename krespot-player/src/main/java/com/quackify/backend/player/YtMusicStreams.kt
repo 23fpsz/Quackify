@@ -116,6 +116,8 @@ private val NON_ALNUM = Regex("""[^\p{L}\p{N}]""")
 
 private val WHITESPACE = Regex("""\s+""")
 
+private val QUOTES = Regex("[\"“”‘’]")
+
 private val VERSION_WORDS = setOf(
     "remix", "rmx", "refix", "flip", "bootleg", "mashup", "medley", "live",
     "concert", "unplugged", "acoustic", "instrumental", "karaoke", "vocals",
@@ -571,46 +573,60 @@ object YtMusicStreams {
         val words: List<String>,
         val core: String,
         val versions: Set<String>,
+        val asking: List<String>,
     ) {
 
-        /** The title as it should be asked for: its words, then its take markers. */
-        fun spaced(): String = (words + versions).joinToString(" ")
+        /** The title as it should be asked for: the words it spells, in the order it spells them. */
+        fun spaced(): String = asking.joinToString(" ")
 
         companion object {
             fun of(raw: String): TitleParts {
-                var text = fold(raw).replace(Regex("[\"“”‘’]"), " ")
-                val versions = sortedSetOf<String>()
-                repeat(3) {
-                    text = text.replace(BRACKETED) { match ->
-                        val kept = classify(match.groupValues[1], versions)
-                        if (kept.isEmpty()) " " else " ${kept.joinToString(" ")} "
-                    }
+                var text = fold(raw).replace(QUOTES, " ")
+                var asking = text
+                val versions = LinkedHashSet<String>()
+                var depth = 3
+                while (depth-- > 0) {
+                    val strippedText = stripBrackets(text, versions, false)
+                    val strippedAsking = stripBrackets(asking, versions, true)
+                    if (strippedText == text && strippedAsking == asking) break
+                    text = strippedText
+                    asking = strippedAsking
                 }
                 // An aside the upload never bothered to close keeps the rest
                 // of the line: better to read its words as marks than to let
                 // half of it bleed into the core. Its own words still ride
                 // the query with everything the closed ones kept.
-                text.indexOfFirst { it == '(' || it == '[' }.takeIf { it >= 0 }?.let { open ->
-                    val kept = classify(text.substring(open + 1), versions)
-                    text = text.substring(0, open) + " " + kept.joinToString(" ")
-                }
+                text = closeOpenBracket(text, versions, false)
+                asking = closeOpenBracket(asking, versions, true)
                 // A remaster is the same recording wearing a new year, and
                 // the year it drags in would otherwise sit in the core.
                 text = REMASTERED.replace(text, " ")
+                asking = REMASTERED.replace(asking, " ")
                 text = text.replace(FEATURING, " ")
+                asking = asking.replace(FEATURING, " ")
                 val segments = text.split(DASH_SEGMENT)
                 if (segments.size > 1) {
                     for (index in 1 until segments.size) {
-                        classify(segments[index], versions)
+                        bracketKeep(segments[index], versions, false)
                     }
                     text = segments.first()
+                }
+                val askSegments = asking.split(DASH_SEGMENT)
+                if (askSegments.size > 1) {
+                    val marks = askSegments.drop(1).flatMap { segment ->
+                        segment.split(WHITESPACE)
+                            .map { it.replace(NON_ALNUM, "") }
+                            .filter { it in VERSION_WORDS }
+                    }
+                    asking = askSegments.first() + " " + marks.joinToString(" ")
                 }
                 var words = text.split(WHITESPACE)
                     .map { it.replace(NON_ALNUM, "") }
                     .filter { it.isNotEmpty() }
                 // The article one catalogue drops and another keeps is a
                 // spelling, not a different title: "The Chain" files under
-                // "Chain" too.
+                // "Chain" too — for the matcher. The query keeps asking
+                // with the article the title spells.
                 if (words.size > 1 && words.first() == "the") words = words.drop(1)
                 while (words.size > 1) {
                     val last = words.last()
@@ -621,7 +637,35 @@ object YtMusicStreams {
                         words = words.dropLast(1)
                     } else break
                 }
-                return TitleParts(words, words.joinToString(""), versions)
+                var askWords = asking.split(WHITESPACE)
+                    .map { it.replace(NON_ALNUM, "") }
+                    .filter { it.isNotEmpty() }
+                while (askWords.size > 1 && askWords.last() in TRAILING_NOISE) {
+                    askWords = askWords.dropLast(1)
+                }
+                return TitleParts(words, words.joinToString(""), versions, askWords)
+            }
+
+            private fun stripBrackets(source: String, versions: MutableSet<String>, withMarks: Boolean): String {
+                var cursor = 0
+                var out: StringBuilder? = null
+                for (match in BRACKETED.findAll(source)) {
+                    val kept = bracketKeep(match.groupValues[1], versions, withMarks)
+                    if (out == null) out = StringBuilder(source.length)
+                    out.append(source, cursor, match.range.first).append(' ')
+                        .append(kept.joinToString(" ")).append(' ')
+                    cursor = match.range.last + 1
+                }
+                out ?: return source
+                out.append(source, cursor, source.length)
+                return out.toString()
+            }
+
+            private fun closeOpenBracket(source: String, versions: MutableSet<String>, withMarks: Boolean): String {
+                val open = source.indexOfFirst { it == '(' || it == '[' }
+                if (open < 0) return source
+                val kept = bracketKeep(source.substring(open + 1), versions, withMarks)
+                return source.substring(0, open) + " " + kept.joinToString(" ")
             }
 
             /**
@@ -630,12 +674,13 @@ object YtMusicStreams {
              * catalogue files "Love Nwatiti (ah, ah, ah)" under the whole
              * name, and a query asked without its brackets comes back with
              * the plain original take — so the bracket's own words ride
-             * along now. What stays behind is packaging and credit glue
-             * (the official-video noise, a feat line whose credit the
-             * artist side already carries), a bare remaster year, and the
-             * take markers themselves, which ride as versions instead.
+             * along now, take markers among them and in their spelled
+             * order when [withMarks] holds. What stays behind is packaging
+             * and credit glue (the official-video noise, a feat line whose
+             * credit the artist side already carries) and a bare remaster
+             * year.
              */
-            private fun classify(segment: String, versions: MutableSet<String>): List<String> {
+            private fun bracketKeep(segment: String, versions: MutableSet<String>, withMarks: Boolean): List<String> {
                 val words = segment.split(WHITESPACE)
                     .map { it.replace(NON_ALNUM, "") }
                     .filter { it.isNotEmpty() }
@@ -643,7 +688,7 @@ object YtMusicStreams {
                 val marks = words.filter { it in VERSION_WORDS }
                 if (marks.isNotEmpty()) versions += marks.map { VERSION_FOLD[it] ?: it }
                 return words.filterNot {
-                    it in VERSION_WORDS || it in TRAILING_NOISE || it in TYPE_LABELS ||
+                    (!withMarks && it in VERSION_WORDS) || it in TRAILING_NOISE || it in TYPE_LABELS ||
                         it in BRACKET_GLUE || YEAR_ONLY.matches(it)
                 }
             }
