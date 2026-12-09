@@ -1044,6 +1044,14 @@
     <string name="automix_benchmark_key">Kunci</string>
     <string name="automix_benchmark_lufs">LUFS</string>
     <string name="automix_benchmark_confidence">Keyakinan</string>
+    <string name="force_device_icons">Paksa ubah ikon perangkat</string>
+    <string name="force_device_icons_subtitle">Bentuk yang dipakai setiap permukaan Connect — tombol Listening on di miniplayer dan lembar perangkat — apa pun kata perangkatnya sendiri.</string>
+    <string name="device_icon_computer">Komputer</string>
+    <string name="device_icon_tv">TV</string>
+    <string name="device_icon_speaker">Pengeras suara</string>
+    <string name="device_icon_chromecast">Chromecast</string>
+    <string name="device_icon_car">Mobil</string>
+    <string name="device_icon_headphones">Headset</string>
     <string name="local_files_filter_source">Sumber</string>
     <string name="local_files_filter_file_type">Jenis berkas</string>
     <string name="local_files_all_formats">Semua format</string>

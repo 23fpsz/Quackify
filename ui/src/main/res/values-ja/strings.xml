@@ -1040,6 +1040,14 @@
     <string name="automix_benchmark_key">キー</string>
     <string name="automix_benchmark_lufs">LUFS</string>
     <string name="automix_benchmark_confidence">信頼度</string>
+    <string name="force_device_icons">デバイスアイコンを強制変更</string>
+    <string name="force_device_icons_subtitle">Connect のどの画面にも着る形 — ミニプレーヤーの Listening on ボタンとデバイスシートが、デバイス自身の申告に関係なく選んだ形を着ます。</string>
+    <string name="device_icon_computer">コンピューター</string>
+    <string name="device_icon_tv">TV</string>
+    <string name="device_icon_speaker">スピーカー</string>
+    <string name="device_icon_chromecast">Chromecast</string>
+    <string name="device_icon_car">車</string>
+    <string name="device_icon_headphones">ヘッドフォン</string>
     <string name="local_files_filter_source">ソース</string>
     <string name="local_files_filter_file_type">ファイル形式</string>
     <string name="local_files_all_formats">すべての形式</string>

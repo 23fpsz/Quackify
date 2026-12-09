@@ -1040,6 +1040,14 @@
     <string name="automix_benchmark_key">调</string>
     <string name="automix_benchmark_lufs">LUFS</string>
     <string name="automix_benchmark_confidence">置信度</string>
+    <string name="force_device_icons">强制更改设备图标</string>
+    <string name="force_device_icons_subtitle">Connect 的每个界面都佩戴的字形 — 迷你播放器的 Listening on 按钮和设备列表 — 无论设备自己怎么说。</string>
+    <string name="device_icon_computer">电脑</string>
+    <string name="device_icon_tv">电视</string>
+    <string name="device_icon_speaker">扬声器</string>
+    <string name="device_icon_chromecast">Chromecast</string>
+    <string name="device_icon_car">汽车</string>
+    <string name="device_icon_headphones">耳机</string>
     <string name="local_files_filter_source">来源</string>
     <string name="local_files_filter_file_type">文件类型</string>
     <string name="local_files_all_formats">所有格式</string>

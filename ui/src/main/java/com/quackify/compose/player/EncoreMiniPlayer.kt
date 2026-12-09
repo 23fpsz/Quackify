@@ -73,6 +73,7 @@ import kotlinx.coroutines.launch
 import kotlin.math.absoluteValue
 import kotlin.math.abs
 import androidx.compose.ui.res.stringResource
+import com.quackify.compose.sheets.DeviceIconOptions
 import com.quackify.compose.sheets.DeviceIcons
 
 private val MINI_PLAYER_BASE = Color(0xFF282828)
@@ -372,7 +373,10 @@ fun EncoreMiniPlayer(
                 val connectIconRes = if (hasConnectedDevice) {
                     connectedDeviceIconRes ?: resolveDeviceIcon(connectedDeviceKind)
                 } else {
-                    R.drawable.encore_icon_device_mobile_24
+                    // With nothing connected the button wears this phone's
+                    // glyph, but the forced debug glyph answers here too, so
+                    // the override can be eyeballed without a remote target.
+                    DeviceIconOptions.forcedIcon() ?: R.drawable.encore_icon_device_mobile_24
                 }
                 val connectIconTint = if (hasConnectedDevice) EncoreColors.Green else Color.White
 
