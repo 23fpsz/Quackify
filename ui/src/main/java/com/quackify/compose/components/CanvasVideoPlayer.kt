@@ -20,6 +20,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
@@ -55,7 +59,9 @@ fun CanvasVideoPlayer(
     paused: Boolean = false
 ) {
     val context = LocalContext.current
-    val frame = remember {
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val latestPaused = rememberUpdatedState(paused)
+    val frame = remember(filePath, lifecycle) {
         CanvasFadeFrame(context).apply {
             layoutParams = ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
@@ -63,7 +69,7 @@ fun CanvasVideoPlayer(
             )
         }
     }
-    val player = remember(filePath) {
+    val player = remember(filePath, lifecycle) {
         ExoPlayer.Builder(
             context,
             CanvasRenderersFactory(context).setEnableDecoderFallback(true),
@@ -71,16 +77,20 @@ fun CanvasVideoPlayer(
             setMediaItem(MediaItem.fromUri(File(filePath).toUri()))
             repeatMode = Player.REPEAT_MODE_ONE
             volume = 0f
-            playWhenReady = true
+            playWhenReady = false
         }
     }
     // The park: playWhenReady flips with [paused], the decoder stops
     // pushing frames, and the surface holds its last one for whoever
     // covers it. Resuming picks the loop back up where it stood.
-    LaunchedEffect(player, paused) {
-        player.playWhenReady = !paused
+    LaunchedEffect(player, paused, lifecycle) {
+        player.playWhenReady = !paused && lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
     }
-    DisposableEffect(player, frame) {
+    DisposableEffect(player, frame, lifecycle) {
+        val observer = LifecycleEventObserver { _, _ ->
+            player.playWhenReady = !latestPaused.value && lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
+        }
+        lifecycle.addObserver(observer)
         player.setVideoTextureView(frame.texture)
         val listener = object : Player.Listener {
             override fun onVideoSizeChanged(videoSize: VideoSize) {
@@ -135,23 +145,30 @@ fun CanvasVideoPlayer(
         player.addListener(listener)
         player.addAnalyticsListener(diagnostics)
         player.prepare()
+        player.playWhenReady = !latestPaused.value && lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
         onDispose {
+            lifecycle.removeObserver(observer)
             player.removeListener(listener)
             player.removeAnalyticsListener(diagnostics)
+            player.playWhenReady = false
+            player.stop()
+            player.clearVideoTextureView(frame.texture)
             player.release()
         }
     }
 
-    AndroidView(
-        factory = { frame },
-        update = { view ->
-            view.fadeFraction = fadeFraction
-            view.zoom = zoom
-            view.applyVideoSize()
-            view.applyFade()
-        },
-        modifier = modifier
-    )
+    androidx.compose.runtime.key(frame) {
+        AndroidView(
+            factory = { frame },
+            update = { view ->
+                view.fadeFraction = fadeFraction
+                view.zoom = zoom
+                view.applyVideoSize()
+                view.applyFade()
+            },
+            modifier = modifier
+        )
+    }
 }
 
 /**
