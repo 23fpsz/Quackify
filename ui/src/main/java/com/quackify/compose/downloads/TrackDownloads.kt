@@ -212,7 +212,16 @@ object TrackDownloads {
                     }
                 }
             }.getOrDefault(emptyList())
-            landed.value = entries
+            landed.value = entries.map { entry ->
+                if (entry.artist.isBlank()) {
+                    val base = entry.fileName.substringBeforeLast('.')
+                    val parsed = parseArtistTitle(base)
+                    if (parsed != null) entry.copy(
+                        artist = parsed.first,
+                        title = if (entry.title == base || entry.title.isBlank()) parsed.second else entry.title,
+                    ) else entry
+                } else entry
+            }
             loadLyrics(context)
         }
     }
@@ -737,21 +746,46 @@ object TrackDownloads {
 
     private fun readAudioMeta(context: Context, uri: Uri, displayName: String): Pair<String, String> {
         val retriever = MediaMetadataRetriever()
+        val base = displayName.substringBeforeLast('.')
         return try {
             retriever.setDataSource(context, uri)
-            val title = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_TITLE)
+            val taggedTitle = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_TITLE)
                 ?.trim()
                 ?.takeIf { it.isNotBlank() }
-                ?: displayName.substringBeforeLast('.')
             val artist = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ARTIST)?.trim()
                 ?: retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ALBUMARTIST)?.trim()
                 ?: ""
-            title to artist.orEmpty()
+            if (artist.isNullOrBlank()) {
+                val parsed = parseArtistTitle(base)
+                if (parsed != null) return (taggedTitle ?: parsed.second) to parsed.first
+            }
+            (taggedTitle ?: base) to artist.orEmpty()
         } catch (error: Exception) {
-            displayName.substringBeforeLast('.') to ""
+            val parsed = parseArtistTitle(base)
+            if (parsed != null) parsed.second to parsed.first else base to ""
         } finally {
             runSuspendCatching { retriever.release() }
         }
+    }
+
+    private fun parseArtistTitle(base: String): Pair<String, String>? {
+        val trimmed = base.trim()
+        if (trimmed.length < 3) return null
+        for (symbol in listOf("—", "–", "•", "-", "_")) {
+            val at = trimmed.indexOf(symbol)
+            if (at > 0 && at < trimmed.length - 1) {
+                val artist = trimmed.substring(0, at).trim(' ', '.', '\t')
+                val title = trimmed.substring(at + symbol.length).trim(' ', '.', '\t')
+                if (artist.isNotBlank() && title.isNotBlank()) return artist to title
+            }
+        }
+        val space = trimmed.indexOf(' ')
+        if (space > 0 && space < trimmed.length - 1) {
+            val artist = trimmed.substring(0, space).trim(' ', '.')
+            val title = trimmed.substring(space + 1).trim(' ', '.')
+            if (artist.isNotBlank() && title.isNotBlank()) return artist to title
+        }
+        return null
     }
 
     fun saveLyrics(context: Context, uri: String, lines: List<StoredLyricLine>) {
