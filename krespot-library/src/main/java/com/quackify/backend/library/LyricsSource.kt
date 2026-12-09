@@ -21,6 +21,8 @@
 package com.quackify.backend.library
 
 import android.content.Context
+import android.os.SystemClock
+import com.quackify.backend.core.auth.AccountEpoch
 import com.quackify.backend.core.auth.EncoreAuth
 import com.quackify.backend.core.log.Logs
 import com.quackify.backend.core.net.ClientToken
@@ -35,9 +37,24 @@ object LyricsSource {
 
     private const val SPCLIENT = "https://spclient.wg.spotify.com"
 
+    private const val MISSING_TTL = 300_000L
+
+    private const val MISSING_LIMIT = 256
+
+    private data class MissingKey(val epoch: Long, val uri: String)
+
+    /** The 404s the endpoint answered with, held short so a track the
+     *  catalogue genuinely has no lyrics for stops being asked every play,
+     *  while anything else — auth, transport, another code — keeps its
+     *  right to a fresh answer. */
+    private val missing = LinkedHashMap<MissingKey, Long>()
+
     suspend fun lyrics(context: Context, trackUri: String): TrackLyrics? {
         val id = trackUri.substringAfterLast(":", "")
         if (!trackUri.startsWith("spotify:track:") || id.isBlank()) return null
+        val key = MissingKey(AccountEpoch.current(), trackUri)
+        val now = SystemClock.elapsedRealtime()
+        if (synchronized(missing) { (missing[key] ?: 0L) > now }) return null
         val token = EncoreAuth.token(context)
         if (token.isBlank()) {
             log.w("lyrics: no token")
@@ -46,7 +63,13 @@ object LyricsSource {
         val url = "$SPCLIENT/color-lyrics/v2/track/$id" +
             "?format=json&vocalRemoval=false&market=from_token"
         val response = Net.get(url, spHeaders(context), "lyrics") ?: return null
+        if (key.epoch != AccountEpoch.current()) return null
         if (!response.ok) {
+            if (response.code == 404) synchronized(missing) {
+                missing.entries.removeAll { it.key.epoch != key.epoch || it.value <= now }
+                missing[key] = SystemClock.elapsedRealtime() + MISSING_TTL
+                while (missing.size > MISSING_LIMIT) missing.remove(missing.keys.first())
+            }
             log.w("lyrics $id http ${response.code}")
             return null
         }
@@ -69,6 +92,7 @@ object LyricsSource {
         val provider = node.optString("provider")
         val colors = response.json()?.optJSONObject("colors")
         log.i("lyrics $id lines=${parsed.size} synced=$synced provider='$provider'")
+        if (key.epoch != AccountEpoch.current()) return null
         return TrackLyrics(
             lines = parsed,
             provider = provider,
