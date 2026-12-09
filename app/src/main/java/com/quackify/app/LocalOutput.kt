@@ -17,6 +17,11 @@ object LocalOutput {
         }?.productName?.toString().orEmpty()
     }
 
+    fun isBluetoothActive(context: Context): Boolean {
+        val am = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return false
+        return am.isBluetoothA2dpOn && am.getDevices(AudioManager.GET_DEVICES_OUTPUTS).any { isBluetooth(it.type) }
+    }
+
     fun isBluetooth(type: Int) = type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP ||
             type == AudioDeviceInfo.TYPE_BLE_HEADSET ||
             type == AudioDeviceInfo.TYPE_BLE_SPEAKER

@@ -72,6 +72,8 @@ internal fun ShellBottomBar(
     connectedDeviceKind: DeviceKind? = null,
     /** The resolved icon of the device the stream lands on, when known. */
     connectedDeviceIconRes: Int? = null,
+    isBluetoothDevice: Boolean = false,
+    isRemoteDevice: Boolean = false,
     navItems: List<NavItem>,
     currentNavIndex: Int,
     onNavSelect: (Int) -> Unit,
@@ -151,6 +153,8 @@ internal fun ShellBottomBar(
                 connectedDeviceName = connectedDevice,
                 connectedDeviceKind = connectedDeviceKind,
                 connectedDeviceIconRes = connectedDeviceIconRes,
+                isBluetoothDevice = isBluetoothDevice,
+                isRemoteDevice = isRemoteDevice,
                 onPlayPauseClick = onPlayPause,
                 onLikeClick = onLike,
                 onLikeLongClick = onLikeLongClick,

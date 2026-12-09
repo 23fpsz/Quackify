@@ -1089,6 +1089,7 @@ class PlaybackBridge(private val context: Context) {
                         activeDeviceName = "Quackify",
                         activeDeviceId = this@PlaybackBridge.deviceId,
                         connectedDevice = localOutputLabel(),
+                        isBluetoothOutput = isLocalBluetooth(),
                         devices = state.devices.map { it.copy(active = it.id == this@PlaybackBridge.deviceId) }
                     )
                     takeBackHere()
@@ -1114,6 +1115,7 @@ class PlaybackBridge(private val context: Context) {
                     activeDeviceName = target.name,
                     activeDeviceId = target.id,
                     connectedDevice = target.name,
+                    isBluetoothOutput = false,
                     devices = state.devices.map { it.copy(active = it.id == target.id) }
                 )
             }
@@ -3754,6 +3756,7 @@ class PlaybackBridge(private val context: Context) {
             activeDeviceName = "Quackify",
             activeDeviceId = deviceId,
             connectedDevice = localOutputLabel(),
+            isBluetoothOutput = isLocalBluetooth(),
             devices = state.devices.map { it.copy(active = it.id == deviceId) },
         )
         hydrateArtistCredits()
@@ -4542,6 +4545,7 @@ class PlaybackBridge(private val context: Context) {
             activeDeviceName = "Quackify",
             activeDeviceId = deviceId,
             connectedDevice = localOutputLabel(),
+            isBluetoothOutput = isLocalBluetooth(),
             devices = state.devices.map { it.copy(active = it.id == deviceId) },
         )
         hydrateArtistCredits()
@@ -4799,6 +4803,7 @@ class PlaybackBridge(private val context: Context) {
                     activeDeviceName = "Quackify",
                     activeDeviceId = deviceId,
                     connectedDevice = localOutputLabel(),
+                    isBluetoothOutput = isLocalBluetooth(),
                     devices = state.devices.map { it.copy(active = it.id == deviceId) }
                 )
             } else {
@@ -4830,6 +4835,7 @@ class PlaybackBridge(private val context: Context) {
                 activeDeviceName = "Quackify",
                 activeDeviceId = deviceId,
                 connectedDevice = localOutputLabel(),
+                isBluetoothOutput = isLocalBluetooth(),
                 devices = state.devices.map { it.copy(active = it.id == deviceId) }
             )
             return
@@ -5757,6 +5763,7 @@ class PlaybackBridge(private val context: Context) {
             remoteCanShuffle = !remoteActive || cluster.canShuffle,
             remoteCanRepeat = !remoteActive || (cluster.canRepeatContext || cluster.canRepeatTrack),
             connectedDevice = connectedLabel,
+            isBluetoothOutput = !remoteActive && isLocalBluetooth(),
         )
         if (active != null && !mine && player.hasSource && held == null) {
             log.i("the stream moved to '$label', releasing this device's engine")
@@ -5843,6 +5850,7 @@ class PlaybackBridge(private val context: Context) {
             activeDeviceName = lan.name,
             activeDeviceId = lan.deviceId,
             connectedDevice = lan.name,
+            isBluetoothOutput = false,
             devices = state.devices.map { it.copy(active = it.id == lan.deviceId) }
         )
         val woke = connect.wakeLan(lan)
@@ -5870,11 +5878,14 @@ class PlaybackBridge(private val context: Context) {
             activeDeviceName = lan.name,
             activeDeviceId = lan.deviceId,
             connectedDevice = lan.name,
+            isBluetoothOutput = false,
             devices = state.devices.map { it.copy(active = it.id == lan.deviceId) }
         )
     }
 
     private fun localOutputLabel(): String = LocalOutput.label(context)
+
+    private fun isLocalBluetooth(): Boolean = LocalOutput.isBluetoothActive(context)
 
     /**
      * The local row's glyph follows what the sound is actually coming out
@@ -5913,12 +5924,15 @@ class PlaybackBridge(private val context: Context) {
         if (state.controllingRemote) return
         val label = localOutputLabel()
         val kind = localOutputKind()
+        val bt = isLocalBluetooth()
         if (label.isNotBlank()) externalOutputSeen = true
         if (state.connectedDevice == label &&
+            state.isBluetoothOutput == bt &&
             state.devices.firstOrNull { it.local }?.kind == kind
         ) return
         state = state.copy(
             connectedDevice = label,
+            isBluetoothOutput = bt,
             devices = state.devices.map {
                 if (it.local) it.copy(kind = kind) else it
             }

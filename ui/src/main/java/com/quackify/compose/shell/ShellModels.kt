@@ -222,6 +222,7 @@ data class ComposePlaybackState(
     val canRepeat: Boolean = true,
     val isEnhanced: Boolean = false,
     val connectedDevice: String = "",
+    val isBluetoothOutput: Boolean = false,
     val trackUri: String = "",
     /** Which catalogue is serving the audio right now, as a [com.quackify.backend.core.store.StreamSource] key. */
     val streamSource: String = "",

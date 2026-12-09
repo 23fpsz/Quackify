@@ -176,6 +176,8 @@ internal fun BoxScope.ShellPlayerLayer(
             connectedDevice = effectiveConnectedDevice,
             connectedDeviceKind = activeDeviceKind,
             connectedDeviceIconRes = activeDeviceIconRes,
+            isBluetoothDevice = playbackState?.isBluetoothOutput == true,
+            isRemoteDevice = playbackState?.controllingRemote == true,
             navItems = env.navItems,
             currentNavIndex = env.selectedNavIndex,
             onNavSelect = { index ->

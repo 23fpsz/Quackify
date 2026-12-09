@@ -117,6 +117,8 @@ fun EncoreMiniPlayer(
     connectedDeviceKind: DeviceKind? = null,
     /** The resolved icon of the device the stream lands on, when known. */
     connectedDeviceIconRes: Int? = null,
+    isBluetoothDevice: Boolean = false,
+    isRemoteDevice: Boolean = false,
     coverColor: Color = Color(0xFF5A3E85),
     coverUrl: String? = null,
     hasTrack: Boolean = true,
@@ -348,13 +350,21 @@ fun EncoreMiniPlayer(
                                             velocity = 30.dp
                                         )
                                 ) {
-                                    Icon(
-                                        painter = painterResource(id = R.drawable.encore_icon_connect_24),
-                                        contentDescription = null,
-                                        tint = EncoreColors.Green,
-                                        modifier = Modifier.size(14.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(4.dp))
+                                    if (isBluetoothDevice || isRemoteDevice) {
+                                        Icon(
+                                            painter = painterResource(
+                                                id = if (isBluetoothDevice) {
+                                                    R.drawable.encore_icon_bluetooth_24
+                                                } else {
+                                                    R.drawable.encore_icon_connect_24
+                                                }
+                                            ),
+                                            contentDescription = null,
+                                            tint = EncoreColors.Green,
+                                            modifier = Modifier.size(14.dp)
+                                        )
+                                        Spacer(modifier = Modifier.width(4.dp))
+                                    }
                                     Text(
                                         text = connectedDeviceName,
                                         style = EncoreTheme.typography.marginal.copy(
