@@ -409,7 +409,7 @@ fun EncorePlaylistScreen(
     }
     val searchAlpha by remember {
         derivedStateOf {
-            ((searchOffset - baseTopOffsetPx) / searchSlotPx).coerceIn(0f, 1f)
+            searchProgress
         }
     }
     val dynamicTopOffsetDp by remember {
@@ -461,16 +461,17 @@ fun EncorePlaylistScreen(
 
             override suspend fun onPreFling(available: Velocity): Velocity {
                 if (searchOffset > 0f && searchOffset < maxSearchPx) {
-                    val snapTarget = if (available.y > 250f || searchOffset > maxSearchPx * 0.45f) {
-                        maxSearchPx
-                    } else {
-                        0f
+                    val snapTarget = when {
+                        available.y < -250f -> 0f
+                        available.y > 250f -> maxSearchPx
+                        searchOffset > maxSearchPx * 0.5f -> maxSearchPx
+                        else -> 0f
                     }
                     animate(
                         initialValue = searchOffset,
                         targetValue = snapTarget,
                         animationSpec = spring(
-                            dampingRatio = Spring.DampingRatioMediumBouncy,
+                            dampingRatio = Spring.DampingRatioNoBouncy,
                             stiffness = Spring.StiffnessMediumLow
                         )
                     ) { value, _ ->
@@ -488,7 +489,7 @@ fun EncorePlaylistScreen(
                         initialValue = searchOffset,
                         targetValue = snapTarget,
                         animationSpec = spring(
-                            dampingRatio = Spring.DampingRatioMediumBouncy,
+                            dampingRatio = Spring.DampingRatioNoBouncy,
                             stiffness = Spring.StiffnessMediumLow
                         )
                     ) { value, _ ->
