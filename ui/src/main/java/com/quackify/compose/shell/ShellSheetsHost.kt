@@ -529,7 +529,12 @@ internal fun ShellSheetsHost(env: ShellSheetsEnv) {
             }
         },
         onCreateFolder = { local.folderDraft = FolderDraft(mode = FolderMode.CREATE) },
-        onSelectDevice = { id -> env.setLocalDevice(id); flags.isDeviceSheetOpen = false; env.playerListener?.onSelectDevice(id) },
+        onSelectDevice = { id ->
+            env.setLocalDevice(id)
+            flags.isDeviceSheetOpen = false
+            env.playerListener?.onDeviceSheetVisible(false)
+            env.playerListener?.onSelectDevice(id)
+        },
         onVolumeChange = { id, level -> env.playerListener?.onVolumeChange(id, level) },
         onDeviceVisible = { visible -> env.playerListener?.onDeviceSheetVisible(visible) },
         userQueue = playbackState?.queue.orEmpty(),
