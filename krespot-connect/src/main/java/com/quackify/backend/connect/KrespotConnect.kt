@@ -163,6 +163,7 @@ class KrespotConnect(private val context: Context) {
     /** Elapsed-realtime of the last successful fetch, for coalescing bursts. */
     @Volatile
     private var lastRefreshOkAt = 0L
+    private var lastRefreshFailedAt = -REFRESH_COALESCE_MS
 
     /**
      * The three registration PUTs take a few round trips; running them here
@@ -648,8 +649,12 @@ class KrespotConnect(private val context: Context) {
                 log.v("cluster refresh rides on the one from ${now - lastRefreshOkAt}ms ago")
                 return@withLock true
             }
+            if (!force && now - lastRefreshFailedAt < REFRESH_COALESCE_MS) return@withLock false
             val ok = fetchCluster()
-            if (ok) lastRefreshOkAt = SystemClock.elapsedRealtime()
+            if (ok) {
+                lastRefreshOkAt = SystemClock.elapsedRealtime()
+                lastRefreshFailedAt = -REFRESH_COALESCE_MS
+            } else lastRefreshFailedAt = SystemClock.elapsedRealtime()
             ok
         }
     }
@@ -1089,6 +1094,7 @@ class KrespotConnect(private val context: Context) {
         holdsStream = false
         activeSince = 0L
         lastRefreshOkAt = 0L
+        lastRefreshFailedAt = -REFRESH_COALESCE_MS
         if (!keepDeviceId) Device.forget(context)
         LanDiscovery.stop()
         log.i("reset, command, cluster and registration dropped${if (keepDeviceId) ", device id kept" else ""}")
