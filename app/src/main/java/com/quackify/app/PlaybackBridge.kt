@@ -170,6 +170,15 @@ class PlaybackBridge(private val context: Context) {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
+    /** Hands a remote device's volume (0..65535) to the connect cluster. */
+    fun setRemoteVolume(deviceId: String, level: Int) {
+        val clamped = level.coerceIn(0, 65535)
+        scope.launch {
+            val ok = runSuspendCatching { connect.setVolumeOn(deviceId, clamped) }.getOrDefault(false)
+            if (!ok) log.w("remote volume: the command for '$deviceId' was refused")
+        }
+    }
+
     private var dealer: Job? = null
 
     private var deviceWatch: Job? = null
