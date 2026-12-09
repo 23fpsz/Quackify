@@ -33,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -307,7 +308,12 @@ fun TrackOptionsSheet(
                 )
             }
 
-            if (onDownload != null && !isEpisode && track.uri.startsWith("spotify:track:")) {
+            // A landed copy in the Local Files index retires the row: a
+            // track that already sits on the device has nothing left to
+            // download, so the door hides instead of inviting a second copy.
+            val registry = TrackDownloads.rememberRegistry(LocalContext.current)
+            val alreadyLocal = registry.any { it.uri == track.uri }
+            if (onDownload != null && !isEpisode && track.uri.startsWith("spotify:track:") && !alreadyLocal) {
                 // The row flips to its cancellation while this very track's
                 // download stands: "Download" for a track at rest, "Cancel
                 // download" for one in flight. The label changes, the slot
