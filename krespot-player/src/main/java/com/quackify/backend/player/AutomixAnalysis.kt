@@ -169,6 +169,7 @@ internal class AutomixAnalysis(private val context: Context) {
         val startedAt = SystemClock.elapsedRealtime()
         val pcm = withContext(Dispatchers.Main) { decodeBenchmarkWindow() } ?: run {
             log.w("automix benchmark: the bundled fixture could not be decoded")
+            benchmarkToast("Automix benchmark\nthe bundled fixture could not be decoded")
             return
         }
         val decodeMs = SystemClock.elapsedRealtime() - startedAt
@@ -207,6 +208,34 @@ internal class AutomixAnalysis(private val context: Context) {
             "automix benchmark kotlin: ${kotlinMs}ms beats=${grid?.beatStarts?.size ?: 0} " +
                 "conf=${grid?.confidence ?: 0.0}"
         )
+        val summary = buildString {
+            append("Automix benchmark")
+            append("\ndecode ${decodeMs}ms")
+            if (analysis != null) {
+                val stages = analysis.stageMs
+                append("\nnative ${"%.0f".format(stages[0])}ms total")
+                append("\nenvelope ${"%.0f".format(stages[1])} tempo ${"%.0f".format(stages[2])} dp+refine ${"%.0f".format(stages[3])}")
+                append("\ndownbeat+energy ${"%.0f".format(stages[4])} tonal ${"%.0f".format(stages[5])} sections ${"%.0f".format(stages[6])}")
+                append("\nvocal ${"%.0f".format(stages[7])} loudness ${"%.0f".format(stages[8])}")
+                append("\nbpm ${"%.1f".format(analysis.bpm)} beats ${analysis.beatStarts.size} lufs ${"%.1f".format(analysis.lufs)}")
+            } else {
+                append("\nnative analysis declined the fixture")
+            }
+            append("\nkotlin ${kotlinMs}ms beats=${grid?.beatStarts?.size ?: 0} conf=${grid?.confidence ?: 0.0}")
+        }
+        benchmarkToast(summary)
+    }
+
+    private fun benchmarkToast(summary: String) {
+        main.post {
+            runSuspendCatching {
+                android.widget.Toast.makeText(
+                    context.applicationContext,
+                    summary,
+                    android.widget.Toast.LENGTH_LONG,
+                ).show()
+            }.onFailure { log.w("automix benchmark toast failed: ${it.message}") }
+        }
     }
 
     private suspend fun decodeBenchmarkWindow(): Pcm? = withContext(Dispatchers.Main) {
