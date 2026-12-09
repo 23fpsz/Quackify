@@ -77,7 +77,9 @@ import com.quackify.compose.theme.EncoreColors
 import com.quackify.compose.theme.EncoreTheme
 import androidx.core.content.FileProvider
 import androidx.core.graphics.createBitmap
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.text.DateFormat
 import java.util.Date
@@ -1038,7 +1040,7 @@ private fun ShareLineSelector(
  * Fires the Android share sheet with the lyric card as a png image (and the
  * lyric text as a fallback for apps that only accept plain text).
  */
-private fun shareLyricCard(
+private suspend fun shareLyricCard(
     context: Context,
     card: Bitmap?,
     lines: List<String>,
@@ -1063,12 +1065,14 @@ private fun shareLyricCard(
         putExtra(Intent.EXTRA_TEXT, text)
     }
     if (card != null) {
-        val shared = runSuspendCatching {
-            val file = File(context.cacheDir, "share/lyric_card.png")
-            file.parentFile?.mkdirs()
-            file.outputStream().use { out -> card.compress(Bitmap.CompressFormat.PNG, 100, out) }
-            FileProvider.getUriForFile(context, context.packageName + ".fileprovider", file)
-        }.getOrNull()
+        val shared = withContext(Dispatchers.Default) {
+            runSuspendCatching {
+                val file = File(context.cacheDir, "share/lyric_card.png")
+                file.parentFile?.mkdirs()
+                file.outputStream().use { out -> card.compress(Bitmap.CompressFormat.PNG, 100, out) }
+                FileProvider.getUriForFile(context, context.packageName + ".fileprovider", file)
+            }.getOrNull()
+        }
         if (shared != null) {
             send.putExtra(Intent.EXTRA_STREAM, shared)
             send.clipData = ClipData.newRawUri("lyric card", shared)
@@ -1077,5 +1081,7 @@ private fun shareLyricCard(
             send.type = "text/plain"
         }
     }
-    runSuspendCatching { context.startActivity(Intent.createChooser(send, context.getString(R.string.share_lyrics))) }
+    withContext(Dispatchers.Main) {
+        runSuspendCatching { context.startActivity(Intent.createChooser(send, context.getString(R.string.share_lyrics))) }
+    }
 }

@@ -487,7 +487,15 @@ internal class WordScaleSegment(
     val isWord: Boolean,
 )
 
-private data class WordFlowState(val started: List<Boolean>, val active: List<Boolean>)
+private class WordFlowState(val started: BooleanArray, val active: BooleanArray) {
+    override fun equals(other: Any?): Boolean {
+        if (this === other) return true
+        if (other !is WordFlowState) return false
+        return started.contentEquals(other.started) && active.contentEquals(other.active)
+    }
+
+    override fun hashCode(): Int = 31 * started.contentHashCode() + active.contentHashCode()
+}
 
 /**
  * The line as word segments with their timings, splitting on the same
@@ -587,12 +595,20 @@ internal fun WordScaleFlowText(
     textAlign: TextAlign = TextAlign.Left,
 ) {
     val flow by remember(segments, positionMs) {
+        val startedBuffers = arrayOf(BooleanArray(segments.size), BooleanArray(segments.size))
+        val activeBuffers = arrayOf(BooleanArray(segments.size), BooleanArray(segments.size))
+        var slot = 0
         derivedStateOf {
             val now = positionMs.value
-            WordFlowState(
-                segments.map { it.isWord && now >= it.startMs },
-                segments.map { it.isWord && now >= it.startMs && now < it.endMs },
-            )
+            val started = startedBuffers[slot]
+            val active = activeBuffers[slot]
+            for (i in segments.indices) {
+                val segment = segments[i]
+                started[i] = segment.isWord && now >= segment.startMs
+                active[i] = segment.isWord && now >= segment.startMs && now < segment.endMs
+            }
+            slot = 1 - slot
+            WordFlowState(started, active)
         }
     }
     FlowRow(

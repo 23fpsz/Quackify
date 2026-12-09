@@ -33,12 +33,9 @@ internal fun Modifier.miniMeshShimmer(
     if (w <= 0f || h <= 0f) return@drawBehind
 
     val t = clock.value
-    val poolColors = listOf(palette.base, palette.accent, palette.glow, dominantColor)
-
-    val luma = poolColors.map {
-        0.299f * it.red + 0.587f * it.green + 0.114f * it.blue
-    }.average().toFloat()
-    val bright = luma > 0.66f
+    val pools = meshPools(palette, dominantColor)
+    val poolColors = pools.colors
+    val bright = pools.luma > 0.66f
 
     // The same baked falloff the fullscreen pools read: the mask carries
     // the banding cure, the tint the colour, the draw alpha the bloom.
