@@ -613,12 +613,7 @@ object YtMusicStreams {
                 }
                 val askSegments = asking.split(DASH_SEGMENT)
                 if (askSegments.size > 1) {
-                    val marks = askSegments.drop(1).flatMap { segment ->
-                        segment.split(WHITESPACE)
-                            .map { it.replace(NON_ALNUM, "") }
-                            .filter { it in VERSION_WORDS }
-                    }
-                    asking = askSegments.first() + " " + marks.joinToString(" ")
+                    asking = askSegments.joinToString(" ")
                 }
                 var words = text.split(WHITESPACE)
                     .map { it.replace(NON_ALNUM, "") }
