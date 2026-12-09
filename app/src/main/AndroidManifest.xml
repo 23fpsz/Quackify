@@ -148,6 +148,9 @@
             <intent-filter>
                 <action android:name="android.media.browse.MediaBrowserService" />
                 <action android:name="android.intent.action.MEDIA_BUTTON" />
+                <action android:name="com.quackify.app.CLEAR_APP_CACHE" />
+                <action android:name="com.quackify.app.REFRESH_LOUDNESS" />
+                <action android:name="com.quackify.app.REFRESH_TRANSITION" />
             </intent-filter>
         </service>
 
