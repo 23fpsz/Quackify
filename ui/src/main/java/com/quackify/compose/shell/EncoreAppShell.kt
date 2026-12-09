@@ -292,6 +292,8 @@ fun EncoreAppShell(
     queueEditResult: QueueEditResult = QueueEditResult(),
     licenceRateLimitedSignal: Int = 0,
     lockedStreamFailedSignal: Int = 0,
+    automixBenchmark: com.quackify.backend.player.AutomixBenchmarkResult? = null,
+    onAutomixBenchmarkDismissed: () -> Unit = {},
     playAllBuildingSignal: Int = 0,
     playAllEmptySignal: Int = 0,
     isComposeUiEnabled: Boolean = true,
@@ -1496,6 +1498,16 @@ fun EncoreAppShell(
         }
         ShellSheetsHost(env = hosts.sheets())
         ShellOverlaysHost(env = hosts.overlays())
+
+        // The armed benchmark's answer arrives whenever the fixture's run
+        // lands, not when the shell composes, so the sheet hangs on the
+        // result itself and leaves once it is consumed.
+        automixBenchmark?.let { benchmark ->
+            com.quackify.compose.sheets.AutomixBenchmarkSheet(
+                result = benchmark,
+                onDismiss = onAutomixBenchmarkDismissed,
+            )
+        }
 
         AnimatedVisibility(
             visible = flags.isLogcatOpen,
