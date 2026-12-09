@@ -728,6 +728,8 @@ internal fun MainActivity.ShellAppHostSection(
     queueEditResult = bridge.queueEditResult,
     licenceRateLimitedSignal = bridge.licenceRateLimitedSignal,
     lockedStreamFailedSignal = bridge.lockedStreamFailedSignal,
+    automixBenchmark = bridge.benchmarkResult,
+    onAutomixBenchmarkDismissed = { bridge.consumeBenchmarkResult() },
     playAllBuildingSignal = playAllBuildingSignal,
     playAllEmptySignal = playAllEmptySignal,
         nowPlayingArtistBio = nowPlayingArtist?.biography.orEmpty(),

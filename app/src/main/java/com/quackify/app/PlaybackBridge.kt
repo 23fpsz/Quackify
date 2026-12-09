@@ -55,6 +55,7 @@ import com.quackify.backend.library.TrackSource
 import com.quackify.backend.model.ConnectDevice
 import com.quackify.backend.model.DeviceKind
 import com.quackify.backend.player.AudioPipelineSnapshot
+import com.quackify.backend.player.AutomixBenchmarkResult
 import com.quackify.backend.player.KrespotPlayer
 import com.quackify.backend.player.PlayerEvent
 import com.quackify.backend.player.PlayerState
@@ -726,6 +727,15 @@ class PlaybackBridge(private val context: Context) {
      * where the lock that failed is one tap away from being lifted. */
     var lockedStreamFailedSignal by mutableStateOf(0)
         private set
+
+    /** The armed benchmark's answer for this boot, shown as a sheet by the
+     * shell and cleared once that sheet leaves. */
+    var benchmarkResult by mutableStateOf<AutomixBenchmarkResult?>(null)
+        private set
+
+    fun consumeBenchmarkResult() {
+        benchmarkResult = null
+    }
 
     val progress = PlaybackProgress()
 
@@ -1518,6 +1528,9 @@ class PlaybackBridge(private val context: Context) {
                 if (StreamSources.locked(context) != null) lockedStreamFailedSignal++
                 else licenceRateLimitedSignal++
             }
+        }
+        player.onBenchmarkResult = { result ->
+            scope.launch { benchmarkResult = result }
         }
         player.warm()
         if (autoplayOnStartup) {

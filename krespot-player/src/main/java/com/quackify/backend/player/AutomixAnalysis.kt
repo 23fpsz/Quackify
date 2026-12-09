@@ -162,15 +162,15 @@ internal class AutomixAnalysis(private val context: Context) {
      * bundled fixture decodes through the same muted tap the real windows
      * ride, then the native core and the old Kotlin analyzer each get the
      * same window and answer with their per-stage milliseconds over the
-     * player log channel, one shot per arm.
+     * player log channel, one shot per arm. The structured answer rides
+     * back to the caller so the sheet can show what the log already said.
      */
-    suspend fun runBenchmarkIfArmed() {
-        if (!AutomixToggles.consumeBenchmark(context)) return
+    suspend fun runBenchmarkIfArmed(): AutomixBenchmarkResult? {
+        if (!AutomixToggles.consumeBenchmark(context)) return null
         val startedAt = SystemClock.elapsedRealtime()
         val pcm = withContext(Dispatchers.Main) { decodeBenchmarkWindow() } ?: run {
             log.w("automix benchmark: the bundled fixture could not be decoded")
-            benchmarkToast("Automix benchmark\nthe bundled fixture could not be decoded")
-            return
+            return AutomixBenchmarkResult(null, null, null, 0, 0.0)
         }
         val decodeMs = SystemClock.elapsedRealtime() - startedAt
         val durationSec = pcm.samples.size.toDouble() / pcm.rate
@@ -208,34 +208,17 @@ internal class AutomixAnalysis(private val context: Context) {
             "automix benchmark kotlin: ${kotlinMs}ms beats=${grid?.beatStarts?.size ?: 0} " +
                 "conf=${grid?.confidence ?: 0.0}"
         )
-        val summary = buildString {
-            append("Automix benchmark")
-            append("\ndecode ${decodeMs}ms")
-            if (analysis != null) {
-                val stages = analysis.stageMs
-                append("\nnative ${"%.0f".format(stages[0])}ms total")
-                append("\nenvelope ${"%.0f".format(stages[1])} tempo ${"%.0f".format(stages[2])} dp+refine ${"%.0f".format(stages[3])}")
-                append("\ndownbeat+energy ${"%.0f".format(stages[4])} tonal ${"%.0f".format(stages[5])} sections ${"%.0f".format(stages[6])}")
-                append("\nvocal ${"%.0f".format(stages[7])} loudness ${"%.0f".format(stages[8])}")
-                append("\nbpm ${"%.1f".format(analysis.bpm)} beats ${analysis.beatStarts.size} lufs ${"%.1f".format(analysis.lufs)}")
-            } else {
-                append("\nnative analysis declined the fixture")
-            }
-            append("\nkotlin ${kotlinMs}ms beats=${grid?.beatStarts?.size ?: 0} conf=${grid?.confidence ?: 0.0}")
-        }
-        benchmarkToast(summary)
-    }
-
-    private fun benchmarkToast(summary: String) {
-        main.post {
-            runSuspendCatching {
-                android.widget.Toast.makeText(
-                    context.applicationContext,
-                    summary,
-                    android.widget.Toast.LENGTH_LONG,
-                ).show()
-            }.onFailure { log.w("automix benchmark toast failed: ${it.message}") }
-        }
+        return AutomixBenchmarkResult(
+            decodeMs,
+            analysis?.let {
+                AutomixBenchmarkResult.Native(
+                    it.stageMs, it.bpm, it.beatStarts.size, it.keyIndex, it.lufs,
+                )
+            },
+            kotlinMs,
+            grid?.beatStarts?.size ?: 0,
+            grid?.confidence ?: 0.0,
+        )
     }
 
     private suspend fun decodeBenchmarkWindow(): Pcm? = withContext(Dispatchers.Main) {

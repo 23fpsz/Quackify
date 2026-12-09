@@ -225,6 +225,12 @@ class KrespotPlayer(private val context: Context) {
     @Volatile
     var onLicenceRateLimited: (() -> Unit)? = null
 
+    /** Delivers the armed benchmark's structured answer once the run lands,
+     * so the layer above can answer with the result sheet instead of the
+     * old Android toast. */
+    @Volatile
+    var onBenchmarkResult: ((AutomixBenchmarkResult) -> Unit)? = null
+
     @Volatile
     private var licenceRetrying = false
 
@@ -235,7 +241,10 @@ class KrespotPlayer(private val context: Context) {
     private var transportDivertUri: String? = null
 
     init {
-        scope.launch { automixAnalysis.runBenchmarkIfArmed() }
+        scope.launch {
+            val benchmark = automixAnalysis.runBenchmarkIfArmed()
+            if (benchmark != null) onBenchmarkResult?.invoke(benchmark)
+        }
         LicenseGate.onOpen = {
             val track = licencePending ?: refused
             if (track != null) {
