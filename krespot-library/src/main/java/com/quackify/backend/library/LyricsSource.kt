@@ -35,9 +35,15 @@ object LyricsSource {
 
     private const val SPCLIENT = "https://spclient.wg.spotify.com"
 
+    private data class MissingKey(val epoch: Long, val uri: String)
+    private val missing = LinkedHashMap<MissingKey, Long>()
+
     suspend fun lyrics(context: Context, trackUri: String): TrackLyrics? {
         val id = trackUri.substringAfterLast(":", "")
         if (!trackUri.startsWith("spotify:track:") || id.isBlank()) return null
+        val key = MissingKey(com.quackify.backend.core.auth.AccountEpoch.current(), trackUri)
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (synchronized(missing) { (missing[key] ?: 0L) > now }) return null
         val token = EncoreAuth.token(context)
         if (token.isBlank()) {
             log.w("lyrics: no token")
@@ -46,7 +52,13 @@ object LyricsSource {
         val url = "$SPCLIENT/color-lyrics/v2/track/$id" +
             "?format=json&vocalRemoval=false&market=from_token"
         val response = Net.get(url, spHeaders(context), "lyrics") ?: return null
+        if (key.epoch != com.quackify.backend.core.auth.AccountEpoch.current()) return null
         if (!response.ok) {
+            if (response.code == 404) synchronized(missing) {
+                missing.entries.removeAll { it.key.epoch != key.epoch || it.value <= now }
+                missing[key] = android.os.SystemClock.elapsedRealtime() + 300_000L
+                while (missing.size > 256) missing.remove(missing.keys.first())
+            }
             log.w("lyrics $id http ${response.code}")
             return null
         }
@@ -69,6 +81,7 @@ object LyricsSource {
         val provider = node.optString("provider")
         val colors = response.json()?.optJSONObject("colors")
         log.i("lyrics $id lines=${parsed.size} synced=$synced provider='$provider'")
+        if (key.epoch != com.quackify.backend.core.auth.AccountEpoch.current()) return null
         return TrackLyrics(
             lines = parsed,
             provider = provider,
