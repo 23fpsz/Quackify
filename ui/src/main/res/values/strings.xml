@@ -976,8 +976,8 @@
     <string name="cache_clear_failed">Couldn\'t clear the cache</string>
     <string name="storage">Storage</string>
     <string name="clear_all_app_cache">Clear all app cache</string>
-    <string name="clear_all_app_cache_subtitle">Wipes the offline songs, buffers, translations, analysis answers and pending update downloads the app keeps</string>
-    <string name="clear_all_app_cache_body">Every cache the app keeps on this device will be removed — offline song copies, audio buffers, lyrics translations, analysis answers, artwork and the update downloads waiting to be installed. What is still needed re-downloads as you listen, and the app restarts once the sweep is done. Your Local Files downloads, playlists and settings are untouched.</string>
+    <string name="clear_all_app_cache_subtitle">Wipes the offline songs, buffers, translations, analysis answers, pending update downloads and webview caches the app keeps</string>
+    <string name="clear_all_app_cache_body">Every cache the app keeps on this device will be removed — offline song copies, audio buffers, lyrics translations, analysis answers, artwork, the update downloads waiting to be installed and the page caches the login and Discord login webviews keep. What is still needed re-downloads as you listen, and the app restarts once the sweep is done. Your Local Files downloads, playlists, settings and webview sign-in sessions are untouched.</string>
     <string name="pure_black_mode">Pure black mode</string>
     <string name="pure_black_mode_subtitle">A true black background that turns pixels off on AMOLED displays</string>
     <string name="hide_blocked_artists">Hide blocked artists</string>
