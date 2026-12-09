@@ -181,6 +181,9 @@ object TrackDownloads {
     /** The uri of the flight the gate is currently transferring, if any. */
     val active: StateFlow<String?> = activeFlight.asStateFlow()
 
+    /** Whether a name is one of the .lrc lyrics files the folder keeps beside its tracks. */
+    private fun isLyricFile(name: String): Boolean = name.endsWith(".lrc", ignoreCase = true)
+
     /** Brings the persisted registry in once per process; safe to call often. */
     fun load(context: Context) {
         synchronized(loadLock) {
@@ -212,7 +215,7 @@ object TrackDownloads {
                     }
                 }
             }.getOrDefault(emptyList())
-            landed.value = entries.map { entry ->
+            landed.value = entries.filterNot { isLyricFile(it.fileName) }.map { entry ->
                 if (entry.artist.isBlank()) {
                     val base = entry.fileName.substringBeforeLast('.')
                     val parsed = parseArtistTitle(base)
@@ -676,7 +679,7 @@ object TrackDownloads {
                             val rowId = moving.getLong(0)
                             val name = moving.getString(1).orEmpty()
                             val path = moving.getString(2).orEmpty()
-                            if (name.isBlank()) continue
+                            if (name.isBlank() || isLyricFile(name)) continue
                             if (landed.value.any { it.fileName == name || (path.isNotBlank() && it.filePath == path) }) {
                                 known++
                                 continue
@@ -726,6 +729,7 @@ object TrackDownloads {
             .getOrDefault(emptyList())
         var restored = 0
         files.forEach { file ->
+            if (isLyricFile(file.name)) return@forEach
             if (landed.value.any { it.fileName == file.name || it.filePath == file.absolutePath }) return@forEach
             val meta = readAudioMeta(context, Uri.fromFile(file), file.name)
             landed.value = landed.value + LocalFileEntry(
