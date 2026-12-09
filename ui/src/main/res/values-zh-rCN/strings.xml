@@ -548,6 +548,12 @@
     <string name="local_file_deleted">本地文件已删除</string>
     <string name="local_file_delete_failed">无法删除本地文件</string>
     <string name="local_file_play_failed">无法播放此文件——它可能已丢失或访问权限被撤销。请尝试重新导入。</string>
+    <string name="clear_unused_local_files">清除未使用的文件</string>
+    <string name="clear_unused_local_files_message">清扫本地文件中不再被使用的内容——没有对应曲目的歌词文件、索引已不再登记的曲目和零字节残留文件。其他内容保持原样。</string>
+    <string name="unused_files_cleared">已移除 %1$d 个未使用文件</string>
+    <string name="reset_local_files">重置本地文件</string>
+    <string name="reset_local_files_message">将本地文件重置为初始状态——所有条目、文件夹中的全部音频和歌词文件以及由此创建的播放列表。这些内容都无法恢复。</string>
+    <string name="local_files_reset">本地文件已重置</string>
     <string name="downloads_channel_name">下载</string>
     <string name="download_complete">下载完成</string>
     <string name="download_failed">下载失败</string>
@@ -859,6 +865,10 @@
     <string name="clear_cache">清除缓存</string>
     <string name="cache_cleared">已清除缓存</string>
     <string name="cache_clear_failed">无法清除缓存</string>
+    <string name="storage">存储空间</string>
+    <string name="clear_all_app_cache">清除全部应用缓存</string>
+    <string name="clear_all_app_cache_subtitle">清除应用保存的离线歌曲、缓冲、翻译、分析结果、待处理的更新下载和 WebView 缓存</string>
+    <string name="clear_all_app_cache_body">应用在这台设备上保存的所有缓存都将被清除——离线歌曲副本、音频缓冲、歌词翻译、分析结果、封面、等待安装的更新下载，以及登录 WebView 和 Discord 登录 WebView 保存的页面缓存。仍然需要的内容会在收听时重新下载，清理完成后应用会重启。你的本地文件下载、播放列表、设置和 WebView 登录会话不受影响。</string>
     <string name="jump_to_best_part">最佳部分</string>
     <string name="best_part_jump">跳到歌曲的最佳部分</string>
     <string name="best_part_jump_desc">在播放器中显示按钮，可跳到歌曲中被重播最多的段落</string>
@@ -1053,4 +1063,13 @@
     <string name="local_files_all_formats">所有格式</string>
     <string name="local_files_no_matches">没有符合当前筛选条件的内容</string>
     <string name="local_files_header_count">%1$d 个文件 • %2$s</string>
+    <string name="realtime_connect_sync">Connect 实时同步</string>
+    <string name="realtime_connect_sync_subtitle">在 Spotify Connect 设备间实时同步播放队列、随机播放顺序和播放状态</string>
+    <string name="broadcast_device_name">广播设备名称</string>
+    <string name="broadcast_device_name_desc">在其他 Spotify Connect 设备上显示的名称</string>
+    <string name="broadcast_name_default">默认</string>
+    <string name="broadcast_name_custom">自定义</string>
+    <string name="broadcast_name_model">型号</string>
+    <string name="broadcast_name_dialog_title">自定义设备名称</string>
+    <string name="broadcast_name_dialog_hint">输入设备名称</string>
 </resources>

@@ -548,6 +548,12 @@
     <string name="local_file_deleted">ローカルファイルを削除しました</string>
     <string name="local_file_delete_failed">ローカルファイルを削除できませんでした</string>
     <string name="local_file_play_failed">このファイルを再生できませんでした。見つからないか、アクセスが取り消された可能性があります。再インポートしてください。</string>
+    <string name="clear_unused_local_files">未使用のファイルを削除</string>
+    <string name="clear_unused_local_files_message">ローカルファイルから使われていないものを一掃します — 対応するトラックのない歌詞ファイル、インデックスに残っていないトラック、0 バイトの残り物。その他はそのまま残ります。</string>
+    <string name="unused_files_cleared">未使用のファイルを %1$d 件削除しました</string>
+    <string name="reset_local_files">ローカルファイルをリセット</string>
+    <string name="reset_local_files_message">ローカルファイルを初期状態に戻します — すべてのエントリ、フォルダ内の音声ファイルと歌詞ファイル、そこから作成したプレイリスト。元に戻すことはできません。</string>
+    <string name="local_files_reset">ローカルファイルをリセットしました</string>
     <string name="downloads_channel_name">ダウンロード</string>
     <string name="download_complete">ダウンロード完了</string>
     <string name="download_failed">ダウンロードに失敗しました</string>
@@ -859,6 +865,10 @@
     <string name="clear_cache">キャッシュを削除</string>
     <string name="cache_cleared">キャッシュを削除しました</string>
     <string name="cache_clear_failed">キャッシュを削除できませんでした</string>
+    <string name="storage">ストレージ</string>
+    <string name="clear_all_app_cache">アプリのキャッシュをすべて削除</string>
+    <string name="clear_all_app_cache_subtitle">アプリが保持するオフライン楽曲、バッファ、翻訳、分析結果、保留中のアップデートのダウンロード、WebView のキャッシュを削除します</string>
+    <string name="clear_all_app_cache_body">この端末でアプリが保持するすべてのキャッシュが削除されます — オフラインの楽曲コピー、オーディオバッファ、歌詞の翻訳、分析結果、アートワーク、インストール待ちのアップデート、そしてログイン用 WebView と Discord ログイン用 WebView が保持するページキャッシュ。必要なものは再生しながら再ダウンロードされ、整理が終わるとアプリが再起動します。ローカルファイルのダウンロード、プレイリスト、設定、WebView のログインセッションは影響を受けません。</string>
     <string name="jump_to_best_part">ベストパート</string>
     <string name="best_part_jump">楽曲のベストパートへスキップ</string>
     <string name="best_part_jump_desc">再生画面にボタンを表示し、楽曲の中で最もリプレイされる区間へスキップします</string>
@@ -1053,4 +1063,13 @@
     <string name="local_files_all_formats">すべての形式</string>
     <string name="local_files_no_matches">現在のフィルターに一致するものはありません</string>
     <string name="local_files_header_count">%1$d ファイル • %2$s</string>
+    <string name="realtime_connect_sync">リアルタイム Connect 同期</string>
+    <string name="realtime_connect_sync_subtitle">Spotify Connect デバイス間でキュー、シャッフルの順序、再生状態をリアルタイムに同期します</string>
+    <string name="broadcast_device_name">ブロードキャストするデバイス名</string>
+    <string name="broadcast_device_name_desc">他の Spotify Connect デバイスに表示される名前</string>
+    <string name="broadcast_name_default">デフォルト</string>
+    <string name="broadcast_name_custom">カスタム</string>
+    <string name="broadcast_name_model">モデル</string>
+    <string name="broadcast_name_dialog_title">カスタムデバイス名</string>
+    <string name="broadcast_name_dialog_hint">デバイス名を入力</string>
 </resources>

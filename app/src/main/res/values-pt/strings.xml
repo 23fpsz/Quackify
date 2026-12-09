@@ -1,6 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="custom_spdc_startup_toast">Sessão sp_dc personalizada em uso (%1$d bytes)</string>
+    <string name="sp_dc_startup_checking">Verificando a sessão sp_dc personalizada…</string>
+    <string name="sp_dc_invalid_eyebrow">Sessão inválida</string>
+    <string name="sp_dc_invalid_title">Essa sp_dc não é mais válida</string>
+    <string name="sp_dc_invalid_body">A sp_dc personalizada guardada em Configurações &gt; Depuração foi rejeitada pelo servidor, então o app não consegue entrar com ela.</string>
+    <string name="sp_dc_invalid_login">Entrar novamente</string>
     <string name="widget_4x1_desc">Barra de reprodução com capa, curtir e controles</string>
     <string name="widget_3x2_desc">Cartão de reprodução com capa, progresso e controles</string>
     <string name="widget_3x3_desc">Cartão de reprodução grande com capa grande e controles</string>

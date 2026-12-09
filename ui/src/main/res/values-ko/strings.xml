@@ -548,6 +548,12 @@
     <string name="local_file_deleted">로컬 파일이 삭제되었습니다</string>
     <string name="local_file_delete_failed">로컬 파일을 삭제하지 못했습니다</string>
     <string name="local_file_play_failed">이 파일을 재생할 수 없어요. 없어졌거나 접근 권한이 취소되었을 수 있어요. 다시 가져와 주세요.</string>
+    <string name="clear_unused_local_files">사용하지 않는 파일 삭제</string>
+    <string name="clear_unused_local_files_message">로컬 파일에서 더 이상 쓰이지 않는 것을 정리합니다 — 해당 트랙 없는 가사 파일, 인덱스에 더 이상 없는 트랙, 0바이트 찌꺼기. 나머지는 그대로 남습니다.</string>
+    <string name="unused_files_cleared">사용하지 않는 파일 %1$d개를 삭제했습니다</string>
+    <string name="reset_local_files">로컬 파일 초기화</string>
+    <string name="reset_local_files_message">로컬 파일을 처음 상태로 되돌립니다 — 모든 항목, 폴더의 오디오·가사 파일, 그것으로 만든 플레이리스트. 다시 돌아오지 않습니다.</string>
+    <string name="local_files_reset">로컬 파일이 초기화되었습니다</string>
     <string name="downloads_channel_name">다운로드</string>
     <string name="download_complete">다운로드 완료</string>
     <string name="download_failed">다운로드 실패</string>
@@ -859,6 +865,10 @@
     <string name="clear_cache">캐시 지우기</string>
     <string name="cache_cleared">캐시가 삭제되었습니다</string>
     <string name="cache_clear_failed">캐시를 삭제하지 못했습니다</string>
+    <string name="storage">저장 공간</string>
+    <string name="clear_all_app_cache">앱 캐시 전체 삭제</string>
+    <string name="clear_all_app_cache_subtitle">앱이 보관하는 오프라인 곡, 버퍼, 번역, 분석 결과, 대기 중인 업데이트 다운로드, 웹뷰 캐시를 지웁니다</string>
+    <string name="clear_all_app_cache_body">이 기기에서 앱이 보관하는 모든 캐시가 삭제됩니다 — 오프라인 곡 사본, 오디오 버퍼, 가사 번역, 분석 결과, 아트워크, 설치를 기다리는 업데이트 다운로드, 그리고 로그인 WebView와 Discord 로그인 WebView가 보관하는 페이지 캐시. 여전히 필요한 것은 감상하면서 다시 다운로드되며, 정리가 끝나면 앱이 재시작됩니다. 로컬 파일 다운로드, 플레이리스트, 설정, WebView 로그인 세션은 그대로 남습니다.</string>
     <string name="jump_to_best_part">베스트 파트</string>
     <string name="best_part_jump">노래의 베스트 파트로 건너뛰기</string>
     <string name="best_part_jump_desc">플레이어에 버튼을 표시해 노래에서 가장 많이 반복 재생되는 구간으로 건너뜁니다</string>
@@ -1053,4 +1063,13 @@
     <string name="local_files_all_formats">모든 형식</string>
     <string name="local_files_no_matches">현재 필터와 일치하는 항목이 없어요</string>
     <string name="local_files_header_count">파일 %1$d개 • %2$s</string>
+    <string name="realtime_connect_sync">실시간 Connect 동기화</string>
+    <string name="realtime_connect_sync_subtitle">Spotify Connect 기기 간에 대기열, 셔플 순서, 재생 상태를 실시간으로 동기화합니다</string>
+    <string name="broadcast_device_name">브로드캐스트 기기 이름</string>
+    <string name="broadcast_device_name_desc">다른 Spotify Connect 기기에 표시되는 이름</string>
+    <string name="broadcast_name_default">기본값</string>
+    <string name="broadcast_name_custom">커스텀</string>
+    <string name="broadcast_name_model">모델</string>
+    <string name="broadcast_name_dialog_title">커스텀 기기 이름</string>
+    <string name="broadcast_name_dialog_hint">기기 이름 입력</string>
 </resources>
