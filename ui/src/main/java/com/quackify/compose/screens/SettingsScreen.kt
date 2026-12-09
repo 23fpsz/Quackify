@@ -1762,21 +1762,11 @@ fun SettingsScreen(
                     item {
                         SettingsSectionHeader(title = stringResource(R.string.tools))
                         // The tools run alphabetically, A-Z, like the other
-                        // settings lists.
-                        // The door reads as destructive only while it can
-                        // actually hand something over: the title stays red
-                        // on an exportable session and the whole row greys
-                        // out and goes inert otherwise.
+                        // settings lists, with the two sp_dc account doors
+                        // pinned to the bottom of the section.
                         val customSpDcLength = remember(spDcRevision) {
                             EncoreAuth.customSpDcLength(context)
                         }
-                        SettingsCategoryRow(
-                            title = stringResource(R.string.export_my_sp_dc),
-                            description = stringResource(R.string.export_my_sp_dc_subtitle),
-                            onClick = { spDcExportWarnOpen = true },
-                            enabled = spDcExportable,
-                            titleColor = if (spDcExportable) EncoreColors.Error else null
-                        )
                         // The layout picker wears the category look too, but
                         // answers with the current value where its neighbours
                         // carry a chevron.
@@ -1854,24 +1844,6 @@ fun SettingsScreen(
                                 }
                             )
                         }
-                        // When a custom sp_dc is installed the subtitle says
-                        // so — with the cookie's length in bytes, never its
-                        // value — so the debug door keeps reminding the
-                        // tinkerer what session they are actually running on.
-                        SettingsCategoryRow(
-                            title = stringResource(R.string.sign_in_with_sp_dc),
-                            description = if (customSpDcLength > 0) {
-                                stringResource(R.string.sp_dc_installed_subtitle, customSpDcLength)
-                            } else {
-                                stringResource(R.string.sign_in_with_sp_dc_subtitle)
-                            },
-                            descriptionColor = if (customSpDcLength > 0) {
-                                EncoreColors.Green
-                            } else {
-                                null
-                            },
-                            onClick = { spDcDialogOpen = true }
-                        )
                         SettingsCategoryRow(
                             title = stringResource(R.string.debug_spdc_preview),
                             description = stringResource(R.string.debug_spdc_preview_subtitle),
@@ -1911,6 +1883,35 @@ fun SettingsScreen(
                                     )
                                 }
                             }
+                        )
+                        // When a custom sp_dc is installed the subtitle says
+                        // so — with the cookie's length in bytes, never its
+                        // value — so the debug door keeps reminding the
+                        // tinkerer what session they are actually running on.
+                        SettingsCategoryRow(
+                            title = stringResource(R.string.sign_in_with_sp_dc),
+                            description = if (customSpDcLength > 0) {
+                                stringResource(R.string.sp_dc_installed_subtitle, customSpDcLength)
+                            } else {
+                                stringResource(R.string.sign_in_with_sp_dc_subtitle)
+                            },
+                            descriptionColor = if (customSpDcLength > 0) {
+                                EncoreColors.Green
+                            } else {
+                                null
+                            },
+                            onClick = { spDcDialogOpen = true }
+                        )
+                        // The door reads as destructive only while it can
+                        // actually hand something over: the title stays red
+                        // on an exportable session and the whole row greys
+                        // out and goes inert otherwise.
+                        SettingsCategoryRow(
+                            title = stringResource(R.string.export_my_sp_dc),
+                            description = stringResource(R.string.export_my_sp_dc_subtitle),
+                            onClick = { spDcExportWarnOpen = true },
+                            enabled = spDcExportable,
+                            titleColor = if (spDcExportable) EncoreColors.Error else null
                         )
                     }
                 }
