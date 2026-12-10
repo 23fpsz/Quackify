@@ -1,11 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="app_name">Quackify</string>
     <string name="custom_spdc_startup_toast">正在使用自定义 sp_dc 会话（%1$d 字节）</string>
     <string name="sp_dc_startup_checking">正在检查自定义 sp_dc 会话…</string>
     <string name="sp_dc_invalid_eyebrow">会话已失效</string>
     <string name="sp_dc_invalid_title">该 sp_dc 已不再有效</string>
     <string name="sp_dc_invalid_body">“设置 &gt; 调试”中保存的自定义 sp_dc 被服务器拒绝，应用无法使用它登录。</string>
     <string name="sp_dc_invalid_login">重新登录</string>
+    <string name="widget_4x1_label">Quackify 4x1</string>
+    <string name="widget_3x2_label">Quackify 3x2</string>
+    <string name="widget_3x3_label">Quackify 3x3</string>
     <string name="widget_4x1_desc">带封面、收藏和控件的播放栏</string>
     <string name="widget_3x2_desc">带封面、进度和控件的播放卡片</string>
     <string name="widget_3x3_desc">带大封面和控件的大型播放卡片</string>

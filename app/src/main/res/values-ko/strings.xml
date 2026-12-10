@@ -1,11 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="app_name">Quackify</string>
     <string name="custom_spdc_startup_toast">커스텀 sp_dc 세션으로 실행 중(%1$d바이트)</string>
     <string name="sp_dc_startup_checking">커스텀 sp_dc 세션을 확인하는 중…</string>
     <string name="sp_dc_invalid_eyebrow">세션이 유효하지 않습니다</string>
     <string name="sp_dc_invalid_title">이 sp_dc는 더 이상 유효하지 않습니다</string>
     <string name="sp_dc_invalid_body">설정 &gt; 디버그에 저장된 커스텀 sp_dc가 서버에서 거부되어 앱이 이걸로 로그인할 수 없습니다.</string>
     <string name="sp_dc_invalid_login">다시 로그인</string>
+    <string name="widget_4x1_label">Quackify 4x1</string>
+    <string name="widget_3x2_label">Quackify 3x2</string>
+    <string name="widget_3x3_label">Quackify 3x3</string>
     <string name="widget_4x1_desc">커버, 좋아요 및 컨트롤이 있는 재생 바</string>
     <string name="widget_3x2_desc">커버, 진행률 및 컨트롤이 있는 재생 카드</string>
     <string name="widget_3x3_desc">큰 커버와 컨트롤이 있는 대형 재생 카드</string>
