@@ -499,7 +499,7 @@ internal class CrossfadeEngine(
         val newUri = armed?.item?.mediaId.orEmpty()
         handedOff = true
         onHandoff(out, into, newUri, armed?.durationMs ?: 0L)
-        onEvent(PlayerEvent.Ended(oldUri))
+        if (oldUri != newUri) onEvent(PlayerEvent.Ended(oldUri))
         onEvent(PlayerEvent.Started(newUri))
     }
 
