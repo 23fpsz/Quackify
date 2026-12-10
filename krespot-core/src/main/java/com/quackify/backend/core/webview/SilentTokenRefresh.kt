@@ -29,6 +29,7 @@ import android.widget.FrameLayout
 import com.quackify.backend.core.auth.EncoreAuth
 import com.quackify.backend.core.auth.WebToken
 import com.quackify.backend.core.net.Net
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
@@ -155,6 +156,8 @@ object SilentTokenRefresh {
             }
             log.w("no fresh token after ${TIMEOUT_MS}ms ($reason)")
             return false
+        } catch (cancellation: CancellationException) {
+            throw cancellation
         } catch (t: Throwable) {
             log.w("refresh failed ($reason)", t)
             return false
