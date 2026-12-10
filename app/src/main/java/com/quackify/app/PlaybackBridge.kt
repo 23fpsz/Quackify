@@ -387,6 +387,24 @@ class PlaybackBridge(private val context: Context) {
         gaplessQueuedUri = next.uri
         log.i("gapless: '${next.uri.takeLast(12)}' handed to the engine behind the current track")
     }
+
+    /**
+     * The repeat mode moved under the live track: the armed handover was
+     * planned under the old mode, and at the track's end the pre-queued
+     * item takes over without consulting advance()'s repeat check, so the
+     * mode stayed a track behind until the next track change re-planned it.
+     * Drop the armed item and plan it again under the new mode; one that
+     * lands late or fails leaves nothing armed, and the normal advance
+     * honors the mode instead.
+     */
+    private fun replanGaplessNext() {
+        val current = state.trackUri
+        if (current.isBlank()) return
+        player.clearQueuedNext()
+        gaplessQueuedUri = ""
+        queueGaplessNext(current)
+    }
+
     private var autoplayPending: Boolean = false
     private var autoplayArmedAt: Long = 0L
 
@@ -2964,6 +2982,7 @@ class PlaybackBridge(private val context: Context) {
         publishModes()
         if (!remotePlayer && player.hasSource) {
             publishLocalFromEngine()
+            replanGaplessNext()
         }
         delay(MODE_SETTLE_MS.milliseconds)
         runSuspendCatching { connect.refreshCluster() }
@@ -3471,6 +3490,7 @@ class PlaybackBridge(private val context: Context) {
         publishModes()
         if (!remotePlayer && player.hasSource) {
             publishLocalFromEngine()
+            replanGaplessNext()
         }
         delay(MODE_SETTLE_MS.milliseconds)
         runSuspendCatching { connect.refreshCluster() }
@@ -4050,8 +4070,11 @@ class PlaybackBridge(private val context: Context) {
         if (videoActive()) return
         val rows = localQueueRows
         val at = rows.indexOfFirst { it.uri == currentUri }
-        if (at < 0 || at + 1 >= rows.size) return
-        val next = rows[at + 1]
+        if (at < 0) return
+        // advanceLocal replays the row under repeat one; pre-queue the row
+        // itself so that ending is seamless instead of a restart.
+        val next = if (state.repeatMode == RepeatMode.REPEAT_ONE) rows[at]
+            else rows.getOrNull(at + 1) ?: return
         val source = TrackDownloads.playableSource(context, next) ?: run {
             log.i("seamless: '${next.fileName}' no longer opens, nothing pre-queued")
             return
