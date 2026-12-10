@@ -178,8 +178,10 @@ internal object AutomixNative {
             cursor += count
             return slice
         }
-        val sectionStarts = take(nSections)
-        val sectionLabels = take(nSections).map { it.toInt() }.toIntArray()
+        // The takes mirror the native packer's order exactly — beats, bars,
+        // energy quarter, energy bar, phrases, vocal, onset, then the two
+        // section arrays last. Taking the sections first used to shift every
+        // curve by 2*nSections doubles whenever the sections toggle was on.
         return WindowAnalysis(
             status = packed[0].toInt(),
             bpm = packed[2],
@@ -196,8 +198,8 @@ internal object AutomixNative {
             keyConfidence = packed[17],
             vocalPerBar = take(nVocalBars),
             onsetPerBeat = take(nOnsetBeats),
-            sectionStarts = sectionStarts,
-            sectionLabels = sectionLabels,
+            sectionStarts = take(nSections),
+            sectionLabels = take(nSections).map { it.toInt() }.toIntArray(),
             lufs = packed[22],
             truePeakDb = packed[23],
             stageMs = doubleArrayOf(

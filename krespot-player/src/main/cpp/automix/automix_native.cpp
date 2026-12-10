@@ -309,7 +309,7 @@ extern "C" int automix_analyze_full(
             bar_locals, core.n_bars,
             buffers->energy_bar, core.n_energy_bar,
             buffers->vocal_per_bar, out->n_vocal_bars,
-            timeline_delta, &sections);
+            timeline_delta, buffers->sections_capacity, buffers->phrases_capacity, &sections);
         out->n_sections = sections.n_sections;
         out->n_phrases = sections.n_phrases;
         stage_ms[automix::STAGE_SECTIONS] = std::chrono::duration<double, std::milli>(

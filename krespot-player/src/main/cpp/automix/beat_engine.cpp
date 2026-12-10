@@ -602,8 +602,14 @@ void energy_curves(
             ? bars_seconds[bar + 1]
             : from + std::max(MIN_ENERGY_BAR_SECONDS,
                   beats_per_bar * 60.0 / std::max(1e-9, bpm));
-        const long first = std::max(0L, static_cast<long>(std::floor(from / ENERGY_BLOCK_SECONDS)));
-        const long last = std::min(blocks, static_cast<long>(std::ceil(to / ENERGY_BLOCK_SECONDS)));
+        // Both ends clamp to the written count, not the theoretical block
+        // count: a window longer than the quarter buffer's capacity stops
+        // writing early, and indexing past `written` would read off the end
+        // of the malloc'd buffer.
+        const long first = std::min(
+            std::max(0L, static_cast<long>(std::floor(from / ENERGY_BLOCK_SECONDS))), written);
+        const long last = std::min(
+            std::min(blocks, static_cast<long>(std::ceil(to / ENERGY_BLOCK_SECONDS))), written);
         double sum = 0.0;
         long count = 0;
         for (long b = first; b < last; ++b) {
