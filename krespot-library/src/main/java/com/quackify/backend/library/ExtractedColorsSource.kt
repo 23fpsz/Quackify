@@ -49,8 +49,8 @@ object ExtractedColorsSource {
         val textSubdued: Int,
     )
 
-    private val extractedCache = LruCache<String, ExtractedColor?>(CACHE_LIMIT)
-    private val dynamicCache = LruCache<String, DynamicColor?>(CACHE_LIMIT)
+    private val extractedCache = LruCache<String, ExtractedColor>(CACHE_LIMIT)
+    private val dynamicCache = LruCache<String, DynamicColor>(CACHE_LIMIT)
 
     suspend fun extracted(context: Context, imageUrl: String): ExtractedColor? {
         if (imageUrl.isBlank()) return null
@@ -59,14 +59,13 @@ object ExtractedColorsSource {
         if (token.isBlank()) return null
         val variables = JSONObject().put("imageUris", JSONArray().put(imageUrl)).toString()
         val data = Pathfinder.queryPost(context, token, OP_EXTRACTED, variables) ?: run {
-            extractedCache.put(imageUrl, null)
             return null
         }
         val node = data.optJSONObject("data")
             ?.optJSONArray("extractedColors")
             ?.optJSONObject(0)
         val color = node?.let { parseExtracted(it) }
-        extractedCache.put(imageUrl, color)
+        if (color != null) extractedCache.put(imageUrl, color)
         if (color == null) log.w("extracted colors: none for $imageUrl")
         return color
     }
@@ -78,7 +77,6 @@ object ExtractedColorsSource {
         if (token.isBlank()) return null
         val variables = JSONObject().put("imageUris", JSONArray().put(imageUrl)).toString()
         val data = Pathfinder.queryPost(context, token, OP_DYNAMIC, variables) ?: run {
-            dynamicCache.put(imageUrl, null)
             return null
         }
         val dark = data.optJSONObject("data")
@@ -86,7 +84,7 @@ object ExtractedColorsSource {
             ?.optJSONObject(0)
             ?.optJSONObject("dark")
         val color = dark?.let { parseDynamic(it) }
-        dynamicCache.put(imageUrl, color)
+        if (color != null) dynamicCache.put(imageUrl, color)
         if (color == null) log.w("dynamic colors: none for $imageUrl")
         return color
     }
