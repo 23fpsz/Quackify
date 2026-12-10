@@ -50,7 +50,9 @@ object HomeFeed {
     private data class AccountFeed(val epoch: Long, val facet: String, val payload: HomeFeedPayload)
     @Volatile private var cached: AccountFeed? = null
     val cachedPayload: HomeFeedPayload?
-        get() = cached?.takeIf { it.epoch == com.quackify.backend.core.auth.AccountEpoch.current() }?.payload
+        get() = cached?.takeIf {
+            it.facet == "" && it.epoch == com.quackify.backend.core.auth.AccountEpoch.current()
+        }?.payload
 
     private val SILENT = setOf(
         "HomeOnboardingSectionData",
