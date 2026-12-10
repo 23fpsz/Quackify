@@ -411,7 +411,7 @@ fun EncorePodcastScreen(
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = if (isFollowing) stringResource(R.string.following) else "Follow",
+                            text = if (isFollowing) stringResource(R.string.following) else stringResource(R.string.follow),
                             style = EncoreTheme.typography.bodySmallBold.copy(
                                 color = followTextColor,
                                 fontSize = 13.sp
