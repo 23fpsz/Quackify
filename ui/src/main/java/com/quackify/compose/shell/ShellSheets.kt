@@ -177,6 +177,7 @@ internal fun ShellSheets(
     onRemoveFromQueue: (TrackItem) -> Unit,
     onHideRecommendation: (TrackItem) -> Unit = {},
     onReorderQueue: (List<TrackItem>) -> Unit,
+    onClearQueue: () -> Unit = {},
     onSleepTimerSelected: (SleepTimerOption) -> Unit,
     onRemoveTrackFromPlaylist: (() -> Unit)? = null,
     onSongRadio: (() -> Unit)? = null,
@@ -338,6 +339,7 @@ internal fun ShellSheets(
         onRemoveFromQueue = onRemoveFromQueue,
         onHideRecommendation = onHideRecommendation,
         onReorderQueue = onReorderQueue,
+        onClearQueue = onClearQueue,
         onSleepTimerSelected = onSleepTimerSelected,
         onDismissAudioPipeline = onDismissAudioPipeline,
     )
@@ -642,6 +644,7 @@ private fun ShellLibrarySheets(
     onRemoveFromQueue: (TrackItem) -> Unit,
     onHideRecommendation: (TrackItem) -> Unit = {},
     onReorderQueue: (List<TrackItem>) -> Unit,
+    onClearQueue: () -> Unit = {},
     onSleepTimerSelected: (SleepTimerOption) -> Unit,
 ) {
     LibrarySortSheet(
@@ -699,6 +702,7 @@ private fun ShellLibrarySheets(
             onRemoveFromQueue = onRemoveFromQueue,
             onHideRecommendation = onHideRecommendation,
             onReorderQueue = onReorderQueue,
+            onClearQueue = onClearQueue,
             toastState = toastState
         )
     }

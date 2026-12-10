@@ -600,8 +600,14 @@ internal fun ShellSheetsHost(env: ShellSheetsEnv) {
             val hidden = playbackState?.queue.orEmpty()
                 .filter { it.uri.isBlank() }
                 .map { it.uri }
-            env.playerListener?.onQueueSet(reordered.map { it.uri }.filter { it.isNotBlank() } + hidden)
+            val contextUris = playbackState?.queueFromContext.orEmpty()
+                .map { it.uri }
+                .filter { it.isNotBlank() }
+            env.playerListener?.onQueueSet(
+                reordered.map { it.uri }.filter { it.isNotBlank() } + contextUris + hidden
+            )
         },
+        onClearQueue = { env.playerListener?.onQueueClear() },
         onSleepTimerSelected = { option ->
             local.sleepTimer = if (option == SleepTimerOption.Off) null else option
             local.sleepTimerEndsAtMs = (option as? SleepTimerOption.Timed)
