@@ -335,6 +335,7 @@ interface ComposePlayerListener {
     fun onDeviceSheetVisible(visible: Boolean) {}
     fun onScanLocalNetworkDevices() {}
     fun onQueueSet(uris: List<String>) {}
+    fun onQueueClear() {}
     fun onSearch(query: String) {}
     fun onLoadPlaylist(uri: String) {}
     fun onLoadAlbum(uri: String, albumName: String = "", artist: String = "") {}

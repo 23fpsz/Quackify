@@ -1229,6 +1229,18 @@ class PlaybackBridge(private val context: Context) {
             queueHideEnhanced(uri)
         }
 
+        override fun onQueueClear() {
+            val cluster = connect.cluster.value ?: return
+            scope.launch {
+                val ok = runSuspendCatching { clearQueue(cluster) }.getOrDefault(false)
+                if (ok) {
+                    connect.refreshCluster(force = true)
+                } else {
+                    log.w("queue clear refused, the server kept its rows")
+                }
+            }
+        }
+
         override fun onQueueSet(uris: List<String>) {
             val cluster = connect.cluster.value
             if (cluster == null) {
@@ -3342,8 +3354,15 @@ class PlaybackBridge(private val context: Context) {
         val ok = connect.clearQueue(nextRows, prevRows)
         log.i("queue cleared ok=$ok, ${nextRows.size} context row(s) kept")
         if (ok) {
+            // The clear supersedes any sheet edit still in flight: without
+            // the bump a slow reorder rollback would resurrect the rows the
+            // clear just dropped.
+            queueEditSerial++
             queuedTail = emptyList()
             rearrangedUris = emptyList()
+            pendingQueueOrder = emptyList()
+            pendingQueueRows = emptyList()
+            pendingContextRows = emptyList()
             // Clearing the queue drops the songs the user queued; the shuffle
             // order of the list itself stays. Replacing it with the server's
             // next rows put Spotify's order (a few dozen songs) in its place.

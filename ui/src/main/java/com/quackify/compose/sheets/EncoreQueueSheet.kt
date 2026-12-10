@@ -64,8 +64,11 @@ import androidx.compose.ui.res.stringResource
 
 /**
  * - stringResource(R.string.now_playing) item with animated Encore equalizer indicator
- * - one flat upcoming list (queued rows then context rows) where every row drags
- * - "Next from: [Context]" header for the whole upcoming list
+ * - "Next in queue" section: the rows the user queued (provider "queue",
+ *   is_queued true), reorderable among themselves, with a Clear queue
+ *   action riding the section header
+ * - "Next from: [Context]" section: the context rows the machine itself
+ *   plays next, listed in the server's own order and not reorderable
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -82,14 +85,16 @@ fun EncoreQueueSheet(
     onRemoveFromQueue: (TrackItem) -> Unit = {},
     onHideRecommendation: (TrackItem) -> Unit = {},
     onReorderQueue: (List<TrackItem>) -> Unit = {},
+    onClearQueue: () -> Unit = {},
     toastState: QuackifyToastState? = null,
     modifier: Modifier = Modifier
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false)
     val listState = rememberLazyListState()
     val haptics = LocalHapticFeedback.current
-    val queueRows = remember(userQueue, nextFromContext) { (userQueue + nextFromContext).toQueueRows() }
-    val originalOrder = remember(userQueue, nextFromContext) { (userQueue + nextFromContext).map { it.uri } }
+    val queueRows = remember(userQueue) { userQueue.toQueueRows("q") }
+    val originalQueueOrder = remember(userQueue) { userQueue.map { it.uri } }
+    val contextRows = remember(nextFromContext) { nextFromContext.toQueueRows("c") }
     val currentOnReorder by rememberUpdatedState(onReorderQueue)
     val reorderState = rememberReorderableLazyListState(
         listState = listState,
@@ -106,7 +111,7 @@ fun EncoreQueueSheet(
         },
         onDragEnd = {
             val tracks = queueRows.map { it.track }
-            if (tracks.map { it.uri } != originalOrder) currentOnReorder(tracks)
+            if (tracks.map { it.uri } != originalQueueOrder) currentOnReorder(tracks)
         }
     )
 
@@ -158,7 +163,7 @@ fun EncoreQueueSheet(
                     .fillMaxWidth()
                     .weight(1f)
             ) {
-                item {
+                item(key = "now_playing") {
                     Text(
                         text = stringResource(R.string.now_playing),
                         style = EncoreTheme.typography.bodySmallBold.copy(color = EncoreColors.TextSecondary),
@@ -212,17 +217,27 @@ fun EncoreQueueSheet(
                 }
 
                 if (queueRows.isNotEmpty()) {
-                    item {
-                        Text(
-                            text = when {
-                                nextFromContext.isNotEmpty() && queueSourceContext.isNotBlank() ->
-                                    "Next from: $queueSourceContext"
-                                userQueue.isNotEmpty() -> stringResource(R.string.next_in_queue)
-                                else -> stringResource(R.string.next_up)
-                            },
-                            style = EncoreTheme.typography.bodySmallBold.copy(color = EncoreColors.TextSecondary),
-                            modifier = Modifier.padding(horizontal = EncoreSpacers.Base, vertical = EncoreSpacers.Tighter)
-                        )
+                    item(key = "queue_header") {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = EncoreSpacers.Base, vertical = EncoreSpacers.Tighter),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = stringResource(R.string.next_in_queue),
+                                style = EncoreTheme.typography.bodySmallBold.copy(color = EncoreColors.TextSecondary),
+                                modifier = Modifier.weight(1f),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = stringResource(R.string.clear_queue),
+                                style = EncoreTheme.typography.bodySmallBold.copy(color = EncoreColors.TextSecondary),
+                                modifier = Modifier.clickable(onClick = onClearQueue)
+                            )
+                        }
                     }
 
                     itemsIndexed(queueRows, key = { _, row -> row.id }) { _, row ->
@@ -248,8 +263,37 @@ fun EncoreQueueSheet(
                             }
                         )
                     }
+                }
 
-                    item {
+                if (contextRows.isNotEmpty()) {
+                    item(key = "context_header") {
+                        Text(
+                            text = when {
+                                queueSourceContext.isNotBlank() -> "Next from: $queueSourceContext"
+                                else -> stringResource(R.string.next_up)
+                            },
+                            style = EncoreTheme.typography.bodySmallBold.copy(color = EncoreColors.TextSecondary),
+                            modifier = Modifier.padding(horizontal = EncoreSpacers.Base, vertical = EncoreSpacers.Tighter)
+                        )
+                    }
+
+                    itemsIndexed(contextRows, key = { _, row -> row.id }) { _, row ->
+                        val track = row.track
+                        QueueTrackRow(
+                            track = track,
+                            showDragHandle = false,
+                            onSelect = { onTrackSelect(track) },
+                            onRemove = if (track.isEnhanced) null else ({ onRemoveFromQueue(track) }),
+                            onHide = if (track.isEnhanced) ({ onHideRecommendation(track) }) else null,
+                            reorderState = reorderState,
+                            itemId = row.id,
+                            modifier = Modifier.animateItem()
+                        )
+                    }
+                }
+
+                if (queueRows.isNotEmpty() || contextRows.isNotEmpty()) {
+                    item(key = "queue_bottom") {
                         Spacer(modifier = Modifier.height(EncoreSpacers.Base))
                     }
                 }
@@ -366,13 +410,13 @@ private fun QueueTrackRow(
     }
 }
 
-private fun List<TrackItem>.toQueueRows(): MutableList<EditableTrackItem> {
+private fun List<TrackItem>.toQueueRows(prefix: String): MutableList<EditableTrackItem> {
     val seen = HashMap<String, Int>()
     val rows = map { track ->
         val base = track.uid.ifBlank { track.uri.ifBlank { track.title } }
         val occurrence = seen.getOrDefault(base, 0)
         seen[base] = occurrence + 1
-        EditableTrackItem("${base}_$occurrence", track)
+        EditableTrackItem("${prefix}_${base}_$occurrence", track)
     }
     return mutableStateListOf<EditableTrackItem>().apply { addAll(rows) }
 }
