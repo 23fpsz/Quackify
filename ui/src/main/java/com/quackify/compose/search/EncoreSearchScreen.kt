@@ -405,7 +405,7 @@ fun EncoreSearchScreen(
     val tabKind = kindOfTab(selectedSearchTab)
     val currentLoader by rememberUpdatedState(onLoadSection)
 
-    LaunchedEffect(tabKind, searchQuery, isSearchBarFocused) {
+    LaunchedEffect(tabKind, searchQuery) {
         if (tabKind == null || currentLoader == null || isSearchBarFocused || searchQuery.isBlank()) {
             sectionHits = emptyList()
             sectionExhausted = true
