@@ -80,7 +80,9 @@ import com.quackify.compose.shell.PlaybackProgress
 import com.quackify.compose.theme.EncoreColors
 import com.quackify.compose.theme.EncoreTheme
 import com.quackify.compose.theme.rememberBottomPadding
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 import java.text.DateFormat
 
@@ -106,6 +108,8 @@ fun LocalFilesScreen(
     var openEntry by remember { mutableStateOf<TrackDownloads.LocalFileEntry?>(null) }
     var restoreSheetOpen by remember { mutableStateOf(false) }
     var restoreBusy by remember { mutableStateOf(false) }
+    var importBusy by remember { mutableStateOf(false) }
+    var checkBusy by remember { mutableStateOf(false) }
     var clearUnusedSheetOpen by remember { mutableStateOf(false) }
     var resetSheetOpen by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf<TrackDownloads.LocalFileEntry?>(null) }
@@ -187,15 +191,19 @@ fun LocalFilesScreen(
     val importPicker = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenMultipleDocuments()
     ) { uris: List<Uri> ->
-        if (uris.isNotEmpty()) {
-            val added = TrackDownloads.importUris(context, uris)
-            toast.show(
-                if (added > 0) {
-                    context.getString(R.string.local_files_imported_count, added)
-                } else {
-                    context.getString(R.string.local_files_import_none)
-                }
-            )
+        if (uris.isNotEmpty() && !importBusy) {
+            importBusy = true
+            restoreScope.launch {
+                val added = withContext(Dispatchers.IO) { TrackDownloads.importUris(context, uris) }
+                importBusy = false
+                toast.show(
+                    if (added > 0) {
+                        context.getString(R.string.local_files_imported_count, added)
+                    } else {
+                        context.getString(R.string.local_files_import_none)
+                    }
+                )
+            }
         }
     }
 
@@ -225,7 +233,7 @@ fun LocalFilesScreen(
                 EncoreIconButton(
                     iconRes = R.drawable.encore_icon_plus_24,
                     contentDescription = stringResource(R.string.import_from_device),
-                    onClick = { importPicker.launch(arrayOf("audio/*")) },
+                    onClick = { if (!importBusy) importPicker.launch(arrayOf("audio/*")) },
                     tint = EncoreColors.TextPrimary
                 )
             }
