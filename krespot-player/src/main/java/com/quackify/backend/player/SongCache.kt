@@ -57,6 +57,11 @@ object SongCache {
     @Volatile
     private var limitBytes: Long = 0L
 
+    /** Set once the foreign-key sweep has run this process, so the sheet and
+     *  the warm never walk the cache twice for the same dirt. */
+    @Volatile
+    private var swept = false
+
     /** Cache instances currently serving an open read, and how many hold
      *  them: a swapped-out cache must never be released under a live
      *  CacheDataSource, because media3's checkState(!released) turns the
@@ -129,6 +134,7 @@ object SongCache {
     @Synchronized
     fun entries(context: Context): List<Entry> {
         val instance = get(context)
+        sweepForeign(instance)
         val meta = metaOf(context)
         return instance.keys.mapNotNull { key ->
             val node = meta.optJSONObject(key)
@@ -170,7 +176,26 @@ object SongCache {
      *  call it off the main thread. */
     @Synchronized
     fun warm(context: Context) {
-        get(context)
+        sweepForeign(get(context))
+    }
+
+    /**
+     * The song cache is for catalogued songs under their track uri. Keys
+     * that are not a spotify row — a local file path the analysis window
+     * once leaked in before its items carried the local rendition key —
+     * answer to no sheet row the user can name, so they leave once per
+     * process, from the same calls the sheet and the warm already make.
+     */
+    private fun sweepForeign(instance: SimpleCache) {
+        if (swept) return
+        swept = true
+        var dropped = 0
+        instance.keys.toList().forEach { key ->
+            if (!key.startsWith("spotify:")) {
+                if (removeResource(instance, key)) dropped++
+            }
+        }
+        if (dropped > 0) log.i("song cache swept $dropped foreign row(s) the old analysis window leaked")
     }
 
     /** The cache's disk footprint, read straight from the directory. The

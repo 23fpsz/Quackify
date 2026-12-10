@@ -630,6 +630,10 @@ object TrackDownloads {
             }.getOrNull()
             val name = displayName?.first?.takeIf { it.isNotBlank() }
                 ?: pick.lastPathSegment.orEmpty().ifBlank { "Import" }
+            // The picker lists every file the folder holds, lyrics included:
+            // a .lrc picked beside its track is not a song, and landing it
+            // here would give the Local Files list a row that cannot play.
+            if (isLyricFile(name)) return@forEachIndexed
             val meta = readAudioMeta(app, pick, name)
             landed.value = landed.value + LocalFileEntry(
                 uri = "$IMPORT_URI_PREFIX${stamp.toString(36)}-$index",
