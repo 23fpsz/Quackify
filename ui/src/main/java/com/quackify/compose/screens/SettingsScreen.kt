@@ -316,7 +316,7 @@ fun SettingsScreen(
     // and the tick rides the sheet's edits so removals and clears land on
     // the label the moment the sheet closes, not at the next recomposition.
     var songCacheSizeTick by remember { mutableStateOf(0) }
-    val songCacheSizeLabel by remember(songCacheLimitMb, songCacheSizeTick) {
+    val songCacheSizeLabel by remember(songCacheSizeTick) {
         mutableStateOf(formatCacheSize(SongCache.sizeBytes(context)))
     }
     // The sheet's entries answer from the cache index, which only exists
