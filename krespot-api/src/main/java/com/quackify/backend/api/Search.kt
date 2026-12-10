@@ -255,20 +255,20 @@ object Search {
         }
     }
 
-    private var usersCacheTerm = ""
-    private var usersCacheAt = 0L
-    private var usersCache: Map<String, SearchHit> = emptyMap()
+    private class UsersCacheEntry(val term: String, val at: Long, val hits: Map<String, SearchHit>)
+
+    @Volatile private var usersCache: UsersCacheEntry? = null
 
     private suspend fun userHitsByUri(context: Context, term: String): Map<String, SearchHit> {
         val key = term.trim().lowercase()
         val now = System.currentTimeMillis()
-        if (key == usersCacheTerm && now - usersCacheAt < 60_000L) return usersCache
+        usersCache?.let { cached ->
+            if (cached.term == key && now - cached.at < 60_000L) return cached.hits
+        }
         val hits = runSuspendCatching { section(context, SearchKind.USER, term) }.getOrDefault(emptyList())
             .filter { it.kind == SearchKind.USER && it.uri.isNotBlank() }
             .associateBy { it.uri }
-        usersCacheTerm = key
-        usersCacheAt = now
-        usersCache = hits
+        usersCache = UsersCacheEntry(key, now, hits)
         log.i("resolved ${hits.size} user hit(s) for '$key'")
         return hits
     }

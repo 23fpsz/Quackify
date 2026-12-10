@@ -811,7 +811,7 @@ object EncoreAuth {
         val mint = WebToken.attempt(context, spDc)
         if (mint is WebToken.MintOutcome.Minted) return TokenOutcome.OK to mint.token
         val jar = cookieManagerOrNull()?.getCookie("https://open.spotify.com")
-        val cookieHeader = jar?.takeIf { it.isNotBlank() } ?: "sp_dc=$spDc"
+        val cookieHeader = jar?.takeIf { it.contains("sp_dc=$spDc") } ?: "sp_dc=$spDc"
         log.i("fetchToken jar=${!jar.isNullOrBlank()} cookies=${cookieHeader.length}B")
         val response = Net.get(
             url = "https://open.spotify.com/get_access_token?reason=transport&productType=web_player",
