@@ -920,7 +920,9 @@ fun EncoreHeartButton(
     var prevLiked by remember { mutableStateOf(isLiked) }
 
     LaunchedEffect(isLiked) {
-        if (isLiked && !prevLiked) {
+        val wasLiked = prevLiked
+        prevLiked = isLiked
+        if (isLiked && !wasLiked) {
             bounceScale.snapTo(0.80f)
             bounceScale.animateTo(
                 targetValue = 1.30f,
@@ -933,14 +935,13 @@ fun EncoreHeartButton(
                     stiffness = Spring.StiffnessMedium
                 )
             )
-        } else if (!isLiked && prevLiked) {
+        } else if (!isLiked && wasLiked) {
             bounceScale.snapTo(0.90f)
             bounceScale.animateTo(
                 targetValue = 1.0f,
                 animationSpec = tween(durationMillis = 100, easing = FastOutSlowInEasing)
             )
         }
-        prevLiked = isLiked
     }
 
     val totalScale = pressScale * bounceScale.value

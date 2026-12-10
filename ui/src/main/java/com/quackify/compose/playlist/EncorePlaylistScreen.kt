@@ -340,8 +340,9 @@ fun EncorePlaylistScreen(
         mutableStateListOf<TrackItem>().apply { addAll(tracks) }
     }
 
-    val sortedTracks = remember(tracks, currentTracks, sortOption, sortDirection) {
-        applyPlaylistSort(currentTracks.toList(), sortOption, sortDirection)
+    val trackSnapshot = currentTracks.toList()
+    val sortedTracks = remember(trackSnapshot, sortOption, sortDirection) {
+        applyPlaylistSort(trackSnapshot, sortOption, sortDirection)
     }
     val displayedTracks = remember(sortedTracks, searchQuery, searchFilters) {
         val query = searchQuery.trim()
@@ -689,7 +690,7 @@ fun EncorePlaylistScreen(
                         }
                     }
                 } else {
-                    itemsIndexed(displayedTracks) { _, track ->
+                    itemsIndexed(displayedTracks, key = { i, t -> t.uid.ifBlank { "${t.uri}|$i" } }) { _, track ->
                         val isCurrentTrack = rowBelongsToThisList && matchesCurrent(track.uri, currentTrackUri, track.title, currentTrackTitle)
                         EncoreTrackRow(
                             trackNumber = null,
@@ -1355,7 +1356,7 @@ fun EncorePlaylistScreen(
                         }
                     }
                 }
-                itemsIndexed(displayedTracks) { _, track ->
+                itemsIndexed(displayedTracks, key = { i, t -> t.uid.ifBlank { "${t.uri}|$i" } }) { _, track ->
                     val isCurrentTrack = rowBelongsToThisList && matchesCurrent(track.uri, currentTrackUri, track.title, currentTrackTitle)
                     EncoreTrackRow(
                         trackNumber = null,

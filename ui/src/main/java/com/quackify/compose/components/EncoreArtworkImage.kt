@@ -110,8 +110,6 @@ fun EncoreArtworkImage(
                             delay(400L * (attempt + 1))
                             attempt++
                         }
-                    } else {
-                        loaded = true
                     }
                 },
                 modifier = Modifier

@@ -12,6 +12,7 @@ import com.quackify.compose.R
 import com.quackify.compose.downloads.TrackDownloads.LocalFileEntry
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -32,6 +33,7 @@ object LocalFilesPlayer {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var engine: ExoPlayer? = null
+    private var tickerJob: Job? = null
     private var queue: List<LocalFileEntry> = emptyList()
     private val current = MutableStateFlow<Now?>(null)
     private val playing = MutableStateFlow(false)
@@ -122,6 +124,20 @@ object LocalFilesPlayer {
 
             override fun onIsPlayingChanged(isPlaying: Boolean) {
                 playing.value = isPlaying
+                tickerJob?.cancel()
+                tickerJob = null
+                if (isPlaying) {
+                    tickerJob = scope.launch {
+                        while (isActive) {
+                            val player = engine
+                            if (player != null && player.isPlaying) {
+                                position.value = player.currentPosition.coerceAtLeast(0L)
+                                duration.value = player.duration.takeIf { it > 0 } ?: 0L
+                            }
+                            delay(500)
+                        }
+                    }
+                }
             }
 
             override fun onPlaybackStateChanged(playbackState: Int) {
@@ -138,16 +154,6 @@ object LocalFilesPlayer {
                 failure.value = appContext?.getString(R.string.local_file_play_failed)
             }
         })
-        scope.launch {
-            while (isActive) {
-                val player = engine
-                if (player != null && player.isPlaying) {
-                    position.value = player.currentPosition.coerceAtLeast(0L)
-                    duration.value = player.duration.takeIf { it > 0 } ?: 0L
-                }
-                delay(500)
-            }
-        }
         return player
     }
 
