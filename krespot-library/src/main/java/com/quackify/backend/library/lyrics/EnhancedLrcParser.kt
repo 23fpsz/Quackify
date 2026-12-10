@@ -55,8 +55,8 @@ object EnhancedLrcParser {
     fun decodeEntities(text: String): String {
         if ('&' !in text) return text
         return text
-            .replace(Regex("&#x([0-9a-fA-F]+);")) { it.groupValues[1].toInt(16).toChar().toString() }
-            .replace(Regex("&#(\\d+);")) { it.groupValues[1].toInt().toChar().toString() }
+            .replace(Regex("&#x([0-9a-fA-F]+);")) { it.groupValues[1].toIntOrNull(16)?.toChar()?.toString() ?: "" }
+            .replace(Regex("&#(\\d+);")) { it.groupValues[1].toIntOrNull()?.toChar()?.toString() ?: "" }
             .replace("&apos;", "'")
             .replace("&quot;", "\"")
             .replace("&nbsp;", " ")

@@ -57,8 +57,12 @@ object PlaylistSource {
     /** How long a fetched song count stays fresh; a sheet reopen inside it never re-reads. */
     private const val COUNT_TTL_MS = 5 * 60_000L
 
-    /** uri -> (fetched at, count); -1 counts are not cached. */
+    /** accountId|uri -> (fetched at, count); -1 counts are not cached. */
     private val countCache = java.util.concurrent.ConcurrentHashMap<String, Pair<Long, Int>>()
+
+    /** Cache entries are scoped per account, mirroring LibraryPageCache's keys. */
+    private fun countKey(context: Context, uri: String): String =
+        EncoreAuth.activeAccountId(context) + "|" + uri
 
     private suspend fun headers(context: Context): Map<String, String> = buildMap {
         put("Authorization", "Bearer ${EncoreAuth.token(context)}")
@@ -177,11 +181,13 @@ object PlaylistSource {
         if (uri == PlaylistChoice.LIKED_SONGS_URI) return likedCount(context)
         val playlist = id(uri)
         if (playlist.isBlank()) return -1
-        countCache[uri]?.let { (at, count) ->
+        val key = countKey(context, uri)
+        countCache[key]?.let { (at, count) ->
             if (System.currentTimeMillis() - at < COUNT_TTL_MS) {
                 log.i("trackCount $uri -> $count (cached)")
                 return count
             }
+            countCache.remove(key)
         }
         val response = Net.get(
             "$BASE/playlist/$playlist?decorate=revision,length",
@@ -191,7 +197,7 @@ object PlaylistSource {
         val json = response.json()
         val count = json?.optInt("length", -1) ?: -1
         log.i("trackCount $uri -> $count http=${response.code}")
-        if (count >= 0) countCache[uri] = System.currentTimeMillis() to count
+        if (count >= 0) countCache[key] = System.currentTimeMillis() to count
         return count
     }
 
@@ -205,9 +211,10 @@ object PlaylistSource {
     }
 
     /** Keeps a cached count honest after a write the app itself performed. */
-    private fun bumpCount(playlistUri: String, delta: Int) {
-        countCache[playlistUri]?.let { (at, count) ->
-            countCache[playlistUri] = at to (count + delta).coerceAtLeast(0)
+    private fun bumpCount(context: Context, playlistUri: String, delta: Int) {
+        val key = countKey(context, playlistUri)
+        countCache[key]?.let { (at, count) ->
+            countCache[key] = at to (count + delta).coerceAtLeast(0)
         }
     }
 
@@ -309,7 +316,7 @@ object PlaylistSource {
         log.i("removeTrack $trackUri from $playlistUri ok=$ok http=${response?.code ?: -1} " +
                 response?.body?.take(160).orEmpty()
         )
-        if (ok) bumpCount(playlistUri, -1)
+        if (ok) bumpCount(context, playlistUri, -1)
         return ok
     }
 
@@ -694,7 +701,7 @@ object PlaylistSource {
         )
         if (ok) {
             LibraryPageSource.invalidate()
-            bumpCount(playlistUri, +1)
+            bumpCount(context, playlistUri, +1)
         }
         return ok
     }
