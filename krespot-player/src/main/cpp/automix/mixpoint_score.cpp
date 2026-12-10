@@ -42,6 +42,12 @@ bool parse_packed(const double* packed, long packed_len, struct PackedWindow* ou
     const long n_vocal = static_cast<long>(packed[AMX_PACK_SLOT_N_VOCAL]);
     const long n_onset = static_cast<long>(packed[AMX_PACK_SLOT_N_ONSET]);
     const long n_sections = static_cast<long>(packed[AMX_PACK_SLOT_N_SECTIONS]);
+    // A corrupt or stale cached entry can carry negative counts: they would
+    // shrink the body check below and walk the cursor backwards. Refuse.
+    if (n_beats < 0 || n_bars < 0 || n_energy_quarter < 0 || n_energy_bar < 0 ||
+        n_phrases < 0 || n_vocal < 0 || n_onset < 0 || n_sections < 0) {
+        return false;
+    }
     long cursor = static_cast<long>(AMX_PACKED_HEADER);
     const long body = n_beats + n_bars + n_energy_quarter + n_energy_bar + n_phrases +
         n_vocal + n_onset + 2 * n_sections;

@@ -44,6 +44,8 @@ bool run_sections(
     const double* vocal_per_bar,
     long n_vocal_bars,
     double timeline_offset_seconds,
+    long sections_capacity,
+    long phrases_capacity,
     struct SectionsResult* out);
 
 }

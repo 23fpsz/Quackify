@@ -80,7 +80,7 @@ internal object LoudnessNative {
      * must call [abandon] — the state holds buffers the native side
      * would otherwise leak.
      */
-    internal class Session(private val handle: Long) {
+    internal class Session(private var handle: Long) {
 
         /** Feeds one chunk of interleaved PCM; false means the core refused it. */
         fun feed(chunk: FloatArray): Boolean {
@@ -96,23 +96,33 @@ internal object LoudnessNative {
          * call owns the state: after it returns the handle is spent, on
          * success and on refusal alike.
          */
-        fun finish(): Measure? = runCatching { finishMeasurement(handle) }
-            .onFailure { error -> log.w("loudness native call failed: ${error.message}") }
-            .getOrNull()
-            ?.takeIf { packed -> packed.size == MEASURE_DOUBLES }
-            ?.let { packed ->
-                Measure(
-                    status = packed[0].toInt(),
-                    lufs = packed[1],
-                    truePeakDb = packed[2],
-                    blocks = packed[3].toLong(),
-                )
-            }
+        fun finish(): Measure? {
+            if (handle == 0L) return null
+            // The handle is spent before the JNI hop: a refusal or a
+            // JVM-side failure in the call cannot leave a half-dead
+            // pointer behind for a second finish or abandon to trip on.
+            val spent = handle
+            handle = 0L
+            return runCatching { finishMeasurement(spent) }
+                .onFailure { error -> log.w("loudness native call failed: ${error.message}") }
+                .getOrNull()
+                ?.takeIf { packed -> packed.size == MEASURE_DOUBLES }
+                ?.let { packed ->
+                    Measure(
+                        status = packed[0].toInt(),
+                        lufs = packed[1],
+                        truePeakDb = packed[2],
+                        blocks = packed[3].toLong(),
+                    )
+                }
+        }
 
         /** The escape hatch for a measurement abandoned mid-stream. */
         fun abandon() {
-            if (handle == 0L) return
-            runCatching { discard(handle) }
+            val spent = handle
+            handle = 0L
+            if (spent == 0L) return
+            runCatching { discard(spent) }
         }
     }
 

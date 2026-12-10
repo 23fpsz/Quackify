@@ -62,6 +62,8 @@ bool run_sections(
     const double* vocal_per_bar,
     long n_vocal_bars,
     double timeline_offset_seconds,
+    long sections_capacity,
+    long phrases_capacity,
     struct SectionsResult* out) {
     out->n_sections = 0;
     out->n_phrases = 0;
@@ -207,8 +209,12 @@ bool run_sections(
         }
     }
 
+    // The caller's arrays are the real ceiling: writes truncate to the
+    // capacities handed in, never past them and never past the engine's own.
+    const long section_cap = std::max(0L, std::min(SECTIONS_MAX_SECTIONS, sections_capacity));
+    const long phrase_cap = std::max(0L, std::min(SECTIONS_MAX_PHRASES, phrases_capacity));
     long written = 0;
-    for (long s = 0; s < n_segments && written < SECTIONS_MAX_SECTIONS; ++s) {
+    for (long s = 0; s < n_segments && written < section_cap; ++s) {
         out->section_starts[written] = timeline_offset_seconds + bar_local_seconds[segment_start[s]];
         out->section_labels[written] = static_cast<double>(labels[s]);
         ++written;
@@ -216,7 +222,7 @@ bool run_sections(
     out->n_sections = written;
 
     long written_phrases = 0;
-    for (long multiple = PHRASE_BARS; multiple < bars && written_phrases < SECTIONS_MAX_PHRASES; multiple += PHRASE_BARS) {
+    for (long multiple = PHRASE_BARS; multiple < bars && written_phrases < phrase_cap; multiple += PHRASE_BARS) {
         const double before = mean_of(energy, std::max(0L, multiple - PHRASE_BARS), multiple);
         const double after = mean_of(energy, multiple, std::min(bars, multiple + PHRASE_BARS));
         const bool strong_slot = (multiple / PHRASE_BARS) % 2 == 0;
