@@ -77,6 +77,7 @@ import com.quackify.compose.shell.QueueEditResult
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
@@ -1778,10 +1779,22 @@ class PlaybackBridge(private val context: Context) {
 
     fun stop() {
         pauseRemoteOnExit()
-        runSuspendCatching {
-            runBlocking { withTimeoutOrNull(2_000L.milliseconds) { playSession?.let { finishPlaySession(it, "logout") } } }
-        }.onFailure { log.w("stream report on stop failed ${it.javaClass.simpleName}") }
+        val session = playSession
         playSession = null
+        scope.launch(NonCancellable + Dispatchers.Main.immediate) {
+            runSuspendCatching {
+                withTimeoutOrNull(2_000L.milliseconds) { session?.let { finishPlaySession(it, "logout") } }
+            }.onFailure { log.w("stream report on stop failed ${it.javaClass.simpleName}") }
+            runSuspendCatching {
+                withTimeoutOrNull(2_000L.milliseconds) { connect.unregister() }
+            }.onFailure { log.w("unregister on stop failed ${it.javaClass.simpleName}") }
+            // A lifecycle stop keeps the Connect identity: the same member id
+            // re-registers on the next start, so a stop that landed inside an
+            // offline window — its DELETE refused, the server still holding this
+            // phone as the active member — comes home instead of leaving a
+            // phantom "Quackify" that the controls get posted to.
+            connect.reset(keepDeviceId = true)
+        }
         sleepTimerJob?.cancel()
         sleepTimerJob = null
         sleepEndOfTrackArmed = false
@@ -1793,9 +1806,6 @@ class PlaybackBridge(private val context: Context) {
             (context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager)
                 ?.unregisterAudioDeviceCallback(localOutputWatcher)
         }
-        runSuspendCatching {
-            runBlocking { withTimeoutOrNull(2_000L.milliseconds) { connect.unregister() } }
-        }.onFailure { log.w("unregister on stop failed ${it.javaClass.simpleName}") }
         dealer?.cancel()
         dealer = null
         deviceWatch?.cancel()
@@ -1805,12 +1815,6 @@ class PlaybackBridge(private val context: Context) {
         mirrors?.cancel()
         mirrors = null
         player.release()
-        // A lifecycle stop keeps the Connect identity: the same member id
-        // re-registers on the next start, so a stop that landed inside an
-        // offline window — its DELETE refused, the server still holding this
-        // phone as the active member — comes home instead of leaving a
-        // phantom "Quackify" that the controls get posted to.
-        connect.reset(keepDeviceId = true)
         thresholdTrack = ""
         held = null
         clearPending()
@@ -1858,20 +1862,22 @@ class PlaybackBridge(private val context: Context) {
         remoteTick = null
         mirrors?.cancel()
         mirrors = null
-        scope.cancel()
         if (player.isPlaying) player.pause()
-        runSuspendCatching {
-            runBlocking {
+        val publishFinalState = connect.holdsStream && player.hasSource && !localQueueActive
+        scope.launch(NonCancellable + Dispatchers.Main.immediate) {
+            runSuspendCatching {
                 withTimeoutOrNull(2_000L.milliseconds) {
-                    if (connect.holdsStream && player.hasSource && !localQueueActive) {
-                        publishLocalFromEngine(playing = false)
-                    }
-                    connect.unregister()
+                    if (publishFinalState) publishLocalFromEngine(playing = false)
                 }
-            }
-        }.onFailure { log.w("reset cleanup failed ${it.javaClass.simpleName}") }
+            }.onFailure { log.w("reset cleanup failed ${it.javaClass.simpleName}") }
+            runSuspendCatching {
+                withTimeoutOrNull(2_000L.milliseconds) { connect.unregister() }
+            }.onFailure { log.w("reset cleanup failed ${it.javaClass.simpleName}") }
+            connect.reset()
+        }
+        Device.forget(context)
+        scope.cancel()
         player.reset()
-        connect.reset()
         thresholdTrack = ""
         playSession = null
         pendingReasonStart = "click"
@@ -5314,9 +5320,11 @@ class PlaybackBridge(private val context: Context) {
             return
         }
         log.i("leaving, pausing '${active.name}'")
-        runSuspendCatching {
-            runBlocking { withTimeoutOrNull(2_000L.milliseconds) { connect.setPausedOn(active.id, playing = true) } }
-        }.onFailure { log.w("pause on exit failed ${it.javaClass.simpleName}") }
+        scope.launch(NonCancellable + Dispatchers.Main.immediate) {
+            runSuspendCatching {
+                withTimeoutOrNull(2_000L.milliseconds) { connect.setPausedOn(active.id, playing = true) }
+            }.onFailure { log.w("pause on exit failed ${it.javaClass.simpleName}") }
+        }
         state = state.copy(isPlaying = false, isBuffering = false)
     }
 

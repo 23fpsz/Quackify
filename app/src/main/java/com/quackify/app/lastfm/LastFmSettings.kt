@@ -27,11 +27,17 @@ data class LastFmSettings(
         private fun open(value: String?): String =
             value?.let { PrefCrypto.decrypt(it) } ?: ""
 
+        @Volatile private var cached: LastFmSettings? = null
+        @Volatile private var cacheValid = false
+
         fun load(context: Context): LastFmSettings {
+            if (cacheValid) return cached!!
             val p = context.applicationContext.getSharedPreferences(
                 PREFS, Context.MODE_PRIVATE
             )
-            return LastFmSettings(
+            val storedApiKey = p.getString("api_key", "")
+            val storedSharedSecret = p.getString("shared_secret", "")
+            val settings = LastFmSettings(
                 scrobblingEnabled = p.getBoolean("scrobbling_enabled", false),
                 nowPlayingEnabled = p.getBoolean("now_playing_enabled", true),
                 syncLikesEnabled = p.getBoolean("sync_likes_enabled", false),
@@ -43,10 +49,22 @@ data class LastFmSettings(
                 maximumScrobbleTimeMs = p.getLong(
                     "maximum_scrobble_time_ms", 240_000L
                 ).coerceAtLeast(1L),
-                apiKey = open(p.getString("api_key", "")),
-                sharedSecret = open(p.getString("shared_secret", ""))
+                apiKey = open(storedApiKey),
+                sharedSecret = open(storedSharedSecret)
             )
+            if (cacheable(storedApiKey, settings.apiKey) &&
+                cacheable(storedSharedSecret, settings.sharedSecret)
+            ) {
+                cached = settings
+                cacheValid = true
+            }
+            return settings
         }
+
+        // A sealed value that decrypted empty is a Keystore refusal, not a
+        // stored blank: leave the cache unset so the next tick retries.
+        private fun cacheable(stored: String?, decrypted: String): Boolean =
+            stored.isNullOrBlank() || decrypted.isNotEmpty()
 
         fun save(context: Context, settings: LastFmSettings) {
             context.applicationContext.getSharedPreferences(
@@ -70,6 +88,8 @@ data class LastFmSettings(
                 .putString("api_key", seal(settings.apiKey))
                 .putString("shared_secret", seal(settings.sharedSecret))
                 .apply()
+            cached = settings
+            cacheValid = true
         }
     }
 }

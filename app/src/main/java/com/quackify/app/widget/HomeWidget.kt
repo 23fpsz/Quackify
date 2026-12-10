@@ -518,6 +518,7 @@ class HomeWidget : AppWidgetProvider() {
         val action = intent.action ?: return
         val app = context.applicationContext
         val bridge = PlaybackHost.ensure(app)
+        PlaybackHost.startService(app)
 
         when (action) {
             ACTION_PLAYPAUSE -> {

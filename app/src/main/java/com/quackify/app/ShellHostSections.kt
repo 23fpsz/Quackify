@@ -1326,6 +1326,7 @@ internal fun MainActivity.onFolderPlayAllHandler(
                     val page = runSuspendCatching {
                         Krespot.collections.collectionMore(context, playlist.uri, offset)
                     }.getOrNull() ?: break
+                    if (page.fetched <= 0) break
                     for (track in page.rows) {
                         if (track.uri.isNotBlank()) queue += track.uri
                     }
