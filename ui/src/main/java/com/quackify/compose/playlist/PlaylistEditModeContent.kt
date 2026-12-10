@@ -95,7 +95,7 @@ fun PlaylistEditModeContent(
     val redoStack = remember { mutableStateListOf<PlaylistEditAction>() }
 
     var isSelectMode by remember { mutableStateOf(false) }
-    val selectedIndices = remember { mutableStateListOf<Int>() }
+    val selectedIds = remember { mutableStateListOf<String>() }
     var isMoveSubmenu by remember { mutableStateOf(false) }
 
     var showDiscardDialog by remember { mutableStateOf(false) }
@@ -143,7 +143,7 @@ fun PlaylistEditModeContent(
             isMoveSubmenu = false
         } else if (isSelectMode) {
             isSelectMode = false
-            selectedIndices.clear()
+            selectedIds.clear()
         } else if (hasChanges) {
             showDiscardDialog = true
         } else {
@@ -220,7 +220,7 @@ fun PlaylistEditModeContent(
                             isMoveSubmenu = false
                         } else if (isSelectMode) {
                             isSelectMode = false
-                            selectedIndices.clear()
+                            selectedIds.clear()
                         } else if (hasChanges) {
                             showDiscardDialog = true
                         } else {
@@ -241,7 +241,7 @@ fun PlaylistEditModeContent(
                     contentAlignment = Alignment.Center
                 ) {
                     AnimatedContent(
-                        targetState = Triple(isSelectMode, selectedIndices.size, hasChanges),
+                        targetState = Triple(isSelectMode, selectedIds.size, hasChanges),
                         transitionSpec = { fadeIn() togetherWith fadeOut() },
                         label = stringResource(R.string.topbarcenter)
                     ) { (inSelect, selCount, dirty) ->
@@ -336,7 +336,7 @@ fun PlaylistEditModeContent(
                     items = editedTracks,
                     key = { _, item -> item.id }
                 ) { index, editable ->
-                    val isSelected = selectedIndices.contains(index)
+                    val isSelected = selectedIds.contains(editable.id)
                     val itemKey = editable.id
                     val isDragging = reorderState.draggingItemKey == itemKey
 
@@ -359,9 +359,9 @@ fun PlaylistEditModeContent(
                         reorderState = reorderState,
                         onSelectToggle = {
                             if (isSelected) {
-                                selectedIndices.remove(index)
+                                selectedIds.remove(editable.id)
                             } else {
-                                selectedIndices.add(index)
+                                selectedIds.add(editable.id)
                             }
                         },
                         onRemove = {
@@ -409,7 +409,7 @@ fun PlaylistEditModeContent(
                         .clickable {
                             isSelectMode = true
                             isMoveSubmenu = false
-                            selectedIndices.clear()
+                            selectedIds.clear()
                         },
                     contentAlignment = Alignment.Center
                 ) {
@@ -423,7 +423,7 @@ fun PlaylistEditModeContent(
                     )
                 }
             } else if (!isMoveSubmenu) {
-                val hasSelection = selectedIndices.isNotEmpty()
+                val hasSelection = selectedIds.isNotEmpty()
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
@@ -437,7 +437,7 @@ fun PlaylistEditModeContent(
                             .clickable {
                                 isSelectMode = false
                                 isMoveSubmenu = false
-                                selectedIndices.clear()
+                                selectedIds.clear()
                             },
                         contentAlignment = Alignment.Center
                     ) {
@@ -477,12 +477,12 @@ fun PlaylistEditModeContent(
                             .clip(CircleShape)
                             .background(Color(0xFF282828))
                             .clickable(enabled = hasSelection) {
-                                val selectedItems = selectedIndices.sortedDescending().map { editedTracks[it] }
+                                val selectedItems = editedTracks.filter { it.id in selectedIds }
                                 val previousList = editedTracks.toList()
                                 editedTracks.removeAll(selectedItems)
                                 undoStack.add(PlaylistEditAction.BulkOrder(previousList, editedTracks.toList()))
                                 redoStack.clear()
-                                selectedIndices.clear()
+                                selectedIds.clear()
                                 isSelectMode = false
                                 isMoveSubmenu = false
                             },
@@ -529,13 +529,13 @@ fun PlaylistEditModeContent(
                             .clip(CircleShape)
                             .background(Color(0xFF282828))
                             .clickable {
-                                val selectedItems = selectedIndices.sorted().map { editedTracks[it] }
+                                val selectedItems = editedTracks.filter { it.id in selectedIds }
                                 val previousList = editedTracks.toList()
                                 editedTracks.removeAll(selectedItems)
                                 editedTracks.addAll(0, selectedItems)
                                 undoStack.add(PlaylistEditAction.BulkOrder(previousList, editedTracks.toList()))
                                 redoStack.clear()
-                                selectedIndices.clear()
+                                selectedIds.clear()
                                 isSelectMode = false
                                 isMoveSubmenu = false
                             },
@@ -558,13 +558,13 @@ fun PlaylistEditModeContent(
                             .clip(CircleShape)
                             .background(Color(0xFF282828))
                             .clickable {
-                                val selectedItems = selectedIndices.sorted().map { editedTracks[it] }
+                                val selectedItems = editedTracks.filter { it.id in selectedIds }
                                 val previousList = editedTracks.toList()
                                 editedTracks.removeAll(selectedItems)
                                 editedTracks.addAll(selectedItems)
                                 undoStack.add(PlaylistEditAction.BulkOrder(previousList, editedTracks.toList()))
                                 redoStack.clear()
-                                selectedIndices.clear()
+                                selectedIds.clear()
                                 isSelectMode = false
                                 isMoveSubmenu = false
                             },

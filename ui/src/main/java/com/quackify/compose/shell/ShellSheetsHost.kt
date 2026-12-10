@@ -174,8 +174,10 @@ internal fun ShellSheetsHost(env: ShellSheetsEnv) {
                         if (toPublic) playlistNowPublicMsg else playlistNowPrivateMsg
                     )
                 } else {
-                    playlistPrivacyOverride = previous
-                    env.toastState?.show(playlistPrivacyFailedMsg)
+                    if (uri == active.playlistUri) {
+                        playlistPrivacyOverride = previous
+                        env.toastState?.show(playlistPrivacyFailedMsg)
+                    }
                 }
             }
         }
@@ -586,7 +588,9 @@ internal fun ShellSheetsHost(env: ShellSheetsEnv) {
                 playbackState?.queueFromContext.orEmpty()
             val remaining = upcoming.filterNot { it.uri == track.uri }.map { it.uri }
             if (remaining.size != upcoming.size) {
-                env.playerListener?.onQueueSet(remaining)
+                env.playerListener?.onQueueSet(
+                    remaining + playbackState?.queue.orEmpty().filter { it.uri.isBlank() }.map { it.uri }
+                )
             }
         },
         onHideRecommendation = { track ->
@@ -594,7 +598,7 @@ internal fun ShellSheetsHost(env: ShellSheetsEnv) {
         },
         onReorderQueue = { reordered ->
             val hidden = playbackState?.queue.orEmpty()
-                .filter { it.uri.isBlank() || it.title.isBlank() }
+                .filter { it.uri.isBlank() }
                 .map { it.uri }
             env.playerListener?.onQueueSet(reordered.map { it.uri }.filter { it.isNotBlank() } + hidden)
         },
