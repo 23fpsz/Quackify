@@ -180,9 +180,11 @@ fun LogcatScreen(
         }
     }
 
-    val visible = entries
-        .filter { selectedLevels.isEmpty() || it.level in selectedLevels }
-        .filter { filter.isBlank() || it.raw.contains(filter.trim(), ignoreCase = true) }
+    val visible = remember(entries.size, selectedLevels, filter) {
+        entries
+            .filter { selectedLevels.isEmpty() || it.level in selectedLevels }
+            .filter { filter.isBlank() || it.raw.contains(filter.trim(), ignoreCase = true) }
+    }
 
     LaunchedEffect(listState.isScrollInProgress) {
         if (listState.isScrollInProgress) followTail = !listState.canScrollForward

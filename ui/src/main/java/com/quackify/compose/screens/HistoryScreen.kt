@@ -60,6 +60,7 @@ import com.quackify.compose.components.EncoreChip
 import com.quackify.compose.components.EncoreExplicitTag
 import com.quackify.compose.components.EncoreIconButton
 import com.quackify.compose.components.EncoreTrackRow
+import com.quackify.compose.components.matchesCurrent
 import com.quackify.compose.components.EncoreArtworkImage
 import com.quackify.compose.components.TrackListSkeleton
 import com.quackify.compose.format.formatCount
@@ -284,6 +285,7 @@ fun HistoryScreen(
                     label = todayLabel,
                     entries = todayEntries,
                     currentTrackTitle = currentTrackTitle,
+                    currentTrackUri = currentTrackUri,
                     isPlaying = isPlaying,
                     onTrackSelect = onTrackSelect,
                     onTrackOptionsClick = onTrackOptionsClick,
@@ -299,6 +301,7 @@ fun HistoryScreen(
                     label = yesterdayLabel,
                     entries = yesterdayEntries,
                     currentTrackTitle = currentTrackTitle,
+                    currentTrackUri = currentTrackUri,
                     isPlaying = isPlaying,
                     onTrackSelect = onTrackSelect,
                     onTrackOptionsClick = onTrackOptionsClick,
@@ -314,6 +317,7 @@ fun HistoryScreen(
                     label = earlierLabel,
                     entries = earlierEntries,
                     currentTrackTitle = currentTrackTitle,
+                    currentTrackUri = currentTrackUri,
                     isPlaying = isPlaying,
                     onTrackSelect = onTrackSelect,
                     onTrackOptionsClick = onTrackOptionsClick,
@@ -401,6 +405,7 @@ private fun LazyListScope.historySection(
     label: String,
     entries: List<HistoryEntry>,
     currentTrackTitle: String,
+    currentTrackUri: String,
     isPlaying: Boolean,
     onTrackSelect: (TrackItem) -> Unit,
     onTrackOptionsClick: (TrackItem) -> Unit,
@@ -450,7 +455,7 @@ private fun LazyListScope.historySection(
                         imageUrl = entry.track.imageUrl,
                         artistUri = entry.track.artistUri,
                         downloadUri = entry.track.uri,
-                        isPlaying = isPlaying && entry.track.title == currentTrackTitle,
+                        isPlaying = isPlaying && matchesCurrent(entry.track.uri, currentTrackUri, entry.track.title, currentTrackTitle),
                         onClick = { onTrackSelect(entry.track) },
                         onMoreClick = { onTrackOptionsClick(entry.track) },
                         onAddToQueue = { onTrackAddToQueue(entry.track) },
@@ -468,6 +473,7 @@ private fun LazyListScope.historySection(
                                 expandedGroups[groupKey] = !expanded
                             },
                             currentTrackTitle = currentTrackTitle,
+                            currentTrackUri = currentTrackUri,
                             isPlaying = isPlaying,
                             onTrackSelect = onTrackSelect,
                             onTrackOptionsClick = onTrackOptionsClick,
@@ -487,6 +493,7 @@ private fun HistoryArtistGroup(
     isExpanded: Boolean,
     onToggle: () -> Unit,
     currentTrackTitle: String,
+    currentTrackUri: String,
     isPlaying: Boolean,
     onTrackSelect: (TrackItem) -> Unit,
     onTrackOptionsClick: (TrackItem) -> Unit,
@@ -552,7 +559,7 @@ private fun HistoryArtistGroup(
                     imageUrl = track.imageUrl,
                     artistUri = track.artistUri,
                     downloadUri = track.uri,
-                    isPlaying = isPlaying && track.title == currentTrackTitle,
+                    isPlaying = isPlaying && matchesCurrent(track.uri, currentTrackUri, track.title, currentTrackTitle),
                     onClick = { onTrackSelect(track) },
                     onMoreClick = { onTrackOptionsClick(track) },
                     onAddToQueue = { onTrackAddToQueue(track) }

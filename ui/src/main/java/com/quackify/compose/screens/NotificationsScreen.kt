@@ -256,7 +256,7 @@ fun NotificationsScreen(
             }
         } else {
             val listState = rememberLazyListState()
-            val itemCount = notifications.size
+            val itemCount = filtered.size
             val nearEnd by remember(itemCount) {
                 derivedStateOf {
                     val last = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0

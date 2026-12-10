@@ -405,7 +405,7 @@ fun EncoreSearchScreen(
     val tabKind = kindOfTab(selectedSearchTab)
     val currentLoader by rememberUpdatedState(onLoadSection)
 
-    LaunchedEffect(tabKind, searchQuery, isSearchBarFocused) {
+    LaunchedEffect(tabKind, searchQuery) {
         if (tabKind == null || currentLoader == null || isSearchBarFocused || searchQuery.isBlank()) {
             sectionHits = emptyList()
             sectionExhausted = true
@@ -1761,7 +1761,7 @@ private fun ArtistRow(
                 .padding(horizontal = 14.dp, vertical = 6.dp)
         ) {
             Text(
-                text = if (isFollowing) stringResource(R.string.following) else "Follow",
+                text = if (isFollowing) stringResource(R.string.following) else stringResource(R.string.follow),
                 style = EncoreTheme.typography.bodySmallBold.copy(
                     color = if (isFollowing) Color.Black else EncoreColors.TextPrimary
                 )

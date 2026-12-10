@@ -791,6 +791,7 @@ internal fun ShellHistoryRoute(
         stats = stats,
         loading = loading,
         currentTrackTitle = env.currentTrackTitle,
+        currentTrackUri = env.playbackState?.trackUri.orEmpty(),
         isPlaying = env.isPlaying,
         onClearHistory = onClearHistory,
         recentlyPlayed = recentlyPlayed,
