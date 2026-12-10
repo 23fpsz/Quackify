@@ -4381,10 +4381,13 @@ class PlaybackBridge(private val context: Context) {
     private fun queueTailRows(contextUri: String, currentUri: String = state.trackUri): List<ClusterTrack> {
         val at = connect.cluster.value
         val follows = at?.contextUri.orEmpty().isNotBlank() && at?.contextUri == contextUri
+        // The smart session's recommendations leave with the session: once
+        // the mode reads off, rebranding them as plain context rows would
+        // reseat them on the server, and the read-back would then paint them
+        // back into "Next from" as rows nothing owns anymore. They drop
+        // instead, the way the official queue behaves when the lens goes.
         val serverRows = if (follows) {
-            if (smartOn(at)) at.fromContext else at.fromContext.map { row ->
-                if (row.isEnhanced) row.copy(provider = "") else row
-            }
+            if (smartOn(at)) at.fromContext else at.fromContext.filterNot { it.isEnhanced }
         } else {
             emptyList()
         }

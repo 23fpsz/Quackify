@@ -25,6 +25,7 @@ import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.widget.Toast
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackParameters
@@ -167,6 +168,17 @@ internal class AutomixAnalysis(private val context: Context) {
      */
     suspend fun runBenchmarkIfArmed(): AutomixBenchmarkResult? {
         if (!AutomixToggles.consumeBenchmark(context)) return null
+        if (!benchmarkAssetAvailable()) {
+            log.w("automix benchmark: the bundled fixture is missing from this build, skipping")
+            main.post {
+                Toast.makeText(
+                    context,
+                    context.getString(com.quackify.backend.player.R.string.automix_benchmark_missing),
+                    Toast.LENGTH_LONG,
+                ).show()
+            }
+            return null
+        }
         val startedAt = SystemClock.elapsedRealtime()
         val pcm = withContext(Dispatchers.Main) { decodeBenchmarkWindow() } ?: run {
             log.w("automix benchmark: the bundled fixture could not be decoded")
@@ -220,6 +232,15 @@ internal class AutomixAnalysis(private val context: Context) {
             grid?.confidence ?: 0.0,
         )
     }
+
+    /**
+     * The bundled fixture exists in this build before anything arms a
+     * player for it: a packaging path that left the asset out would
+     * otherwise spend the decode budget failing, and the run would read
+     * as a benchmark that never answered.
+     */
+    private fun benchmarkAssetAvailable(): Boolean =
+        runSuspendCatching { context.assets.open("automix_benchmark.wav").use { } }.isSuccess
 
     private suspend fun decodeBenchmarkWindow(): Pcm? = withContext(Dispatchers.Main) {
         val factory = DefaultMediaSourceFactory(context)
@@ -581,10 +602,15 @@ internal class AutomixAnalysis(private val context: Context) {
                 // reads straight through the factory, and the window decodes
                 // like any other cut's — which is the whole point: a local
                 // transition deserves the same grid-aware blend a streamed
-                // one gets.
+                // one gets. The rendition key is what steers the router away
+                // from the song cache: without it the window decoded through
+                // the catalogue route and the local file landed in the song
+                // cache under its own path, surfacing in the Cached songs
+                // sheet as a file:// row.
                 MediaItem.Builder()
                     .setMediaId(cut.uri)
                     .setUri(Uri.parse(cut.url))
+                    .setCustomCacheKey(cut.cacheKey)
                     .build()
             }
         }
