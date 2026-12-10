@@ -21,7 +21,6 @@
 package com.quackify.backend.core.store
 
 import android.content.Context
-import android.content.SharedPreferences
 import com.quackify.backend.core.log.Logs
 import com.quackify.backend.core.util.runSuspendCatching
 
@@ -104,7 +103,7 @@ object AppPrefs {
 
     fun all(context: Context, store: String): Map<String, *> {
         val map = LinkedHashMap<String, Any?>()
-        for ((k, e) in ensure(context, store)) {
+        for ([k, e] in ensure(context, store)) {
             when {
                 e.stringValue != null -> map[k] = e.stringValue
                 e.longValue != null -> map[k] = e.longValue
