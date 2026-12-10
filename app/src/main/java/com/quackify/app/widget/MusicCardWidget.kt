@@ -17,6 +17,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.PowerManager
 import android.os.SystemClock
 import android.view.View
 import android.widget.RemoteViews
@@ -46,18 +47,26 @@ class MusicCardWidget : AppWidgetProvider() {
         private var isUpdateRunning = false
         private var appContext: Context? = null
 
+        // Updates run every 2s while playing; keep the processed art instead of redoing it each time.
+        private val artLock = Any()
+        private var artUrl: String? = null
+        private var artBitmap: Bitmap? = null
+
         private val updateRunnable = object : Runnable {
             override fun run() {
                 val context = appContext
                 val bridge = PlaybackHost.bridge
-                if (context != null && bridge != null && bridge.state.isPlaying) {
-                    updateAllWidgets(context)
-                    handler.postDelayed(this, 2000L)
-                } else {
+                if (context == null || bridge == null || !bridge.state.isPlaying) {
                     isUpdateRunning = false
+                    return
                 }
+                if (isScreenOn(context)) updateAllWidgets(context)
+                handler.postDelayed(this, 2000L)
             }
         }
+
+        private fun isScreenOn(context: Context): Boolean =
+            context.getSystemService(PowerManager::class.java)?.isInteractive ?: true
 
         @JvmStatic
         fun updateAllWidgets(context: Context) {
@@ -92,8 +101,6 @@ class MusicCardWidget : AppWidgetProvider() {
             val snapshot = WidgetSync.resolve(live, context)
             val repeatMode = bridge?.state?.repeatMode ?: RepeatMode.OFF
             val shuffleMode = bridge?.state?.shuffleMode ?: ShuffleMode.OFF
-
-            val density = context.resources.displayMetrics.density
 
             val (repeatRes, repeatColor) = when (repeatMode) {
                 RepeatMode.REPEAT_ONE -> Pair(R.drawable.repone, COLOR_ACTIVE)
@@ -162,19 +169,9 @@ class MusicCardWidget : AppWidgetProvider() {
 
                 // Rounded artwork with fallback to existing logo_duck
                 val artUrl = resolveRemoteImageUrl(snapshot.coverUrl)
-                val art = artUrl?.let { url -> runSuspendCatching { WidgetArt.cached(url) }.getOrNull() }
-                if (art != null && !art.isRecycled) {
-                    try {
-                        val maxDimension = 320
-                        val scale = Math.min(maxDimension.toFloat() / art.width, maxDimension.toFloat() / art.height)
-                        val targetW = Math.max(1, (art.width * (if (scale < 1.0f) scale else 1.0f)).toInt())
-                        val targetH = Math.max(1, (art.height * (if (scale < 1.0f) scale else 1.0f)).toInt())
-                        val scaled = Bitmap.createScaledBitmap(art, targetW, targetH, true)
-                        val rounded = roundCorners(scaled, 16f, density)
-                        remoteViews.setImageViewBitmap(R.id.img_cover, rounded)
-                    } catch (e: Throwable) {
-                        remoteViews.setImageViewResource(R.id.img_cover, R.drawable.logo_duck)
-                    }
+                val art = artUrl?.let { url -> artFor(context, url) }
+                if (art != null) {
+                    remoteViews.setImageViewBitmap(R.id.img_cover, art)
                 } else {
                     remoteViews.setImageViewResource(R.id.img_cover, R.drawable.logo_duck)
                     if (artUrl != null) {
@@ -253,6 +250,28 @@ class MusicCardWidget : AppWidgetProvider() {
             return "%d:%02d".format(minutes, seconds)
         }
 
+        private fun artFor(context: Context, rawUrl: String): Bitmap? {
+            synchronized(artLock) {
+                if (rawUrl == artUrl) return artBitmap
+            }
+            val source = runSuspendCatching { WidgetArt.cached(rawUrl) }.getOrNull() ?: return null
+            if (source.isRecycled) return null
+            val density = context.resources.displayMetrics.density
+            val rounded = runSuspendCatching {
+                val maxDimension = 320
+                val scale = Math.min(maxDimension.toFloat() / source.width, maxDimension.toFloat() / source.height)
+                val targetW = Math.max(1, (source.width * (if (scale < 1.0f) scale else 1.0f)).toInt())
+                val targetH = Math.max(1, (source.height * (if (scale < 1.0f) scale else 1.0f)).toInt())
+                val scaled = Bitmap.createScaledBitmap(source, targetW, targetH, true)
+                roundCorners(scaled, 16f, density)
+            }.getOrNull() ?: return null
+            synchronized(artLock) {
+                artUrl = rawUrl
+                artBitmap = rounded
+            }
+            return rounded
+        }
+
         private fun roundCorners(bitmap: Bitmap, cornerRadiusDp: Float, density: Float): Bitmap {
             val cornerRadiusPx = cornerRadiusDp * density
             val output = Bitmap.createBitmap(bitmap.width, bitmap.height, Bitmap.Config.ARGB_8888)
@@ -271,6 +290,7 @@ class MusicCardWidget : AppWidgetProvider() {
         val action = intent.action ?: return
         val app = context.applicationContext
         val bridge = PlaybackHost.ensure(app)
+        PlaybackHost.startService(app)
 
         when (action) {
             ACTION_PLAYPAUSE -> {

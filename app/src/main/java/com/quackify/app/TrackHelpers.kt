@@ -240,6 +240,7 @@ internal suspend fun buildArtistPlayAllQueue(
         val page = runSuspendCatching {
             Krespot.artists.discography(context, artistUri, "all", offset = offset)
         }.getOrNull() ?: break
+        if (page.fetched <= 0) break
         releases += page.rows
         if (!page.hasMore) break
         offset += page.fetched
