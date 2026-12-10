@@ -144,6 +144,10 @@ const val CHAIN_ROWS_PREF = "chainRows"
 
 private const val QUEUE_RETRY_MS = 1200L
 
+private const val QUEUE_SETTLE_TRIES = 5
+
+private const val QUEUE_SETTLE_STEP_MS = 600L
+
 /** How long an optimistic queue edit may stay on screen waiting for the
  * server's answer before the cluster's own order takes over again. */
 private const val QUEUE_SETTLE_MAX_MS = 30_000L
@@ -1337,7 +1341,7 @@ class PlaybackBridge(private val context: Context) {
                     if (realtimeSyncEnabled() && player.hasSource && remoteTarget().isBlank()) {
                         publishLocalFromEngine()
                     }
-                    connect.refreshCluster(force = true)
+                    settleQueueEdit()
                     return@launch
                 }
                 if (editId == queueEditSerial) {
@@ -6050,6 +6054,18 @@ class PlaybackBridge(private val context: Context) {
         pendingQueueOrder = emptyList()
         pendingQueueRows = emptyList()
         pendingContextRows = emptyList()
+    }
+
+    private suspend fun settleQueueEdit() {
+        repeat(QUEUE_SETTLE_TRIES) {
+            if (pendingQueueOrder.isEmpty()) return
+            if (!connect.refreshCluster(force = true)) return
+            val cluster = connect.cluster.value ?: return
+            if (cluster.queueRevision != pendingQueueRevision ||
+                cluster.nextTracks.filter { it.isVisible }.map { it.uri } == pendingQueueOrder
+            ) return
+            delay(QUEUE_SETTLE_STEP_MS)
+        }
     }
 
     private fun publishQueue(cluster: ClusterState?) {

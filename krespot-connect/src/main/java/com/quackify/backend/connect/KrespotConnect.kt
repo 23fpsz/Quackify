@@ -665,7 +665,7 @@ class KrespotConnect(private val context: Context) {
             log.w("cluster refresh: no spclient host yet")
             return false
         }
-        if (holdsStream) {
+        if (holdsStream && !force) {
             return true
         }
         // One fetch at a time: the poll loop (4s/15s), the device sheet, every
