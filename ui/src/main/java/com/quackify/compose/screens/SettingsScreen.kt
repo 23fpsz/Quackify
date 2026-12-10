@@ -1665,6 +1665,7 @@ fun SettingsScreen(
                                 subtitle = stringResource(R.string.song_cache_limit_desc),
                                 value = songCacheLimitMb,
                                 maxValue = 4096,
+                                minValue = 1,
                                 valueLabel = "${songCacheLimitMb} MB",
                                 onValueChange = { mb ->
                                     songCacheLimitMb = mb
@@ -1705,7 +1706,13 @@ fun SettingsScreen(
                             enabled = true,
                             onCheckedChange = { on ->
                                 songCacheLimitMb = if (on) 512 else 0
-                                SongCache.setLimitMb(context, if (on) 512 else 0)
+                                if (on) {
+                                    SongCache.setLimitMb(context, 512)
+                                } else {
+                                    scope.launch {
+                                        withContext(Dispatchers.IO) { SongCache.setLimitMb(context, 0) }
+                                    }
+                                }
                             }
                         )
                     }
@@ -2783,6 +2790,7 @@ private fun SettingsSliderRow(
     subtitle: String,
     value: Int,
     maxValue: Int,
+    minValue: Int = 0,
     valueLabel: String,
     onValueChange: (Int) -> Unit,
     onLongClick: (() -> Unit)? = null,
@@ -2834,8 +2842,8 @@ private fun SettingsSliderRow(
         }
         val sliderState = rememberSliderState(
             value = value.toFloat(),
-            steps = maxValue - 1,
-            trackRange = 0f..maxValue.toFloat()
+            steps = maxValue - minValue - 1,
+            trackRange = minValue.toFloat()..maxValue.toFloat()
         )
         // The state owns the thumb position; when the value is rewritten
         // from outside (prefs reset, another screen changing it) the state
@@ -2850,7 +2858,7 @@ private fun SettingsSliderRow(
         Slider(
             state = sliderState,
             enabled = enabled,
-            onValueChange = { onValueChange(it.roundToInt().coerceIn(0, maxValue)) },
+            onValueChange = { onValueChange(it.roundToInt().coerceIn(minValue, maxValue)) },
             colors = SliderDefaults.colors(
                 thumbColor = if (enabled) EncoreColors.Green else EncoreColors.TextSecondary,
                 activeTrackColor = if (enabled) EncoreColors.Green else EncoreColors.TextSecondary,
