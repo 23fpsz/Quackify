@@ -397,13 +397,6 @@ fun ArtistOptionsSheet(
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(
-                    painter = painterResource(id = R.drawable.encore_icon_verified_check_active_24),
-                    contentDescription = stringResource(R.string.verified_artist),
-                    tint = EncoreColors.Green,
-                    modifier = Modifier.size(18.dp)
-                )
-                Spacer(modifier = Modifier.width(6.dp))
                 Text(
                     text = artistName,
                     style = EncoreTheme.typography.titleLarge.copy(
@@ -415,6 +408,13 @@ fun ArtistOptionsSheet(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false)
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Icon(
+                    painter = painterResource(id = R.drawable.encore_icon_verified_check_active_24),
+                    contentDescription = stringResource(R.string.verified_artist),
+                    tint = EncoreColors.Green,
+                    modifier = Modifier.size(18.dp)
                 )
             }
 
