@@ -2,6 +2,7 @@ package com.quackify.compose.shell
 
 import android.content.Context
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import com.quackify.backend.model.ArtistDetail
 import com.quackify.backend.model.Credits
 import com.quackify.backend.model.PlaylistChoice
@@ -189,6 +190,7 @@ internal fun ShellOverlaysHost(env: ShellOverlaysEnv) {
         onConfirm = { name ->
             env.flags.isCreatePlaylistOpen = false
             env.shellScope.launch {
+                val folderUri = if (env.navController.currentScreen == ShellScreen.FOLDER) env.active.folderUri else ""
                 val uri = env.onCreatePlaylist?.invoke(name, "", null)
                 if (!uri.isNullOrEmpty()) {
                     env.pushCurrentState()
@@ -196,8 +198,8 @@ internal fun ShellOverlaysHost(env: ShellOverlaysEnv) {
                     env.active.playlistUri = uri
                     env.setCurrentScreen(ShellScreen.PLAYLIST)
                     if (env.onLoadPlaylist != null) env.onLoadPlaylist.invoke(uri) else env.playerListener?.onLoadPlaylist(uri)
-                    if (env.active.folderUri.isNotBlank()) {
-                        env.onMoveToFolder?.invoke(uri, env.active.folderUri)
+                    if (folderUri.isNotBlank()) {
+                        env.onMoveToFolder?.invoke(uri, folderUri)
                     }
                 }
             }
@@ -377,13 +379,15 @@ internal fun ShellOverlaySheets(
                 }
             )
         } else {
-            flags.isArtistListOpen = false
-            local.artistListTrack = null
-            setIsPlayerExpanded(false)
-            openArtist(
-                names.firstOrNull().orEmpty(),
-                uris.firstOrNull().orEmpty().ifBlank { target?.artistUri.orEmpty() }
-            )
+            LaunchedEffect(entries) {
+                flags.isArtistListOpen = false
+                local.artistListTrack = null
+                setIsPlayerExpanded(false)
+                openArtist(
+                    names.firstOrNull().orEmpty(),
+                    uris.firstOrNull().orEmpty().ifBlank { target?.artistUri.orEmpty() }
+                )
+            }
         }
     }
 
