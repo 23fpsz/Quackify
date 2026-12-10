@@ -43,7 +43,11 @@ private const val FREE_BITRATE = 128_000
 
 private val MP4_FORMATS = listOf(10, 11, 12, 13)
 
-private val blockedFormats = mutableSetOf<Int>()
+// Written from licence-failure callbacks (the engine event thread and IO
+// coroutines) and read from every resolve: a plain HashSet could drop a
+// refused format under concurrency and ask the licence endpoint for it
+// again — exactly the round trip the refusal was meant to prevent.
+private val blockedFormats: MutableSet<Int> = java.util.concurrent.ConcurrentHashMap.newKeySet()
 private const val SEEKTABLE_HOST = "https://seektables.spotifycdn.com/v1/seektable/"
 private const val LICENSE_PATH = "widevine-license/v1/audio/license"
 private const val LICENSE_QUERY =

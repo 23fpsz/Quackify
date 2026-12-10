@@ -184,8 +184,12 @@ internal class CrossfadeEngine(
         scope.launch {
             if (phase == Phase.IDLE) return@launch
             val rehold = !handedOff && (phase == Phase.FADING || phase == Phase.ARMING)
-            bail()
+            // The parked item is rescued into the hold BEFORE bail(): the
+            // arming path calls finish() inside, which clears armed, so the
+            // old post-bail rehold read a field that was already null and
+            // every seek dropped the next track for good.
             if (rehold) reholdArmed()
+            bail()
         }
     }
 
@@ -396,8 +400,10 @@ internal class CrossfadeEngine(
         val armed = armed ?: return finish()
         if (!stillWorthFading(armed)) return bail()
         if (!out.playWhenReady) {
-            bail()
+            // Pause during arming: same rescue as onUserSeek — bail() runs
+            // finish() first and would drop the parked item for good.
             reholdArmed()
+            bail()
             return
         }
         val expired = SystemClock.elapsedRealtime() > armDeadline
