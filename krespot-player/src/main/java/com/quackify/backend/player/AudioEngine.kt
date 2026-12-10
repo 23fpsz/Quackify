@@ -399,6 +399,11 @@ internal class AudioEngine(
             started = autoplay
             loaded = true
             if (started) startProgress()
+            // The catalogue prepare was the only one that never applied its
+            // freshly-set gain: with the normalizer off and a non-zero server
+            // gain the track rode at raw volume, or kept the previous one,
+            // until some later volume event applied the factor.
+            applyVolume()
             normalize(Cut.Catalogue(source, uri), totalMs, sessionGain)
             log.i("audio engine ready '${source.fileId.take(12)}' ${totalMs}ms at ${fromMs}ms " +
                     "autoplay=$autoplay reused=${player !== live}"

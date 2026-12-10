@@ -82,6 +82,7 @@ internal class LoudnessNormalizer(
 
     private val analyzer = LoudnessAnalyzer(context)
 
+    @Volatile
     private var running: Job? = null
 
     /**
@@ -112,6 +113,13 @@ internal class LoudnessNormalizer(
         budgetMs: Long = ANALYSIS_BUDGET_MS,
         onGain: (Double) -> Unit,
     ) {
+        // Whatever this call resolves to — a disabled feature or a cache
+        // hit included — the previous measurement is over: the hidden decode
+        // would otherwise keep burning the licence and the wire on a window
+        // nobody waits for anymore, and a skipped track's decode could even
+        // re-trigger the rate limit.
+        running?.cancel()
+        analyzer.interrupt()
         if (!enabled()) {
             onGain(0.0)
             return
@@ -123,11 +131,6 @@ internal class LoudnessNormalizer(
             return
         }
         onGain(0.0)
-        running?.cancel()
-        // A superseded cut's decode is stopped at its root too: the
-        // hidden player would otherwise keep burning the licence and the
-        // wire on a window nobody waits for anymore.
-        analyzer.interrupt()
         running = scope.launch(Dispatchers.IO) {
             val stillCurrent = { stillWanted() && LoudnessCache.get(context, key) == null }
             // runSuspendCatching keeps a cancellation a cancellation:

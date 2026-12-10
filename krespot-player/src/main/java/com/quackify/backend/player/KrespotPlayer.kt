@@ -33,6 +33,7 @@ import com.quackify.backend.core.store.StreamSource
 import com.quackify.backend.core.store.StreamSources
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
@@ -369,7 +370,16 @@ class KrespotPlayer(private val context: Context) {
             (LicenseGate.cooling() &&
                 StreamSources.after(context, StreamSource.SPOTIFY).isNotEmpty())
         val ticket = queueTicket.incrementAndGet()
-        scope.launch {
+        // The pre-queue is speculative: a degenerate seektable (a zero
+        // timescale dividing to an ArithmeticException inside the cut's
+        // length, say) must not kill the process from an unhandled launch.
+        // The handler only sees real failures; a cancellation stays one.
+        scope.launch(
+            CoroutineExceptionHandler { _, failure ->
+                log.w("seamless: pre-queueing '${track.name}' failed " +
+                        "${failure.javaClass.simpleName}: ${failure.message}")
+            }
+        ) {
             val cut: Cut? = if (alternateLeads) {
                 resolveAlternate(track)?.let { Cut.Alternate(it, track.uri) }
             } else {
@@ -1754,6 +1764,12 @@ class KrespotPlayer(private val context: Context) {
         queuedNextTrack = null
         playingTrack = null
         refused = null
+        // A parked licence retry must not outlive the playback it was parked
+        // for: the gate's timer can fire up to a minute later and would
+        // otherwise hijack whatever is playing by then, or start music on a
+        // player the user just stopped.
+        licencePending = null
+        licenceFrom = 0L
         automixAnalysis.interrupt()
         YtStreamPool.unpinAll()
         stopVideo()
@@ -1769,6 +1785,13 @@ class KrespotPlayer(private val context: Context) {
 
     fun release() {
         stop()
+        // The gate's callbacks capture this player; a released one must not
+        // stay reachable from the singleton, or its parked timer can start
+        // playback on an engine that was torn down. The host tears the whole
+        // bridge down with it, and the next start mints a player whose init
+        // re-arms the callbacks.
+        LicenseGate.onOpen = null
+        LicenseGate.onRateLimited = null
         engine?.release()
         engine = null
         automixAnalysis.release()
@@ -1883,6 +1906,10 @@ class KrespotPlayer(private val context: Context) {
 
     fun reset() {
         stop()
+        // Same handoff as release(): the reset player is dead to the gate,
+        // and the next bridge start re-arms the callbacks on a fresh player.
+        LicenseGate.onOpen = null
+        LicenseGate.onRateLimited = null
         engine?.release()
         engine = null
         _state.value = PlayerState()
