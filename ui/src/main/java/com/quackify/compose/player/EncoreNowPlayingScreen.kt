@@ -6289,10 +6289,12 @@ private fun NowPlayingTranscriptLine(
                                 .clickable { onOpenTranscript() }
                         )
                     } else {
+                        val prefixEnd by remember(row) {
+                            derivedStateOf { row?.let { spokenPrefixEnd(it, clockMs.value) } ?: 0 }
+                        }
                         Text(
                             text = buildAnnotatedString {
                                 append(row?.text.orEmpty())
-                                val prefixEnd = row?.let { spokenPrefixEnd(it, clockMs.value) } ?: 0
                                 if (prefixEnd > 0) addStyle(SpanStyle(color = ink), 0, prefixEnd)
                             },
                             style = EncoreTheme.typography.titleMedium.copy(
@@ -6433,13 +6435,13 @@ private fun NowPlayingTranscriptCard(
                                         )
                                     )
                                 } else {
+                                    val prefixEnd by remember(line, isActive) {
+                                        derivedStateOf { if (isActive) spokenPrefixEnd(line, clockMs.value) else 0 }
+                                    }
                                     Text(
                                         text = buildAnnotatedString {
                                             append(line.text)
-                                            if (isActive) {
-                                                val prefixEnd = spokenPrefixEnd(line, clockMs.value)
-                                                if (prefixEnd > 0) addStyle(SpanStyle(color = ink), 0, prefixEnd)
-                                            }
+                                            if (prefixEnd > 0) addStyle(SpanStyle(color = ink), 0, prefixEnd)
                                         },
                                         style = EncoreTheme.typography.titleMedium.copy(
                                             fontSize = 17.sp,
@@ -6630,13 +6632,13 @@ private fun FullscreenTranscriptView(
                                     .padding(vertical = EncoreSpacers.Tighter)
                             )
                         } else {
+                            val prefixEnd by remember(line, isCurrentLine) {
+                                derivedStateOf { if (isCurrentLine) spokenPrefixEnd(line, clockMs.value) else 0 }
+                            }
                             Text(
                                 text = buildAnnotatedString {
                                     append(line.text)
-                                    if (isCurrentLine) {
-                                        val prefixEnd = spokenPrefixEnd(line, clockMs.value)
-                                        if (prefixEnd > 0) addStyle(SpanStyle(color = ink), 0, prefixEnd)
-                                    }
+                                    if (prefixEnd > 0) addStyle(SpanStyle(color = ink), 0, prefixEnd)
                                 },
                                 style = EncoreTheme.typography.titleLarge.copy(
                                     fontSize = 22.sp,

@@ -34,7 +34,9 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import java.util.Random
 import kotlin.math.PI
@@ -162,6 +164,62 @@ internal fun rememberDeepFeelFlowPhases(): DeepFeelFlowPhases {
     return DeepFeelFlowPhases(clock, breathe, blobs)
 }
 
+private val lineGlowPaint = Paint()
+
+private class LineGlowWash(
+    val palette: DeepFeelPalette,
+    val pulse: Float,
+    val core: Float,
+    val brush: Brush
+)
+
+private var lineGlowWashCache: LineGlowWash? = null
+
+private fun lineGlowWashBrush(palette: DeepFeelPalette, pulse: Float, core: Float): Brush {
+    val cached = lineGlowWashCache
+    if (cached != null && cached.palette === palette && cached.pulse == pulse && cached.core == core) {
+        return cached.brush
+    }
+    val brush = Brush.horizontalGradient(
+        0.0f to palette.accent.copy(alpha = 0f),
+        0.06f to palette.accent.copy(alpha = 0.10f + 0.04f * pulse),
+        (core * 0.5f) to palette.base.copy(alpha = 0.30f + 0.09f * pulse),
+        core to palette.base.copy(alpha = 0.38f + 0.11f * pulse),
+        (core + (1f - core) * 0.5f) to palette.base.copy(alpha = 0.30f + 0.09f * pulse),
+        0.94f to palette.accent.copy(alpha = 0.10f + 0.04f * pulse),
+        1.0f to palette.accent.copy(alpha = 0f)
+    )
+    lineGlowWashCache = LineGlowWash(palette, pulse, core, brush)
+    return brush
+}
+
+private val lineGlowMaskBrushCache = HashMap<Long, Brush>()
+
+private fun lineGlowMaskBrush(bandTop: Float, bandBottom: Float): Brush =
+    lineGlowMaskBrushCache.getOrPut(
+        (bandTop.toRawBits().toLong() shl 32) or bandBottom.toRawBits().toLong()
+    ) {
+        val bandHeight = bandBottom - bandTop
+        // The top and bottom fades occupy this share of the band each; the
+        // middle stays at full strength so the active line itself never dims.
+        val fadeSpan = (bandHeight * 0.34f).coerceAtLeast(1f)
+        val fadeFraction = (fadeSpan / bandHeight).coerceIn(0.02f, 0.49f)
+        Brush.verticalGradient(
+            0.0f to Color.Transparent,
+            (fadeFraction * 0.25f) to Color.White.copy(alpha = 0.16f),
+            (fadeFraction * 0.5f) to Color.White.copy(alpha = 0.5f),
+            (fadeFraction * 0.75f) to Color.White.copy(alpha = 0.84f),
+            fadeFraction to Color.White,
+            (1f - fadeFraction) to Color.White,
+            (1f - fadeFraction * 0.75f) to Color.White.copy(alpha = 0.84f),
+            (1f - fadeFraction * 0.5f) to Color.White.copy(alpha = 0.5f),
+            (1f - fadeFraction * 0.25f) to Color.White.copy(alpha = 0.16f),
+            1.0f to Color.Transparent,
+            startY = bandTop,
+            endY = bandBottom
+        )
+    }
+
 internal fun Modifier.deepFeelLineGlow(
     palette: DeepFeelPalette,
     phases: DeepFeelGlowPhases?,
@@ -184,9 +242,6 @@ internal fun Modifier.deepFeelLineGlow(
         val bandTop = -pad
         val bandBottom = h + pad
         val bandHeight = bandBottom - bandTop
-        // The top and bottom fades occupy this share of the band each; the
-        // middle stays at full strength so the active line itself never dims.
-        val fadeSpan = (bandHeight * 0.34f).coerceAtLeast(1f)
         val core = (0.5f + 0.07f * sin(DEEP_FEEL_TAU * sweep)).coerceIn(0.08f, 0.92f)
         // Painted as ONE rect, then faded at the edges by masking the same
         // layer with a vertical alpha ramp. The band was once sliced into
@@ -194,36 +249,14 @@ internal fun Modifier.deepFeelLineGlow(
         // where they overlapped — showed up as faint white hairlines
         // cutting the highlight into little boxes; one surface, one mask,
         // and the band is seamless.
-        val wash = Brush.horizontalGradient(
-            0.0f to palette.accent.copy(alpha = 0f),
-            0.06f to palette.accent.copy(alpha = 0.10f + 0.04f * pulse),
-            (core * 0.5f) to palette.base.copy(alpha = 0.30f + 0.09f * pulse),
-            core to palette.base.copy(alpha = 0.38f + 0.11f * pulse),
-            (core + (1f - core) * 0.5f) to palette.base.copy(alpha = 0.30f + 0.09f * pulse),
-            0.94f to palette.accent.copy(alpha = 0.10f + 0.04f * pulse),
-            1.0f to palette.accent.copy(alpha = 0f)
-        )
+        val wash = lineGlowWashBrush(palette, pulse, core)
         val bandRect = Rect(0f, bandTop, w, bandBottom)
         // The vertical fade as a piecewise-linear smoothstep: full strength
         // through the middle, easing out over the fade span at both edges —
         // the same eased shape the sliced version had, minus the seams.
-        val fadeFraction = (fadeSpan / bandHeight).coerceIn(0.02f, 0.49f)
-        val maskBrush = Brush.verticalGradient(
-            0.0f to Color.Transparent,
-            (fadeFraction * 0.25f) to Color.White.copy(alpha = 0.16f),
-            (fadeFraction * 0.5f) to Color.White.copy(alpha = 0.5f),
-            (fadeFraction * 0.75f) to Color.White.copy(alpha = 0.84f),
-            fadeFraction to Color.White,
-            (1f - fadeFraction) to Color.White,
-            (1f - fadeFraction * 0.75f) to Color.White.copy(alpha = 0.84f),
-            (1f - fadeFraction * 0.5f) to Color.White.copy(alpha = 0.5f),
-            (1f - fadeFraction * 0.25f) to Color.White.copy(alpha = 0.16f),
-            1.0f to Color.Transparent,
-            startY = bandTop,
-            endY = bandBottom
-        )
+        val maskBrush = lineGlowMaskBrush(bandTop, bandBottom)
         drawIntoCanvas { canvas ->
-            canvas.saveLayer(bandRect, Paint())
+            canvas.saveLayer(bandRect, lineGlowPaint)
             drawRect(
                 brush = wash,
                 topLeft = Offset(0f, bandTop),
@@ -492,7 +525,7 @@ internal fun rememberTabletWavePhases(
     return sheets?.let { TabletWavePhases(clock, it) }
 }
 
-private fun bakeWaveSheets(
+private suspend fun bakeWaveSheets(
     palette: DeepFeelPalette,
     viewWidthPx: Int,
     viewHeightPx: Int,
@@ -500,6 +533,7 @@ private fun bakeWaveSheets(
     val random = Random(20261128)
     val colors = listOf(palette.base, palette.accent, palette.glow)
     return colors.mapIndexed { index, color ->
+        currentCoroutineContext().ensureActive()
         // Wider sheets than before: the shore now claims up to ~
         // two-thirds of the screen width on its front layer, where it
         // used to top out around half.
@@ -515,6 +549,7 @@ private fun bakeWaveSheets(
         // The blur is heavy — a strong ambient haze rather than a thin
         // softening edge — so the shore reads as atmosphere, not lines.
         val variants = (0 until WAVE_VARIANTS).map { v ->
+            currentCoroutineContext().ensureActive()
             bakeWaveSheet(
                 color = color,
                 sheetW = sheetW,
@@ -664,6 +699,30 @@ internal fun meshSweepStops(tint: Color, peak: Float): Array<Pair<Float, Color>>
         }
     }
 
+internal class MeshPools(
+    val palette: DeepFeelPalette,
+    val dominantColor: Color,
+    val colors: Array<Color>,
+    val luma: Float
+)
+
+private var meshPoolsCache: MeshPools? = null
+
+internal fun meshPools(palette: DeepFeelPalette, dominantColor: Color): MeshPools {
+    val cached = meshPoolsCache
+    if (cached != null && cached.palette === palette && cached.dominantColor == dominantColor) {
+        return cached
+    }
+    val colors = arrayOf(palette.base, palette.accent, palette.glow, dominantColor)
+    var lumaSum = 0.0
+    for (color in colors) {
+        lumaSum += (0.299f * color.red + 0.587f * color.green + 0.114f * color.blue).toDouble()
+    }
+    val pools = MeshPools(palette, dominantColor, colors, (lumaSum / colors.size).toFloat())
+    meshPoolsCache = pools
+    return pools
+}
+
 /**
  * The baked radial falloffs the deep feel blobs and their breathing wash
  * read: the blob's eased centre-heavy falloff and the plain linear one.
@@ -722,15 +781,13 @@ private fun DrawScope.drawNpvMeshShimmer(
 ) {
     val w = size.width
     val h = size.height
-    val poolColors = listOf(palette.base, palette.accent, palette.glow, dominantColor)
+    val pools = meshPools(palette, dominantColor)
+    val poolColors = pools.colors
     // How light the backdrop already is: the pools and the white sweep
     // vanish into a near-white palette, so the sweep carries a shadow
     // tint there instead — darker than what it crosses, so the pass
     // always reads against both dark and light palettes alike.
-    val backdropLuma = listOf(
-        palette.base, palette.accent, palette.glow, dominantColor
-    ).map { 0.299f * it.red + 0.587f * it.green + 0.114f * it.blue }.average().toFloat()
-    val brightBackdrop = backdropLuma > 0.66f
+    val brightBackdrop = pools.luma > 0.66f
     val sweepTint = if (brightBackdrop) Color(0xFF0A0A0C) else Color.White
     val sweepAlpha = if (brightBackdrop) 0.14f else 0.10f
     val mask = meshPoolMask()
