@@ -140,7 +140,7 @@ internal class GatewaySocket(
                     .header("Pragma", "no-cache")
                     .build()
                 log.i("dialing gateway $url")
-                val inner = listener()
+                val inner = listener(ended)
                 client.newWebSocket(request, object : WebSocketListener() {
                     override fun onOpen(webSocket: WebSocket, response: Response) {
                         opened = true
@@ -188,7 +188,7 @@ internal class GatewaySocket(
         }
     }
 
-    private fun listener() = object : WebSocketListener() {
+    private fun listener(ended: CompletableDeferred<Unit>) = object : WebSocketListener() {
         override fun onOpen(webSocket: WebSocket, response: Response) {
             log.i("gateway open")
         }
@@ -217,6 +217,9 @@ internal class GatewaySocket(
                 }
                 GatewayOp.RECONNECT -> {
                     log.i("gateway asked for a reconnect")
+                    // End the attempt before tearing the socket down: the loop
+                    // cannot depend on the onFailure that cancel() merely induces.
+                    ended.complete(Unit)
                     webSocket.cancel()
                 }
                 GatewayOp.INVALID_SESSION -> {
