@@ -607,6 +607,17 @@ internal fun ShellSheetsHost(env: ShellSheetsEnv) {
                 reordered.map { it.uri }.filter { it.isNotBlank() } + contextUris + hidden
             )
         },
+        onReorderContext = { reordered ->
+            val hidden = playbackState?.queue.orEmpty()
+                .filter { it.uri.isBlank() }
+                .map { it.uri }
+            val queueUris = playbackState?.queue.orEmpty()
+                .map { it.uri }
+                .filter { it.isNotBlank() }
+            env.playerListener?.onQueueSet(
+                queueUris + reordered.map { it.uri }.filter { it.isNotBlank() } + hidden
+            )
+        },
         onClearQueue = { env.playerListener?.onQueueClear() },
         onSleepTimerSelected = { option ->
             local.sleepTimer = if (option == SleepTimerOption.Off) null else option

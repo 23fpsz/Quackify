@@ -12,6 +12,8 @@
     <string name="shuffle">シャッフル</string>
     <string name="queue">キュー</string>
     <string name="queue_reordered">キューの順序を変更しました</string>
+    <string name="queue_cleared">キューを空にしました</string>
+    <string name="queue_clear_failed">キューを空にできませんでした</string>
     <string name="lyrics">歌詞</string>
     <string name="transcript">文字起こし</string>
     <string name="lyrics_show">歌詞</string>

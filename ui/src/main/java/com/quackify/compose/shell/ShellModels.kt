@@ -294,7 +294,7 @@ data class PipelineInfo(
     val hasDecoder: Boolean = false,
 )
 
-enum class QueueEditKind { REMOVE, REORDER }
+enum class QueueEditKind { REMOVE, REORDER, CLEAR, CLEAR_FAILED }
 
 data class QueueEditResult(
     val id: Int = 0,

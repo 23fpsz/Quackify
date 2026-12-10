@@ -177,6 +177,7 @@ internal fun ShellSheets(
     onRemoveFromQueue: (TrackItem) -> Unit,
     onHideRecommendation: (TrackItem) -> Unit = {},
     onReorderQueue: (List<TrackItem>) -> Unit,
+    onReorderContext: (List<TrackItem>) -> Unit = {},
     onClearQueue: () -> Unit = {},
     onSleepTimerSelected: (SleepTimerOption) -> Unit,
     onRemoveTrackFromPlaylist: (() -> Unit)? = null,
@@ -339,6 +340,7 @@ internal fun ShellSheets(
         onRemoveFromQueue = onRemoveFromQueue,
         onHideRecommendation = onHideRecommendation,
         onReorderQueue = onReorderQueue,
+        onReorderContext = onReorderContext,
         onClearQueue = onClearQueue,
         onSleepTimerSelected = onSleepTimerSelected,
         onDismissAudioPipeline = onDismissAudioPipeline,
@@ -644,6 +646,7 @@ private fun ShellLibrarySheets(
     onRemoveFromQueue: (TrackItem) -> Unit,
     onHideRecommendation: (TrackItem) -> Unit = {},
     onReorderQueue: (List<TrackItem>) -> Unit,
+    onReorderContext: (List<TrackItem>) -> Unit = {},
     onClearQueue: () -> Unit = {},
     onSleepTimerSelected: (SleepTimerOption) -> Unit,
 ) {
@@ -702,6 +705,7 @@ private fun ShellLibrarySheets(
             onRemoveFromQueue = onRemoveFromQueue,
             onHideRecommendation = onHideRecommendation,
             onReorderQueue = onReorderQueue,
+            onReorderContext = onReorderContext,
             onClearQueue = onClearQueue,
             toastState = toastState
         )

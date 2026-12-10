@@ -1232,16 +1232,37 @@ class PlaybackBridge(private val context: Context) {
         override fun onQueueClear() {
             val cluster = connect.cluster.value ?: return
             scope.launch {
+                val previousQueue = state.queue
+                val previousTail = queuedTail
+                val previousRearranged = rearrangedUris
+                // The transfer that opens the clear re-claims this stream and
+                // republishes the local state while the set_queue is still in
+                // flight; the tail must already be empty or that member PUT
+                // re-seats the dropped rows on the server right after the
+                // clear command removed them, and the read-back then paints
+                // the queue right back into the sheet.
+                queuedTail = emptyList()
+                rearrangedUris = emptyList()
+                state = state.copy(queue = emptyList())
                 val ok = runSuspendCatching { clearQueue(cluster) }.getOrDefault(false)
                 if (ok) {
+                    reportQueueEdit(QueueEditKind.CLEAR)
                     connect.refreshCluster(force = true)
                 } else {
+                    queuedTail = previousTail
+                    rearrangedUris = previousRearranged
+                    state = state.copy(queue = previousQueue)
+                    reportQueueEdit(QueueEditKind.CLEAR_FAILED)
                     log.w("queue clear refused, the server kept its rows")
                 }
             }
         }
 
         override fun onQueueSet(uris: List<String>) {
+            if (localQueueActive) {
+                applyLocalQueueArrangement(uris)
+                return
+            }
             val cluster = connect.cluster.value
             if (cluster == null) {
                 log.w("queue set ignored, no cluster yet")
@@ -4115,6 +4136,43 @@ class PlaybackBridge(private val context: Context) {
             gaplessQueuedUri = next.uri
             log.i("gapless: the local '${next.uri.takeLast(12)}' handed behind the current track")
         }
+    }
+
+    /**
+     * The sheet's edit while the local files queue plays: the upcoming rows
+     * reorder or drop inside the local chain alone, the server hears nothing.
+     * [uris] is the arrangement the sheet left standing; rows it left out
+     * were removed, rows it did not mention keep their place at the end.
+     */
+    private fun applyLocalQueueArrangement(uris: List<String>) {
+        if (uris.isEmpty()) return
+        val anchor = player.state.value.trackUri.ifBlank { state.trackUri }
+        val rows = localQueueRows
+        if (rows.isEmpty()) return
+        val at = rows.indexOfFirst { it.uri == anchor }
+        if (at < 0) {
+            log.w("local queue arrangement ignored: '${anchor.takeLast(12)}' is not in the list")
+            return
+        }
+        val head = rows.take(at + 1)
+        val tail = rows.drop(at + 1)
+        val byUri = tail.associateBy { it.uri }
+        val shown = uris.filter { byUri.containsKey(it) }.distinct()
+        val arranged = shown.mapNotNull { byUri[it] } + tail.filterNot { it.uri in shown }
+        localQueueRows = head + arranged
+        chainRows = localQueueRows.map { it.uri }
+        resumeRow = head.size
+        // A row pre-queued for gapless may no longer sit behind the current
+        // one; re-prime the preload so the seamless hand-over follows the
+        // new order instead of jumping to the row that used to be next.
+        if (gaplessQueuedUri.isNotBlank() && gaplessQueuedUri != arranged.firstOrNull()?.uri) {
+            player.clearQueuedNext()
+            gaplessQueuedUri = ""
+            queueGaplessNextLocal(anchor)
+        }
+        publishLocalQueueView()
+        reportQueueEdit(if (arranged.size == tail.size) QueueEditKind.REORDER else QueueEditKind.REMOVE)
+        log.i("local queue arranged: ${arranged.size} of ${tail.size} row(s) behind row $at")
     }
 
     /**

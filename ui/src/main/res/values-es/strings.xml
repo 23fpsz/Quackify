@@ -425,6 +425,8 @@
     <string name="quackify_is_a_native_android_music_client_built">Quackify es un cliente de música nativo para Android creado con Jetpack Compose, continuación del proyecto SpotiDuck.</string>
     <string name="queue">Cola</string>
     <string name="queue_reordered">Cola reordenada</string>
+    <string name="queue_cleared">Cola borrada</string>
+    <string name="queue_clear_failed">No se pudo borrar la cola</string>
     <string name="ratings_and_reviews">Valoraciones y reseñas</string>
     <string name="recent_searches">Búsquedas recientes</string>
     <string name="recently_added">Añadidos recientemente</string>

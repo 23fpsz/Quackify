@@ -68,7 +68,9 @@ import androidx.compose.ui.res.stringResource
  *   is_queued true), reorderable among themselves, with a Clear queue
  *   action riding the section header
  * - "Next from: [Context]" section: the context rows the machine itself
- *   plays next, listed in the server's own order and not reorderable
+ *   plays next, reorderable among themselves; the arrangement the sheet
+ *   leaves standing is written back through onQueueSet for server lists
+ *   and the local files queue alike
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -85,6 +87,7 @@ fun EncoreQueueSheet(
     onRemoveFromQueue: (TrackItem) -> Unit = {},
     onHideRecommendation: (TrackItem) -> Unit = {},
     onReorderQueue: (List<TrackItem>) -> Unit = {},
+    onReorderContext: (List<TrackItem>) -> Unit = {},
     onClearQueue: () -> Unit = {},
     toastState: QuackifyToastState? = null,
     modifier: Modifier = Modifier
@@ -95,23 +98,36 @@ fun EncoreQueueSheet(
     val queueRows = remember(userQueue) { userQueue.toQueueRows("q") }
     val originalQueueOrder = remember(userQueue) { userQueue.map { it.uri } }
     val contextRows = remember(nextFromContext) { nextFromContext.toQueueRows("c") }
+    val originalContextOrder = remember(nextFromContext) { nextFromContext.map { it.uri } }
     val currentOnReorder by rememberUpdatedState(onReorderQueue)
+    val currentOnReorderContext by rememberUpdatedState(onReorderContext)
     val reorderState = rememberReorderableLazyListState(
         listState = listState,
         onMove = { fromIndex, toIndex ->
             val visible = listState.layoutInfo.visibleItemsInfo
             val fromId = visible.firstOrNull { it.index == fromIndex }?.key
             val toId = visible.firstOrNull { it.index == toIndex }?.key
-            val from = queueRows.indexOfFirst { it.id == fromId }
-            val to = queueRows.indexOfFirst { it.id == toId }
-            if (from >= 0 && to >= 0 && from != to) {
-                queueRows.add(to, queueRows.removeAt(from))
+            // The two sections reorder independently: a row only ever moves
+            // inside its own section, never across the divide between them.
+            val fromQueue = queueRows.indexOfFirst { it.id == fromId }
+            val toQueue = queueRows.indexOfFirst { it.id == toId }
+            if (fromQueue >= 0 && toQueue >= 0 && fromQueue != toQueue) {
+                queueRows.add(toQueue, queueRows.removeAt(fromQueue))
+                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                return@rememberReorderableLazyListState
+            }
+            val fromContext = contextRows.indexOfFirst { it.id == fromId }
+            val toContext = contextRows.indexOfFirst { it.id == toId }
+            if (fromContext >= 0 && toContext >= 0 && fromContext != toContext) {
+                contextRows.add(toContext, contextRows.removeAt(fromContext))
                 haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
             }
         },
         onDragEnd = {
             val tracks = queueRows.map { it.track }
             if (tracks.map { it.uri } != originalQueueOrder) currentOnReorder(tracks)
+            val contextTracks = contextRows.map { it.track }
+            if (contextTracks.map { it.uri } != originalContextOrder) currentOnReorderContext(contextTracks)
         }
     )
 
@@ -279,15 +295,25 @@ fun EncoreQueueSheet(
 
                     itemsIndexed(contextRows, key = { _, row -> row.id }) { _, row ->
                         val track = row.track
+                        val isDragging = reorderState.draggingItemKey == row.id
                         QueueTrackRow(
                             track = track,
-                            showDragHandle = false,
+                            showDragHandle = true,
                             onSelect = { onTrackSelect(track) },
                             onRemove = if (track.isEnhanced) null else ({ onRemoveFromQueue(track) }),
                             onHide = if (track.isEnhanced) ({ onHideRecommendation(track) }) else null,
                             reorderState = reorderState,
                             itemId = row.id,
-                            modifier = Modifier.animateItem()
+                            modifier = if (isDragging) {
+                                Modifier
+                                    .zIndex(10f)
+                                    .graphicsLayer {
+                                        translationY = reorderState.draggedDistance.value
+                                        shadowElevation = 16f
+                                    }
+                            } else {
+                                Modifier.animateItem()
+                            }
                         )
                     }
                 }

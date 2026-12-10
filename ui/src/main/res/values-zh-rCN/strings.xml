@@ -12,6 +12,8 @@
     <string name="shuffle">随机播放</string>
     <string name="queue">播放队列</string>
     <string name="queue_reordered">播放队列已重新排序</string>
+    <string name="queue_cleared">播放队列已清空</string>
+    <string name="queue_clear_failed">无法清空播放队列</string>
     <string name="lyrics">歌词</string>
     <string name="transcript">文字稿</string>
     <string name="lyrics_show">歌词</string>
