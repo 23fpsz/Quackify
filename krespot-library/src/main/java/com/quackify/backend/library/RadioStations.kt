@@ -43,18 +43,42 @@ internal object RadioStations {
     /** The set's join on the wire, the same one the prefs migration uses. */
     private const val SEP = ""
 
+    /**
+     * The station set in memory, loaded once and kept bounded; the prefs
+     * string stays the persistence side. [LinkedHashSet] keeps insertion
+     * order so eviction always drops the oldest station first.
+     */
+    private val lock = Any()
+    private var stations: LinkedHashSet<String>? = null
+
+    /** How many stations stay remembered; past this the oldest fall off. */
+    private const val MAX_STATIONS = 512
+
+    private fun known(context: Context): LinkedHashSet<String> {
+        synchronized(lock) {
+            stations?.let { return it }
+            val loaded = AppPrefs.getString(context, STORE, KEY, "").orEmpty()
+                .split(SEP).filterTo(LinkedHashSet()) { it.isNotBlank() }
+            stations = loaded
+            return loaded
+        }
+    }
+
     /** Remembers a station the radio flows resolved; repeated URIs land once. */
     fun register(context: Context, uri: String) {
-        if (uri.isBlank() || isStation(context, uri)) return
-        val current = AppPrefs.getString(context, STORE, KEY, "").orEmpty()
-        AppPrefs.putString(context, STORE, KEY, if (current.isBlank()) uri else "$current$SEP$uri")
+        if (uri.isBlank()) return
+        synchronized(lock) {
+            val set = known(context)
+            if (!set.add(uri)) return
+            while (set.size > MAX_STATIONS) set.remove(set.first())
+            AppPrefs.putString(context, STORE, KEY, set.joinToString(SEP))
+        }
     }
 
     /** Whether a playlist URI is one of the app's remembered stations. */
     fun isStation(context: Context, uri: String): Boolean {
         if (uri.isBlank()) return false
-        val known = AppPrefs.getString(context, STORE, KEY, "").orEmpty()
-        return known.isNotBlank() && known.split(SEP).contains(uri)
+        return known(context).contains(uri)
     }
 
     /**
