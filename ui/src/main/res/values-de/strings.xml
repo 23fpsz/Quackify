@@ -12,6 +12,8 @@
     <string name="shuffle">Zufällig</string>
     <string name="queue">Warteschlange</string>
     <string name="queue_reordered">Warteschlange neu sortiert</string>
+    <string name="queue_cleared">Warteschlange geleert</string>
+    <string name="queue_clear_failed">Warteschlange konnte nicht geleert werden</string>
     <string name="lyrics">Songtext</string>
     <string name="transcript">Transkript</string>
     <string name="lyrics_show">Songtext</string>

@@ -12,6 +12,8 @@
     <string name="shuffle">Aleatório</string>
     <string name="queue">Fila</string>
     <string name="queue_reordered">Fila reordenada</string>
+    <string name="queue_cleared">Fila limpa</string>
+    <string name="queue_clear_failed">Não foi possível limpar a fila</string>
     <string name="lyrics">Letras</string>
     <string name="transcript">Transcrição</string>
     <string name="lyrics_show">Letras</string>

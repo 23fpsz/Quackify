@@ -1004,11 +1004,17 @@ fun EncoreAppShell(
 
     val removedFromQueueLabel = stringResource(R.string.removed_from_queue)
     val queueReorderedLabel = stringResource(R.string.queue_reordered)
+    val queueClearedLabel = stringResource(R.string.queue_cleared)
+    val queueClearFailedLabel = stringResource(R.string.queue_clear_failed)
     LaunchedEffect(queueEditResult.id) {
         if (queueEditResult.id > 0) {
             toast.show(
-                if (queueEditResult.kind == QueueEditKind.REORDER) queueReorderedLabel
-                else removedFromQueueLabel
+                when (queueEditResult.kind) {
+                    QueueEditKind.REORDER -> queueReorderedLabel
+                    QueueEditKind.REMOVE -> removedFromQueueLabel
+                    QueueEditKind.CLEAR -> queueClearedLabel
+                    QueueEditKind.CLEAR_FAILED -> queueClearFailedLabel
+                }
             )
         }
     }

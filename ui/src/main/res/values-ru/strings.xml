@@ -12,6 +12,8 @@
     <string name="shuffle">Перемешать</string>
     <string name="queue">Очередь</string>
     <string name="queue_reordered">Порядок очереди изменён</string>
+    <string name="queue_cleared">Очередь очищена</string>
+    <string name="queue_clear_failed">Не удалось очистить очередь</string>
     <string name="lyrics">Текст песни</string>
     <string name="transcript">Расшифровка</string>
     <string name="lyrics_show">Текст песни</string>
