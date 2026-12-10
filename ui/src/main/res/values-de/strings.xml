@@ -146,7 +146,7 @@
     <string name="track_link">Songlink</string>
     <string name="liked_songs">Lieblingssongs</string>
     <string name="added_to_liked_songs">Zu Lieblingssongs hinzugefügt</string>
-    <string name="songs">Songs</string>
+    <string name="songs">Lieder</string>
     <string name="albums">Alben</string>
     <string name="artists">Künstler</string>
     <string name="playlists">Playlists</string>
@@ -158,7 +158,7 @@
     <string name="playlist_now_public">Playlist ist jetzt öffentlich</string>
     <string name="album">Album</string>
     <string name="artist">Künstler</string>
-    <string name="song">Song</string>
+    <string name="song">Lied</string>
     <string name="podcasts">Podcasts</string>
     <string name="podcast">Podcast</string>
     <string name="show">Podcast</string>
