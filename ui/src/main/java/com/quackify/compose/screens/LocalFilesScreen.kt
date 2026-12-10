@@ -279,13 +279,18 @@ fun LocalFilesScreen(
                                 toast.show(context.getString(R.string.local_files_empty))
                                 return@clickable
                             }
-                            val missing = TrackDownloads.missingCount(context)
-                            if (missing > 0) {
+                            if (checkBusy) return@clickable
+                            checkBusy = true
+                            restoreScope.launch {
+                                val missing = withContext(Dispatchers.IO) { TrackDownloads.missingCount(context) }
+                                checkBusy = false
                                 toast.show(
-                                    context.getString(R.string.local_files_missing_count, missing)
+                                    if (missing > 0) {
+                                        context.getString(R.string.local_files_missing_count, missing)
+                                    } else {
+                                        context.getString(R.string.local_files_all_present)
+                                    }
                                 )
-                            } else {
-                                toast.show(context.getString(R.string.local_files_all_present))
                             }
                         },
                     contentAlignment = Alignment.Center
