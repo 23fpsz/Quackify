@@ -146,6 +146,10 @@ private const val QUEUE_RETRY_MS = 1200L
 
 private const val QUEUE_SETTLE_TRIES = 5
 
+/** The clear re-reads the machine this many times before it reports the
+ * queued rows as refused and rolls the sheet back. */
+private const val CLEAR_SETTLE_TRIES = 2
+
 private const val QUEUE_SETTLE_STEP_MS = 600L
 
 /** How long an optimistic queue edit may stay on screen waiting for the
@@ -3405,29 +3409,41 @@ class PlaybackBridge(private val context: Context) {
         }
         val nextRows = cluster.nextTracks.filterNot { it.isQueued }
         val targets = cluster.queued.mapTo(HashSet()) { it.uri }
-        var ok = connect.clearQueue(nextRows, prevRows)
-        // The machine only takes the clear while the revision it carries still
-        // matches its own; a concurrent command (an add, another client's
-        // edit) moves that first and the 202 answers a silent drop. The rows
-        // have to be verified gone and the clear resent from whatever the
-        // machine holds now - rows queued after this clear started are not
-        // this clear's to drop.
+        // The machine mirrors this device's member PUTs, and every PUT pads
+        // its window with rows the local queue no longer names - so without
+        // the suppression the cleared rows would ride right back to the
+        // machine on the next publish and the clear would never land.
+        connect.queueSuppressUris = targets
+        var ok = false
         var settled = targets.isEmpty()
-        var tries = QUEUE_SETTLE_TRIES
-        while (ok && !settled && tries-- > 0) {
-            delay(QUEUE_SETTLE_STEP_MS)
-            if (!connect.refreshCluster(force = true)) continue
-            val at = connect.cluster.value ?: continue
-            settled = at.queued.none { it.uri in targets }
-            if (!settled) {
-                val retry = at.nextTracks.filterNot { it.isQueued && it.uri in targets }
-                ok = connect.setQueue(retry, at.prevTracks.reversed().takeLast(PREV_TRACKS_MAX))
+        try {
+            ok = connect.clearQueue(nextRows, prevRows)
+            if (ok && targets.isNotEmpty()) publishLocalFromEngine()
+            // The rows are only really gone once the machine stops echoing
+            // them; until then re-send the command from the machine's current
+            // state and re-publish the cleared window. Rows queued after this
+            // clear started are not this clear's to drop.
+            var tries = CLEAR_SETTLE_TRIES
+            while (ok && !settled && tries-- > 0) {
+                delay(QUEUE_SETTLE_STEP_MS)
+                if (!connect.refreshCluster(force = true)) continue
+                val at = connect.cluster.value ?: continue
+                settled = at.queued.none { it.uri in targets }
+                if (!settled) {
+                    val retry = at.nextTracks.filterNot { it.isQueued && it.uri in targets }
+                    ok = connect.setQueue(retry, at.prevTracks.reversed().takeLast(PREV_TRACKS_MAX))
+                    if (ok) publishLocalFromEngine()
+                }
             }
-        }
-        if (ok && !settled) {
-            log.w("queue clear: the machine kept its queued row(s) after " +
-                    "${QUEUE_SETTLE_TRIES - tries - 1} settle trie(s)")
-            ok = false
+            if (ok && !settled) {
+                log.w("queue clear: the machine kept its queued row(s) after " +
+                        "${CLEAR_SETTLE_TRIES - tries - 1} settle trie(s)")
+                ok = false
+            }
+        } finally {
+            // A thrown network call must not leave the suppression behind:
+            // the rows it hides would never ride the padding home again.
+            connect.queueSuppressUris = emptySet()
         }
         log.i("queue cleared ok=$ok, ${nextRows.size} context row(s) kept")
         if (ok) {

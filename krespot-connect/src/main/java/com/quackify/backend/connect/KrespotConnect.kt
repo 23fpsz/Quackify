@@ -544,8 +544,13 @@ class KrespotConnect(private val context: Context) {
         val upcoming = LinkedHashMap<String, ClusterTrack>()
         nextRows.filter { it.uri.isNotBlank() && it.uri != track.uri }.forEach { upcoming[it.uri] = it }
         if (anchor >= 0) {
+            // The machine mirrors this device's publishes, so the window still
+            // holds rows a queue clear just dropped until the read-back sees
+            // them go. Padding them back in here would re-seat the cleared
+            // rows on the machine forever, which is why the clear suppresses
+            // its target uris here for as long as the settle runs.
             window.drop(anchor + 1)
-                .filter { it.isVisible && it.uri != track.uri }
+                .filter { it.isVisible && it.uri != track.uri && it.uri !in queueSuppressUris }
                 .forEach { upcoming.putIfAbsent(it.uri, it) }
         }
         val next = upcoming.values.take(NEXT_TRACKS_MAX)
@@ -886,6 +891,14 @@ class KrespotConnect(private val context: Context) {
 
     @Volatile
     private var transferTarget: String = ""
+
+    /**
+     * Queue uris a clear just dropped on this device. While the machine's
+     * window still echoes them, the local publish must not pad them back in
+     * from that window or the clear never lands anywhere else.
+     */
+    @Volatile
+    var queueSuppressUris: Set<String> = emptySet()
 
     /**
      * Logs the account in on a LAN device the cluster has never seen, the
