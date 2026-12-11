@@ -4404,8 +4404,13 @@ class PlaybackBridge(private val context: Context) {
         // shuffle recommendation that goes out as plain "context" loses its
         // badge (and its queue placement) on the next cluster read.
         val smartLive = smartOn(connect.cluster.value)
-        val provider = connect.cluster.value?.window()
-            ?.firstOrNull { it.uri == uri }?.provider.orEmpty()
+        // A uri seated both as a queued row and as its context copy must not
+        // rebuild the context row from the queued copy: the member PUT would
+        // re-seat the row as provider "queue", and a queue clear could then
+        // never settle because its own publish keeps the row queued.
+        val seated = connect.cluster.value?.window()?.filter { it.uri == uri }
+        val provider = (seated?.firstOrNull { it.provider != "queue" }?.provider
+            ?: seated?.firstOrNull()?.provider).orEmpty()
             .takeIf { smartLive || it != "enhanced_recommendation" }.orEmpty()
             .ifBlank { if (smartLive && enhancedCached(uri)) "enhanced_recommendation" else "" }
         return ClusterTrack(
