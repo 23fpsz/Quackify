@@ -178,6 +178,7 @@ internal fun BoxScope.ShellPlayerLayer(
             connectedDeviceIconRes = activeDeviceIconRes,
             isBluetoothDevice = playbackState?.isBluetoothOutput == true,
             isRemoteDevice = playbackState?.controllingRemote == true,
+            canSkipNext = playbackState?.canSkipNext ?: true,
             navItems = env.navItems,
             currentNavIndex = env.selectedNavIndex,
             onNavSelect = { index ->
@@ -334,6 +335,7 @@ private fun NowPlayingScreenLayer(
     val effectiveCanShuffle = if (remoteCtl) playbackState?.remoteCanShuffle ?: true else playbackState?.canShuffle ?: true
     val effectiveCanRepeat = if (remoteCtl) playbackState?.remoteCanRepeat ?: true else playbackState?.canRepeat ?: true
     val effectiveCanSkipPrevious = if (remoteCtl) playbackState?.remoteCanSkipPrev ?: true else true
+    val effectiveCanSkipNext = playbackState?.canSkipNext ?: true
     val effectiveCanSeek = if (remoteCtl) playbackState?.remoteCanSeek ?: true else true
 
     LaunchedEffect(visible, docked, landscapeDual) {
@@ -433,6 +435,7 @@ private fun NowPlayingScreenLayer(
         canSmartShuffle = playbackState?.canSmartShuffle ?: false,
         canRepeat = effectiveCanRepeat,
         canSkipPrevious = effectiveCanSkipPrevious,
+        canSkipNext = effectiveCanSkipNext,
         canSeek = effectiveCanSeek,
         connectedDevice = env.connectedDevice,
         coverUrl = env.currentCoverUrl,

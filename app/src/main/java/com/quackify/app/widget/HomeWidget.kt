@@ -325,7 +325,7 @@ class HomeWidget : AppWidgetProvider() {
             views.setImageViewResource(R.id.btn_play, if (playing) R.drawable.pause else R.drawable.play)
             views.setInt(R.id.btn_play, "setColorFilter", COLOR_ON_PLAY)
             views.setInt(R.id.btn_prev, "setColorFilter", COLOR_ICON)
-            views.setInt(R.id.btn_next, "setColorFilter", COLOR_ICON)
+            views.setInt(R.id.btn_next, "setColorFilter", if (frame.repeatMode == RepeatMode.REPEAT_ONE) COLOR_MUTED else COLOR_ICON)
 
             views.setOnClickPendingIntent(R.id.widget_root, frame.openApp)
             views.setOnClickPendingIntent(R.id.btn_play, createPendingIntent(context, ACTION_PLAYPAUSE))

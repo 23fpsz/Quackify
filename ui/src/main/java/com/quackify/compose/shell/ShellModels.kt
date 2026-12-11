@@ -220,6 +220,7 @@ data class ComposePlaybackState(
     val canShuffle: Boolean = true,
     val canSmartShuffle: Boolean = false,
     val canRepeat: Boolean = true,
+    val canSkipNext: Boolean = true,
     val isEnhanced: Boolean = false,
     val connectedDevice: String = "",
     val isBluetoothOutput: Boolean = false,
