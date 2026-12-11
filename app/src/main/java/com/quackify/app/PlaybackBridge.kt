@@ -2710,7 +2710,8 @@ class PlaybackBridge(private val context: Context) {
         if (!shuffleOn(cluster) || smartOn(cluster)) return false
         if (!shuffleOrderFull) return false
         val context = chainContext.ifBlank { cluster?.contextUri.orEmpty() }
-        return context.isNotBlank() && sessionQueueContext == context && shuffleOrderContext == context
+        return context.isNotBlank() && sameList(sessionQueueContext, context) &&
+            sameList(shuffleOrderContext, context)
     }
 
     private fun shuffleLoadFailed(contextUri: String): List<String>? {
@@ -2813,7 +2814,10 @@ class PlaybackBridge(private val context: Context) {
             if (rows.isNotEmpty()) {
                 val known = enhancedRows.mapTo(HashSet()) { it.uri }
                 val added = rows.filter { it.uri !in known }
-                enhancedRows = enhancedRows + added
+                // The answer re-distributes every position, so it replaces the
+                // window: appending would sort rows by positions the server
+                // has already moved away from.
+                enhancedRows = rows
                 publishQueue(connect.cluster.value)
                 if (player.hasSource) publishLocalFromEngine()
                 if (added.isNotEmpty()) {
@@ -2845,9 +2849,8 @@ class PlaybackBridge(private val context: Context) {
                 lens,
                 row,
             )
-            val known = enhancedRows.mapTo(HashSet()) { it.uri }
-            enhancedRows = enhancedRows.filterNot { it.uri == uri } +
-                answer.filter { it.uri != uri && it.uri !in known }
+            enhancedRows = answer.filterNot { it.uri == uri }
+                .ifEmpty { enhancedRows.filterNot { it.uri == uri } }
             log.i("smart shuffle minus on '${uri.takeLast(12)}' answer=${answer.size} " +
                 "enhanced=${enhancedRows.count { it.enhanced }}")
             publishQueue(connect.cluster.value)
@@ -2906,9 +2909,7 @@ class PlaybackBridge(private val context: Context) {
      * the end.
      */
     private fun enhancedQueue(contextUri: String): List<SmartShuffleRow> {
-        if (contextUri.isBlank() ||
-            contextUri.substringAfterLast(':') != enhancedFor.substringAfterLast(':')
-        ) return emptyList()
+        if (contextUri.isBlank() || !sameList(contextUri, enhancedFor)) return emptyList()
         val rows = enhancedRows
         if (rows.size < 2) return rows
         return rows.sortedBy { if (it.distribution >= 0.0) it.distribution else Double.MAX_VALUE }
@@ -2922,8 +2923,8 @@ class PlaybackBridge(private val context: Context) {
      * is a cursor over the interleaved rows, not a pool of unheard tracks:
      * skipping from B lands on whatever follows B (A stays behind it), so
      * playlist tracks and recommendations both come up in the order the
-     * queue shows. Rows appended by a tap feed keep their place after the
-     * rows the server already positioned.
+     * queue shows. Every signal answer replaces the whole window, so the
+     * cursor keeps following the server's own order.
      */
     private fun enhancedUpcoming(contextUri: String, current: String): List<SmartShuffleRow> {
         val rows = enhancedQueue(contextUri)
@@ -4380,7 +4381,7 @@ class PlaybackBridge(private val context: Context) {
 
     private fun queueTailRows(contextUri: String, currentUri: String = state.trackUri): List<ClusterTrack> {
         val at = connect.cluster.value
-        val follows = at?.contextUri.orEmpty().isNotBlank() && at?.contextUri == contextUri
+        val follows = at != null && sameList(at.contextUri, contextUri)
         // The smart session's recommendations leave with the session: once
         // the mode reads off, rebranding them as plain context rows would
         // reseat them on the server, and the read-back would then paint them
@@ -6177,7 +6178,7 @@ class PlaybackBridge(private val context: Context) {
         val single = clusterContext.startsWith("spotify:track:") ||
                 clusterContext.startsWith("spotify:episode:")
         val follows = !searchActive && clusterContext.isNotBlank() &&
-                (clusterContext == context || (single && context.isBlank()))
+                (sameList(clusterContext, context) || (single && context.isBlank()))
         val smartActive = smartOn(cluster)
         val serverTracks = if (server && follows) {
             if (smartActive) cluster.fromContext else cluster.fromContext
@@ -6186,8 +6187,14 @@ class PlaybackBridge(private val context: Context) {
         } else emptyList()
         val serverRows = serverTracks.map { it.asTrackItem() }
         val syncRemote = realtimeSyncEnabled() && remoteTarget().isNotBlank()
+        // The session order is what this phone plays next, so it shows when
+        // either the display context or the playing context names the session.
         val localRows = if (syncRemote) emptyList() else sessionQueue
-            .takeIf { sameList(sessionQueueContext, context) && it.isNotEmpty() }
+            .takeIf {
+                it.isNotEmpty() &&
+                    (sameList(sessionQueueContext, context) ||
+                        sameList(sessionQueueContext, chainContext.ifBlank { cluster?.contextUri.orEmpty() }))
+            }
             ?.asSequence()
             ?.filterNot { bannedCachedUri(it) }
             ?.take(QUEUE_VIEW_MAX)
@@ -6233,7 +6240,7 @@ class PlaybackBridge(private val context: Context) {
             if (server) cluster.queued.forEach { add(it.uri) }
             queued.forEach { add(it.uri) }
         }
-        val chainFits = chainContext.isNotBlank() && (context.isBlank() || chainContext == context)
+        val chainFits = chainContext.isNotBlank() && (context.isBlank() || sameList(chainContext, context))
         val chainTail = if (anchor.isNotBlank() && chain.isNotEmpty() && chainFits) {
             val at = chain.indexOf(anchor)
             val from = when {
