@@ -3404,7 +3404,31 @@ class PlaybackBridge(private val context: Context) {
             cluster.prevTracks.reversed().takeLast(PREV_TRACKS_MAX)
         }
         val nextRows = cluster.nextTracks.filterNot { it.isQueued }
-        val ok = connect.clearQueue(nextRows, prevRows)
+        val targets = cluster.queued.mapTo(HashSet()) { it.uri }
+        var ok = connect.clearQueue(nextRows, prevRows)
+        // The machine only takes the clear while the revision it carries still
+        // matches its own; a concurrent command (an add, another client's
+        // edit) moves that first and the 202 answers a silent drop. The rows
+        // have to be verified gone and the clear resent from whatever the
+        // machine holds now - rows queued after this clear started are not
+        // this clear's to drop.
+        var settled = targets.isEmpty()
+        var tries = QUEUE_SETTLE_TRIES
+        while (ok && !settled && tries-- > 0) {
+            delay(QUEUE_SETTLE_STEP_MS)
+            if (!connect.refreshCluster(force = true)) continue
+            val at = connect.cluster.value ?: continue
+            settled = at.queued.none { it.uri in targets }
+            if (!settled) {
+                val retry = at.nextTracks.filterNot { it.isQueued && it.uri in targets }
+                ok = connect.setQueue(retry, at.prevTracks.reversed().takeLast(PREV_TRACKS_MAX))
+            }
+        }
+        if (ok && !settled) {
+            log.w("queue clear: the machine kept its queued row(s) after " +
+                    "${QUEUE_SETTLE_TRIES - tries - 1} settle trie(s)")
+            ok = false
+        }
         log.i("queue cleared ok=$ok, ${nextRows.size} context row(s) kept")
         if (ok) {
             // The clear supersedes any sheet edit still in flight: without
