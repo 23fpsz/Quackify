@@ -37,6 +37,21 @@ import androidx.compose.ui.unit.dp
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
+/** A correction at least this large can only be a seek, so the clock takes it
+ *  whole; anything smaller rides the frames as a bounded glide. */
+private const val SEEK_SNAP_MS = 600L
+
+/** The per-frame caps the clock's catch-up slices obey: forward faster than
+ *  the sound, backward slower, both small enough to read as the sweep gliding
+ *  rather than stepping. */
+private const val CATCH_UP_FORWARD_MS = 8L
+private const val CATCH_UP_BACKWARD_MS = 4L
+
+/** A word sung in a flash still crosses at the pace of a blink: every front
+ *  is stretched to at least this long, so on fast passages the eye sees the
+ *  fill travel instead of watching words land lit between two frames. */
+private const val MIN_SWEEP_MS = 120L
+
 /**
  * The song position, ticking every frame.
  *
@@ -109,27 +124,33 @@ internal fun rememberLyricClock(
         lastFrameNanos = 0L
         lastReported = currentReportPosition()
         clock.longValue = lastReported
+        var catchUp = 0L
         while (true) {
             withFrameNanos { frameNanos ->
                 if (lastFrameNanos != 0L) {
                     val elapsed = ((frameNanos - lastFrameNanos) / 1_000_000L).coerceIn(0L, 250L)
                     clock.longValue += elapsed
+                    // Steer, don't set: reading corrections ride the frames in
+                    // bounded slices instead of landing in one step, so the
+                    // catch-up keeps the front moving at a near-constant rate
+                    // — on a short word an instant nudge reads as the sweep
+                    // skipping to the word's end, a bounded slice reads as a
+                    // brief glide. Only a seek (a delta no drift or stall
+                    // explains) is taken whole.
+                    val slice = catchUp.coerceIn(-CATCH_UP_BACKWARD_MS, CATCH_UP_FORWARD_MS)
+                    catchUp -= slice
+                    clock.longValue += slice
                 }
                 lastFrameNanos = frameNanos
             }
             val reading = currentReportPosition()
             if (reading != lastReported) {
-                val estimate = clock.longValue
-                // Steer, don't set: small corrections ease in, big jumps
-                // (seeks) are taken whole. Reading jitter only ever nudges
-                // the clock forward and in small steps, so the boundary
-                // never snaps or rewinds mid-word — both read as a stutter
-                // on fast words.
-                val delta = reading - estimate
-                clock.longValue = when {
-                    abs(delta) <= 60L -> estimate + (delta / 4).coerceAtLeast(0L)
-                    abs(delta) < 600L -> estimate + delta / 2
-                    else -> reading
+                val delta = reading - clock.longValue
+                if (abs(delta) >= SEEK_SNAP_MS) {
+                    clock.longValue = reading
+                    catchUp = 0L
+                } else {
+                    catchUp = delta
                 }
                 lastReported = reading
             }
@@ -234,6 +255,7 @@ internal class LyricCharFronts(lyric: TimeSyncedLyric) {
     private val owned = BooleanArray(text.length)
     private val starts = IntArray(words.size)
     private val ends = IntArray(words.size)
+    private val sweepEnds = LongArray(words.size)
     private val firstOwned = run {
         var cursor = 0
         words.forEachIndexed { index, word ->
@@ -241,6 +263,7 @@ internal class LyricCharFronts(lyric: TimeSyncedLyric) {
             val end = (start + word.text.length).coerceAtMost(text.length)
             starts[index] = start
             ends[index] = end
+            sweepEnds[index] = sweepEndMs(word)
             for (c in start until end) owned[c] = true
             cursor = end
         }
@@ -268,13 +291,17 @@ internal class LyricCharFronts(lyric: TimeSyncedLyric) {
                     }
                 }
                 // characters a syllable didn't reach still light once the
-                // word they belong to has finished
-                if (now >= word.endMs) {
+                // word they belong to has finished — its stretched finish,
+                // so the leftover characters join the glide's tail instead
+                // of snapping lit the instant the sung part ends
+                if (now >= sweepEnds[index]) {
                     for (c in from until to) fractions[c] = 1f
                 }
             }
         }
-        if (now >= words.last().endMs) {
+        var lineSweepEnd = 0L
+        for (end in sweepEnds) if (end > lineSweepEnd) lineSweepEnd = end
+        if (now >= lineSweepEnd) {
             fractions.fill(1f)
         } else {
             rideNeighbours(fractions, owned, firstOwned)
@@ -283,12 +310,20 @@ internal class LyricCharFronts(lyric: TimeSyncedLyric) {
     }
 
     private fun front(from: Int, to: Int, startMs: Long, endMs: Long, now: Long) {
-        val span = (endMs - startMs).coerceAtLeast(1L)
+        val span = maxOf(endMs - startMs, MIN_SWEEP_MS).coerceAtLeast(1L)
         val travelled = ((now - startMs).toFloat() / span).coerceIn(0f, 1f) * (to - from)
         for (c in from until to) {
             val fraction = (from + travelled - c).coerceIn(0f, 1f)
             if (fraction > fractions[c]) fractions[c] = fraction
         }
+    }
+
+    private fun sweepEndMs(word: LyricWordSpan): Long {
+        var end = maxOf(word.endMs, word.startMs + MIN_SWEEP_MS)
+        word.syllables.forEach { syllable ->
+            end = maxOf(end, syllable.endMs, syllable.startMs + MIN_SWEEP_MS)
+        }
+        return end
     }
 }
 
@@ -327,7 +362,7 @@ internal class TranscriptCharFronts(line: TranscriptLine) {
                 val to = word.endChar.coerceIn(from, text.length)
                 if (from >= to) return@forEachIndexed
                 val nextStart = words.getOrNull(index + 1)?.startMs ?: (lineStartMs + 1L)
-                val span = (nextStart - word.startMs).coerceAtLeast(1L)
+                val span = maxOf(nextStart - word.startMs, MIN_SWEEP_MS).coerceAtLeast(1L)
                 val travelled = ((now - word.startMs).toFloat() / span).coerceIn(0f, 1f) * (to - from)
                 for (c in from until to) fractions[c] = (from + travelled - c).coerceIn(0f, 1f)
             }
