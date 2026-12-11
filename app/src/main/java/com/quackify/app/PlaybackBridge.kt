@@ -148,7 +148,7 @@ private const val QUEUE_SETTLE_TRIES = 5
 
 /** The clear re-reads the machine this many times before it reports the
  * queued rows as refused and rolls the sheet back. */
-private const val CLEAR_SETTLE_TRIES = 2
+private const val CLEAR_SETTLE_TRIES = 1
 
 private const val QUEUE_SETTLE_STEP_MS = 600L
 
@@ -3394,10 +3394,14 @@ class PlaybackBridge(private val context: Context) {
     }
 
     /**
-     * Clear queue the way the web player does: a transfer to self with
-     * restore_paused=pause resets the machine, then set_queue re-seats the
-     * cursor on the context rows only. The server window's prev rows are sent
-     * back verbatim so the machine's history survives the reset.
+     * Clear queue: the member PUT is the leg that works. The connect-state
+     * machine never applies this device's set_queue (it relays the command
+     * back and the handler skips it as its own echo), so the clear publishes
+     * the cleaned window FIRST - with the padding suppressed, or the machine's
+     * still-present rows would ride the PUT right back - and only then sends
+     * the set_queue over the context rows as a belt. The publish's own
+     * response is the cluster: the echo check right after it tells whether
+     * the rows really left the machine without a second read.
      */
     private suspend fun clearQueue(cluster: ClusterState): Boolean {
         val window = cluster.window()
@@ -3409,16 +3413,34 @@ class PlaybackBridge(private val context: Context) {
         }
         val nextRows = cluster.nextTracks.filterNot { it.isQueued }
         val targets = cluster.queued.mapTo(HashSet()) { it.uri }
-        // The machine mirrors this device's member PUTs, and every PUT pads
-        // its window with rows the local queue no longer names - so without
-        // the suppression the cleared rows would ride right back to the
-        // machine on the next publish and the clear would never land.
+        // The connect-state machine does not apply this device's commands:
+        // a set_queue from this device is relayed right back and skipped as
+        // its own echo (the dealer log says so), and the same command from a
+        // foreign device is refused outright. The member PUT is the only
+        // write the machine honors, so the clean publish goes FIRST and the
+        // set_queue stays behind as a belt. The PUT pads its window with the
+        // machine's rows the local queue no longer names, so the suppression
+        // must be up before it fires or the cleared rows ride right back.
         connect.queueSuppressUris = targets
-        var ok = false
+        // The clear supersedes any sheet edit still in flight: without the
+        // bump a slow reorder rollback would resurrect the rows the clear
+        // just dropped.
+        queueEditSerial++
+        var ok = true
         var settled = targets.isEmpty()
         try {
-            ok = connect.clearQueue(nextRows, prevRows)
-            if (ok && targets.isNotEmpty()) publishLocalFromEngine()
+            if (targets.isNotEmpty()) {
+                publishLocalFromEngine()
+                val echoed = connect.cluster.value
+                val leftOnMachine = echoed?.queued?.count { it.uri in targets } ?: targets.size
+                log.i("queue clear: the publish left $leftOnMachine of ${targets.size} " +
+                        "queued row(s) on the machine")
+                settled = leftOnMachine == 0
+            }
+            if (!settled) {
+                ok = connect.clearQueue(nextRows, prevRows)
+                if (ok) publishLocalFromEngine()
+            }
             // The rows are only really gone once the machine stops echoing
             // them; until then re-send the command from the machine's current
             // state and re-publish the cleared window. Rows queued after this
@@ -3447,10 +3469,6 @@ class PlaybackBridge(private val context: Context) {
         }
         log.i("queue cleared ok=$ok, ${nextRows.size} context row(s) kept")
         if (ok) {
-            // The clear supersedes any sheet edit still in flight: without
-            // the bump a slow reorder rollback would resurrect the rows the
-            // clear just dropped.
-            queueEditSerial++
             queuedTail = emptyList()
             rearrangedUris = emptyList()
             pendingQueueOrder = emptyList()
