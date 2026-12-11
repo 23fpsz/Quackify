@@ -1579,7 +1579,7 @@ class PlaybackBridge(private val context: Context) {
     fun start() {
         if (dealer != null) return
         adoptLegacySessionPrefs()
-        log.i("start device=$deviceId")
+        log.i("start device=$deviceId (queue echo fix)")
         (context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager)
             ?.registerAudioDeviceCallback(localOutputWatcher, Handler(Looper.getMainLooper()))
         context.applicationContext.registerReceiver(
@@ -4435,7 +4435,16 @@ class PlaybackBridge(private val context: Context) {
         // reseat them on the server, and the read-back would then paint them
         // back into "Next from" as rows nothing owns anymore. They drop
         // instead, the way the official queue behaves when the lens goes.
-        val serverRows = if (follows) {
+        // A lagging echo of this phone's own earlier publish - the responses
+        // land seconds late right after a skip, a pause or a replay - still
+        // names the row the engine has already moved past, and echoing that
+        // window would reseat the previous session's order on the server.
+        // While this device is the player, its chain is the arrangement to
+        // publish instead.
+        val echoLagsEngine = player.hasSource && at != null && at.track.uri.isNotBlank() &&
+                at.track.uri != currentUri &&
+                (at.activeDeviceId.isBlank() || at.activeDeviceId == deviceId)
+        val serverRows = if (follows && !echoLagsEngine) {
             if (smartOn(at)) at.fromContext else at.fromContext.filterNot { it.isEnhanced }
         } else {
             emptyList()
@@ -6253,7 +6262,16 @@ class PlaybackBridge(private val context: Context) {
         val follows = !searchActive && clusterContext.isNotBlank() &&
                 (sameList(clusterContext, context) || (single && context.isBlank()))
         val smartActive = smartOn(cluster)
-        val serverTracks = if (server && follows) {
+        // The same lagging echo on the sheet: while this device's engine is
+        // the player and the cluster names a row it has already passed -
+        // seconds after a skip, a pause or a replay - presenting that window
+        // flips "Next from" back to the previous order until a fresher echo
+        // lands. The chain tail below carries the rows the engine actually
+        // follows instead.
+        val echoLagsEngine = player.hasSource && cluster != null && cluster.track.uri.isNotBlank() &&
+                cluster.track.uri != loaded &&
+                (cluster.activeDeviceId.isBlank() || cluster.activeDeviceId == deviceId)
+        val serverTracks = if (server && follows && !echoLagsEngine) {
             if (smartActive) cluster.fromContext else cluster.fromContext
                 .filterNot { it.isEnhanced }
                 .filterNot { bannedCachedUri(it.uri) }
