@@ -598,6 +598,14 @@ class PlaybackBridge(private val context: Context) {
     @Volatile
     private var sessionQueueContext: String = ""
 
+    /** Set the moment a context play restarts that context (the main play
+     *  button, a row tap, an episode start): the machine's window still
+     *  echoes the previous cursor's arrangement, so the first publish
+     *  after the restart re-seeds "Next from" from the freshly captured
+     *  chain instead of trusting the stale echo. */
+    @Volatile
+    private var contextRestartPending = false
+
     /**
      * The flat upcoming order the user's last queue edit left standing,
      * queue rows and context rows interleaved exactly as the sheet was
@@ -896,6 +904,9 @@ class PlaybackBridge(private val context: Context) {
                     .copy(hasVideo = true)
             }
             captureChain(contextUri)
+            // An episode start restarts its show the same way a track play
+            // restarts its context.
+            contextRestartPending = true
             scope.launch { playTrack(uri, contextUri, -1) }
         }
 
@@ -905,6 +916,8 @@ class PlaybackBridge(private val context: Context) {
                     .copy(hasVideo = true)
             }
             captureChain(contextUri)
+            // Same restart: the chapter tap replays the show from this row.
+            contextRestartPending = true
             scope.launch {
                 playTrack(uri, contextUri, -1)
                 // A fresh episode start must land inside the chapter the user
@@ -1018,6 +1031,10 @@ class PlaybackBridge(private val context: Context) {
             sessionQueue = emptyList()
             sessionQueueContext = ""
             rearrangedUris = emptyList()
+            // This play restarts the context: the machine's window still
+            // describes the old cursor, so the next publish must rebuild the
+            // queue from the freshly captured chain, not echo the stale one.
+            contextRestartPending = true
             // A song picked by hand starts a new shuffle order from that song.
             // Reusing the stored order started it wherever the song happened
             // to sit in it, so only the songs after that spot followed.
@@ -4466,7 +4483,20 @@ class PlaybackBridge(private val context: Context) {
             sameList(sessionQueueContext, contextUri) && sessionQueue.isNotEmpty() ->
                 sessionQueue.asSequence().filterNot { it == currentUri || it in queuedUris }.take(QUEUE_VIEW_MAX).map { uri -> clusterTrackFor(uri) }.toList()
             follows && serverRows.isNotEmpty() -> {
-                if (realtimeSyncEnabled()) {
+                // A fresh play restarted this very context while the machine's
+                // window still described the old cursor. With realtime sync
+                // off the echo below would re-seat the previous session's
+                // tail verbatim (the queue sheet kept showing D,E,F for a
+                // replay that starts at A), so the restart re-seeds the
+                // window from the chain captured for exactly this play -
+                // the arrangement this device actually follows - once the
+                // play settles.
+                if (contextRestartPending && !pendingActive() &&
+                    chainTail.isNotEmpty() && sameList(chainContext, contextUri)
+                ) {
+                    contextRestartPending = false
+                    chainTail.map { uri -> clusterTrackFor(uri) }
+                } else if (realtimeSyncEnabled()) {
                     val atWindow = serverRows.indexOfFirst { it.uri == currentUri }
                     when {
                         atWindow >= 0 -> serverRows.drop(atWindow + 1)
