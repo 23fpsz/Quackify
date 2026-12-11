@@ -4468,8 +4468,22 @@ class PlaybackBridge(private val context: Context) {
             follows && serverRows.isNotEmpty() -> {
                 if (realtimeSyncEnabled()) {
                     val atWindow = serverRows.indexOfFirst { it.uri == currentUri }
-                    val tail = if (atWindow >= 0) serverRows.drop(atWindow + 1) else serverRows
-                    tail.filterNot { row -> queued.any { it.uri == row.uri } }
+                    when {
+                        atWindow >= 0 -> serverRows.drop(atWindow + 1)
+                            .filterNot { row -> queued.any { it.uri == row.uri } }
+                        // A fresh play restarted this very context while the
+                        // machine's window still described the old cursor: the
+                        // new anchor is not in it, and echoing that window
+                        // verbatim re-seated the tail of the previous session
+                        // (the queue sheet showed D,E,F for a replay that
+                        // starts at A). The chain, captured from the screen
+                        // for exactly this play, is the arrangement this
+                        // device actually follows.
+                        chainTail.isNotEmpty() && sameList(chainContext, contextUri) ->
+                            chainTail.map { uri -> clusterTrackFor(uri) }
+                        else -> serverRows
+                            .filterNot { row -> queued.any { it.uri == row.uri } }
+                    }
                 } else {
                     // The echo was computed for the track before this one: rows
                     // the chain already sits past belong behind the playing
