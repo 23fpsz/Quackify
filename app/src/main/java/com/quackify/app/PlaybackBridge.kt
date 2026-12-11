@@ -4400,15 +4400,14 @@ class PlaybackBridge(private val context: Context) {
             ?: chainContext.takeIf { it.isNotBlank() }
             ?: at?.contextUri.orEmpty()
         val nextRows = queueTailRows(contextUri, uri)
-        val queueRevision = if (realtimeSyncEnabled()) {
-            val sig = buildString {
-                append(uri)
-                nextRows.forEach { append('|').append(it.uri) }
-            }
-            sig.hashCode().toUInt().toString()
-        } else {
-            at?.queueRevision.orEmpty()
-        }
+        // The machine's revision is its own: a live cluster read shows a
+        // 20-digit server counter, while the hash below is a UInt this app
+        // kept mirroring into the cluster's queue_revision on every publish -
+        // and every set_queue then read that fake value back and sent it as
+        // the command's revision, one the machine never issued. The web player
+        // only ever echoes the machine's revision through, so the commands
+        // here read it from the freshest cluster instead of inventing one.
+        val queueRevision = at?.queueRevision.orEmpty()
         connect.publishLocalState(
             track = track,
             contextUri = contextUri,
