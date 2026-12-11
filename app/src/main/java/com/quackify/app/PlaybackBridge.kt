@@ -7657,7 +7657,21 @@ class PlaybackBridge(private val context: Context) {
             return
         }
         val target = targetFrom(cluster, 0)
-        if (target == null || target.track.uri == endedIn) {
+        // The cluster row the window still holds is not always a continuation:
+        // the member PUT's own echo keeps spent rows seated there, and a row
+        // the list already played is the context's wrap, not its next. The
+        // same rule the server pick answers to above, so the context ends
+        // (autoplay, when it is on) instead of cycling its tail forever.
+        val replayed = target != null && at > 0 && !repeatContextOn(cluster) &&
+                !target.track.isQueued &&
+                rows.indexOf(target.track.uri) in 0 until at
+        if (replayed) {
+            log.i("advance: the cluster row '${target?.track?.title.orEmpty()}' at row " +
+                    "${rows.indexOf(target?.track?.uri.orEmpty())} behind the ended row $at, " +
+                    "treating the context as ended"
+            )
+        }
+        if (target == null || target.track.uri == endedIn || replayed) {
             if (repeatContextOn(cluster) && !endedIn.startsWith(AD_PREFIX)) {
                 val firstRow = rows.firstOrNull { it.isNotBlank() && it != endedIn }
                     ?: cluster.window().firstOrNull { it.isVisible && it.uri != endedIn }?.uri
