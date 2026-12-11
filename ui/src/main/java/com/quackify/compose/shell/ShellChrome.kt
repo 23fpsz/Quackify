@@ -74,6 +74,7 @@ internal fun ShellBottomBar(
     connectedDeviceIconRes: Int? = null,
     isBluetoothDevice: Boolean = false,
     isRemoteDevice: Boolean = false,
+    canSkipNext: Boolean = true,
     navItems: List<NavItem>,
     currentNavIndex: Int,
     onNavSelect: (Int) -> Unit,
@@ -162,6 +163,7 @@ internal fun ShellBottomBar(
                 onBarClick = onBarClick,
                 onSkipNextClick = onSkipNext,
                 onSkipPreviousClick = onSkipPrevious,
+                canSkipNext = canSkipNext,
                 onSeekFraction = onSeekFraction,
                 hasTrack = hasTrack
             )

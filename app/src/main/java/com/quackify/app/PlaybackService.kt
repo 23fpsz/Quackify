@@ -861,12 +861,14 @@ class PlaybackService : MediaBrowserServiceCompat() {
         var actions = PlaybackStateCompat.ACTION_PLAY or
             PlaybackStateCompat.ACTION_PAUSE or
             PlaybackStateCompat.ACTION_PLAY_PAUSE or
-            PlaybackStateCompat.ACTION_SKIP_TO_NEXT or
             PlaybackStateCompat.ACTION_SKIP_TO_PREVIOUS or
             PlaybackStateCompat.ACTION_PLAY_FROM_MEDIA_ID or
             PlaybackStateCompat.ACTION_PLAY_FROM_SEARCH or
             PlaybackStateCompat.ACTION_SKIP_TO_QUEUE_ITEM or
             PlaybackStateCompat.ACTION_STOP
+        if (state.repeatMode != RepeatMode.REPEAT_ONE) {
+            actions = actions or PlaybackStateCompat.ACTION_SKIP_TO_NEXT
+        }
         // The seek permission is sticky per track: right after a seek the
         // refresh that answers it can carry a transient disallow flag, and
         // re-posting without ACTION_SEEK_TO is what made the seekbar (with
@@ -1186,7 +1188,9 @@ class PlaybackService : MediaBrowserServiceCompat() {
                 servicePending(ACTION_TOGGLE),
             )
             builder.addAction(R.drawable.encore_icon_seek_forward_15, "Forward 15s", servicePending(ACTION_FORWARD_15))
-            builder.addAction(R.drawable.ic_notif_next, "Next", servicePending(ACTION_NEXT))
+            if (state.repeatMode != RepeatMode.REPEAT_ONE) {
+                builder.addAction(R.drawable.ic_notif_next, "Next", servicePending(ACTION_NEXT))
+            }
 
             builder.setStyle(
                 MediaNotificationCompat.MediaStyle()
@@ -1229,10 +1233,12 @@ class PlaybackService : MediaBrowserServiceCompat() {
                     actionIdx++
                 }
                 PlayerButtonAction.NEXT -> {
-                    builder.addAction(R.drawable.ic_notif_next, "Next", servicePending(ACTION_NEXT))
-                    addedActionIndices.add(actionIdx)
-                    nextActionIdx = actionIdx
-                    actionIdx++
+                    if (state.repeatMode != RepeatMode.REPEAT_ONE) {
+                        builder.addAction(R.drawable.ic_notif_next, "Next", servicePending(ACTION_NEXT))
+                        addedActionIndices.add(actionIdx)
+                        nextActionIdx = actionIdx
+                        actionIdx++
+                    }
                 }
                 PlayerButtonAction.FAV -> {
                     builder.addAction(

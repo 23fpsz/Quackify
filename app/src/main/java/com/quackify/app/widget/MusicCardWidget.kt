@@ -212,6 +212,9 @@ class MusicCardWidget : AppWidgetProvider() {
             remoteViews.setOnClickPendingIntent(R.id.btn_play, createPendingIntent(context, ACTION_PLAYPAUSE))
             remoteViews.setOnClickPendingIntent(R.id.btn_prev, createPendingIntent(context, ACTION_PREV))
             remoteViews.setOnClickPendingIntent(R.id.btn_next, createPendingIntent(context, ACTION_NEXT))
+            if (repeatMode == RepeatMode.REPEAT_ONE) {
+                remoteViews.setInt(R.id.btn_next, "setColorFilter", COLOR_INACTIVE)
+            }
             remoteViews.setOnClickPendingIntent(R.id.btn_shuffle, createPendingIntent(context, ACTION_SHUFFLE))
             remoteViews.setOnClickPendingIntent(R.id.btn_repeat, createPendingIntent(context, ACTION_REPEAT))
 

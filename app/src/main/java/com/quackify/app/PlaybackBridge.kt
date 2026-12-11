@@ -818,6 +818,10 @@ class PlaybackBridge(private val context: Context) {
         }
 
         override fun onSkipNext() {
+            if (state.repeatMode == RepeatMode.REPEAT_ONE) {
+                log.i("skip next refused: repeat one keeps the track looping")
+                return
+            }
             scope.launch { skipTo(next = true) }
         }
 
@@ -2292,6 +2296,7 @@ class PlaybackBridge(private val context: Context) {
         val canShuffle = cluster?.canShuffle ?: true
         val canSmartShuffle = smartAvailable(cluster)
         val canRepeat = (cluster?.canRepeatContext ?: true) || cluster.canRepeatTrack
+        val canSkipNext = repeatMode != RepeatMode.REPEAT_ONE
         val currentEnhanced = if (cluster?.track?.uri == state.trackUri && state.trackUri.isNotBlank()) {
             state.isEnhanced
         } else {
@@ -2299,11 +2304,12 @@ class PlaybackBridge(private val context: Context) {
         }
         if (state.shuffleMode != shuffleMode || state.repeatMode != repeatMode ||
             state.canShuffle != canShuffle || state.canSmartShuffle != canSmartShuffle ||
-            state.canRepeat != canRepeat || state.isEnhanced != currentEnhanced
+            state.canRepeat != canRepeat || state.canSkipNext != canSkipNext ||
+            state.isEnhanced != currentEnhanced
         ) {
             log.i(
                 "modes -> shuffle=$shuffleMode repeat=$repeatMode enhancement='${cluster?.enhancement.orEmpty()}' " +
-                    "canShuffle=$canShuffle canSmart=$canSmartShuffle canRepeat=$canRepeat enhanced=$currentEnhanced"
+                    "canShuffle=$canShuffle canSmart=$canSmartShuffle canRepeat=$canRepeat canSkipNext=$canSkipNext enhanced=$currentEnhanced"
             )
             state = state.copy(
                 shuffleMode = shuffleMode,
@@ -2311,6 +2317,7 @@ class PlaybackBridge(private val context: Context) {
                 canShuffle = canShuffle,
                 canSmartShuffle = canSmartShuffle,
                 canRepeat = canRepeat,
+                canSkipNext = canSkipNext,
                 isEnhanced = currentEnhanced,
             )
         }
