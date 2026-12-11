@@ -112,6 +112,7 @@ fun EncoreMiniPlayer(
     modifier: Modifier = Modifier,
     onSkipNextClick: () -> Unit = {},
     onSkipPreviousClick: () -> Unit = {},
+    canSkipNext: Boolean = true,
     onSeekFraction: ((Float) -> Unit)? = null,
     connectedDeviceName: String? = null,
     connectedDeviceKind: DeviceKind? = null,
@@ -136,6 +137,7 @@ fun EncoreMiniPlayer(
     // that eternity was pointing at.
     val skipNext by rememberUpdatedState(onSkipNextClick)
     val skipPrevious by rememberUpdatedState(onSkipPreviousClick)
+    val nextAllowed by rememberUpdatedState(canSkipNext)
 
     // Pure black deepens the bar's tint only while the mesh shimmer plays
     // on top of it — the moving pools keep the bar readable against an
@@ -201,7 +203,7 @@ fun EncoreMiniPlayer(
                                         val offset = titleOffsetX.value
                                         val threshold = (containerWidthPx * 0.25f).coerceAtLeast(40f)
                                         val exitDistance = containerWidthPx.coerceAtLeast(200f)
-                                        if (offset < -threshold) {
+                                        if (offset < -threshold && nextAllowed) {
                                             titleOffsetX.animateTo(-exitDistance, tween(160, easing = FastOutSlowInEasing))
                                             skipNext()
                                             titleOffsetX.snapTo(exitDistance)

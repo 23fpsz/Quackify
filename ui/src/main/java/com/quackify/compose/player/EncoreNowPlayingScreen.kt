@@ -352,6 +352,7 @@ fun EncoreNowPlayingScreen(
     canSmartShuffle: Boolean = false,
     canRepeat: Boolean = true,
     canSkipPrevious: Boolean = true,
+    canSkipNext: Boolean = true,
     canSeek: Boolean = true,
     connectedDeviceName: String,
     onCollapseClick: () -> Unit,
@@ -504,6 +505,7 @@ fun EncoreNowPlayingScreen(
                 chapters = chapters,
                 isPlaying = isPlaying,
                 canSkipPrevious = canSkipPrevious,
+                canSkipNext = canSkipNext,
                 playbackSpeed = playbackSpeed,
                 onPlaybackSpeed = onPlaybackSpeed,
                 onPlayPause = onPlayPauseClick,
@@ -856,7 +858,7 @@ fun EncoreNowPlayingScreen(
 
     val artworkSwipeModifier = npvSwipeToSkip(
         canSwipePrevious = canSkipPrevious,
-        canSwipeNext = nextTrack != null || autoplayOnEnd,
+        canSwipeNext = canSkipNext && (nextTrack != null || autoplayOnEnd),
         onSwipePrevious = onSkipToPreviousClick,
         onSwipeNext = onSkipNextClick
     )
@@ -895,7 +897,7 @@ fun EncoreNowPlayingScreen(
                         if (!change.pressed) break
                     }
                     val swipeThreshold = size.width.toFloat() * SWIPE_COMMIT_FRACTION
-                    if (canvasImmersive && !consumed && dragX < -swipeThreshold && (nextTrack != null || autoplayOnEnd)) {
+                    if (canvasImmersive && !consumed && dragX < -swipeThreshold && canSkipNext && (nextTrack != null || autoplayOnEnd)) {
                         onSkipNextClick()
                     } else if (canvasImmersive && !consumed && dragX > swipeThreshold && canSkipPrevious) {
                         onSkipToPreviousClick()
@@ -1101,6 +1103,7 @@ fun EncoreNowPlayingScreen(
                     canSmartShuffle = canSmartShuffle,
                     canRepeat = canRepeat,
                     canSkipPrevious = canSkipPrevious,
+                    canSkipNext = canSkipNext,
                     canSeek = canSeek,
                     connectedDeviceName = connectedDeviceName,
                     coverUrl = coverUrl,
@@ -1237,6 +1240,7 @@ fun EncoreNowPlayingScreen(
                                     nextTrack = nextTrack,
                                     autoplayOnEnd = autoplayOnEnd,
                                     canSwipePrevious = canSkipPrevious,
+                                    canSwipeNext = canSkipNext,
                                     onSwipePrevious = onSkipToPreviousClick,
                                     onSwipeNext = onSkipNextClick,
                                     modifier = Modifier
@@ -1409,6 +1413,7 @@ fun EncoreNowPlayingScreen(
                                                 onSkipPreviousClick = onSkipPreviousClick,
                                                 onPlayPauseClick = onPlayPauseClick,
                                                 onSkipNextClick = onSkipNextClick,
+                                                canSkipNext = canSkipNext,
                                                 modifier = Modifier.graphicsLayer { alpha = idleChromeAlpha }
                                             )
                                         } else {
@@ -1421,6 +1426,7 @@ fun EncoreNowPlayingScreen(
                                                 canSmartShuffle = canSmartShuffle,
                                                 canRepeat = canRepeat,
                                                 canSkipPrevious = canSkipPrevious,
+                                                canSkipNext = canSkipNext,
                                                 onShuffleClick = onShuffleClick,
                                                 onShuffleLongClick = onShuffleLongClick,
                                                 onSkipPreviousClick = onSkipPreviousClick,
@@ -1602,6 +1608,7 @@ fun EncoreNowPlayingScreen(
                                         nextTrack = nextTrack,
                                         autoplayOnEnd = autoplayOnEnd,
                                         canSwipePrevious = canSkipPrevious,
+                                        canSwipeNext = canSkipNext,
                                         onSwipePrevious = onSkipToPreviousClick,
                                         onSwipeNext = onSkipNextClick,
                                         modifier = Modifier
@@ -1746,6 +1753,7 @@ fun EncoreNowPlayingScreen(
                                             onSkipPreviousClick = onSkipPreviousClick,
                                             onPlayPauseClick = onPlayPauseClick,
                                             onSkipNextClick = onSkipNextClick,
+                                            canSkipNext = canSkipNext,
                                             modifier = Modifier.graphicsLayer { alpha = idleChromeAlpha }
                                         )
                                     } else {
@@ -1758,6 +1766,7 @@ fun EncoreNowPlayingScreen(
                                             canSmartShuffle = canSmartShuffle,
                                             canRepeat = canRepeat,
                                             canSkipPrevious = canSkipPrevious,
+                                            canSkipNext = canSkipNext,
                                             onShuffleClick = onShuffleClick,
                                             onShuffleLongClick = onShuffleLongClick,
                                             onSkipPreviousClick = onSkipPreviousClick,
@@ -2580,12 +2589,13 @@ private fun SwipableTrackArtwork(
     nextTrack: TrackItem?,
     autoplayOnEnd: Boolean = false,
     canSwipePrevious: Boolean,
+    canSwipeNext: Boolean = true,
     onSwipePrevious: () -> Unit,
     onSwipeNext: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val hasPrev = canSwipePrevious && previousTrack != null
-    val hasNext = nextTrack != null || autoplayOnEnd
+    val hasNext = canSwipeNext && (nextTrack != null || autoplayOnEnd)
     val drag = remember { Animatable(0f) }
     val scope = rememberCoroutineScope()
     val haptics = LocalHapticFeedback.current
@@ -2792,6 +2802,7 @@ private fun VideoFullscreenLayout(
     chapters: List<ChapterMarker>,
     isPlaying: Boolean,
     canSkipPrevious: Boolean,
+    canSkipNext: Boolean = true,
     playbackSpeed: Float = 1f,
     onPlaybackSpeed: (Float) -> Unit = {},
     onPlayPause: () -> Unit,
@@ -2946,7 +2957,8 @@ private fun VideoFullscreenLayout(
                         onClick = onSkipNext,
                         tint = Color.White,
                         size = 48.dp,
-                        iconSize = 30.dp
+                        iconSize = 30.dp,
+                        enabled = canSkipNext
                     )
                 }
                 Spacer(modifier = Modifier.height(14.dp))
@@ -3417,6 +3429,7 @@ private fun EpisodeControlsRow(
     onSkipPreviousClick: () -> Unit,
     onPlayPauseClick: () -> Unit,
     onSkipNextClick: () -> Unit,
+    canSkipNext: Boolean = true,
     modifier: Modifier = Modifier
 ) {
     Row(
@@ -3465,7 +3478,8 @@ private fun EpisodeControlsRow(
             onClick = onSkipNextClick,
             tint = EncoreColors.TextPrimary,
             size = 48.dp,
-            iconSize = 30.dp
+            iconSize = 30.dp,
+            enabled = canSkipNext
         )
 
         EncoreIconButton(
@@ -3613,6 +3627,7 @@ private fun NowPlayingControlsRow(
     canSmartShuffle: Boolean,
     canRepeat: Boolean,
     canSkipPrevious: Boolean = true,
+    canSkipNext: Boolean = true,
     onShuffleClick: () -> Unit,
     onShuffleLongClick: (() -> Unit)? = null,
     onSkipPreviousClick: () -> Unit,
@@ -3662,7 +3677,8 @@ private fun NowPlayingControlsRow(
             onClick = onSkipNextClick,
             tint = EncoreColors.TextPrimary,
             size = 48.dp,
-            iconSize = 30.dp
+            iconSize = 30.dp,
+            enabled = canSkipNext
         )
 
         EncoreRepeatButton(
@@ -3759,6 +3775,7 @@ private fun TabletFullscreenNowPlaying(
     canSmartShuffle: Boolean,
     canRepeat: Boolean,
     canSkipPrevious: Boolean,
+    canSkipNext: Boolean = true,
     canSeek: Boolean,
     connectedDeviceName: String,
     coverUrl: String?,
@@ -3944,6 +3961,7 @@ private fun TabletFullscreenNowPlaying(
                             nextTrack = nextTrack,
                             autoplayOnEnd = autoplayOnEnd,
                             canSwipePrevious = canSkipPrevious,
+                            canSwipeNext = canSkipNext,
                             onSwipePrevious = onSkipToPreviousClick,
                             onSwipeNext = onSkipNextClick,
                             modifier = Modifier
@@ -4140,6 +4158,7 @@ private fun TabletFullscreenNowPlaying(
             canSmartShuffle = canSmartShuffle,
             canRepeat = canRepeat,
             canSkipPrevious = canSkipPrevious,
+            canSkipNext = canSkipNext,
             canSeek = canSeek,
             dominantColor = dominantColor,
             onTitleClick = onTitleClick,
@@ -4189,6 +4208,7 @@ private fun TabletControlCard(
     canSmartShuffle: Boolean,
     canRepeat: Boolean,
     canSkipPrevious: Boolean,
+    canSkipNext: Boolean = true,
     canSeek: Boolean,
     dominantColor: Color,
     onTitleClick: () -> Unit,
@@ -4410,6 +4430,7 @@ private fun TabletControlCard(
                             canShuffle = canShuffle,
                             canRepeat = canRepeat,
                             canSkipPrevious = canSkipPrevious,
+                            canSkipNext = canSkipNext,
                             onShuffleClick = onShuffleClick,
                             onShuffleLongClick = onShuffleLongClick,
                             onSkipPreviousClick = onSkipPreviousClick,
@@ -4522,6 +4543,7 @@ private fun TabletControlCard(
                         onSkipPreviousClick = onSkipPreviousClick,
                         onPlayPauseClick = onPlayPauseClick,
                         onSkipNextClick = onSkipNextClick,
+                        canSkipNext = canSkipNext,
                         modifier = Modifier.graphicsLayer { alpha = idleChromeAlpha }
                     )
                 } else {
@@ -4534,6 +4556,7 @@ private fun TabletControlCard(
                         canSmartShuffle = canSmartShuffle,
                         canRepeat = canRepeat,
                         canSkipPrevious = canSkipPrevious,
+                        canSkipNext = canSkipNext,
                         onShuffleClick = onShuffleClick,
                         onShuffleLongClick = onShuffleLongClick,
                         onSkipPreviousClick = onSkipPreviousClick,
@@ -4723,6 +4746,7 @@ private fun TabletTransportControls(
     canShuffle: Boolean,
     canRepeat: Boolean,
     canSkipPrevious: Boolean,
+    canSkipNext: Boolean = true,
     onShuffleClick: () -> Unit,
     onShuffleLongClick: (() -> Unit)? = null,
     onSkipPreviousClick: () -> Unit,
@@ -4765,7 +4789,8 @@ private fun TabletTransportControls(
             onClick = onSkipNextClick,
             tint = EncoreColors.TextPrimary,
             size = 44.dp,
-            iconSize = 28.dp
+            iconSize = 28.dp,
+            enabled = canSkipNext
         )
 
         EncoreRepeatButton(
