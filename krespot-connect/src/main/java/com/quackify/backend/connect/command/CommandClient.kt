@@ -235,11 +235,12 @@ object CommandClient {
     const val RESTORE_PAUSE = "pause"
 
     /**
-     * Clear queue the way the web player does it: a transfer to self with
-     * restore_paused=pause resets the state machine first, then set_queue
-     * re-seats the cursor on the context rows with the prev window the server
-     * still holds. Anything less leaves the machine running with the queued
-     * rows still echoed to every other client.
+     * Clear queue the way the web player does it: one set_queue whose payload
+     * is the context rows with the queued rows left out. A transfer to self
+     * first is what breaks it - the restore re-seats the machine's previous
+     * queue with the queued rows still in it and moves its revision, so the
+     * set_queue that follows carries a stale one and the machine silently
+     * keeps the rows the clear was meant to drop.
      */
     suspend fun clearQueue(
         context: Context,
@@ -249,7 +250,6 @@ object CommandClient {
         prevRows: List<ClusterTrack>,
         queueRevision: String,
     ): Net.Response? {
-        transfer(context, spclient, deviceId, deviceId, RESTORE_PAUSE)
         return setQueue(context, spclient, deviceId, nextRows, prevRows, queueRevision)
     }
 
