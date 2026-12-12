@@ -60,11 +60,14 @@ object BrowserSpoof {
                     return m;
                 });
                 try {
+                    var match = navigator.userAgent.match(/Chrome\/([0-9]+(?:\.[0-9]+)*)/);
+                    var fullVer = match ? match[1] : '150.0.0.0';
+                    var majVer = fullVer.split('.')[0];
                     var uaData = {
                         brands: [
                             { brand: 'Not.A/Brand', version: '8' },
-                            { brand: 'Chromium', version: '150' },
-                            { brand: 'Google Chrome', version: '150' }
+                            { brand: 'Chromium', version: majVer },
+                            { brand: 'Google Chrome', version: majVer }
                         ],
                         mobile: false,
                         platform: 'Windows',
@@ -73,11 +76,11 @@ object BrowserSpoof {
                         wow64: false,
                         model: '',
                         platformVersion: '10.0.0',
-                        uaFullVersion: '150.0.7871.187',
+                        uaFullVersion: fullVer,
                         fullVersionList: [
                             { brand: 'Not.A/Brand', version: '8' },
-                            { brand: 'Chromium', version: '150.0.7871.187' },
-                            { brand: 'Google Chrome', version: '150.0.7871.187' }
+                            { brand: 'Chromium', version: fullVer },
+                            { brand: 'Google Chrome', version: fullVer }
                         ]
                     };
                     uaData.getHighEntropyValues = async function(hints){
@@ -124,8 +127,11 @@ object BrowserSpoof {
 
     val GOOGLE_CONTENT = """
             (function(){
-                var DESKTOP_UA='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150.0.0.0 Safari/537.36';
-                var DESKTOP_APP='5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150.0.0.0 Safari/537.36';
+                var match = navigator.userAgent.match(/Chrome\/([0-9]+(?:\.[0-9]+)*)/);
+                var fullVer = match ? match[1] : '150.0.0.0';
+                var majVer = fullVer.split('.')[0];
+                var DESKTOP_UA = navigator.userAgent.includes('Windows NT') ? navigator.userAgent : 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/' + fullVer + ' Safari/537.36';
+                var DESKTOP_APP = '5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/' + fullVer + ' Safari/537.36';
                 try {
                     window.screen.__defineGetter__('width', function(){ return 1920; });
                     window.screen.__defineGetter__('height', function(){ return 1080; });
@@ -170,8 +176,8 @@ object BrowserSpoof {
                     var uaData = {
                         brands: [
                             { brand: 'Not.A/Brand', version: '8' },
-                            { brand: 'Chromium', version: '150' },
-                            { brand: 'Google Chrome', version: '150' }
+                            { brand: 'Chromium', version: majVer },
+                            { brand: 'Google Chrome', version: majVer }
                         ],
                         mobile: false,
                         platform: 'Windows',
@@ -180,11 +186,11 @@ object BrowserSpoof {
                         wow64: false,
                         model: '',
                         platformVersion: '10.0.0',
-                        uaFullVersion: '150.0.0.0',
+                        uaFullVersion: fullVer,
                         fullVersionList: [
                             { brand: 'Not.A/Brand', version: '8' },
-                            { brand: 'Chromium', version: '150.0.0.0' },
-                            { brand: 'Google Chrome', version: '150.0.0.0' }
+                            { brand: 'Chromium', version: fullVer },
+                            { brand: 'Google Chrome', version: fullVer }
                         ]
                     };
                     uaData.getHighEntropyValues = async function(hints){
