@@ -564,7 +564,7 @@ fun LocalFilesScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f),
-                    contentPadding = PaddingValues(bottom = bottomPadding)
+                    contentPadding = PaddingValues(bottom = bottomPadding + 24.dp)
                 ) {
                     items(flightRows, key = { (uri, _) -> "flight:$uri" }) { (uri, progress) ->
                         LocalFlightRow(
