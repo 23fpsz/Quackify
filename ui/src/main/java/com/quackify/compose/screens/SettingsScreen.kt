@@ -355,11 +355,12 @@ fun SettingsScreen(
     // refresh to the engine so the buffers already playing hear the new
     // switch position or target in the same second. A service that never
     // existed answers by leaving quietly.
-    val refreshLoudness: () -> Unit = {
+    val refreshLoudness: (Boolean) -> Unit = { report ->
         runSuspendCatching {
             context.startService(
                 Intent("com.quackify.app.REFRESH_LOUDNESS")
                     .setPackage(context.packageName)
+                    .putExtra("com.quackify.app.LOUDNESS_REPORT", report)
             )
         }
     }
@@ -1620,7 +1621,7 @@ fun SettingsScreen(
                                 // The correction must leave the buffers it
                                 // is already shaping the moment the switch
                                 // flips, not at the next track.
-                                refreshLoudness()
+                                refreshLoudness(false)
                             }
                         )
                         if (loudnessNormalize) {
@@ -2095,7 +2096,7 @@ fun SettingsScreen(
             onPick = { lufs ->
                 loudnessTarget = lufs
                 clientPrefs.edit().putString("loudnessTargetLufs", lufs.toString()).apply()
-                refreshLoudness()
+                refreshLoudness(true)
                 loudnessTargetSheetOpen = false
             },
             onDismiss = { loudnessTargetSheetOpen = false },
@@ -3340,7 +3341,11 @@ private fun LoudnessTargetSheet(
     onPick: (Double) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = EncoreColors.Card) {
+    EncoreModalBottomSheet(
+        onDismissRequest = onDismiss,
+        properties = DarkSystemBarsSheet,
+        containerColor = EncoreColors.Card
+    ) {
         Text(
             text = stringResource(R.string.target_loudness),
             style = EncoreTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
@@ -3400,7 +3405,11 @@ private fun CachedSongsSheet(
     var rows by remember { mutableStateOf(entries) }
     val clearedLabel = stringResource(R.string.cache_cleared)
     val clearFailedLabel = stringResource(R.string.cache_clear_failed)
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = EncoreColors.Card) {
+    EncoreModalBottomSheet(
+        onDismissRequest = onDismiss,
+        properties = DarkSystemBarsSheet,
+        containerColor = EncoreColors.Card
+    ) {
         Text(
             text = stringResource(R.string.cached_songs),
             style = EncoreTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),

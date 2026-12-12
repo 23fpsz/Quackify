@@ -48,8 +48,6 @@ import com.quackify.compose.components.EncoreExplicitTag
 import com.quackify.compose.components.EncoreIconButton
 import com.quackify.compose.components.EncorePlayIndicator
 import com.quackify.compose.components.EncoreArtworkImage
-import com.quackify.compose.components.QuackifyToastHost
-import com.quackify.compose.components.QuackifyToastState
 import com.quackify.compose.playlist.EditableTrackItem
 import com.quackify.compose.playlist.ReorderHandleIcon
 import com.quackify.compose.playlist.ReorderableLazyListState
@@ -89,7 +87,6 @@ fun EncoreQueueSheet(
     onReorderQueue: (List<TrackItem>) -> Unit = {},
     onReorderContext: (List<TrackItem>) -> Unit = {},
     onClearQueue: () -> Unit = {},
-    toastState: QuackifyToastState? = null,
     modifier: Modifier = Modifier
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false)
@@ -323,15 +320,6 @@ fun EncoreQueueSheet(
                         Spacer(modifier = Modifier.height(EncoreSpacers.Base))
                     }
                 }
-            }
-
-            if (toastState != null && toastState.entries.isNotEmpty()) {
-                QuackifyToastHost(
-                    state = toastState,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = EncoreSpacers.Tighter)
-                )
             }
         }
     }

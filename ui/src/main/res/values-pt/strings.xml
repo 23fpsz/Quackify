@@ -1007,6 +1007,8 @@
     <string name="loudness_target_balanced_detail">Equilibrado para o uso diário</string>
     <string name="loudness_target_quiet_detail">Mais suave, para uma escuta relaxada</string>
     <string name="loudness_target_very_quiet_detail">Baixo, ideal para a noite</string>
+    <string name="loudness_target_applied">Altura-alvo aplicada</string>
+    <string name="loudness_target_pending">A altura-alvo será aplicada após a conclusão da análise</string>
     <string name="add_to_local_playlist">Adicionar à playlist local</string>
     <string name="added_to_local_playlist">Adicionado à playlist local</string>
     <string name="removed_from_local_playlist">Removido da playlist local</string>

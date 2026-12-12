@@ -41,6 +41,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -65,6 +66,7 @@ import com.quackify.compose.R
 import com.quackify.compose.components.EncoreArtworkImage
 import com.quackify.compose.components.EncoreIconButton
 import com.quackify.compose.components.EncorePlayButton
+import com.quackify.compose.components.LocalSheetToastState
 import com.quackify.compose.components.QuackifyToastHost
 import com.quackify.compose.components.rememberQuackifyToastState
 import com.quackify.compose.downloads.LocalPlaylists
@@ -609,6 +611,10 @@ fun LocalFilesScreen(
         }
     }
 
+    // This screen keeps its own toast voice, so its sheets read that one
+    // for the popup that shows a toast above them instead of behind their
+    // own window.
+    CompositionLocalProvider(LocalSheetToastState provides toast) {
     LocalFilesSortSheet(
         isOpen = sortOpen,
         currentSort = sortOption,
@@ -884,6 +890,7 @@ fun LocalFilesScreen(
             },
             onDismiss = { resetSheetOpen = false }
         )
+    }
     }
 }
 

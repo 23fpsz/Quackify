@@ -1007,6 +1007,8 @@
     <string name="loudness_target_balanced_detail">Bilanciato per l\'uso quotidiano</string>
     <string name="loudness_target_quiet_detail">Più delicato, per un ascolto rilassato</string>
     <string name="loudness_target_very_quiet_detail">Piano, adatto alla notte</string>
+    <string name="loudness_target_applied">Volume di destinazione applicato</string>
+    <string name="loudness_target_pending">Il volume di destinazione verrà applicato al termine dell\'analisi</string>
     <string name="add_to_local_playlist">Aggiungi alla playlist locale</string>
     <string name="added_to_local_playlist">Aggiunta alla playlist locale</string>
     <string name="removed_from_local_playlist">Rimossa dalla playlist locale</string>
