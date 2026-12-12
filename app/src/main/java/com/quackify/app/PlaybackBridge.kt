@@ -146,7 +146,7 @@ const val CHAIN_ROWS_PREF = "chainRows"
 
 private const val QUEUE_RETRY_MS = 1200L
 
-private const val QUEUE_SETTLE_TRIES = 5
+private const val QUEUE_SETTLE_TRIES = 1
 
 /** The clear re-reads the machine this many times before it reports the
  * queued rows as refused and rolls the sheet back. */
@@ -6305,13 +6305,13 @@ class PlaybackBridge(private val context: Context) {
 
     private suspend fun settleQueueEdit() {
         repeat(QUEUE_SETTLE_TRIES) {
+            delay(QUEUE_SETTLE_STEP_MS)
             if (pendingQueueOrder.isEmpty()) return
             if (!connect.refreshCluster(force = true)) return
             val cluster = connect.cluster.value ?: return
             if (cluster.queueRevision != pendingQueueRevision ||
                 cluster.nextTracks.filter { it.isVisible }.map { it.uri } == pendingQueueOrder
             ) return
-            delay(QUEUE_SETTLE_STEP_MS)
         }
     }
 
