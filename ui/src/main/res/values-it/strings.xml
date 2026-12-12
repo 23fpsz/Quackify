@@ -114,6 +114,7 @@
     <string name="couldn_t_load_this_playlist">Impossibile caricare questa playlist</string>
     <string name="couldn_t_load_this_profile">Impossibile caricare questo profilo</string>
     <string name="couldn_t_load_what_s_new">Impossibile caricare Novità</string>
+    <string name="couldn_t_load_radio">Impossibile caricare questa radio</string>
     <string name="couldn_t_load_your_feed">Impossibile caricare il tuo feed</string>
     <string name="create">Crea</string>
     <string name="create_a_playlist_with_songs_or_episodes">Crea una playlist con brani o episodi</string>

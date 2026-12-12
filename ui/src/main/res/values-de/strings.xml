@@ -519,6 +519,7 @@
     <string name="couldn_t_load_this_playlist">Diese Playlist konnte nicht geladen werden</string>
     <string name="couldn_t_load_this_profile">Dieses Profil konnte nicht geladen werden</string>
     <string name="couldn_t_load_what_s_new">Neuigkeiten konnten nicht geladen werden</string>
+    <string name="couldn_t_load_radio">Dieses Radio konnte nicht geladen werden</string>
     <string name="couldn_t_load_your_feed">Dein Feed konnte nicht geladen werden</string>
     <string name="create_a_playlist_with_songs_or_episodes">Erstelle eine Playlist mit Songs oder Folgen</string>
     <string name="current_cover">Aktuelles Cover</string>

@@ -520,6 +520,7 @@
     <string name="couldn_t_load_this_playlist">Impossible de charger cette playlist</string>
     <string name="couldn_t_load_this_profile">Impossible de charger ce profil</string>
     <string name="couldn_t_load_what_s_new">Impossible de charger les nouveautés</string>
+    <string name="couldn_t_load_radio">Impossible de charger cette radio</string>
     <string name="couldn_t_load_your_feed">Impossible de charger ton fil</string>
     <string name="create_a_playlist_with_songs_or_episodes">Crée une playlist avec des morceaux ou des épisodes</string>
     <string name="current_cover">Pochette actuelle</string>

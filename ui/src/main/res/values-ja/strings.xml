@@ -517,6 +517,7 @@
     <string name="couldn_t_load_this_playlist">このプレイリストを読み込めませんでした</string>
     <string name="couldn_t_load_this_profile">このプロフィールを読み込めませんでした</string>
     <string name="couldn_t_load_what_s_new">新着情報を読み込めませんでした</string>
+    <string name="couldn_t_load_radio">このラジオを読み込めませんでした</string>
     <string name="couldn_t_load_your_feed">フィードを読み込めませんでした</string>
     <string name="create_a_playlist_with_songs_or_episodes">曲やエピソードでプレイリストを作成</string>
     <string name="current_cover">現在のカバー</string>

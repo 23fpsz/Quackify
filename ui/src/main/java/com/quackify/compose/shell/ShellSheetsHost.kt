@@ -127,6 +127,7 @@ internal fun ShellSheetsHost(env: ShellSheetsEnv) {
     val local = env.local
     val currentTrackUri = playbackState?.trackUri.orEmpty()
     val artistBlockedMsg = stringResource(R.string.artist_blocked)
+    val radioFailedMsg = stringResource(R.string.couldn_t_load_radio)
     val artistUnblockedMsg = stringResource(R.string.artist_unblocked)
     val artistUpdateFailedMsg = stringResource(R.string.couldnt_update_this_artist)
     val tasteExcludedMsg = stringResource(R.string.excluded_from_taste_profile)
@@ -363,6 +364,8 @@ internal fun ShellSheetsHost(env: ShellSheetsEnv) {
                     val radio = env.onArtistRadio?.invoke(artistUriNow)
                     if (radio != null && radio.startsWith("spotify:playlist:")) {
                         env.openPlaylist(artistRadioTitle, radio, null)
+                    } else {
+                        env.toastState?.show(radioFailedMsg)
                     }
                 }
             }
@@ -681,6 +684,8 @@ internal fun ShellSheetsHost(env: ShellSheetsEnv) {
                     val radio = env.onArtistRadio?.invoke(trackNow.uri)
                     if (radio != null && radio.startsWith("spotify:playlist:")) {
                         env.openPlaylist(trackRadioTitle, radio, null)
+                    } else {
+                        env.toastState?.show(radioFailedMsg)
                     }
                 }
             }
@@ -694,6 +699,8 @@ internal fun ShellSheetsHost(env: ShellSheetsEnv) {
                     val radio = env.onArtistRadio?.invoke(albumUriNow)
                     if (radio != null && radio.startsWith("spotify:playlist:")) {
                         env.openPlaylist(albumRadioTitle, radio, null)
+                    } else {
+                        env.toastState?.show(radioFailedMsg)
                     }
                 }
             }
