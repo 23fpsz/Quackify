@@ -124,6 +124,10 @@ data class ClusterState(
     val canSmartShuffle: Boolean = false,
     /** Server clock of the snapshot this state was taken at, in ms. */
     val stateAtMs: Long = 0L,
+    /** The device the machine's play_origin names — whose session this state
+     * was last driven by, which is what tells an orphaned machine from this
+     * device apart from another device's. */
+    val playOriginDeviceId: String = "",
     /** True when this state is a device-list graft onto an earlier snapshot
      * (the payload carried no player_state) rather than a full server
      * snapshot; grafts keep the previous stamp and are re-based by the
@@ -333,6 +337,7 @@ object ClusterParser {
                     ?.optJSONArray("reasons"),
             ),
             stateAtMs = player.optLong("timestamp", 0L),
+            playOriginDeviceId = origin,
         )
     }
 }
