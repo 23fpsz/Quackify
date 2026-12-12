@@ -403,7 +403,7 @@ fun LocalFilesScreen(
                     isPlaying = localQueuePlaying && playerPlaying,
                     enabled = entries.isNotEmpty(),
                     onClick = {
-                        if (localQueuePlaying) {
+                        if (localQueuePlaying && playerPlaying) {
                             playerListener?.onPlayPause()
                         } else {
                             val played = playerListener?.onPlayLocalQueue(entries, 0) ?: false
