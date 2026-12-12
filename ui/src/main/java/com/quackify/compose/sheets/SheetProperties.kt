@@ -7,6 +7,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.ModalBottomSheetProperties
 import androidx.compose.material3.SheetState
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.contentColorFor
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -78,8 +79,17 @@ fun EncoreModalBottomSheet(
         // toast fired underneath lands behind its surface and scrim. The
         // popup rides the sheet's window instead, above both, pinned to the
         // window's own bottom so the bars show wherever the sheet itself
-        // stands.
-        LocalSheetToastState.current?.let { sheetToast -> SheetToastPopup(sheetToast) }
+        // stands. The popup stands down (and the base layer takes the toast
+        // back with its remaining stay) the moment the sheet starts hiding —
+        // the hidden target flips before the slide itself finishes, so the
+        // bars exit while the sheet is still on screen and the handoff is
+        // animated on both ends instead of a blink.
+        LocalSheetToastState.current?.let { sheetToast ->
+            SheetToastPopup(
+                state = sheetToast,
+                sheetVisible = sheetState.targetValue != SheetValue.Hidden,
+            )
+        }
         content()
     }
 }

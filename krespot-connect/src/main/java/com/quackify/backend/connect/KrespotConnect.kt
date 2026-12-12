@@ -65,6 +65,7 @@ import com.quackify.backend.core.auth.EncoreAuth
 import com.quackify.backend.core.auth.WebToken
 import com.quackify.backend.core.log.Logs
 import com.quackify.backend.core.net.ConnectivityMonitor
+import com.quackify.backend.core.net.Net
 import com.quackify.backend.core.webview.SilentTokenRefresh
 import org.json.JSONArray
 import org.json.JSONObject
@@ -386,6 +387,97 @@ class KrespotConnect(private val context: Context) {
     }
 
     private val memberPutAt = AtomicLong(0L)
+
+    /** Single-flight gate for [restoreRegistration]: the poll loop and any
+     * number of failing queue commands can all discover the missing device
+     * entries at once, and one restore is enough for all of them. */
+    private val restoreGate = Mutex()
+
+    /** Elapsed-realtime of the last restore, so the poll's periodic answer to
+     * `needs_local_devices` stays throttled even when the server keeps asking. */
+    private val lastRestoreAt = AtomicLong(0L)
+
+    /**
+     * The edgeproxy's answer when this device holds no connect-state entry:
+     * commands sent `from` it cannot route. A dropped process — the cache
+     * sweep's relaunch is one — leaves the account that way, its state
+     * machine orphaned, and every queue edit answers 404 until the entries
+     * are PUT back.
+     */
+    private fun lostDevice(response: Net.Response?): Boolean {
+        if (response == null || response.ok) return false
+        if (response.code == 404) return true
+        return response.body.contains("DEVICE_NOT_FOUND")
+    }
+
+    /**
+     * Puts this device's connect-state entries back after the server lost
+     * them, and re-anchors the orphaned state machine to the live device so
+     * the queue commands from here route again — without waiting for the
+     * next full app start to redo the handshake. `force` skips the throttle:
+     * a command the user just fired deserves the restore right now, while the
+     * poll's `needs_local_devices` hint rides behind it.
+     */
+    private suspend fun restoreRegistration(why: String, force: Boolean = false) {
+        val connection = _connectionId.value
+        if (connection.isBlank() || spclient.isBlank()) return
+        if (!force) {
+            val now = SystemClock.elapsedRealtime()
+            val last = lastRestoreAt.get()
+            if (now - last < MEMBER_PUT_MS && last > 0L) return
+            if (lastRestoreAt.compareAndSet(last, now)) {
+                restoreGate.withLock {
+                    log.w("the server lost this device ($why), restoring its entries")
+                    runSuspendCatching { register(connection) }
+                        .onFailure { log.w("restore failed ${it.javaClass.simpleName}: ${it.message}") }
+                    reclaimOrphanedMachine()
+                }
+            }
+            return
+        }
+        restoreGate.withLock {
+            log.w("the server lost this device ($why), restoring its entries")
+            runSuspendCatching { register(connection) }
+                .onFailure { log.w("restore failed ${it.javaClass.simpleName}: ${it.message}") }
+            reclaimOrphanedMachine()
+            lastRestoreAt.set(SystemClock.elapsedRealtime())
+        }
+    }
+
+    /**
+     * Re-claims the account's state machine when nobody owns it and it was
+     * last driven by this device — the exact shape the cache sweep's relaunch
+     * leaves: the process death drops the device entries, the server keeps
+     * the paused machine, and no device on the cluster can take a command
+     * until one stands up and publishes it again.
+     */
+    private suspend fun reclaimOrphanedMachine() {
+        if (holdsStream) return
+        val at = synchronized(clusterLock) { _cluster.value } ?: return
+        if (at.deviceOnly) return
+        if (at.activeDeviceId.isNotBlank() || at.devices.isNotEmpty()) return
+        if (at.track.uri.isBlank() || !at.track.uri.startsWith("spotify:track:")) return
+        val origin = at.playOriginDeviceId
+        if (origin.isNotBlank() && origin != deviceId) return
+        log.i("the account's machine is orphaned, re-anchoring it to this device")
+        publishLocalState(
+            track = at.track,
+            contextUri = at.contextUri,
+            contextIndex = at.contextIndex,
+            positionMs = at.positionNow(),
+            playing = at.isPlaying,
+            durationMs = at.durationMs,
+            reason = Registration.REASON_NEW_DEVICE,
+            shuffle = at.shuffle,
+            repeatContext = at.repeatContext,
+            repeatTrack = at.repeatTrack,
+            enhancement = at.enhancement,
+            queueRevision = at.queueRevision,
+            contextDescription = at.contextDescription,
+            nextRows = at.nextTracks,
+            prevRows = at.prevTracks,
+        )
+    }
 
     /**
      * Keeps the connect-state player member alive. The observer poll keeps
@@ -727,7 +819,17 @@ class KrespotConnect(private val context: Context) {
                 "idx=${parsed.contextIndex} next=${parsed.nextTracks.size} " +
                 "prev=${parsed.prevTracks.size}"
         )
-        refreshMember()
+        // The server asks for this device's entries when they are gone — an
+        // abrupt relaunch leaves it that way, and the queue commands from here
+        // answer DEVICE_NOT_FOUND until the entries are PUT back. The
+        // throttled restore answers the hint; a failing command forces one.
+        val wantsDevices = runSuspendCatching { JSONObject(body).optBoolean("needs_local_devices", false) }
+            .getOrDefault(false)
+        if (wantsDevices) {
+            restoreRegistration("needs_local_devices")
+        } else {
+            refreshMember()
+        }
         return true
     }
 
@@ -825,6 +927,11 @@ class KrespotConnect(private val context: Context) {
             return false
         }
         val response = CommandClient.addToQueue(context, spclient, deviceId, trackUri, targetDeviceId)
+        if (lostDevice(response)) {
+            restoreRegistration("add_to_queue", force = true)
+            val retry = CommandClient.addToQueue(context, spclient, deviceId, trackUri, targetDeviceId)
+            return retry?.ok == true
+        }
         return response?.ok == true
     }
 
@@ -834,6 +941,11 @@ class KrespotConnect(private val context: Context) {
             return false
         }
         val response = CommandClient.playAsNext(context, spclient, deviceId, trackUri, targetDeviceId)
+        if (lostDevice(response)) {
+            restoreRegistration("play_as_next", force = true)
+            val retry = CommandClient.playAsNext(context, spclient, deviceId, trackUri, targetDeviceId)
+            return retry?.ok == true
+        }
         return response?.ok == true
     }
 
@@ -848,6 +960,15 @@ class KrespotConnect(private val context: Context) {
         }
         val revision = _cluster.value?.queueRevision.orEmpty()
         val response = CommandClient.setQueue(context, spclient, deviceId, nextRows, prevRows, revision, targetDeviceId)
+        if (lostDevice(response)) {
+            // The server forgot this device's entries (the cache sweep's
+            // relaunch is the usual culprit): put them back and give the
+            // edit one more chance instead of rolling the order back.
+            restoreRegistration("set_queue", force = true)
+            val retryRevision = _cluster.value?.queueRevision.orEmpty().ifBlank { revision }
+            val retry = CommandClient.setQueue(context, spclient, deviceId, nextRows, prevRows, retryRevision, targetDeviceId)
+            return retry?.ok == true
+        }
         return response?.ok == true
     }
 
@@ -858,6 +979,12 @@ class KrespotConnect(private val context: Context) {
         }
         val revision = _cluster.value?.queueRevision.orEmpty()
         val response = CommandClient.clearQueue(context, spclient, deviceId, nextRows, prevRows, revision)
+        if (lostDevice(response)) {
+            restoreRegistration("clear_queue", force = true)
+            val retryRevision = _cluster.value?.queueRevision.orEmpty().ifBlank { revision }
+            val retry = CommandClient.clearQueue(context, spclient, deviceId, nextRows, prevRows, retryRevision)
+            return retry?.ok == true
+        }
         return response?.ok == true
     }
 
