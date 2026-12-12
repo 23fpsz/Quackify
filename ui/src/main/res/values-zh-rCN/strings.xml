@@ -314,6 +314,7 @@
     <string name="credits">制作人员</string>
     <string name="view_song_credits">查看歌曲制作人员</string>
     <string name="loading_credits">正在加载制作人员…</string>
+    <string name="couldn_t_load_credits">无法加载制作人员</string>
     <string name="no_credits_for_this_track">这首歌曲没有制作人员信息</string>
     <string name="no_music_video_for_this_track">这首曲目没有音乐视频</string>
     <string name="share_lyrics">分享歌词</string>

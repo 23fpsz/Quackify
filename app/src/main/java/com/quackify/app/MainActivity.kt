@@ -337,6 +337,7 @@ class MainActivity : ComponentActivity() {
     internal var albumSaved by mutableStateOf<Boolean?>(null)
     internal var artistDetail by mutableStateOf<ArtistDetail?>(null)
     internal var trackCredits by mutableStateOf<Credits?>(null)
+    internal var trackCreditsFailed by mutableStateOf(false)
     internal var addToPlaylistChoices by mutableStateOf<List<PlaylistChoice>?>(null)
     internal var addTracksSongs by mutableStateOf<List<TrackItem>>(emptyList())
     internal var addTracksEpisodes by mutableStateOf<List<TrackItem>>(emptyList())

@@ -373,6 +373,7 @@
     <string name="listening_on">Listening on</string>
     <string name="listening_streak">Listening streak</string>
     <string name="loading_credits">Loading credits…</string>
+    <string name="couldn_t_load_credits">Couldn\'t load credits</string>
     <string name="log_out">Log out</string>
     <string name="language">Language</string>
     <string name="language_system_default">System default</string>

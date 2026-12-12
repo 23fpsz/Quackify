@@ -282,6 +282,7 @@
     <string name="listening_on">Escuchando en</string>
     <string name="listening_streak">Racha de escucha</string>
     <string name="loading_credits">Cargando créditos…</string>
+    <string name="couldn_t_load_credits">No se pudieron cargar los créditos</string>
     <string name="log_out">Cerrar sesión</string>
     <string name="language">Idioma</string>
     <string name="language_system_default">Predeterminado del sistema</string>

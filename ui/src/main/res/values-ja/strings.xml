@@ -314,6 +314,7 @@
     <string name="credits">クレジット</string>
     <string name="view_song_credits">曲のクレジットを見る</string>
     <string name="loading_credits">クレジットを読み込み中…</string>
+    <string name="couldn_t_load_credits">クレジットを読み込めませんでした</string>
     <string name="no_credits_for_this_track">この曲のクレジットはありません</string>
     <string name="no_music_video_for_this_track">この曲のミュージックビデオはありません</string>
     <string name="share_lyrics">歌詞をシェア</string>

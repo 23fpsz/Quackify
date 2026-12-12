@@ -303,6 +303,7 @@
 <string name="listening_on">Sedang mendengarkan</string>
 <string name="listening_streak">Rangkaian aktivitas mendengarkan</string>
 <string name="loading_credits">Memuat kredit…</string>
+<string name="couldn_t_load_credits">Tidak dapat memuat kredit</string>
 <string name="log_out">Keluar</string>
 <string name="language">Bahasa</string>
 <string name="language_system_default">Default sistem</string>

@@ -314,6 +314,7 @@
     <string name="credits">Авторы</string>
     <string name="view_song_credits">Авторы трека</string>
     <string name="loading_credits">Загрузка данных об авторах…</string>
+    <string name="couldn_t_load_credits">Не удалось загрузить данные об авторах</string>
     <string name="no_credits_for_this_track">Нет данных об авторах этого трека</string>
     <string name="no_music_video_for_this_track">Для этого трека нет видеоклипа</string>
     <string name="share_lyrics">Поделиться текстом</string>
