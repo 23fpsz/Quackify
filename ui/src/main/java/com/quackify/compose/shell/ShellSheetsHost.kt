@@ -155,6 +155,36 @@ internal fun ShellSheetsHost(env: ShellSheetsEnv) {
         env.artistDetail == null && sheetArtistUri.startsWith("spotify:artist:")
     val artistRadioTitle = stringResource(R.string.radio_title, sheetArtistName)
     var artistBannedState by remember { mutableStateOf<Boolean?>(null) }
+    // The track options sheet's badge source: verified answers per artist
+    // uri, cached in the composition so the second sheet on the same artist
+    // costs nothing.
+    var trackArtistVerified by remember { mutableStateOf(false) }
+    val artistVerifiedCache = remember { HashMap<String, Boolean>() }
+    LaunchedEffect(
+        flags.isTrackOptionsOpen,
+        local.trackForOptions?.uri,
+        local.trackForOptions?.artistUri,
+    ) {
+        if (!flags.isTrackOptionsOpen) {
+            trackArtistVerified = false
+            return@LaunchedEffect
+        }
+        val artistUri = local.trackForOptions?.artistUri.orEmpty()
+        trackArtistVerified = false
+        if (!artistUri.startsWith("spotify:artist:")) return@LaunchedEffect
+        artistVerifiedCache[artistUri]?.let {
+            trackArtistVerified = it
+            return@LaunchedEffect
+        }
+        val verified = runSuspendCatching {
+            Krespot.artists.artist(env.context, artistUri)?.verified == true
+        }.getOrNull()
+        if (verified != null) {
+            if (artistVerifiedCache.size >= 24) artistVerifiedCache.clear()
+            artistVerifiedCache[artistUri] = verified
+            trackArtistVerified = verified
+        }
+    }
     // The privacy flip rides the loaded playlist detail; the override keeps
     // what this device last set until the playlist reloads.
     var playlistPrivacyOverride by remember(active.playlistUri) { mutableStateOf<Boolean?>(null) }
@@ -254,6 +284,7 @@ internal fun ShellSheetsHost(env: ShellSheetsEnv) {
                     playbackState?.queue.orEmpty().none { it.uri == uri } &&
                     !com.quackify.compose.bans.ArtistBans.isBanned(local.trackForOptions?.artistUri.orEmpty())
             } ?: false,
+        trackArtistVerified = trackArtistVerified,
         currentTrackTitle = env.currentTrackTitle,
         currentTrackArtist = env.currentArtist,
         currentTrackUri = currentTrackUri,

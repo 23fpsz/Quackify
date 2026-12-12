@@ -643,6 +643,8 @@ fun EncoreAppShell(
 
     val addedToQueueLabel = stringResource(R.string.add_to_queue)
 
+    val queueAddFailedLabel = stringResource(R.string.queue_add_failed)
+
     val playingNextLabel = stringResource(R.string.play_next)
 
     val queueToastLabel = stringResource(R.string.queue)
@@ -681,7 +683,24 @@ fun EncoreAppShell(
         }
     }
 
-    val handleTrackAddToQueue: (TrackItem) -> Unit = { track -> handleQueueAdd(track.uri) }
+    // The track-row leg of the funnel: the swipe and the row's own "Add to
+    // queue" carry the whole track, so the guards the options sheet's
+    // button answers with — the playing track, a row already queued, a
+    // banned artist — are answered here too, with the same failure toast
+    // instead of a silent drop or a success that never happened.
+    val handleTrackAddToQueue: (TrackItem) -> Unit = { track ->
+        val refused = track.uri == playbackState?.trackUri ||
+            playbackState?.queue.orEmpty().any { it.uri == track.uri } ||
+            com.quackify.compose.bans.ArtistBans.isBanned(track.artistUri)
+        if (offlineNow) {
+            offlineBlockedToast()
+        } else if (refused) {
+            toast.show(queueAddFailedLabel)
+        } else {
+            playerListener?.onQueueAdd(track.uri)
+            toast.show(addedToQueueLabel, queueToastLabel, openQueueFromToast)
+        }
+    }
 
     val handlePodcastOpen: (String, String) -> Unit = { _, uri ->
         if (uri.isNotEmpty()) openShow(uri)

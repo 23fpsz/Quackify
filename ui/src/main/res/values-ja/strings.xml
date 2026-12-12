@@ -13,6 +13,7 @@
     <string name="queue">キュー</string>
     <string name="queue_reordered">キューの順序を変更しました</string>
     <string name="queue_cleared">キューを空にしました</string>
+    <string name="queue_add_failed">キューに追加できませんでした</string>
     <string name="queue_clear_failed">キューを空にできませんでした</string>
     <string name="lyrics">歌詞</string>
     <string name="transcript">文字起こし</string>
@@ -540,6 +541,12 @@
     <string name="local_files_restored_count">%1$d 件のローカルファイルを復元しました</string>
     <string name="local_files_restore_none">復元できるローカルファイルがありません</string>
     <string name="local_files_restore_permission">ダウンロードしたファイルを見つけるには音楽へのアクセスが必要です</string>
+    <string name="local_files_rebuild">インデックスを再構築</string>
+    <string name="local_files_rebuild_desc">デバイスに実際にあるファイルからリストを作り直します。何も削除されず、インデックスをリセットして読み直すだけなので、ローカルファイルの実際の内容と一致します。</string>
+    <string name="local_files_rebuild_confirm">再構築</string>
+    <string name="local_files_rebuilding">再構築中…</string>
+    <string name="local_files_rebuilt_count">%1$d件のローカルファイルを再構築しました</string>
+    <string name="local_files_rebuild_none">再構築できるローカルファイルが見つかりません</string>
     <string name="file_name">ファイル名</string>
     <string name="file_location">場所</string>
     <string name="file_format">フォーマット</string>
@@ -550,6 +557,8 @@
     <string name="local_file_deleted">ローカルファイルを削除しました</string>
     <string name="local_file_delete_failed">ローカルファイルを削除できませんでした</string>
     <string name="local_file_play_failed">このファイルを再生できませんでした。見つからないか、アクセスが取り消された可能性があります。再インポートしてください。</string>
+    <string name="local_file_missing">見つかりません</string>
+    <string name="local_file_missing_desc">このファイルはデバイス上で読み取れなくなりました。再インポートするか、曲を再ダウンロードしてください。</string>
     <string name="clear_unused_local_files">未使用のファイルを削除</string>
     <string name="clear_unused_local_files_message">ローカルファイルから使われていないものを一掃します — 対応するトラックのない歌詞ファイル、インデックスに残っていないトラック、0 バイトの残り物。その他はそのまま残ります。</string>
     <string name="unused_files_cleared">未使用のファイルを %1$d 件削除しました</string>

@@ -53,6 +53,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -108,6 +109,9 @@ fun LocalFilesScreen(
     var openEntry by remember { mutableStateOf<TrackDownloads.LocalFileEntry?>(null) }
     var restoreSheetOpen by remember { mutableStateOf(false) }
     var restoreBusy by remember { mutableStateOf(false) }
+    var rebuildSheetOpen by remember { mutableStateOf(false) }
+    var rebuildBusy by remember { mutableStateOf(false) }
+    var missingUris by remember { mutableStateOf<Set<String>>(emptySet()) }
     var importBusy by remember { mutableStateOf(false) }
     var checkBusy by remember { mutableStateOf(false) }
     var clearUnusedSheetOpen by remember { mutableStateOf(false) }
@@ -282,11 +286,14 @@ fun LocalFilesScreen(
                             if (checkBusy) return@clickable
                             checkBusy = true
                             restoreScope.launch {
-                                val missing = withContext(Dispatchers.IO) { TrackDownloads.missingCount(context) }
+                                val missing = withContext(Dispatchers.IO) {
+                                    TrackDownloads.missingEntries(context)
+                                }
+                                missingUris = missing.map { it.uri }.toSet()
                                 checkBusy = false
                                 toast.show(
-                                    if (missing > 0) {
-                                        context.getString(R.string.local_files_missing_count, missing)
+                                    if (missing.isNotEmpty()) {
+                                        context.getString(R.string.local_files_missing_count, missing.size)
                                     } else {
                                         context.getString(R.string.local_files_all_present)
                                     }
@@ -313,6 +320,21 @@ fun LocalFilesScreen(
                     Icon(
                         painter = painterResource(R.drawable.encore_icon_reload_24),
                         contentDescription = stringResource(R.string.local_files_restore),
+                        tint = EncoreColors.TextSecondary,
+                        modifier = Modifier.size(22.dp)
+                    )
+                }
+                Spacer(modifier = Modifier.width(8.dp))
+                Box(
+                    modifier = Modifier
+                        .size(32.dp)
+                        .clip(CircleShape)
+                        .clickable { if (!rebuildBusy) rebuildSheetOpen = true },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.encore_icon_search_audio_24),
+                        contentDescription = stringResource(R.string.local_files_rebuild),
                         tint = EncoreColors.TextSecondary,
                         modifier = Modifier.size(22.dp)
                     )
@@ -550,13 +572,17 @@ fun LocalFilesScreen(
                         )
                     }
                     itemsIndexed(entries, key = { _, entry -> entry.uri }) { index, entry ->
+                        val entryMissing = entry.uri in missingUris
                         LocalFileRow(
                             entry = entry,
                             isNow = playerNowUri == entry.uri,
                             isPlaying = playerNowUri == entry.uri && playerPlaying,
                             playFraction = if (playerNowUri == entry.uri) playFraction else null,
+                            missing = entryMissing,
                             onRowClick = {
-                                if (playerNowUri == entry.uri) {
+                                if (entryMissing) {
+                                    toast.show(context.getString(R.string.local_file_play_failed))
+                                } else if (playerNowUri == entry.uri) {
                                     playerListener?.onPlayPause()
                                 } else {
                                     val played = playerListener?.onPlayLocalQueue(entries, index) ?: false
@@ -615,7 +641,8 @@ fun LocalFilesScreen(
             onDelete = {
                 openEntry = null
                 confirmDelete = entry
-            }
+            },
+            missing = entry.uri in missingUris
         )
     }
 
@@ -755,6 +782,10 @@ fun LocalFilesScreen(
         ) { granted -> runRestore(granted) }
         LocalRestoreSheet(
             busy = restoreBusy,
+            titleRes = R.string.local_files_restore,
+            descRes = R.string.local_files_restore_desc,
+            confirmRes = R.string.local_files_restore_confirm,
+            busyRes = R.string.local_files_restoring,
             onDismiss = { if (!restoreBusy) restoreSheetOpen = false },
             onRestore = {
                 if (restoreBusy) return@LocalRestoreSheet
@@ -764,6 +795,59 @@ fun LocalFilesScreen(
                     runRestore(true)
                 } else {
                     restorePermission.launch(restoreReadPermission)
+                }
+            }
+        )
+    }
+
+    if (rebuildSheetOpen) {
+        // The rebuild re-reads the folder exactly the way the restore does,
+        // so it rides the same read grant — and the same fallback to the
+        // folder walk once the grant stands.
+        val rebuildReadPermission = if (Build.VERSION.SDK_INT >= 33) {
+            Manifest.permission.READ_MEDIA_AUDIO
+        } else {
+            @Suppress("DEPRECATION")
+            Manifest.permission.READ_EXTERNAL_STORAGE
+        }
+        val runRebuild: (Boolean) -> Unit = { granted ->
+            rebuildBusy = true
+            restoreScope.launch {
+                val rebuilt = if (granted) TrackDownloads.rebuildIndex(context) else 0
+                rebuildBusy = false
+                rebuildSheetOpen = false
+                // The re-read list is fresh off the disk: nothing in it can
+                // be missing yet, so the last check's findings retire.
+                missingUris = emptySet()
+                toast.show(
+                    if (!granted) {
+                        context.getString(R.string.local_files_restore_permission)
+                    } else if (rebuilt > 0) {
+                        context.getString(R.string.local_files_rebuilt_count, rebuilt)
+                    } else {
+                        context.getString(R.string.local_files_rebuild_none)
+                    }
+                )
+            }
+        }
+        val rebuildPermission = rememberLauncherForActivityResult(
+            ActivityResultContracts.RequestPermission()
+        ) { granted -> runRebuild(granted) }
+        LocalRestoreSheet(
+            busy = rebuildBusy,
+            titleRes = R.string.local_files_rebuild,
+            descRes = R.string.local_files_rebuild_desc,
+            confirmRes = R.string.local_files_rebuild_confirm,
+            busyRes = R.string.local_files_rebuilding,
+            onDismiss = { if (!rebuildBusy) rebuildSheetOpen = false },
+            onRestore = {
+                if (rebuildBusy) return@LocalRestoreSheet
+                if (ContextCompat.checkSelfPermission(context, rebuildReadPermission) ==
+                    PackageManager.PERMISSION_GRANTED
+                ) {
+                    runRebuild(true)
+                } else {
+                    rebuildPermission.launch(rebuildReadPermission)
                 }
             }
         )
@@ -1133,7 +1217,8 @@ private fun LocalFileRow(
     isPlaying: Boolean,
     playFraction: Float?,
     onRowClick: () -> Unit,
-    onMoreClick: () -> Unit
+    onMoreClick: () -> Unit,
+    missing: Boolean = false
 ) {
     Box(modifier = Modifier.fillMaxWidth()) {
         Row(
@@ -1148,7 +1233,8 @@ private fun LocalFileRow(
                 modifier = Modifier
                     .size(48.dp)
                     .clip(RoundedCornerShape(4.dp))
-                    .background(EncoreColors.TextSecondary.copy(alpha = 0.2f)),
+                    .background(EncoreColors.TextSecondary.copy(alpha = 0.2f))
+                    .graphicsLayer { alpha = if (missing) 0.4f else 1f },
                 contentAlignment = Alignment.Center
             ) {
                 EncoreArtworkImage(
@@ -1168,16 +1254,29 @@ private fun LocalFileRow(
                     text = entry.title,
                     style = EncoreTheme.typography.bodyMedium.copy(
                         fontWeight = FontWeight.SemiBold,
-                        color = if (isNow) EncoreColors.Green else EncoreColors.TextPrimary
+                        color = when {
+                            isNow -> EncoreColors.Green
+                            missing -> EncoreColors.TextPrimary.copy(alpha = 0.45f)
+                            else -> EncoreColors.TextPrimary
+                        }
                     ),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
-                    text = entry.artist.ifBlank { stringResource(R.string.imported_file) },
+                    text = if (missing) {
+                        entry.artist.ifBlank { stringResource(R.string.imported_file) } +
+                            " • " + stringResource(R.string.local_file_missing)
+                    } else {
+                        entry.artist.ifBlank { stringResource(R.string.imported_file) }
+                    },
                     style = EncoreTheme.typography.bodySmall.copy(
-                        color = EncoreColors.TextSecondary
+                        color = if (missing) {
+                            EncoreColors.TextSecondary.copy(alpha = 0.6f)
+                        } else {
+                            EncoreColors.TextSecondary
+                        }
                     ),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -1196,6 +1295,13 @@ private fun LocalFileRow(
                         if (isPlaying) R.string.pause else R.string.play
                     ),
                     tint = EncoreColors.Green,
+                    modifier = Modifier.size(20.dp)
+                )
+            } else if (missing) {
+                Icon(
+                    painter = painterResource(R.drawable.encore_icon_x_24),
+                    contentDescription = stringResource(R.string.local_file_missing),
+                    tint = EncoreColors.Error.copy(alpha = 0.8f),
                     modifier = Modifier.size(20.dp)
                 )
             } else {
@@ -1363,9 +1469,18 @@ private fun LocalFileInfoSheet(
     entry: TrackDownloads.LocalFileEntry,
     onDismiss: () -> Unit,
     onAddToPlaylist: () -> Unit,
-    onDelete: () -> Unit
+    onDelete: () -> Unit,
+    missing: Boolean = false
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val context = LocalContext.current
+    // The row's own missing flag rides the last check run; the sheet owes the
+    // reader the truth as of the moment it opened, so it asks the entry
+    // itself once — a slow check's answer can only be older than the tap.
+    var missingNow by remember(entry.uri) { mutableStateOf(missing) }
+    LaunchedEffect(entry.uri, entry.filePath, entry.contentUri) {
+        missingNow = withContext(Dispatchers.IO) { !TrackDownloads.entryOpens(context, entry) }
+    }
     val landedAt = remember(entry.downloadedAt) {
         DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT)
             .format(entry.downloadedAt)
@@ -1414,20 +1529,64 @@ private fun LocalFileInfoSheet(
                         text = entry.title,
                         style = EncoreTheme.typography.bodyMedium.copy(
                             fontWeight = FontWeight.SemiBold,
-                            color = EncoreColors.TextPrimary
+                            color = if (missingNow) {
+                                EncoreColors.TextPrimary.copy(alpha = 0.45f)
+                            } else {
+                                EncoreColors.TextPrimary
+                            }
                         ),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
-                        text = entry.artist.ifBlank { stringResource(R.string.imported_file) },
+                        text = if (missingNow) {
+                            entry.artist.ifBlank { stringResource(R.string.imported_file) } +
+                                " • " + stringResource(R.string.local_file_missing)
+                        } else {
+                            entry.artist.ifBlank { stringResource(R.string.imported_file) }
+                        },
                         style = EncoreTheme.typography.bodySmall.copy(
                             color = EncoreColors.TextSecondary
                         ),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
+                }
+            }
+            if (missingNow) {
+                Spacer(modifier = Modifier.height(14.dp))
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(EncoreColors.Error.copy(alpha = 0.12f))
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.encore_icon_x_24),
+                        contentDescription = null,
+                        tint = EncoreColors.Error,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.local_file_missing),
+                            style = EncoreTheme.typography.bodyMedium.copy(
+                                fontWeight = FontWeight.SemiBold,
+                                color = EncoreColors.Error
+                            )
+                        )
+                        Text(
+                            text = stringResource(R.string.local_file_missing_desc),
+                            style = EncoreTheme.typography.bodySmall.copy(
+                                color = EncoreColors.TextSecondary
+                            ),
+                            modifier = Modifier.padding(top = 2.dp)
+                        )
+                    }
                 }
             }
             Spacer(modifier = Modifier.height(20.dp))
@@ -1749,6 +1908,10 @@ private fun LocalPlaylistOptionsSheet(
 @Composable
 private fun LocalRestoreSheet(
     busy: Boolean,
+    titleRes: Int,
+    descRes: Int,
+    confirmRes: Int,
+    busyRes: Int,
     onDismiss: () -> Unit,
     onRestore: () -> Unit,
 ) {
@@ -1776,11 +1939,11 @@ private fun LocalRestoreSheet(
                 .padding(horizontal = 16.dp, vertical = 8.dp)
         ) {
             Text(
-                text = stringResource(R.string.local_files_restore),
+                text = stringResource(titleRes),
                 style = EncoreTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
             )
             Text(
-                text = stringResource(R.string.local_files_restore_desc),
+                text = stringResource(descRes),
                 style = EncoreTheme.typography.bodySmall.copy(color = EncoreColors.TextSecondary),
                 modifier = Modifier.padding(top = 8.dp, bottom = 20.dp)
             )
@@ -1818,8 +1981,7 @@ private fun LocalRestoreSheet(
                 ) {
                     Text(
                         text = stringResource(
-                            if (busy) R.string.local_files_restoring
-                            else R.string.local_files_restore_confirm
+                            if (busy) busyRes else confirmRes
                         ),
                         style = EncoreTheme.typography.bodyMedium.copy(
                             fontWeight = FontWeight.Bold,

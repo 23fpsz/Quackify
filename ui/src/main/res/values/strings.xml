@@ -227,6 +227,12 @@
     <string name="local_files_restored_count">Restored %1$d local files</string>
     <string name="local_files_restore_none">No local files found to restore</string>
     <string name="local_files_restore_permission">Access to your music is needed to find the downloaded files</string>
+    <string name="local_files_rebuild">Rebuild index</string>
+    <string name="local_files_rebuild_desc">Rebuilds the list from the files that are actually on the device right now — nothing is deleted, the index is simply reset and re-read, so it matches exactly what Local Files really holds.</string>
+    <string name="local_files_rebuild_confirm">Rebuild</string>
+    <string name="local_files_rebuilding">Rebuilding…</string>
+    <string name="local_files_rebuilt_count">Rebuilt %1$d local files</string>
+    <string name="local_files_rebuild_none">No local files found to rebuild from</string>
     <string name="local_playlist_empty">No tracks in this playlist yet</string>
     <string name="local_playlist_track_count">%1$d tracks</string>
     <string name="new_local_playlist">New local playlist</string>
@@ -247,6 +253,8 @@
     <string name="local_file_deleted">Local file deleted</string>
     <string name="local_file_delete_failed">Couldn\'t delete the local file</string>
     <string name="local_file_play_failed">Couldn\'t play this file — it may be missing or its access was revoked. Try re-importing it.</string>
+    <string name="local_file_missing">Missing</string>
+    <string name="local_file_missing_desc">This file can no longer be read on the device. Re-import it, or download the track again.</string>
     <string name="clear_unused_local_files">Clear unused files</string>
     <string name="clear_unused_local_files_message">Sweeps what nothing uses anymore out of Local Files — lyrics files with no matching track, tracks the index no longer claims and zero-byte leftovers. Everything else stays as it is.</string>
     <string name="unused_files_cleared">%1$d unused files removed</string>
@@ -519,6 +527,7 @@
     <string name="queue">Queue</string>
     <string name="queue_reordered">Queue reordered</string>
     <string name="queue_cleared">Queue cleared</string>
+    <string name="queue_add_failed">Couldn\'t add to queue</string>
     <string name="queue_clear_failed">Couldn\'t clear the queue</string>
     <string name="ratings_and_reviews">Ratings &amp; Reviews</string>
     <string name="recent_saved">Saved</string>

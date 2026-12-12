@@ -151,6 +151,12 @@
     <string name="local_files_restored_count">Se restauraron %1$d archivos locales</string>
     <string name="local_files_restore_none">No hay archivos locales para restaurar</string>
     <string name="local_files_restore_permission">Se necesita acceso a tu música para encontrar los archivos descargados</string>
+    <string name="local_files_rebuild">Reconstruir índice</string>
+    <string name="local_files_rebuild_desc">Reconstruye la lista a partir de los archivos que realmente están en el dispositivo ahora mismo — no se borra nada, el índice simplemente se reinicia y se vuelve a leer, para que coincida exactamente con lo que Archivos locales contiene de verdad.</string>
+    <string name="local_files_rebuild_confirm">Reconstruir</string>
+    <string name="local_files_rebuilding">Reconstruyendo…</string>
+    <string name="local_files_rebuilt_count">%1$d archivos locales reconstruidos</string>
+    <string name="local_files_rebuild_none">No se encontraron archivos locales para reconstruir</string>
     <string name="file_name">Nombre del archivo</string>
     <string name="file_location">Ubicación</string>
     <string name="file_format">Formato</string>
@@ -161,6 +167,8 @@
     <string name="local_file_deleted">Archivo local eliminado</string>
     <string name="local_file_delete_failed">No se pudo eliminar el archivo local</string>
     <string name="local_file_play_failed">No se pudo reproducir este archivo: puede faltar o haber perdido el acceso. Vuelve a importarlo.</string>
+    <string name="local_file_missing">Falta</string>
+    <string name="local_file_missing_desc">Este archivo ya no se puede leer en el dispositivo. Vuelve a importarlo o descarga la canción de nuevo.</string>
     <string name="clear_unused_local_files">Eliminar archivos sin usar</string>
     <string name="clear_unused_local_files_message">Barre de Archivos locales lo que ya no se usa: archivos de letras sin pista correspondiente, pistas que el índice ya no reclama y restos de cero bytes. Todo lo demás se queda como está.</string>
     <string name="unused_files_cleared">Se eliminaron %1$d archivos sin usar</string>
@@ -426,6 +434,7 @@
     <string name="queue">Cola</string>
     <string name="queue_reordered">Cola reordenada</string>
     <string name="queue_cleared">Cola borrada</string>
+    <string name="queue_add_failed">No se pudo añadir a la cola</string>
     <string name="queue_clear_failed">No se pudo borrar la cola</string>
     <string name="ratings_and_reviews">Valoraciones y reseñas</string>
     <string name="recent_searches">Búsquedas recientes</string>
