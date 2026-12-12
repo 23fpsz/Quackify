@@ -159,15 +159,14 @@ internal class ShellNavController(
         flags.isHomeArrangeMode = true
     }
 
-    fun openAlbum(context: Context, title: String, artist: String, uri: String) {
+    fun openAlbum(title: String, artist: String, uri: String): Boolean {
         val foundEntity = libraryItems?.find { it.title.equals(title, ignoreCase = true) }
         val albumUriToLoad = uri.takeIf { it.startsWith("spotify:album:") }
             ?: foundEntity?.uri?.takeIf { it.startsWith("spotify:album:") }
             ?: searchData?.albums?.find { it.title.equals(title, ignoreCase = true) }
                 ?.uri?.takeIf { it.startsWith("spotify:album:") }
         if (albumUriToLoad == null) {
-            Toast.makeText(context, context.getString(R.string.couldnt_open, title), Toast.LENGTH_SHORT).show()
-            return
+            return false
         }
 
         active.albumTitle = title
@@ -180,6 +179,7 @@ internal class ShellNavController(
 
         pushCurrentState()
         nav.openScreen(ShellScreen.ALBUM, "album_$albumUriToLoad")
+        return true
     }
 
     fun openShow(uri: String) {
@@ -233,15 +233,14 @@ internal class ShellNavController(
         onOpenEpisode?.invoke(uri)
     }
 
-    fun openArtist(context: Context, artist: String, uri: String) {
+    fun openArtist(artist: String, uri: String): Boolean {
         val artistUriToLoad = uri.takeIf { it.startsWith("spotify:artist:") }
             ?: libraryItems?.find { it.title.equals(artist, ignoreCase = true) }
                 ?.uri?.takeIf { it.startsWith("spotify:artist:") }
             ?: searchData?.artists?.find { it.title.equals(artist, ignoreCase = true) }
                 ?.uri?.takeIf { it.startsWith("spotify:artist:") }
         if (artistUriToLoad == null) {
-            Toast.makeText(context, context.getString(R.string.couldnt_open, artist), Toast.LENGTH_SHORT).show()
-            return
+            return false
         }
 
         active.artistName = artist
@@ -255,6 +254,7 @@ internal class ShellNavController(
 
         pushCurrentState()
         nav.openScreen(ShellScreen.ARTIST, "artist_$artistUriToLoad")
+        return true
     }
 
     fun openFolder(item: LibraryItem, onOpenFolder: ((String) -> Unit)?) {
