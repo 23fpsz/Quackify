@@ -13,6 +13,7 @@
     <string name="queue">Warteschlange</string>
     <string name="queue_reordered">Warteschlange neu sortiert</string>
     <string name="queue_cleared">Warteschlange geleert</string>
+    <string name="queue_add_failed">Konnte nicht zur Warteschlange hinzugefügt werden</string>
     <string name="queue_clear_failed">Warteschlange konnte nicht geleert werden</string>
     <string name="lyrics">Songtext</string>
     <string name="transcript">Transkript</string>
@@ -542,6 +543,12 @@
     <string name="local_files_restored_count">%1$d lokale Dateien wiederhergestellt</string>
     <string name="local_files_restore_none">Keine lokalen Dateien zum Wiederherstellen gefunden</string>
     <string name="local_files_restore_permission">Zum Finden der heruntergeladenen Dateien wird Zugriff auf deine Musik benötigt</string>
+    <string name="local_files_rebuild">Index neu aufbauen</string>
+    <string name="local_files_rebuild_desc">Baut die Liste aus den Dateien neu auf, die gerade wirklich auf dem Gerät liegen — nichts wird gelöscht, der Index wird nur zurückgesetzt und neu gelesen, sodass er genau dem entspricht, was Lokale Dateien tatsächlich enthält.</string>
+    <string name="local_files_rebuild_confirm">Neu aufbauen</string>
+    <string name="local_files_rebuilding">Neu aufbauen…</string>
+    <string name="local_files_rebuilt_count">%1$d lokale Dateien neu aufgebaut</string>
+    <string name="local_files_rebuild_none">Keine lokalen Dateien zum Neuaufbau gefunden</string>
     <string name="file_name">Dateiname</string>
     <string name="file_location">Speicherort</string>
     <string name="file_format">Format</string>
@@ -552,6 +559,8 @@
     <string name="local_file_deleted">Lokale Datei gelöscht</string>
     <string name="local_file_delete_failed">Lokale Datei konnte nicht gelöscht werden</string>
     <string name="local_file_play_failed">Diese Datei konnte nicht abgespielt werden – sie fehlt vielleicht oder der Zugriff wurde entzogen. Importiere sie erneut.</string>
+    <string name="local_file_missing">Fehlt</string>
+    <string name="local_file_missing_desc">Diese Datei ist auf dem Gerät nicht mehr lesbar. Importiere sie neu oder lade den Titel erneut herunter.</string>
     <string name="clear_unused_local_files">Unbenutzte Dateien entfernen</string>
     <string name="clear_unused_local_files_message">Räumt in Lokale Dateien auf, was nichts mehr nutzt — Songtextdateien ohne passenden Titel, Titel, die der Index nicht mehr kennt, und leere Überreste. Alles andere bleibt, wie es ist.</string>
     <string name="unused_files_cleared">%1$d unbenutzte Dateien entfernt</string>

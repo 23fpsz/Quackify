@@ -213,6 +213,12 @@
     <string name="local_files_restored_count">%1$d file lokal dipulihkan</string>
     <string name="local_files_restore_none">Tidak ada file lokal untuk dipulihkan</string>
     <string name="local_files_restore_permission">Akses ke musik Anda diperlukan untuk menemukan file yang diunduh</string>
+    <string name="local_files_rebuild">Bangun ulang indeks</string>
+    <string name="local_files_rebuild_desc">Membangun ulang daftar dari file yang benar-benar ada di perangkat sekarang — tidak ada yang dihapus, indeksnya cukup direset dan dibaca ulang, jadi cocok persis dengan isi File Lokal yang sebenarnya.</string>
+    <string name="local_files_rebuild_confirm">Bangun ulang</string>
+    <string name="local_files_rebuilding">Membangun ulang…</string>
+    <string name="local_files_rebuilt_count">Membangun ulang %1$d file lokal</string>
+    <string name="local_files_rebuild_none">Tidak ada file lokal yang bisa dibaca ulang</string>
     <string name="file_name">Nama file</string>
     <string name="file_location">Lokasi</string>
     <string name="file_format">Format</string>
@@ -223,6 +229,8 @@
     <string name="local_file_deleted">File lokal dihapus</string>
     <string name="local_file_delete_failed">File lokal gagal dihapus</string>
     <string name="local_file_play_failed">Tidak bisa memutar berkas ini — mungkin hilang atau aksesnya dicabut. Coba impor ulang.</string>
+    <string name="local_file_missing">Hilang</string>
+    <string name="local_file_missing_desc">Berkas ini tidak lagi bisa dibaca di perangkat. Impor ulang, atau unduh track-nya lagi.</string>
     <string name="clear_unused_local_files">Hapus file yang tidak terpakai</string>
     <string name="clear_unused_local_files_message">Membersihkan dari File Lokal semua yang sudah tak terpakai — file lirik tanpa trek yang cocok, trek yang sudah tidak diakui indeks, dan sisa file nol byte. Selebihnya tetap seperti adanya.</string>
     <string name="unused_files_cleared">%1$d file tidak terpakai dihapus</string>
@@ -417,6 +425,7 @@
 <string name="queue">Antrean</string>
 <string name="queue_reordered">Urutan antrean diubah</string>
 <string name="queue_cleared">Antrean dikosongkan</string>
+<string name="queue_add_failed">Tidak bisa menambahkan ke antrean</string>
 <string name="queue_clear_failed">Antrean gagal dikosongkan</string>
 <string name="ratings_and_reviews">Penilaian &amp; Ulasan</string>
 <string name="recent_searches">Pencarian terbaru</string>

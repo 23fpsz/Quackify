@@ -151,6 +151,12 @@
     <string name="local_files_restored_count">Ripristinati %1$d file locali</string>
     <string name="local_files_restore_none">Nessun file locale da ripristinare</string>
     <string name="local_files_restore_permission">Per trovare i file scaricati è necessario l\'accesso alla tua musica</string>
+    <string name="local_files_rebuild">Ricostruisci indice</string>
+    <string name="local_files_rebuild_desc">Ricostruisce l\'elenco dai file effettivamente presenti sul dispositivo — nulla viene eliminato, l\'indice viene semplicemente azzerato e riletto, così corrisponde esattamente a ciò che File locali contiene davvero.</string>
+    <string name="local_files_rebuild_confirm">Ricostruisci</string>
+    <string name="local_files_rebuilding">Ricostruzione…</string>
+    <string name="local_files_rebuilt_count">%1$d file locali ricostruiti</string>
+    <string name="local_files_rebuild_none">Nessun file locale trovato da cui ricostruire</string>
     <string name="file_name">Nome del file</string>
     <string name="file_location">Posizione</string>
     <string name="file_format">Formato</string>
@@ -161,6 +167,8 @@
     <string name="local_file_deleted">File locale eliminato</string>
     <string name="local_file_delete_failed">Impossibile eliminare il file locale</string>
     <string name="local_file_play_failed">Impossibile riprodurre questo file: potrebbe mancare o il suo accesso è stato revocato. Reimportalo.</string>
+    <string name="local_file_missing">Non trovato</string>
+    <string name="local_file_missing_desc">Questo file non è più leggibile sul dispositivo. Reimportalo o scarica di nuovo il brano.</string>
     <string name="clear_unused_local_files">Elimina file non utilizzati</string>
     <string name="clear_unused_local_files_message">Spazza via da File locali ciò che non serve più: file di testi senza traccia corrispondente, tracce che l\'indice non rivendica più e resti da zero byte. Tutto il resto resta com\'è.</string>
     <string name="unused_files_cleared">%1$d file non utilizzati eliminati</string>
@@ -426,6 +434,7 @@
     <string name="queue">Coda</string>
     <string name="queue_reordered">Coda riordinata</string>
     <string name="queue_cleared">Coda svuotata</string>
+    <string name="queue_add_failed">Impossibile aggiungere alla coda</string>
     <string name="queue_clear_failed">Impossibile svuotare la coda</string>
     <string name="ratings_and_reviews">Valutazioni e recensioni</string>
     <string name="recent_searches">Ricerche recenti</string>

@@ -67,6 +67,8 @@ fun TrackOptionsSheet(
     streamCount: Long? = null,
     onAddToQueue: () -> Unit = {},
     canAddToQueue: Boolean = true,
+    /** Whether the credited artist is verified, for the badge beside its name. */
+    artistVerified: Boolean = false,
     onPlayNext: (() -> Unit)? = null,
     onViewArtist: (String, String) -> Unit = { _, _ -> },
     onViewAlbum: (String, String) -> Unit = { _, _ -> },
@@ -183,6 +185,15 @@ fun TrackOptionsSheet(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false)
                 )
+                if (artistVerified) {
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Icon(
+                        painter = painterResource(id = R.drawable.encore_icon_verified_check_active_24),
+                        contentDescription = stringResource(R.string.verified_artist),
+                        tint = EncoreColors.Green,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
             }
 
             streamCount?.takeIf { it > 0L }?.let { plays ->
