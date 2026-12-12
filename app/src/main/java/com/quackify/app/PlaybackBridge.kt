@@ -57,6 +57,7 @@ import com.quackify.backend.model.DeviceKind
 import com.quackify.backend.player.AudioPipelineSnapshot
 import com.quackify.backend.player.AutomixBenchmarkResult
 import com.quackify.backend.player.KrespotPlayer
+import com.quackify.backend.player.LoudnessRefreshOutcome
 import com.quackify.backend.player.PlayerEvent
 import com.quackify.backend.player.PlayerState
 import com.quackify.backend.player.VideoManifests
@@ -72,6 +73,7 @@ import com.quackify.compose.shell.ComposePlaybackState
 import com.quackify.compose.shell.ComposePlayerListener
 import com.quackify.compose.shell.PipelineInfo
 import com.quackify.compose.shell.PlaybackProgress
+import com.quackify.compose.shell.LoudnessTargetFeedback
 import com.quackify.compose.shell.QueueEditKind
 import com.quackify.compose.shell.QueueEditResult
 import kotlinx.coroutines.CoroutineScope
@@ -756,6 +758,12 @@ class PlaybackBridge(private val context: Context) {
     var licenceRateLimitedSignal by mutableStateOf(0)
         private set
 
+    /** Bumped whenever a picked target loudness re-derives on the live
+     * track, so the shell can toast whether the correction landed now or
+     * waits for the measurement still running. */
+    var loudnessTargetFeedback by mutableStateOf(LoudnessTargetFeedback())
+        private set
+
     /** Bumped whenever the locked stream source fails on its own — a stream
      * error, a licence error, a track it cannot resolve — so the shell can
      * toast the failure with the way out: the stream sources settings,
@@ -792,10 +800,17 @@ class PlaybackBridge(private val context: Context) {
      * armed cut's correction right away, so the change is heard on the
      * buffers that are already playing instead of on the next track.
      */
-    fun refreshLoudness() {
+    fun refreshLoudness(reportOutcome: Boolean = false) {
         if (state.trackUri.isBlank()) return
-        runCatching { player.refreshNormalization() }
+        val outcome = runCatching { player.refreshNormalization() }
             .onFailure { log.w("loudness refresh failed: ${it.message}") }
+            .getOrNull()
+        if (reportOutcome && outcome != null) {
+            loudnessTargetFeedback = LoudnessTargetFeedback(
+                id = loudnessTargetFeedback.id + 1,
+                pending = outcome == LoudnessRefreshOutcome.PENDING,
+            )
+        }
     }
 
     /**

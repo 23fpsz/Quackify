@@ -31,6 +31,7 @@ import com.quackify.backend.core.net.ConnectivityMonitor
 import com.quackify.backend.core.store.AppPrefs
 import com.quackify.backend.core.store.StreamSource
 import com.quackify.backend.core.store.StreamSources
+import com.quackify.backend.player.loudness.LoudnessResolution
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineExceptionHandler
@@ -138,6 +139,11 @@ private fun replant(positionMs: Long, fromLengthMs: Long, intoLengthMs: Long): L
     val folded = positionMs * intoLengthMs / fromLengthMs
     return folded.coerceAtMost((intoLengthMs - SAME_CUT_MS).coerceAtLeast(0L))
 }
+
+/** What a loudness re-derivation on the live track resolved to: the new
+ *  correction is already on the buffers, or the measurement it waits for
+ *  is still running. */
+enum class LoudnessRefreshOutcome { APPLIED, PENDING }
 
 class KrespotPlayer(private val context: Context) {
 
@@ -1724,8 +1730,10 @@ class KrespotPlayer(private val context: Context) {
      * re-derives the armed cut's correction so the switch and the target
      * both land on the playing buffers, not on the next track.
      */
-    fun refreshNormalization() {
-        engine?.refreshNormalization()
+    fun refreshNormalization(): LoudnessRefreshOutcome? = when (engine?.refreshNormalization()) {
+        LoudnessResolution.RESOLVED -> LoudnessRefreshOutcome.APPLIED
+        LoudnessResolution.MEASURING -> LoudnessRefreshOutcome.PENDING
+        null -> null
     }
 
     fun seekTo(ms: Long) {

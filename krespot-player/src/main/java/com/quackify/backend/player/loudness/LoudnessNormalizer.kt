@@ -68,6 +68,9 @@ private const val SILENT_LUFS_FLOOR = -120.0
  *  round trip, the seek and a stalled network their own breathing room. */
 internal const val ANALYSIS_BUDGET_MS = 40_000L
 
+/** Whether a prepare resolved the correction now or left it to the background measurement. */
+internal enum class LoudnessResolution { RESOLVED, MEASURING }
+
 /**
  * The volume normalizer's orchestrator: the cache answers first, the
  * background analysis fills what the cache has never met, and the gain
@@ -112,7 +115,7 @@ internal class LoudnessNormalizer(
         stillWanted: () -> Boolean,
         budgetMs: Long = ANALYSIS_BUDGET_MS,
         onGain: (Double) -> Unit,
-    ) {
+    ): LoudnessResolution {
         // Whatever this call resolves to — a disabled feature or a cache
         // hit included — the previous measurement is over: the hidden decode
         // would otherwise keep burning the licence and the wire on a window
@@ -122,13 +125,13 @@ internal class LoudnessNormalizer(
         analyzer.interrupt()
         if (!enabled()) {
             onGain(0.0)
-            return
+            return LoudnessResolution.RESOLVED
         }
         val key = cut.cacheKey
         val cached = LoudnessCache.get(context, key)
         if (cached != null) {
             onGain(gainDb(cached, targetLufs()))
-            return
+            return LoudnessResolution.RESOLVED
         }
         onGain(0.0)
         running = scope.launch(Dispatchers.IO) {
@@ -145,6 +148,7 @@ internal class LoudnessNormalizer(
                 onGain(gainDb(entry, targetLufs()))
             }
         }
+        return LoudnessResolution.MEASURING
     }
 
     fun cancel() {

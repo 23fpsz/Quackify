@@ -1076,6 +1076,8 @@
     <string name="loudness_target_balanced_detail">Balanced for everyday listening</string>
     <string name="loudness_target_quiet_detail">Softer, for relaxed listening</string>
     <string name="loudness_target_very_quiet_detail">Quiet, suited to the night</string>
+    <string name="loudness_target_applied">Target loudness applied</string>
+    <string name="loudness_target_pending">Target loudness will be applied once analysis completes</string>
     <string name="local_files_filter_source">Source</string>
     <string name="local_files_filter_file_type">File type</string>
     <string name="local_files_all_formats">All formats</string>
