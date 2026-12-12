@@ -517,6 +517,7 @@
     <string name="couldn_t_load_this_playlist">无法加载此歌单</string>
     <string name="couldn_t_load_this_profile">无法加载此个人资料</string>
     <string name="couldn_t_load_what_s_new">无法加载新内容</string>
+    <string name="couldn_t_load_radio">无法加载此电台</string>
     <string name="couldn_t_load_your_feed">无法加载你的动态</string>
     <string name="create_a_playlist_with_songs_or_episodes">用歌曲或单集创建歌单</string>
     <string name="current_cover">当前封面</string>

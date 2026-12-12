@@ -529,6 +529,7 @@
     <string name="couldn_t_load_this_playlist">Не удалось загрузить этот плейлист</string>
     <string name="couldn_t_load_this_profile">Не удалось загрузить этот профиль</string>
     <string name="couldn_t_load_what_s_new">Не удалось загрузить новинки</string>
+    <string name="couldn_t_load_radio">Не удалось загрузить это радио</string>
     <string name="couldn_t_load_your_feed">Не удалось загрузить Вашу ленту</string>
     <string name="create_a_playlist_with_songs_or_episodes">Создайте плейлист с треками или эпизодами</string>
     <string name="current_cover">Текущая обложка</string>
