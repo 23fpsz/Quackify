@@ -534,8 +534,9 @@ private fun ShellEntityOptionsSheets(
         showTranscriptCardRow = showTranscriptCardRow,
         isTranscriptCardEnabled = isTranscriptCardEnabled,
         onTranscriptCardToggle = onTranscriptCardToggle,
-        showAudioPipeline = trackOptionsFromPlayer &&
-                selectedTrack?.uri.orEmpty().startsWith("spotify:track:") == true,
+        showAudioPipeline = trackOptionsFromPlayer && selectedTrack?.uri.orEmpty().let {
+            it.startsWith("spotify:track:") || it.startsWith("local:")
+        },
         showShare = !trackOptionsFromLocalFiles,
         onAudioPipeline = onAudioPipeline
     )
