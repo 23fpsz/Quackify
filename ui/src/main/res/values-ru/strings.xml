@@ -196,6 +196,8 @@
     <string name="page_failed_to_load">Не удалось загрузить страницу. Проверьте подключение или попробуйте ещё раз чуть позже.</string>
     <string name="couldnt_find_query">Не удалось найти "%1$s"</string>
     <string name="couldnt_open">Не удалось открыть %1$s</string>
+    <string name="couldnt_update_the_pin">Не удалось обновить закрепление</string>
+    <string name="shuffle_fallback_notice">Не удалось загрузить весь список для перемешивания, поэтому используется порядок перемешивания Spotify</string>
     <string name="nothing_here_yet">Здесь пока ничего нет</string>
     <string name="nothing_playing">Ничего не воспроизводится</string>
     <string name="next_in_queue">Далее в очереди</string>

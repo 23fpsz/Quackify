@@ -1,7 +1,6 @@
 package com.quackify.compose.shell
 
 import android.content.Context
-import android.widget.Toast
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -206,15 +205,13 @@ internal class ShellNavController(
     }
 
     fun openPlaylist(
-        context: Context,
         title: String,
         uri: String,
         coverUrl: String? = null,
         fromSuggestion: Boolean = false,
-    ) {
+    ): Boolean {
         if (uri.isBlank()) {
-            Toast.makeText(context, context.getString(R.string.couldnt_open, title), Toast.LENGTH_SHORT).show()
-            return
+            return false
         }
         pushCurrentState()
         active.playlistTitle = title
@@ -223,6 +220,7 @@ internal class ShellNavController(
         suggestedPlaylistOpening = if (fromSuggestion) uri else null
         nav.openScreen(ShellScreen.PLAYLIST, "playlist_$uri")
         if (onLoadPlaylist != null) onLoadPlaylist.invoke(uri) else playerListener?.onLoadPlaylist(uri)
+        return true
     }
 
     fun openEpisode(uri: String) {
@@ -302,14 +300,14 @@ internal class ShellNavController(
         nav.openScreen(ShellScreen.PROFILE, "profile")
     }
 
-    fun openUserProfile(context: Context, uri: String, name: String) {
+    fun openUserProfile(uri: String, name: String): Boolean {
         if (!uri.startsWith("spotify:user:")) {
-            Toast.makeText(context, context.getString(R.string.couldnt_open, name), Toast.LENGTH_SHORT).show()
-            return
+            return false
         }
         pushCurrentState()
         nav.openScreen(ShellScreen.PROFILE, "user_$uri")
         onOpenUserProfile?.invoke(uri, name)
+        return true
     }
 
     fun openHistory(onOpenHistory: (() -> Unit)?) {

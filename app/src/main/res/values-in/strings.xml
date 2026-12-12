@@ -28,4 +28,7 @@
     <string name="your_library_content_filter_artists">Artis</string>
     <string name="your_library_content_filter_podcasts">Podcast</string>
     <string name="collection_liked_songs_title">Lagu yang Disukai</string>
+    <string name="couldnt_add_contributor">Tidak dapat menambahkan kolaborator</string>
+    <string name="couldnt_remove_contributor">Tidak dapat menghapus kolaborator</string>
+    <string name="couldnt_remove_from_playlist">Tidak dapat menghapus dari playlist</string>
 </resources>

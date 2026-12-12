@@ -717,6 +717,8 @@
 <string name="selected_count">%1$d dipilih</string>
 <string name="couldnt_find_query">Tidak dapat menemukan "%1$s"</string>
 <string name="couldnt_open">Tidak dapat membuka %1$s</string>
+    <string name="couldnt_update_the_pin">Tidak dapat memperbarui sematan</string>
+    <string name="shuffle_fallback_notice">Tidak dapat memuat daftar lengkap untuk diacak, jadi urutan acak Spotify yang digunakan</string>
 <string name="back_to">Kembali ke %1$s</string>
 <string name="back_to_your_playlists">Kembali ke playlist Anda</string>
 <string name="item_count">%1$d item</string>

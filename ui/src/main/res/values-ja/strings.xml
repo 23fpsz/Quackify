@@ -196,6 +196,8 @@
     <string name="page_failed_to_load">ページを読み込めませんでした。接続を確認するか、少し後でもう一度お試しください。</string>
     <string name="couldnt_find_query">「%1$s」が見つかりません</string>
     <string name="couldnt_open">%1$sを開けませんでした</string>
+    <string name="couldnt_update_the_pin">ピン留めを更新できませんでした</string>
+    <string name="shuffle_fallback_notice">リスト全体を読み込んでシャッフルできなかったため、Spotifyのシャッフル順序を使用します</string>
     <string name="nothing_here_yet">まだ何もありません</string>
     <string name="nothing_playing">再生中の曲はありません</string>
     <string name="next_in_queue">キューの次の曲</string>

@@ -28,4 +28,7 @@
     <string name="your_library_content_filter_artists">艺人</string>
     <string name="your_library_content_filter_podcasts">播客</string>
     <string name="collection_liked_songs_title">喜欢的歌曲</string>
+    <string name="couldnt_add_contributor">无法添加协作者</string>
+    <string name="couldnt_remove_contributor">无法移除协作者</string>
+    <string name="couldnt_remove_from_playlist">无法从歌单中移除</string>
 </resources>

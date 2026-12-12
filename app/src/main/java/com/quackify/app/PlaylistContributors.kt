@@ -1,7 +1,6 @@
 package com.quackify.app
 
 import android.content.Context
-import android.widget.Toast
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -12,6 +11,7 @@ import com.quackify.backend.core.log.Logs
 import com.quackify.backend.library.Krespot
 import com.quackify.backend.model.PlaylistMember
 import com.quackify.backend.model.PlaylistPermissions
+import com.quackify.compose.components.QuackifyToastState
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -22,6 +22,7 @@ class PlaylistContributorController(
     private val context: Context,
     private val playlistUri: String,
     private val scope: CoroutineScope,
+    private val toast: QuackifyToastState? = null,
 ) {
     var permissions by mutableStateOf<PlaylistPermissions?>(null)
         private set
@@ -49,7 +50,7 @@ class PlaylistContributorController(
         }
     }
 
-    private fun mutate(userId: String, label: String, errorText: String, block: suspend () -> Boolean) {
+    private fun mutate(userId: String, label: String, errorRes: Int, block: suspend () -> Boolean) {
         scope.launch {
             busyIds = busyIds + userId
             try {
@@ -64,7 +65,7 @@ class PlaylistContributorController(
                 if (ok) {
                     refresh()
                 } else {
-                    Toast.makeText(context, errorText, Toast.LENGTH_SHORT).show()
+                    toast?.show(context.getString(errorRes))
                 }
             } finally {
                 busyIds = busyIds - userId
@@ -72,24 +73,28 @@ class PlaylistContributorController(
         }
     }
 
-    fun add(userId: String) = mutate(userId, "add contributor", "Couldn't add contributor") {
+    fun add(userId: String) = mutate(userId, "add contributor", R.string.couldnt_add_contributor) {
         Krespot.playlists.setMemberPermission(context, playlistUri, userId, PlaylistMember.PERMISSION_CONTRIBUTOR)
     }
 
-    fun removeAsContributor(userId: String) = mutate(userId, "remove contributor", "Couldn't remove contributor") {
+    fun removeAsContributor(userId: String) = mutate(userId, "remove contributor", R.string.couldnt_remove_contributor) {
         Krespot.playlists.setMemberPermission(context, playlistUri, userId, PlaylistMember.PERMISSION_VIEWER)
     }
 
-    fun removeFromPlaylist(userId: String) = mutate(userId, "remove member", "Couldn't remove from playlist") {
+    fun removeFromPlaylist(userId: String) = mutate(userId, "remove member", R.string.couldnt_remove_from_playlist) {
         Krespot.playlists.removeMember(context, playlistUri, userId)
     }
 }
 
 /** One controller per open playlist; switching playlists starts from a clean state. */
 @Composable
-fun rememberPlaylistContributorController(context: Context, playlistUri: String): PlaylistContributorController {
+fun rememberPlaylistContributorController(
+    context: Context,
+    playlistUri: String,
+    toast: QuackifyToastState? = null,
+): PlaylistContributorController {
     val scope = rememberCoroutineScope()
-    return remember(playlistUri) {
-        PlaylistContributorController(context.applicationContext, playlistUri, scope)
+    return remember(playlistUri, toast) {
+        PlaylistContributorController(context.applicationContext, playlistUri, scope, toast)
     }
 }

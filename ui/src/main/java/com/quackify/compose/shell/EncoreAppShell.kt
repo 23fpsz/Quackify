@@ -298,6 +298,8 @@ fun EncoreAppShell(
     onAutomixBenchmarkDismissed: () -> Unit = {},
     playAllBuildingSignal: Int = 0,
     playAllEmptySignal: Int = 0,
+    pinUpdateFailedSignal: Int = 0,
+    shuffleFallbackNoticeSignal: Int = 0,
     isComposeUiEnabled: Boolean = true,
     onToggleComposeUi: (Boolean) -> Unit = {},
     onOpenQuackifySettings: (() -> Unit)? = null,
@@ -635,7 +637,9 @@ fun EncoreAppShell(
     val openShow: (String) -> Unit = { uri -> navController.openShow(uri) }
 
     val openPlaylist: (String, String, String?) -> Unit = { title, uri, coverUrl ->
-        navController.openPlaylist(context, title, uri, coverUrl)
+        if (!navController.openPlaylist(title, uri, coverUrl)) {
+            toast.show(context.getString(R.string.couldnt_open, title))
+        }
     }
 
     val openEpisode: (String) -> Unit = { uri -> navController.openEpisode(uri) }
@@ -717,7 +721,9 @@ fun EncoreAppShell(
     }
 
     val openUserProfile: (String, String) -> Unit = { uri, name ->
-        navController.openUserProfile(context, uri, name)
+        if (!navController.openUserProfile(uri, name)) {
+            toast.show(context.getString(R.string.couldnt_open, name))
+        }
     }
 
     val openArtist: (String, String) -> Unit = { artist, uri ->
@@ -1005,7 +1011,7 @@ fun EncoreAppShell(
         when (link.kind) {
             "artist" -> openArtist("", link.uri)
             "album" -> openAlbum("", "", link.uri)
-            "playlist" -> navController.openPlaylist(context, "", link.uri)
+            "playlist" -> openPlaylist("", link.uri, null)
             "show" -> navController.openShow(link.uri)
             "episode" -> navController.openEpisode(link.uri)
             "home" -> {
@@ -1069,7 +1075,7 @@ fun EncoreAppShell(
     LaunchedEffect(heartLikeSignal) {
         if (heartLikeSignal > 0) {
             toast.show(addedToLikedSongsLabel, likedSongsLabel) {
-                navController.openPlaylist(context, likedSongsLabel, PlaylistChoice.LIKED_SONGS_URI)
+                openPlaylist(likedSongsLabel, PlaylistChoice.LIKED_SONGS_URI, null)
             }
         }
     }
@@ -1087,6 +1093,16 @@ fun EncoreAppShell(
     val playAllEmptyLabel = stringResource(R.string.play_all_nothing_to_play)
     LaunchedEffect(playAllEmptySignal) {
         if (playAllEmptySignal > 0) toast.show(playAllEmptyLabel)
+    }
+
+    val pinUpdateFailedLabel = stringResource(R.string.couldnt_update_the_pin)
+    LaunchedEffect(pinUpdateFailedSignal) {
+        if (pinUpdateFailedSignal > 0) toast.show(pinUpdateFailedLabel)
+    }
+
+    val shuffleFallbackNoticeLabel = stringResource(R.string.shuffle_fallback_notice)
+    LaunchedEffect(shuffleFallbackNoticeSignal) {
+        if (shuffleFallbackNoticeSignal > 0) toast.show(shuffleFallbackNoticeLabel)
     }
 
     LaunchedEffect(flags.isTrackOptionsOpen, selectedTrackForOptions?.uri) {

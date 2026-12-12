@@ -196,6 +196,8 @@
     <string name="page_failed_to_load">A página não pôde ser carregada. Verifique sua conexão ou tente de novo em instantes.</string>
     <string name="couldnt_find_query">Não foi possível encontrar "%1$s"</string>
     <string name="couldnt_open">Não foi possível abrir %1$s</string>
+    <string name="couldnt_update_the_pin">Não foi possível atualizar o pin</string>
+    <string name="shuffle_fallback_notice">Não foi possível carregar a lista completa para tocar em aleatório, então a ordem aleatória do Spotify é usada</string>
     <string name="nothing_here_yet">Nada por aqui ainda</string>
     <string name="nothing_playing">Nada tocando</string>
     <string name="next_in_queue">Próximo na fila</string>

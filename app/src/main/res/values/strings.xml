@@ -27,4 +27,7 @@
     <string name="your_library_content_filter_artists">Artists</string>
     <string name="your_library_content_filter_podcasts">Podcasts</string>
     <string name="collection_liked_songs_title">Liked Songs</string>
+    <string name="couldnt_add_contributor">Couldn\'t add contributor</string>
+    <string name="couldnt_remove_contributor">Couldn\'t remove contributor</string>
+    <string name="couldnt_remove_from_playlist">Couldn\'t remove from playlist</string>
 </resources>

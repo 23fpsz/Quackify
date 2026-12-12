@@ -28,4 +28,7 @@
     <string name="your_library_content_filter_artists">아티스트</string>
     <string name="your_library_content_filter_podcasts">팟캐스트</string>
     <string name="collection_liked_songs_title">좋아요한 곡</string>
+    <string name="couldnt_add_contributor">협업자를 추가할 수 없습니다</string>
+    <string name="couldnt_remove_contributor">협업자를 제거할 수 없습니다</string>
+    <string name="couldnt_remove_from_playlist">플레이리스트에서 제거할 수 없습니다</string>
 </resources>

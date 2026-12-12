@@ -28,4 +28,7 @@
     <string name="your_library_content_filter_artists">Artistas</string>
     <string name="your_library_content_filter_podcasts">Podcasts</string>
     <string name="collection_liked_songs_title">Canciones que te gustan</string>
+    <string name="couldnt_add_contributor">No se pudo añadir al colaborador</string>
+    <string name="couldnt_remove_contributor">No se pudo quitar al colaborador</string>
+    <string name="couldnt_remove_from_playlist">No se pudo quitar de la playlist</string>
 </resources>
