@@ -627,7 +627,9 @@ fun EncoreAppShell(
     val currentAlbumName = currentQueueRow?.albumName.orEmpty()
 
     val openAlbum: (String, String, String) -> Unit = { title, artist, uri ->
-        navController.openAlbum(context, title, artist, uri)
+        if (!navController.openAlbum(title, artist, uri)) {
+            toast.show(context.getString(R.string.couldnt_open, title))
+        }
     }
 
     val openShow: (String) -> Unit = { uri -> navController.openShow(uri) }
@@ -719,7 +721,9 @@ fun EncoreAppShell(
     }
 
     val openArtist: (String, String) -> Unit = { artist, uri ->
-        navController.openArtist(context, artist, uri)
+        if (!navController.openArtist(artist, uri)) {
+            toast.show(context.getString(R.string.couldnt_open, artist))
+        }
     }
 
     val handleSkipNext: () -> Unit = { actions.skipNext() }
@@ -999,8 +1003,8 @@ fun EncoreAppShell(
         val link = deeplink ?: return@LaunchedEffect
         onDeeplinkConsumed()
         when (link.kind) {
-            "artist" -> navController.openArtist(context, "", link.uri)
-            "album" -> navController.openAlbum(context, "", "", link.uri)
+            "artist" -> openArtist("", link.uri)
+            "album" -> openAlbum("", "", link.uri)
             "playlist" -> navController.openPlaylist(context, "", link.uri)
             "show" -> navController.openShow(link.uri)
             "episode" -> navController.openEpisode(link.uri)
