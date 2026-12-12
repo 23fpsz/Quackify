@@ -44,3 +44,4 @@ tools/loudness/host_bench
 /app/standard/release/mapping.txt
 /sample/src/main/assets/sp_dc.txt
 /app/standard/release/output-metadata.json
+/app/standard/release/native-debug-symbols.zip
