@@ -762,6 +762,7 @@ onCanvasToggle = onCanvasToggleBound,
         canvasResolution = canvasResolution,
 onCanvasResolution = onCanvasResolutionBound,
         trackCredits = trackCredits,
+        trackCreditsFailed = trackCreditsFailed,
         addToPlaylistChoices = addToPlaylistChoices,
 onShowCredits = onShowCreditsBound,
 onAddToPlaylist = onAddToPlaylistBound,
@@ -1724,8 +1725,11 @@ scope.launch {
  * method under the JVM 64KB limit. */
 internal fun MainActivity.onShowCreditsHandler(scope: kotlinx.coroutines.CoroutineScope, uri: String) {
 trackCredits = null
+trackCreditsFailed = false
 scope.launch {
-    trackCredits = fetchCredits(uri)
+    val credits = fetchCredits(uri)
+    trackCredits = credits
+    trackCreditsFailed = credits == null
 }
 }
 

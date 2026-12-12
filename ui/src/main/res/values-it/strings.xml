@@ -282,6 +282,7 @@
     <string name="listening_on">In ascolto su</string>
     <string name="listening_streak">Serie di ascolto</string>
     <string name="loading_credits">Caricamento crediti…</string>
+    <string name="couldn_t_load_credits">Impossibile caricare i crediti</string>
     <string name="log_out">Esci</string>
     <string name="language">Lingua</string>
     <string name="language_system_default">Predefinita del sistema</string>

@@ -57,6 +57,7 @@ internal class ShellOverlaysEnv(
     val artistDetail: ArtistDetail?,
     val artistLoading: Boolean = false,
     val trackCredits: Credits?,
+    val trackCreditsFailed: Boolean = false,
     val addToPlaylistChoices: List<PlaylistChoice>?,
     val albumTracks: List<TrackItem>?,
     val playlistTracks: List<TrackItem>? = null,
@@ -167,6 +168,7 @@ internal fun ShellOverlaysHost(env: ShellOverlaysEnv) {
         artistDetail = env.artistDetail,
         artistLoading = env.artistLoading,
         trackCredits = env.trackCredits,
+        trackCreditsFailed = env.trackCreditsFailed,
         addToPlaylistChoices = env.addToPlaylistChoices,
         albumTracks = env.albumTracks,
         playlistTracks = env.playlistTracks,
@@ -274,6 +276,7 @@ internal fun ShellOverlaySheets(
     artistDetail: ArtistDetail?,
     artistLoading: Boolean = false,
     trackCredits: Credits?,
+    trackCreditsFailed: Boolean = false,
     addToPlaylistChoices: List<PlaylistChoice>?,
     albumTracks: List<TrackItem>?,
     playlistTracks: List<TrackItem>? = null,
@@ -468,6 +471,7 @@ internal fun ShellOverlaySheets(
             subtitle = local.creditsTrack?.artist.orEmpty(),
             imageUrl = local.creditsTrack?.imageUrl,
             credits = trackCredits,
+            creditsFailed = trackCreditsFailed,
             onDismiss = { flags.isCreditsOpen = false },
             onArtistClick = { uri, name -> openArtist(name, uri) }
         )

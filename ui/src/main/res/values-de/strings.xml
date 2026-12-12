@@ -314,6 +314,7 @@
     <string name="credits">Credits</string>
     <string name="view_song_credits">Songcredits anzeigen</string>
     <string name="loading_credits">Credits werden geladen…</string>
+    <string name="couldn_t_load_credits">Credits konnten nicht geladen werden</string>
     <string name="no_credits_for_this_track">Keine Credits für diesen Song</string>
     <string name="no_music_video_for_this_track">Kein Musikvideo zu diesem Titel</string>
     <string name="share_lyrics">Songtext teilen</string>

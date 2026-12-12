@@ -314,6 +314,7 @@
     <string name="credits">크레딧</string>
     <string name="view_song_credits">곡 크레딧 보기</string>
     <string name="loading_credits">크레딧 불러오는 중…</string>
+    <string name="couldn_t_load_credits">크레딧을 불러올 수 없습니다</string>
     <string name="no_credits_for_this_track">이 곡의 크레딧이 없어요</string>
     <string name="no_music_video_for_this_track">이 곡의 뮤직비디오가 없습니다</string>
     <string name="share_lyrics">가사 공유</string>

@@ -47,6 +47,7 @@ fun CreditsSheet(
     imageUrl: String?,
     credits: Credits?,
     onDismiss: () -> Unit,
+    creditsFailed: Boolean = false,
     onArtistClick: (String, String) -> Unit = { _, _ -> },
     modifier: Modifier = Modifier
 ) {
@@ -113,7 +114,10 @@ fun CreditsSheet(
             if (credits == null) {
                 Spacer(modifier = Modifier.height(EncoreSpacers.Looser))
                 Text(
-                    text = stringResource(R.string.loading_credits),
+                    text = stringResource(
+                        if (creditsFailed) R.string.couldn_t_load_credits
+                        else R.string.loading_credits
+                    ),
                     style = EncoreTheme.typography.bodyMedium.copy(color = EncoreColors.TextSecondary)
                 )
             } else if (credits.isEmpty) {
