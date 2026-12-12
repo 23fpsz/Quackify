@@ -15,6 +15,7 @@
     <string name="queue_cleared">Warteschlange geleert</string>
     <string name="queue_add_failed">Konnte nicht zur Warteschlange hinzugefügt werden</string>
     <string name="queue_clear_failed">Warteschlange konnte nicht geleert werden</string>
+    <string name="queue_is_busy">Die Warteschlange wird gerade synchronisiert, bitte gleich noch einmal versuchen</string>
     <string name="lyrics">Songtext</string>
     <string name="transcript">Transkript</string>
     <string name="lyrics_show">Songtext</string>

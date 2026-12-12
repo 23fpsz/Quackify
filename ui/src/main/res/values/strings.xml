@@ -529,6 +529,7 @@
     <string name="queue_cleared">Queue cleared</string>
     <string name="queue_add_failed">Couldn\'t add to queue</string>
     <string name="queue_clear_failed">Couldn\'t clear the queue</string>
+    <string name="queue_is_busy">Queue is syncing, try again in a moment</string>
     <string name="ratings_and_reviews">Ratings &amp; Reviews</string>
     <string name="recent_saved">Saved</string>
     <string name="recent_searches">Recent searches</string>

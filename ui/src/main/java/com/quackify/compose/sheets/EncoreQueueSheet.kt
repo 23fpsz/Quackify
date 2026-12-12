@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.ui.draw.alpha
 import com.quackify.compose.components.animatedNavigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -80,6 +81,7 @@ fun EncoreQueueSheet(
     queueSourceContext: String, // e.g. "Today's Top Hits"
     userQueue: List<TrackItem>,
     nextFromContext: List<TrackItem>,
+    busy: Boolean = false,
     onDismissRequest: () -> Unit,
     onTrackSelect: (TrackItem) -> Unit,
     onRemoveFromQueue: (TrackItem) -> Unit = {},
@@ -248,7 +250,9 @@ fun EncoreQueueSheet(
                             Text(
                                 text = stringResource(R.string.clear_queue),
                                 style = EncoreTheme.typography.bodySmallBold.copy(color = EncoreColors.TextSecondary),
-                                modifier = Modifier.clickable(onClick = onClearQueue)
+                                modifier = Modifier
+                                    .alpha(if (busy) 0.55f else 1f)
+                                    .clickable(enabled = !busy, onClick = onClearQueue)
                             )
                         }
                     }
@@ -259,6 +263,7 @@ fun EncoreQueueSheet(
                         QueueTrackRow(
                             track = track,
                             showDragHandle = true,
+                            busy = busy,
                             onSelect = { onTrackSelect(track) },
                             onRemove = if (track.isEnhanced) null else ({ onRemoveFromQueue(track) }),
                             onHide = if (track.isEnhanced) ({ onHideRecommendation(track) }) else null,
@@ -296,6 +301,7 @@ fun EncoreQueueSheet(
                         QueueTrackRow(
                             track = track,
                             showDragHandle = true,
+                            busy = busy,
                             onSelect = { onTrackSelect(track) },
                             onRemove = if (track.isEnhanced) null else ({ onRemoveFromQueue(track) }),
                             onHide = if (track.isEnhanced) ({ onHideRecommendation(track) }) else null,
@@ -329,6 +335,7 @@ fun EncoreQueueSheet(
 private fun QueueTrackRow(
     track: TrackItem,
     showDragHandle: Boolean,
+    busy: Boolean = false,
     onSelect: () -> Unit,
     onRemove: (() -> Unit)? = null,
     onHide: (() -> Unit)? = null,
@@ -342,7 +349,8 @@ private fun QueueTrackRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clickable(enabled = !isBanned, onClick = onSelect)
+            .alpha(if (busy) 0.55f else 1f)
+            .clickable(enabled = !isBanned && !busy, onClick = onSelect)
             .padding(horizontal = EncoreSpacers.Base, vertical = EncoreSpacers.Tighter2),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -399,7 +407,8 @@ private fun QueueTrackRow(
                 onClick = onHide,
                 size = 36.dp,
                 iconSize = 18.dp,
-                tint = EncoreColors.Green
+                tint = EncoreColors.Green,
+                enabled = !busy
             )
         }
 
@@ -410,7 +419,8 @@ private fun QueueTrackRow(
                 onClick = onRemove,
                 size = 36.dp,
                 iconSize = 18.dp,
-                tint = EncoreColors.TextSecondary
+                tint = EncoreColors.TextSecondary,
+                enabled = !busy
             )
         }
 
@@ -418,7 +428,8 @@ private fun QueueTrackRow(
             ReorderHandleIcon(
                 state = reorderState,
                 key = itemId,
-                contentDescription = stringResource(R.string.reorder)
+                contentDescription = stringResource(R.string.reorder),
+                enabled = !busy
             )
         }
     }

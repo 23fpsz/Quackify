@@ -15,6 +15,7 @@
     <string name="queue_cleared">대기열을 비웠습니다</string>
     <string name="queue_add_failed">재생 대기열에 추가할 수 없어요</string>
     <string name="queue_clear_failed">대기열을 비울 수 없습니다</string>
+    <string name="queue_is_busy">대기열을 동기화하는 중입니다. 잠시 후에 다시 시도해 주세요</string>
     <string name="lyrics">가사</string>
     <string name="transcript">대본</string>
     <string name="lyrics_show">가사</string>

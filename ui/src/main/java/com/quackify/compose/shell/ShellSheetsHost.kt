@@ -572,6 +572,7 @@ internal fun ShellSheetsHost(env: ShellSheetsEnv) {
         onDeviceVisible = { visible -> env.playerListener?.onDeviceSheetVisible(visible) },
         onScanLocalNetwork = { env.playerListener?.onScanLocalNetworkDevices() },
         userQueue = playbackState?.queue.orEmpty(),
+        queueBusy = playbackState?.queueBusy == true,
         trackTasteExcluded = env.trackTasteExcluded,
         trackPlaysOverride = local.trackOptionsPlays,
         onToggleTasteExclusion = toggle@{ exclude ->
