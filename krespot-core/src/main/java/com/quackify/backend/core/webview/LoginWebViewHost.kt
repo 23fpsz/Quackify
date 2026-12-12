@@ -265,6 +265,20 @@ class LoginWebViewHost(val context: Context, private val startUrl: String = LOGI
         return false
     }
 
+    private fun isGoogleAuthUrl(url: String?): Boolean {
+        if (url == null) return false
+        val uri = runSuspendCatching { Uri.parse(url) }.getOrNull() ?: return false
+        val host = uri.host?.lowercase() ?: return false
+        if (url.contains("/recaptcha") || host.contains("recaptcha") ||
+            host.contains("gstatic.com") || host == "fonts.googleapis.com"
+        ) return false
+        return host == "accounts.google.com" ||
+            host == "oauth2.googleapis.com" ||
+            (host.endsWith(".google.com") && (url.contains("/o/oauth2") || url.contains("/signin") ||
+                url.contains("/ServiceLogin"))) ||
+            host == "accounts.youtube.com"
+    }
+
     private fun notifyBackAvailable() {
         onBackAvailableChanged?.invoke(goBackAvailable())
     }
@@ -340,6 +354,7 @@ class LoginWebViewHost(val context: Context, private val startUrl: String = LOGI
             ),
         )
         webView.addJavascriptInterface(bridge, "AndLogin")
+        LoginCodeRelay.install(webView)
         webView.webViewClient = object : WebViewClient() {
             override fun shouldInterceptRequest(
                 view: WebView?,
@@ -359,6 +374,9 @@ class LoginWebViewHost(val context: Context, private val startUrl: String = LOGI
                 resetDesktopUserAgent(view, url)
                 if (url.startsWith(SPOTIFY_ORIGIN)) {
                     view?.evaluateJavascript(BrowserSpoof.CONTENT, null)
+                }
+                if (isGoogleAuthUrl(url)) {
+                    view?.evaluateJavascript(BrowserSpoof.GOOGLE_CONTENT, null)
                 }
                 if (!loginScriptsAtDocumentStart) {
                     view?.evaluateJavascript(GaNeutralizer.CONTENT, null)
@@ -481,6 +499,9 @@ class LoginWebViewHost(val context: Context, private val startUrl: String = LOGI
                         if (url.startsWith(SPOTIFY_ORIGIN)) {
                             v?.evaluateJavascript(BrowserSpoof.CONTENT, null)
                         }
+                        if (isGoogleAuthUrl(url)) {
+                            v?.evaluateJavascript(BrowserSpoof.GOOGLE_CONTENT, null)
+                        }
                         if (!loginScriptsAtDocumentStart) {
                             v?.evaluateJavascript(GaNeutralizer.CONTENT, null)
                         }
@@ -511,6 +532,7 @@ class LoginWebViewHost(val context: Context, private val startUrl: String = LOGI
                 }
                 installSpoofScripts(child)
                 installLoginScripts(child)
+                LoginCodeRelay.install(child)
                 NetworkTap.install(child, context)
                 container.addView(
                     child,
