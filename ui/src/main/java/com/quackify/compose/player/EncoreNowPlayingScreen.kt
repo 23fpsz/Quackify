@@ -375,7 +375,7 @@ fun EncoreNowPlayingScreen(
     onShareClick: () -> Unit = {},
     onTitleClick: () -> Unit = {},
     onTitleLongClick: (() -> Unit)? = null,
-    onArtistClick: () -> Unit = {},
+    onArtistClick: (() -> Unit)? = null,
     onArtistLongClick: (() -> Unit)? = null,
     onContextClick: (() -> Unit)? = null,
     canvasFilePath: String? = null,
@@ -3236,7 +3236,7 @@ private fun NowPlayingTrackInfoRow(
     showSmartShuffleBadge: Boolean,
     onTitleClick: () -> Unit,
     onTitleLongClick: (() -> Unit)? = null,
-    onArtistClick: () -> Unit,
+    onArtistClick: (() -> Unit)? = null,
     onArtistLongClick: (() -> Unit)? = null,
     onLikeClick: () -> Unit,
     onLikeLongClick: (() -> Unit)? = null,
@@ -3320,10 +3320,14 @@ private fun NowPlayingTrackInfoRow(
                         style = EncoreTheme.typography.bodyMedium.copy(color = Color.White.copy(alpha = 0.70f)),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.combinedClickable(
-                            onClick = onArtistClick,
-                            onLongClick = onArtistLongClick
-                        )
+                        modifier = if (onArtistClick != null) {
+                            Modifier.combinedClickable(
+                                onClick = onArtistClick,
+                                onLongClick = onArtistLongClick
+                            )
+                        } else {
+                            Modifier
+                        }
                     )
                 }
             }
@@ -3846,7 +3850,7 @@ private fun TabletFullscreenNowPlaying(
     onShareClick: () -> Unit,
     onTitleClick: () -> Unit,
     onTitleLongClick: (() -> Unit)?,
-    onArtistClick: () -> Unit,
+    onArtistClick: (() -> Unit)? = null,
     onArtistLongClick: (() -> Unit)?,
     onContextClick: (() -> Unit)? = null,
     onBanClick: (() -> Unit)?,
@@ -4213,7 +4217,7 @@ private fun TabletControlCard(
     dominantColor: Color,
     onTitleClick: () -> Unit,
     onTitleLongClick: (() -> Unit)?,
-    onArtistClick: () -> Unit,
+    onArtistClick: (() -> Unit)? = null,
     onArtistLongClick: (() -> Unit)?,
     onContextClick: (() -> Unit)? = null,
     onLikeClick: () -> Unit,
@@ -4583,7 +4587,7 @@ private fun TabletTrackInfo(
     isLiked: Boolean,
     onTitleClick: () -> Unit,
     onTitleLongClick: (() -> Unit)?,
-    onArtistClick: () -> Unit,
+    onArtistClick: (() -> Unit)? = null,
     onArtistLongClick: (() -> Unit)?,
     onContextClick: (() -> Unit)? = null,
     onLikeClick: () -> Unit,
@@ -4654,10 +4658,14 @@ private fun TabletTrackInfo(
                         style = EncoreTheme.typography.bodyMedium.copy(color = Color.White.copy(alpha = 0.70f)),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.combinedClickable(
-                            onClick = onArtistClick,
-                            onLongClick = onArtistLongClick
-                        )
+                        modifier = if (onArtistClick != null) {
+                            Modifier.combinedClickable(
+                                onClick = onArtistClick,
+                                onLongClick = onArtistLongClick
+                            )
+                        } else {
+                            Modifier
+                        }
                     )
                 }
             }
@@ -5104,7 +5112,7 @@ private fun NowPlayingAboutArtistCard(
     artistImageUrl: String?,
     isFollowingArtist: Boolean,
     onFollowToggle: () -> Unit,
-    onArtistClick: () -> Unit = {},
+    onArtistClick: (() -> Unit)? = null,
     isPodcastPublisher: Boolean = false,
     imageLoading: Boolean = false,
     modifier: Modifier = Modifier
@@ -5148,7 +5156,9 @@ private fun NowPlayingAboutArtistCard(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
                         .weight(1f)
-                        .clickable(onClick = onArtistClick)
+                        .then(
+                            if (onArtistClick != null) Modifier.clickable(onClick = onArtistClick) else Modifier
+                        )
                 ) {
                     Box(
                         modifier = Modifier

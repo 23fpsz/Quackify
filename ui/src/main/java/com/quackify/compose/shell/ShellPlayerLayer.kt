@@ -317,6 +317,7 @@ private fun NowPlayingScreenLayer(
     val currentProgress = progressState?.progress ?: env.local.progress
     val currentPositionMs = progressState?.positionMs ?: env.local.positionMs
     val durationMs = progressState?.durationMs ?: 0L
+    val isLocalFileTrack = playbackState?.trackUri.orEmpty().startsWith("local:")
     val nowPlayingDominantColor by rememberDominantColor(
         imageUrl = env.currentCoverUrl,
         fallbackSeed = env.currentTrackTitle + env.currentArtist,
@@ -494,7 +495,7 @@ private fun NowPlayingScreenLayer(
             env.openAlbum(env.currentTrackTitle, env.currentArtist, env.resolvedAlbumUri)
         },
         onTitleLongClick = { env.copyTrackTitle(env.currentTrackTitle) },
-        onArtistClick = {
+        onArtistClick = if (isLocalFileTrack) null else ({
             // A tap jumps straight into the artist page when the track names
             // one artist; two or more credited artists open the picker sheet
             // so each artist has their own row instead. Podcast episodes
@@ -517,8 +518,8 @@ private fun NowPlayingScreenLayer(
                     env.openArtist(env.currentArtist, env.resolvedArtistUri)
                 }
             }
-        },
-        onArtistLongClick = {
+        }),
+        onArtistLongClick = if (isLocalFileTrack) null else ({
             // Long-press mirrors the tap: the picker for a multi-artist
             // credit, the follow / ban / radio / share options sheet for one.
             // Episodes have no artist image, so the show cover stands in.
@@ -536,7 +537,7 @@ private fun NowPlayingScreenLayer(
                 env.flags.isArtistOptionsFromPlayer = true
                 env.flags.isArtistOptionsOpen = true
             }
-        },
+        }),
         onContextClick = playbackState?.contextUri
             ?.takeIf {
                 it.startsWith("spotify:playlist:") ||

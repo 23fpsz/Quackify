@@ -126,7 +126,7 @@ internal fun ShellNowPlaying(
     onShare: () -> Unit = {},
     onTitleClick: () -> Unit = {},
     onTitleLongClick: (() -> Unit)? = null,
-    onArtistClick: () -> Unit = {},
+    onArtistClick: (() -> Unit)? = null,
     onArtistLongClick: (() -> Unit)? = null,
     onContextClick: (() -> Unit)? = null,
 ) {
