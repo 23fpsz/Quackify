@@ -218,11 +218,13 @@ fun LocalFilesScreen(
             .fillMaxSize()
             .background(EncoreColors.Background)
     ) {
-        Column(
+        LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .animatedStatusBarsPadding()
+                .animatedStatusBarsPadding(),
+            contentPadding = PaddingValues(bottom = bottomPadding + 24.dp)
         ) {
+        item {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -243,7 +245,9 @@ fun LocalFilesScreen(
                     tint = EncoreColors.TextPrimary
                 )
             }
+        }
 
+        item {
             Text(
                 text = stringResource(R.string.local_files),
                 style = EncoreTheme.typography.titleLarge.copy(
@@ -269,7 +273,9 @@ fun LocalFilesScreen(
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp)
             )
+        }
 
+        item {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -410,7 +416,9 @@ fun LocalFilesScreen(
                     iconSize = 26.dp
                 )
             }
+        }
 
+        item {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -444,7 +452,9 @@ fun LocalFilesScreen(
                     }
                 )
             }
+        }
 
+        item {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -521,8 +531,10 @@ fun LocalFilesScreen(
                     }
                 )
             }
+        }
 
             if (entries.isEmpty() && flightRows.isEmpty()) {
+            item {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -559,43 +571,37 @@ fun LocalFilesScreen(
                         )
                     )
                 }
+            }
             } else {
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f),
-                    contentPadding = PaddingValues(bottom = bottomPadding + 24.dp)
-                ) {
-                    items(flightRows, key = { (uri, _) -> "flight:$uri" }) { (uri, progress) ->
-                        LocalFlightRow(
-                            progress = progress,
-                            active = uri == activeFlight,
-                            onCancel = { TrackDownloads.cancel(uri) }
-                        )
-                    }
-                    itemsIndexed(entries, key = { _, entry -> entry.uri }) { index, entry ->
-                        val entryMissing = entry.uri in missingUris
-                        LocalFileRow(
-                            entry = entry,
-                            isNow = playerNowUri == entry.uri,
-                            isPlaying = playerNowUri == entry.uri && playerPlaying,
-                            playFraction = if (playerNowUri == entry.uri) playFraction else null,
-                            missing = entryMissing,
-                            onRowClick = {
-                                if (entryMissing) {
+                items(flightRows, key = { (uri, _) -> "flight:$uri" }) { (uri, progress) ->
+                    LocalFlightRow(
+                        progress = progress,
+                        active = uri == activeFlight,
+                        onCancel = { TrackDownloads.cancel(uri) }
+                    )
+                }
+                itemsIndexed(entries, key = { _, entry -> entry.uri }) { index, entry ->
+                    val entryMissing = entry.uri in missingUris
+                    LocalFileRow(
+                        entry = entry,
+                        isNow = playerNowUri == entry.uri,
+                        isPlaying = playerNowUri == entry.uri && playerPlaying,
+                        playFraction = if (playerNowUri == entry.uri) playFraction else null,
+                        missing = entryMissing,
+                        onRowClick = {
+                            if (entryMissing) {
+                                toast.show(context.getString(R.string.local_file_play_failed))
+                            } else if (playerNowUri == entry.uri) {
+                                playerListener?.onPlayPause()
+                            } else {
+                                val played = playerListener?.onPlayLocalQueue(entries, index) ?: false
+                                if (!played) {
                                     toast.show(context.getString(R.string.local_file_play_failed))
-                                } else if (playerNowUri == entry.uri) {
-                                    playerListener?.onPlayPause()
-                                } else {
-                                    val played = playerListener?.onPlayLocalQueue(entries, index) ?: false
-                                    if (!played) {
-                                        toast.show(context.getString(R.string.local_file_play_failed))
-                                    }
                                 }
-                            },
-                            onMoreClick = { openEntry = entry }
-                        )
-                    }
+                            }
+                        },
+                        onMoreClick = { openEntry = entry }
+                    )
                 }
             }
         }
