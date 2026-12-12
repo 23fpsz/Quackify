@@ -13,6 +13,7 @@
     <string name="queue">File d\'attente</string>
     <string name="queue_reordered">File d\'attente réorganisée</string>
     <string name="queue_cleared">File d\'attente vidée</string>
+    <string name="queue_add_failed">Impossible d\'ajouter à la file d\'attente</string>
     <string name="queue_clear_failed">Impossible de vider la file d\'attente</string>
     <string name="lyrics">Paroles</string>
     <string name="transcript">Transcription</string>
@@ -543,6 +544,12 @@
     <string name="local_files_restored_count">%1$d fichiers locaux restaurés</string>
     <string name="local_files_restore_none">Aucun fichier local à restaurer</string>
     <string name="local_files_restore_permission">L\'accès à votre musique est nécessaire pour retrouver les fichiers téléchargés</string>
+    <string name="local_files_rebuild">Reconstruire l\'index</string>
+    <string name="local_files_rebuild_desc">Reconstruit la liste à partir des fichiers réellement présents sur l\'appareil — rien n\'est supprimé, l\'index est simplement réinitialisé et relu, pour correspondre exactement à ce que Fichiers locaux contient vraiment.</string>
+    <string name="local_files_rebuild_confirm">Reconstruire</string>
+    <string name="local_files_rebuilding">Reconstruction…</string>
+    <string name="local_files_rebuilt_count">%1$d fichiers locaux reconstruits</string>
+    <string name="local_files_rebuild_none">Aucun fichier local trouvé pour la reconstruction</string>
     <string name="file_name">Nom du fichier</string>
     <string name="file_location">Emplacement</string>
     <string name="file_format">Format</string>
@@ -553,6 +560,8 @@
     <string name="local_file_deleted">Fichier local supprimé</string>
     <string name="local_file_delete_failed">Impossible de supprimer le fichier local</string>
     <string name="local_file_play_failed">Impossible de lire ce fichier : il est peut-être manquant ou son accès a été révoqué. Réimportez-le.</string>
+    <string name="local_file_missing">Manquant</string>
+    <string name="local_file_missing_desc">Ce fichier n\'est plus lisible sur l\'appareil. Réimporte-le ou retélécharge le titre.</string>
     <string name="clear_unused_local_files">Supprimer les fichiers inutilisés</string>
     <string name="clear_unused_local_files_message">Nettoie dans Fichiers locaux ce qui ne sert plus : fichiers de paroles sans titre correspondant, titres que l\'index ne revendique plus et restes de zéro octet. Tout le reste reste tel quel.</string>
     <string name="unused_files_cleared">%1$d fichiers inutilisés supprimés</string>

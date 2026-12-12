@@ -13,6 +13,7 @@
     <string name="queue">Очередь</string>
     <string name="queue_reordered">Порядок очереди изменён</string>
     <string name="queue_cleared">Очередь очищена</string>
+    <string name="queue_add_failed">Не удалось добавить в очередь</string>
     <string name="queue_clear_failed">Не удалось очистить очередь</string>
     <string name="lyrics">Текст песни</string>
     <string name="transcript">Расшифровка</string>
@@ -552,6 +553,12 @@
     <string name="local_files_restored_count">Восстановлено локальных файлов: %1$d</string>
     <string name="local_files_restore_none">Нет локальных файлов для восстановления</string>
     <string name="local_files_restore_permission">Для поиска загруженных файлов нужен доступ к вашей музыке</string>
+    <string name="local_files_rebuild">Перестроить индекс</string>
+    <string name="local_files_rebuild_desc">Перестраивает список из файлов, которые реально есть на устройстве прямо сейчас — ничего не удаляется, индекс просто сбрасывается и считывается заново, так что он точно совпадает с тем, что в действительности содержит Локальные файлы.</string>
+    <string name="local_files_rebuild_confirm">Перестроить</string>
+    <string name="local_files_rebuilding">Перестройка…</string>
+    <string name="local_files_rebuilt_count">Перестроено локальных файлов: %1$d</string>
+    <string name="local_files_rebuild_none">Локальные файлы для перестройки не найдены</string>
     <string name="file_name">Имя файла</string>
     <string name="file_location">Расположение</string>
     <string name="file_format">Формат</string>
@@ -562,6 +569,8 @@
     <string name="local_file_deleted">Локальный файл удалён</string>
     <string name="local_file_delete_failed">Не удалось удалить локальный файл</string>
     <string name="local_file_play_failed">Не удалось воспроизвести этот файл — возможно, он отсутствует или доступ к нему отозван. Импортируйте его заново.</string>
+    <string name="local_file_missing">Отсутствует</string>
+    <string name="local_file_missing_desc">Этот файл больше не читается на устройстве. Импортируйте его заново или скачайте трек ещё раз.</string>
     <string name="clear_unused_local_files">Очистить неиспользуемые файлы</string>
     <string name="clear_unused_local_files_message">Выметает из «Локальных файлов» всё, что уже никто не использует — файлы текстов песен без подходящего трека, треки, которые индекс больше не знает, и пустые остатки. Всё остальное остаётся как есть.</string>
     <string name="unused_files_cleared">Удалено неиспользуемых файлов: %1$d</string>
