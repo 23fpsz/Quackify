@@ -69,9 +69,10 @@ fun ReorderHandleIcon(
     contentDescription: String,
     modifier: Modifier = Modifier,
     tint: Color = EncoreColors.TextSecondary,
+    enabled: Boolean = true,
 ) {
     val haptics = LocalHapticFeedback.current
-    val active = state.draggingItemKey == key
+    val active = enabled && state.draggingItemKey == key
     var pressed by remember { mutableStateOf(false) }
 
     val holdProgress = remember { Animatable(0f) }
@@ -122,19 +123,25 @@ fun ReorderHandleIcon(
     Box(
         modifier = modifier
             .size(HANDLE_SIZE)
-            .dragHandle(state, key)
+            .then(if (enabled) Modifier.dragHandle(state, key) else Modifier)
             // The drag above only wakes after its own long press; this
             // tracker just watches the press, never consuming, so the ring
             // fills while the bars are held and empties the moment the
             // drag — or anything else — claims the finger.
-            .pointerInput(key) {
-                awaitEachGesture {
-                    awaitFirstDown(requireUnconsumed = false)
-                    pressed = true
-                    waitForUpOrCancellation()
-                    pressed = false
+            .then(
+                if (enabled) {
+                    Modifier.pointerInput(key) {
+                        awaitEachGesture {
+                            awaitFirstDown(requireUnconsumed = false)
+                            pressed = true
+                            waitForUpOrCancellation()
+                            pressed = false
+                        }
+                    }
+                } else {
+                    Modifier
                 }
-            },
+            ),
         contentAlignment = Alignment.Center
     ) {
         Box(
@@ -165,7 +172,8 @@ fun ReorderHandleIcon(
             Icon(
                 painter = painterResource(id = R.drawable.encore_icon_sort_24),
                 contentDescription = contentDescription,
-                tint = if (active) EncoreColors.Green else tint,
+                tint = if (!enabled) EncoreColors.TextDisabled
+                else if (active) EncoreColors.Green else tint,
                 modifier = Modifier.size(HANDLE_ICON_SIZE)
             )
         }

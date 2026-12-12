@@ -1027,6 +1027,7 @@ fun EncoreAppShell(
     val queueReorderedLabel = stringResource(R.string.queue_reordered)
     val queueClearedLabel = stringResource(R.string.queue_cleared)
     val queueClearFailedLabel = stringResource(R.string.queue_clear_failed)
+    val queueBusyLabel = stringResource(R.string.queue_is_busy)
     LaunchedEffect(queueEditResult.id) {
         if (queueEditResult.id > 0) {
             toast.show(
@@ -1035,6 +1036,7 @@ fun EncoreAppShell(
                     QueueEditKind.REMOVE -> removedFromQueueLabel
                     QueueEditKind.CLEAR -> queueClearedLabel
                     QueueEditKind.CLEAR_FAILED -> queueClearFailedLabel
+                    QueueEditKind.BUSY -> queueBusyLabel
                 }
             )
         }

@@ -15,6 +15,7 @@
     <string name="queue_cleared">播放队列已清空</string>
     <string name="queue_add_failed">无法添加到播放队列</string>
     <string name="queue_clear_failed">无法清空播放队列</string>
+    <string name="queue_is_busy">播放队列正在同步，请稍后再试</string>
     <string name="lyrics">歌词</string>
     <string name="transcript">文字稿</string>
     <string name="lyrics_show">歌词</string>

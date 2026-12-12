@@ -249,6 +249,7 @@ data class ComposePlaybackState(
     val devices: List<ConnectDevice> = emptyList(),
     val queue: List<TrackItem> = emptyList(),
     val queueFromContext: List<TrackItem> = emptyList(),
+    val queueBusy: Boolean = false,
     val previousTrack: TrackItem? = null,
     val nextTrack: TrackItem? = null,
     /** Whether autoplay will seed more when the upcoming queue runs dry —
@@ -295,7 +296,7 @@ data class PipelineInfo(
     val hasDecoder: Boolean = false,
 )
 
-enum class QueueEditKind { REMOVE, REORDER, CLEAR, CLEAR_FAILED }
+enum class QueueEditKind { REMOVE, REORDER, CLEAR, CLEAR_FAILED, BUSY }
 
 data class QueueEditResult(
     val id: Int = 0,

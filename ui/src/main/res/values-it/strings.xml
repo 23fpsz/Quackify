@@ -436,6 +436,7 @@
     <string name="queue_cleared">Coda svuotata</string>
     <string name="queue_add_failed">Impossibile aggiungere alla coda</string>
     <string name="queue_clear_failed">Impossibile svuotare la coda</string>
+    <string name="queue_is_busy">La coda si sta sincronizzando, riprova tra un momento</string>
     <string name="ratings_and_reviews">Valutazioni e recensioni</string>
     <string name="recent_searches">Ricerche recenti</string>
     <string name="recently_added">Aggiunti di recente</string>

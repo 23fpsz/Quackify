@@ -15,6 +15,7 @@
     <string name="queue_cleared">キューを空にしました</string>
     <string name="queue_add_failed">キューに追加できませんでした</string>
     <string name="queue_clear_failed">キューを空にできませんでした</string>
+    <string name="queue_is_busy">キューを同期しています。少し待ってからもう一度お試しください</string>
     <string name="lyrics">歌詞</string>
     <string name="transcript">文字起こし</string>
     <string name="lyrics_show">歌詞</string>

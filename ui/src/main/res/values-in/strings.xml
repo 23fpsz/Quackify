@@ -427,6 +427,7 @@
 <string name="queue_cleared">Antrean dikosongkan</string>
 <string name="queue_add_failed">Tidak bisa menambahkan ke antrean</string>
 <string name="queue_clear_failed">Antrean gagal dikosongkan</string>
+<string name="queue_is_busy">Antrean sedang disinkronkan, coba lagi sebentar lagi</string>
 <string name="ratings_and_reviews">Penilaian &amp; Ulasan</string>
 <string name="recent_searches">Pencarian terbaru</string>
 <string name="recently_added">Baru ditambahkan</string>

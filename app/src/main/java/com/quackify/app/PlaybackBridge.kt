@@ -146,6 +146,8 @@ const val CHAIN_ROWS_PREF = "chainRows"
 
 private const val QUEUE_RETRY_MS = 1200L
 
+private const val QUEUE_FLUSH_DEBOUNCE_MS = 1200L
+
 private const val QUEUE_SETTLE_TRIES = 1
 
 /** The clear re-reads the machine this many times before it reports the
@@ -547,6 +549,21 @@ class PlaybackBridge(private val context: Context) {
     private var pendingQueueRevision: String = ""
     private var pendingQueueAt = 0L
     private var queueEditSerial = 0L
+    private var queueFlushJob: Job? = null
+    private var queueFlushRunning = false
+    private val queueFlushAdds = LinkedHashSet<String>()
+    private val queueFlushNexts = LinkedHashSet<String>()
+    private val queueFlushHides = ArrayList<String>()
+    private var queueFlushClear = false
+    private var queueFlushArrange = false
+    private var queueArrangementSameRows = false
+    private var queueRollbackQueue: List<TrackItem> = emptyList()
+    private var queueRollbackContext: List<TrackItem> = emptyList()
+    private var queueRollbackTail: List<TrackItem> = emptyList()
+    private var queueRollbackRearranged: List<String> = emptyList()
+    private var queueRollbackOrder: List<String> = emptyList()
+    private var queueRollbackChainRows: List<String> = emptyList()
+    private var queueRollbackResumeRow = 0
 
     @Volatile
     private var pendingShuffle: Boolean? = null
@@ -1271,31 +1288,24 @@ class PlaybackBridge(private val context: Context) {
 
         override fun onQueueClear() {
             val cluster = connect.cluster.value ?: return
-            scope.launch {
-                val previousQueue = state.queue
-                val previousTail = queuedTail
-                val previousRearranged = rearrangedUris
-                // The transfer that opens the clear re-claims this stream and
-                // republishes the local state while the set_queue is still in
-                // flight; the tail must already be empty or that member PUT
-                // re-seats the dropped rows on the server right after the
-                // clear command removed them, and the read-back then paints
-                // the queue right back into the sheet.
-                queuedTail = emptyList()
-                rearrangedUris = emptyList()
-                state = state.copy(queue = emptyList())
-                val ok = runSuspendCatching { clearQueue(cluster) }.getOrDefault(false)
-                if (ok) {
-                    reportQueueEdit(QueueEditKind.CLEAR)
-                    connect.refreshCluster(force = true)
-                } else {
-                    queuedTail = previousTail
-                    rearrangedUris = previousRearranged
-                    state = state.copy(queue = previousQueue)
-                    reportQueueEdit(QueueEditKind.CLEAR_FAILED)
-                    log.w("queue clear refused, the server kept its rows")
-                }
-            }
+            if (queueEditBlocked()) return
+            val previousQueue = state.queue
+            val previousTail = queuedTail
+            val previousRearranged = rearrangedUris
+            // The transfer that opens the clear re-claims this stream and
+            // republishes the local state while the set_queue is still in
+            // flight; the tail must already be empty or that member PUT
+            // re-seats the dropped rows on the server right after the
+            // clear command removed them, and the read-back then paints
+            // the queue right back into the sheet.
+            queuedTail = emptyList()
+            rearrangedUris = emptyList()
+            state = state.copy(queue = emptyList())
+            queueRollbackQueue = previousQueue
+            queueRollbackTail = previousTail
+            queueRollbackRearranged = previousRearranged
+            queueFlushClear = true
+            scheduleQueueFlush()
         }
 
         override fun onQueueSet(uris: List<String>) {
@@ -1309,6 +1319,7 @@ class PlaybackBridge(private val context: Context) {
                 return
             }
             if (uris.isEmpty()) return
+            if (queueEditBlocked()) return
             val previousQueue = state.queue
             val previousContext = state.queueFromContext
             val previousTail = queuedTail
@@ -1392,45 +1403,16 @@ class PlaybackBridge(private val context: Context) {
                 }
             }
             publishQueue(cluster)
-            scope.launch {
-                val allowed = uris.filter { uri ->
-                    val artist = artistUriOf(uri)
-                    artist.isBlank() || !ArtistBanStore.banned(context, artist)
-                }
-                if (allowed.size < uris.size) {
-                    log.i("queue set: dropped ${uris.size - allowed.size} banned row(s)")
-                }
-                if (allowed.isNotEmpty() &&
-                    writeQueue(
-                        allowed,
-                        cluster,
-                        cluster.prevTracks.reversed().takeLast(PREV_TRACKS_MAX),
-                    )
-                ) {
-                    if (editId == queueEditSerial) {
-                        reportQueueEdit(if (sameRows) QueueEditKind.REORDER else QueueEditKind.REMOVE)
-                    }
-                    publishQueue(connect.cluster.value)
-                    if (realtimeSyncEnabled() && player.hasSource && remoteTarget().isBlank()) {
-                        publishLocalFromEngine()
-                    }
-                    settleQueueEdit()
-                    return@launch
-                }
-                if (editId == queueEditSerial) {
-                    pendingQueueOrder = emptyList()
-                    pendingQueueRows = emptyList()
-                    pendingContextRows = emptyList()
-                    queuedTail = previousTail
-                    rearrangedUris = previousRearranged
-                    sessionQueue = previousOrder
-                    chainRows = previousChainRows
-                    resumeRow = previousResumeRow
-                    state = state.copy(queue = previousQueue, queueFromContext = previousContext)
-                    log.w("queue set rolled back, the server refused the new order")
-                    publishQueue(connect.cluster.value)
-                }
-            }
+            queueArrangementSameRows = sameRows
+            queueRollbackQueue = previousQueue
+            queueRollbackContext = previousContext
+            queueRollbackTail = previousTail
+            queueRollbackRearranged = previousRearranged
+            queueRollbackOrder = previousOrder
+            queueRollbackChainRows = previousChainRows
+            queueRollbackResumeRow = previousResumeRow
+            queueFlushArrange = true
+            scheduleQueueFlush()
         }
     }
 
@@ -1444,6 +1426,125 @@ class PlaybackBridge(private val context: Context) {
         val queued = state.queue.map { it.uri }.filter { it.isNotBlank() && it != uri }
         val context = state.queueFromContext.map { it.uri }.filter { it.isNotBlank() }
         return (listOf(uri) + queued + context).distinct()
+    }
+
+    private fun queueEditBlocked(remote: Boolean = false): Boolean {
+        if (remote || !queueFlushRunning) return false
+        log.i("queue edit refused, the queue is still syncing with the server")
+        reportQueueEdit(QueueEditKind.BUSY)
+        return true
+    }
+
+    private fun scheduleQueueFlush() {
+        queueFlushJob?.cancel()
+        queueFlushJob = scope.launch {
+            delay(QUEUE_FLUSH_DEBOUNCE_MS)
+            runQueueFlush()
+        }
+    }
+
+    private suspend fun runQueueFlush() {
+        if (queueFlushRunning) return
+        queueFlushRunning = true
+        state = state.copy(queueBusy = true)
+        try {
+            val hides = queueFlushHides.toList()
+            queueFlushHides.clear()
+            hides.forEach { uri ->
+                runSuspendCatching { runQueueHide(uri) }
+                    .onFailure { log.w("queue hide flush failed ${it.javaClass.simpleName}") }
+            }
+            if (queueFlushClear) {
+                queueFlushClear = false
+                runQueueClear()
+            }
+            val nexts = queueFlushNexts.toList()
+            queueFlushNexts.clear()
+            nexts.forEach { uri ->
+                runSuspendCatching { runQueueAddNext(uri) }
+                    .onFailure { log.w("queue next flush failed ${it.javaClass.simpleName}") }
+            }
+            val adds = queueFlushAdds.toList()
+            queueFlushAdds.clear()
+            adds.forEach { uri ->
+                runSuspendCatching { runQueueAdd(uri) }
+                    .onFailure { log.w("queue add flush failed ${it.javaClass.simpleName}") }
+            }
+            if (queueFlushArrange) {
+                queueFlushArrange = false
+                runSuspendCatching { runQueueArrangement() }
+                    .onFailure { log.w("queue arrangement flush failed ${it.javaClass.simpleName}") }
+            }
+        } finally {
+            queueFlushRunning = false
+            state = state.copy(queueBusy = false)
+        }
+    }
+
+    private suspend fun runQueueClear() {
+        val cluster = connect.cluster.value
+        if (cluster == null) {
+            queuedTail = queueRollbackTail
+            rearrangedUris = queueRollbackRearranged
+            state = state.copy(queue = queueRollbackQueue)
+            reportQueueEdit(QueueEditKind.CLEAR_FAILED)
+            return
+        }
+        val ok = runSuspendCatching { clearQueue(cluster) }.getOrDefault(false)
+        if (ok) {
+            reportQueueEdit(QueueEditKind.CLEAR)
+            connect.refreshCluster(force = true)
+        } else {
+            queuedTail = queueRollbackTail
+            rearrangedUris = queueRollbackRearranged
+            state = state.copy(queue = queueRollbackQueue)
+            reportQueueEdit(QueueEditKind.CLEAR_FAILED)
+            log.w("queue clear refused, the server kept its rows")
+        }
+    }
+
+    private suspend fun runQueueArrangement() {
+        val uris = pendingQueueOrder
+        if (uris.isEmpty()) return
+        val cluster = connect.cluster.value ?: return
+        val editId = queueEditSerial
+        val allowed = uris.filter { uri ->
+            val artist = artistUriOf(uri)
+            artist.isBlank() || !ArtistBanStore.banned(context, artist)
+        }
+        if (allowed.size < uris.size) {
+            log.i("queue set: dropped ${uris.size - allowed.size} banned row(s)")
+        }
+        if (allowed.isNotEmpty() &&
+            writeQueue(
+                allowed,
+                cluster,
+                cluster.prevTracks.reversed().takeLast(PREV_TRACKS_MAX),
+            )
+        ) {
+            if (editId == queueEditSerial) {
+                reportQueueEdit(if (queueArrangementSameRows) QueueEditKind.REORDER else QueueEditKind.REMOVE)
+            }
+            publishQueue(connect.cluster.value)
+            if (realtimeSyncEnabled() && player.hasSource && remoteTarget().isBlank()) {
+                publishLocalFromEngine()
+            }
+            settleQueueEdit()
+            return
+        }
+        if (editId == queueEditSerial) {
+            pendingQueueOrder = emptyList()
+            pendingQueueRows = emptyList()
+            pendingContextRows = emptyList()
+            queuedTail = queueRollbackTail
+            rearrangedUris = queueRollbackRearranged
+            sessionQueue = queueRollbackOrder
+            chainRows = queueRollbackChainRows
+            resumeRow = queueRollbackResumeRow
+            state = state.copy(queue = queueRollbackQueue, queueFromContext = queueRollbackContext)
+            log.w("queue set rolled back, the server refused the new order")
+            publishQueue(connect.cluster.value)
+        }
     }
 
     private suspend fun writeQueue(
@@ -1939,6 +2040,14 @@ class PlaybackBridge(private val context: Context) {
         remoteTick = null
         mirrors?.cancel()
         mirrors = null
+        queueFlushJob?.cancel()
+        queueFlushJob = null
+        queueFlushRunning = false
+        queueFlushAdds.clear()
+        queueFlushNexts.clear()
+        queueFlushHides.clear()
+        queueFlushClear = false
+        queueFlushArrange = false
         if (player.isPlaying) player.pause()
         val publishFinalState = connect.holdsStream && player.hasSource && !localQueueActive
         scope.launch(NonCancellable + Dispatchers.Main.immediate) {
@@ -2879,30 +2988,34 @@ class PlaybackBridge(private val context: Context) {
      * re-read through the lens so every client sees the swapped pick.
      */
     private fun queueHideEnhanced(uri: String) {
+        if (queueEditBlocked()) return
+        queueFlushHides.add(uri)
+        scheduleQueueFlush()
+    }
+
+    private suspend fun runQueueHide(uri: String) {
         val cluster = connect.cluster.value
         val contextUri = cluster?.contextUri.orEmpty().ifBlank { chainContext }
         if (contextUri.isBlank()) return
         val row = enhancedQueue(contextUri).firstOrNull { it.uri == uri && it.enhanced } ?: return
-        scope.launch {
-            val lens = resolveLens(contextUri) ?: return@launch
-            val answer = SmartShuffleSource.minus(
-                context,
-                EncoreAuth.token(context),
-                connect.spclientHost,
-                lens,
-                row,
-            )
-            enhancedRows = answer.filterNot { it.uri == uri }
-                .ifEmpty { enhancedRows.filterNot { it.uri == uri } }
-            log.i("smart shuffle minus on '${uri.takeLast(12)}' answer=${answer.size} " +
-                "enhanced=${enhancedRows.count { it.enhanced }}")
-            publishQueue(connect.cluster.value)
-            if (player.hasSource) publishLocalFromEngine()
-            val lensTarget = connect.cluster.value?.activeDevice?.id
-                ?.takeIf { it.isNotBlank() } ?: deviceId
-            val relensed = connect.applyContextLens(lensTarget, contextUri)
-            log.i("smart shuffle minus re-read the context through the lens ok=$relensed")
-        }
+        val lens = resolveLens(contextUri) ?: return
+        val answer = SmartShuffleSource.minus(
+            context,
+            EncoreAuth.token(context),
+            connect.spclientHost,
+            lens,
+            row,
+        )
+        enhancedRows = answer.filterNot { it.uri == uri }
+            .ifEmpty { enhancedRows.filterNot { it.uri == uri } }
+        log.i("smart shuffle minus on '${uri.takeLast(12)}' answer=${answer.size} " +
+            "enhanced=${enhancedRows.count { it.enhanced }}")
+        publishQueue(connect.cluster.value)
+        if (player.hasSource) publishLocalFromEngine()
+        val lensTarget = connect.cluster.value?.activeDevice?.id
+            ?.takeIf { it.isNotBlank() } ?: deviceId
+        val relensed = connect.applyContextLens(lensTarget, contextUri)
+        log.i("smart shuffle minus re-read the context through the lens ok=$relensed")
     }
 
     private suspend fun resolveLens(contextUri: String): String? {
@@ -3299,76 +3412,84 @@ class PlaybackBridge(private val context: Context) {
     private val queueAddsInFlight = HashSet<String>()
 
     private fun queueAdd(uri: String, fromRemote: Boolean = false) {
-        scope.launch {
-            if (uri.isBlank()) return@launch
-            if (!queueAddsInFlight.add(uri)) {
-                log.i("queue += '$uri' already in flight, not sending the command twice")
-                return@launch
+        if (uri.isBlank()) return
+        if (queueEditBlocked(fromRemote)) return
+        if (!queueAddsInFlight.add(uri)) {
+            log.i("queue += '$uri' already in flight, not sending the command twice")
+            return
+        }
+        if (queuedTail.none { it.uri == uri }) {
+            queuedTail = queuedTail + TrackItem(title = "", artist = "", uri = uri)
+        }
+        // A standing arrangement absorbs the row where the tail
+        // write seats it: after the queued section, before the
+        // context rows.
+        if (rearrangedUris.isNotEmpty() && uri !in rearrangedUris) {
+            val seatedAfter = state.queue.map { it.uri }.toHashSet()
+            val at = rearrangedUris.indexOfLast { it in seatedAfter } + 1
+            rearrangedUris = rearrangedUris.subList(0, at) + uri +
+                rearrangedUris.subList(at, rearrangedUris.size)
+        }
+        publishQueue(connect.cluster.value)
+        if (fromRemote) {
+            queueAddsInFlight.remove(uri)
+            scheduleDecorate(listOf(uri))
+            if (realtimeSyncEnabled() && player.hasSource) scope.launch { publishLocalFromEngine() }
+            return
+        }
+        queueFlushAdds.add(uri)
+        scheduleQueueFlush()
+    }
+
+    private suspend fun runQueueAdd(uri: String) {
+        try {
+            val bannedArtist = artistUriOf(uri).takeIf { it.isNotBlank() }
+            if (bannedArtist != null && ArtistBanStore.banned(context, bannedArtist)) {
+                log.i("queue: '$uri' refused, artist '$bannedArtist' is banned")
+                queuedTail = queuedTail.filterNot { it.uri == uri }
+                rearrangedUris = rearrangedUris.filterNot { it == uri }
+                publishQueue(connect.cluster.value)
+                return
             }
-            try {
-                val bannedArtist = artistUriOf(uri).takeIf { it.isNotBlank() }
-                if (bannedArtist != null && ArtistBanStore.banned(context, bannedArtist)) {
-                    log.i("queue: '$uri' refused, artist '$bannedArtist' is banned")
-                    return@launch
-                }
-                if (queuedTail.none { it.uri == uri }) {
-                    queuedTail = queuedTail + TrackItem(title = "", artist = "", uri = uri)
-                }
-                // A standing arrangement absorbs the row where the tail
-                // write seats it: after the queued section, before the
-                // context rows.
-                if (rearrangedUris.isNotEmpty() && uri !in rearrangedUris) {
-                    val seatedAfter = state.queue.map { it.uri }.toHashSet()
-                    val at = rearrangedUris.indexOfLast { it in seatedAfter } + 1
-                    rearrangedUris = rearrangedUris.subList(0, at) + uri +
-                        rearrangedUris.subList(at, rearrangedUris.size)
-                }
-                publishQueue(connect.cluster.value)
-                if (fromRemote) {
-                    scheduleDecorate(listOf(uri))
-                    if (realtimeSyncEnabled() && player.hasSource) publishLocalFromEngine()
-                    return@launch
-                }
-                val target = queueCommandTarget()
-                var added = connect.addToQueue(uri, target)
-                if (!added) {
-                    connect.refreshCluster()
-                    delay(QUEUE_RETRY_MS.milliseconds)
-                    added = connect.addToQueue(uri, target)
-                }
-                log.i("queue += '$uri' ok=$added")
-                val cluster = connect.cluster.value
-                val written = added || (cluster != null && writeQueue(queueTailUris(uri), cluster))
-                if (!added && cluster != null) log.i("queue += '$uri' through set_queue ok=$written")
-                if (!written) {
-                    queuedTail = queuedTail.filterNot { it.uri == uri }
-                    rearrangedUris = rearrangedUris.filterNot { it == uri }
-                    publishQueue(cluster)
-                    return@launch
-                }
-                if (added) {
-                    // add_to_queue means "play next" to the server: the row lands
-                    // at the FRONT of next_tracks, which reads as newest-on-top
-                    // in the queue. Re-seat it at the tail so the order stays
-                    // oldest first, the way every client shows Add to Queue.
-                    connect.refreshCluster(force = true)
-                    val landed = connect.cluster.value
-                    val landedQueued = landed?.queued.orEmpty()
-                    if (landed != null &&
-                        landedQueued.indexOfLast { it.uri == uri } in 0 until landedQueued.size - 1
-                    ) {
-                        moveQueuedRowToTail(uri, landed, landedQueued)
-                    }
-                }
-                publishQueue(connect.cluster.value)
-                if (realtimeSyncEnabled() && player.hasSource && remoteTarget().isBlank()) {
-                    publishLocalFromEngine()
-                }
+            val target = queueCommandTarget()
+            var added = connect.addToQueue(uri, target)
+            if (!added) {
                 connect.refreshCluster()
-                scheduleDecorate(listOf(uri))
-            } finally {
-                queueAddsInFlight.remove(uri)
+                delay(QUEUE_RETRY_MS.milliseconds)
+                added = connect.addToQueue(uri, target)
             }
+            log.i("queue += '$uri' ok=$added")
+            val cluster = connect.cluster.value
+            val written = added || (cluster != null && writeQueue(queueTailUris(uri), cluster))
+            if (!added && cluster != null) log.i("queue += '$uri' through set_queue ok=$written")
+            if (!written) {
+                queuedTail = queuedTail.filterNot { it.uri == uri }
+                rearrangedUris = rearrangedUris.filterNot { it == uri }
+                publishQueue(cluster)
+                return
+            }
+            if (added) {
+                // add_to_queue means "play next" to the server: the row lands
+                // at the FRONT of next_tracks, which reads as newest-on-top
+                // in the queue. Re-seat it at the tail so the order stays
+                // oldest first, the way every client shows Add to Queue.
+                connect.refreshCluster(force = true)
+                val landed = connect.cluster.value
+                val landedQueued = landed?.queued.orEmpty()
+                if (landed != null &&
+                    landedQueued.indexOfLast { it.uri == uri } in 0 until landedQueued.size - 1
+                ) {
+                    moveQueuedRowToTail(uri, landed, landedQueued)
+                }
+            }
+            publishQueue(connect.cluster.value)
+            if (realtimeSyncEnabled() && player.hasSource && remoteTarget().isBlank()) {
+                publishLocalFromEngine()
+            }
+            connect.refreshCluster()
+            scheduleDecorate(listOf(uri))
+        } finally {
+            queueAddsInFlight.remove(uri)
         }
     }
 
@@ -3378,57 +3499,65 @@ class PlaybackBridge(private val context: Context) {
      * no re-seat at the tail - the front is exactly where the row belongs.
      */
     private fun queueAddNext(uri: String, fromRemote: Boolean = false) {
-        scope.launch {
-            if (uri.isBlank()) return@launch
-            if (!queueAddsInFlight.add(uri)) {
-                log.i("queue next '$uri' already in flight, not sending the command twice")
-                return@launch
+        if (uri.isBlank()) return
+        if (queueEditBlocked(fromRemote)) return
+        if (!queueAddsInFlight.add(uri)) {
+            log.i("queue next '$uri' already in flight, not sending the command twice")
+            return
+        }
+        queuedTail = listOf(TrackItem(title = "", artist = "", uri = uri)) +
+            queuedTail.filterNot { it.uri == uri }
+        // A standing arrangement seats the row at its very front,
+        // where play-as-next lands it on the server.
+        if (rearrangedUris.isNotEmpty() && uri !in rearrangedUris) {
+            rearrangedUris = listOf(uri) + rearrangedUris
+        }
+        publishQueue(connect.cluster.value)
+        if (fromRemote) {
+            queueAddsInFlight.remove(uri)
+            scheduleDecorate(listOf(uri))
+            if (realtimeSyncEnabled() && player.hasSource) scope.launch { publishLocalFromEngine() }
+            return
+        }
+        queueFlushNexts.add(uri)
+        scheduleQueueFlush()
+    }
+
+    private suspend fun runQueueAddNext(uri: String) {
+        try {
+            val bannedArtist = artistUriOf(uri).takeIf { it.isNotBlank() }
+            if (bannedArtist != null && ArtistBanStore.banned(context, bannedArtist)) {
+                log.i("queue next: '$uri' refused, artist '$bannedArtist' is banned")
+                queuedTail = queuedTail.filterNot { it.uri == uri }
+                rearrangedUris = rearrangedUris.filterNot { it == uri }
+                publishQueue(connect.cluster.value)
+                return
             }
-            try {
-                val bannedArtist = artistUriOf(uri).takeIf { it.isNotBlank() }
-                if (bannedArtist != null && ArtistBanStore.banned(context, bannedArtist)) {
-                    log.i("queue next: '$uri' refused, artist '$bannedArtist' is banned")
-                    return@launch
-                }
-                queuedTail = listOf(TrackItem(title = "", artist = "", uri = uri)) +
-                    queuedTail.filterNot { it.uri == uri }
-                // A standing arrangement seats the row at its very front,
-                // where play-as-next lands it on the server.
-                if (rearrangedUris.isNotEmpty() && uri !in rearrangedUris) {
-                    rearrangedUris = listOf(uri) + rearrangedUris
-                }
-                publishQueue(connect.cluster.value)
-                if (fromRemote) {
-                    scheduleDecorate(listOf(uri))
-                    if (realtimeSyncEnabled() && player.hasSource) publishLocalFromEngine()
-                    return@launch
-                }
-                val target = queueCommandTarget()
-                var added = connect.playAsNext(uri, target)
-                if (!added) {
-                    connect.refreshCluster()
-                    delay(QUEUE_RETRY_MS.milliseconds)
-                    added = connect.playAsNext(uri, target)
-                }
-                log.i("queue next '$uri' ok=$added")
-                val cluster = connect.cluster.value
-                val written = added || (cluster != null && writeQueue(queueNextUris(uri), cluster))
-                if (!added && cluster != null) log.i("queue next '$uri' through set_queue ok=$written")
-                if (!written) {
-                    queuedTail = queuedTail.filterNot { it.uri == uri }
-                    rearrangedUris = rearrangedUris.filterNot { it == uri }
-                    publishQueue(cluster)
-                    return@launch
-                }
-                publishQueue(connect.cluster.value)
-                if (realtimeSyncEnabled() && player.hasSource && remoteTarget().isBlank()) {
-                    publishLocalFromEngine()
-                }
+            val target = queueCommandTarget()
+            var added = connect.playAsNext(uri, target)
+            if (!added) {
                 connect.refreshCluster()
-                scheduleDecorate(listOf(uri))
-            } finally {
-                queueAddsInFlight.remove(uri)
+                delay(QUEUE_RETRY_MS.milliseconds)
+                added = connect.playAsNext(uri, target)
             }
+            log.i("queue next '$uri' ok=$added")
+            val cluster = connect.cluster.value
+            val written = added || (cluster != null && writeQueue(queueNextUris(uri), cluster))
+            if (!added && cluster != null) log.i("queue next '$uri' through set_queue ok=$written")
+            if (!written) {
+                queuedTail = queuedTail.filterNot { it.uri == uri }
+                rearrangedUris = rearrangedUris.filterNot { it == uri }
+                publishQueue(cluster)
+                return
+            }
+            publishQueue(connect.cluster.value)
+            if (realtimeSyncEnabled() && player.hasSource && remoteTarget().isBlank()) {
+                publishLocalFromEngine()
+            }
+            connect.refreshCluster()
+            scheduleDecorate(listOf(uri))
+        } finally {
+            queueAddsInFlight.remove(uri)
         }
     }
 
