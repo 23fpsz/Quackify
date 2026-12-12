@@ -181,8 +181,20 @@ object TrackDownloads {
     /** The uri of the flight the gate is currently transferring, if any. */
     val active: StateFlow<String?> = activeFlight.asStateFlow()
 
-    /** Whether a name is one of the .lrc lyrics files the folder keeps beside its tracks. */
-    private fun isLyricFile(name: String): Boolean = name.endsWith(".lrc", ignoreCase = true)
+    /** Whether a name is one of the .lrc lyrics files the folder keeps beside
+     * its tracks. Some devices' MediaStore appends the text/plain suffix the
+     * moment the insert lands, so a lyric file can sit on disk spelled
+     * ".lrc.txt" — both spellings count as lyrics, never as tracks. */
+    private fun isLyricFile(name: String): Boolean {
+        val lowered = name.lowercase()
+        return lowered.endsWith(".lrc") || lowered.endsWith(".lrc.txt")
+    }
+
+    /** The spellings a lyric file for one audio name can answer to. */
+    private fun lyricFileNames(audioName: String): List<String> {
+        val base = File(audioName).nameWithoutExtension
+        return listOf("$base.lrc", "$base.lrc.txt")
+    }
 
     /** Brings the persisted registry in once per process; safe to call often. */
     fun load(context: Context) {
@@ -380,6 +392,16 @@ object TrackDownloads {
         return landed.value.count { !entryExists(context, it) }
     }
 
+    /**
+     * The entries whose file the device no longer answers for, in the
+     * registry's own order — what the check tallies, kept per row so the
+     * list itself can wear the finding.
+     */
+    suspend fun missingEntries(context: Context): List<LocalFileEntry> = withContext(Dispatchers.IO) {
+        load(context)
+        landed.value.filterNot { entryExists(context, it) }
+    }
+
     /** Whether the entry's own copy still opens: an imported SAF grant the
      *  provider took back, a moved file — the same checks [missingCount]
      *  tallies, answered for one entry. */
@@ -550,7 +572,7 @@ object TrackDownloads {
             if (entry.imported || entry.filePath.isBlank()) return@forEach
             val audio = File(entry.filePath).name
             claimed += audio
-            claimed += audio.substringBeforeLast('.') + ".lrc"
+            claimed += lyricFileNames(audio)
         }
         var swept = 0
         if (Build.VERSION.SDK_INT >= 29) {
@@ -723,6 +745,23 @@ object TrackDownloads {
         restored
     }
 
+    /**
+     * Rebuilds the index from the folder's own truth: the registry drops to
+     * nothing — no file, row or grant is touched, no sweep runs — and the
+     * restore walk then re-reads everything the folder still holds, so the
+     * index ends up exactly what the device says it is. Files imported from
+     * the device can't return this way, the same as any restore.
+     */
+    suspend fun rebuildIndex(context: Context): Int = withContext(Dispatchers.IO) {
+        load(context)
+        landed.value = emptyList()
+        persist(context)
+        restoreLog.i("rebuild: the index was reset to nothing, re-reading the folder")
+        val rebuilt = restoreFromDisk(context)
+        restoreLog.i("rebuild: the folder walk re-read $rebuilt file(s)")
+        rebuilt
+    }
+
     private fun scanLandedFolder(context: Context): Int {
         val dir = File(
             Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
@@ -821,6 +860,10 @@ object TrackDownloads {
         synchronized(lyricLines) { return lyricLines[uri].orEmpty() }
     }
 
+    /** How many wire legs one flight may spend: the first lease, plus one
+     * fresh resolve when the first starved mid-file. */
+    private const val WIRE_ATTEMPTS = 2
+
     private suspend fun run(context: Context, track: TrackItem) {
         val job = currentCoroutineContext()[Job]
         val initial = flight.value[track.uri] ?: LiveProgress(title = track.title)
@@ -842,65 +885,42 @@ object TrackDownloads {
                 directFiles = emptyList(),
             )
             // YTM only: the download never consults the Source Stream stack.
-            val stream = runSuspendCatching { YtMusicStreams.resolve(context, command) }.getOrNull()
+            var stream = runSuspendCatching { YtMusicStreams.resolve(context, command) }.getOrNull()
             if (stream == null) {
+                restoreLog.w("download '${track.title}' refused: the YTM resolve came back empty")
                 throw IllegalStateException("the YTM resolve came back empty")
             }
-            val extension = when {
-                stream.mime.contains("webm") -> "webm"
-                else -> "m4a"
-            }
-            val displayName = fileName(track, extension)
-            val target = openTarget(context, track.uri, displayName, stream.mime)
-            val connection = openWire(stream)
-            try {
-                val total = stream.total.takeIf { it > 0 } ?: connection.contentLengthLong
-                val input = connection.inputStream
-                var received = 0L
-                var lastPush = 0L
-                val buffer = ByteArray(64 * 1024)
-                target.first.use { out ->
-                    while (true) {
-                        currentCoroutineContext().ensureActive()
-                        val read = input.read(buffer)
-                        if (read < 0) break
-                        out.write(buffer, 0, read)
-                        received += read
-                        // The flight state moves no faster than the eye
-                        // reads it: the row bars and the notification see
-                        // a steady tick, not one push per chunk.
-                        val now = System.currentTimeMillis()
-                        if (now - lastPush > 250) {
-                            lastPush = now
-                            flight.value = flight.value +
-                                (track.uri to initial.copy(received = received, total = total))
-                        }
+            // A lease that probed fine can still starve mid-file: googlevideo
+            // pins a video's urls to a handful of CDN edges, and one
+            // throttling edge fails this track every single retry the same
+            // way. The second leg takes the resolve fresh — the new lease
+            // usually lands on a different edge — so the flight gets its one
+            // honest second chance.
+            for (attempt in 0 until WIRE_ATTEMPTS) {
+                val live = stream ?: break
+                try {
+                    transferWire(context, track, live, initial)
+                    return
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (error: Exception) {
+                    discardTarget(context, track.uri)
+                    restoreLog.w("download wire for '${track.title}' failed on " +
+                            "attempt ${attempt + 1}: ${error.message}")
+                    stream = if (attempt < WIRE_ATTEMPTS - 1) {
+                        runSuspendCatching { YtMusicStreams.resolveFresh(context, command) }.getOrNull()
+                    } else {
+                        null
                     }
-                    flight.value = flight.value +
-                        (track.uri to initial.copy(received = received, total = total))
                 }
-                val settledPath = settleTarget(context, track.uri)
-                landed.value = landed.value + LocalFileEntry(
-                    uri = track.uri,
-                    title = track.title,
-                    artist = track.artist,
-                    imageUrl = track.imageUrl,
-                    fileName = displayName,
-                    filePath = settledPath ?: target.second,
-                    bytes = received,
-                    downloadedAt = System.currentTimeMillis(),
-                )
-                persist(context)
-                saveLyricsFor(context, track, settledPath ?: target.second)
-                notifySettled(context, track.title, true)
-            } finally {
-                connection.disconnect()
             }
+            throw IllegalStateException("the download wire never completed")
         } catch (cancelled: CancellationException) {
             discardTarget(context, track.uri)
             throw cancelled
         } catch (error: Exception) {
             discardTarget(context, track.uri)
+            restoreLog.w("download of '${track.title}' failed: ${error.message}")
             notifySettled(context, track.title, false)
         } finally {
             if (jobs[track.uri] === job) {
@@ -910,6 +930,67 @@ object TrackDownloads {
                     activeFlight.value = null
                 }
             }
+        }
+    }
+
+    /** One wire leg: the MediaStore target, the stream's own connection, the
+     * read loop and the landing. Anything it throws tears its half-landed
+     * target back down before the caller decides what to do next. */
+    private suspend fun transferWire(
+        context: Context,
+        track: TrackItem,
+        stream: com.quackify.backend.player.YtStream,
+        initial: LiveProgress,
+    ) {
+        val extension = when {
+            stream.mime.contains("webm") -> "webm"
+            else -> "m4a"
+        }
+        val displayName = fileName(track, extension)
+        val target = openTarget(context, track.uri, displayName, stream.mime)
+        val connection = openWire(stream)
+        try {
+            val total = stream.total.takeIf { it > 0 } ?: connection.contentLengthLong
+            val input = connection.inputStream
+            var received = 0L
+            var lastPush = 0L
+            val buffer = ByteArray(64 * 1024)
+            target.first.use { out ->
+                while (true) {
+                    currentCoroutineContext().ensureActive()
+                    val read = input.read(buffer)
+                    if (read < 0) break
+                    out.write(buffer, 0, read)
+                    received += read
+                    // The flight state moves no faster than the eye
+                    // reads it: the row bars and the notification see
+                    // a steady tick, not one push per chunk.
+                    val now = System.currentTimeMillis()
+                    if (now - lastPush > 250) {
+                        lastPush = now
+                        flight.value = flight.value +
+                            (track.uri to initial.copy(received = received, total = total))
+                    }
+                }
+                flight.value = flight.value +
+                    (track.uri to initial.copy(received = received, total = total))
+            }
+            val settledPath = settleTarget(context, track.uri)
+            landed.value = landed.value + LocalFileEntry(
+                uri = track.uri,
+                title = track.title,
+                artist = track.artist,
+                imageUrl = track.imageUrl,
+                fileName = displayName,
+                filePath = settledPath ?: target.second,
+                bytes = received,
+                downloadedAt = System.currentTimeMillis(),
+            )
+            persist(context)
+            saveLyricsFor(context, track, settledPath ?: target.second)
+            notifySettled(context, track.title, true)
+        } finally {
+            connection.disconnect()
         }
     }
 
@@ -984,25 +1065,29 @@ object TrackDownloads {
      */
     private fun readLyricFile(context: Context, entry: LocalFileEntry): String? {
         val audio = File(entry.filePath)
-        val name = audio.nameWithoutExtension + ".lrc"
-        val direct = File(audio.parentFile, name)
-        runCatching { if (direct.exists()) return direct.readText() }
+        for (name in lyricFileNames(audio.name)) {
+            val direct = File(audio.parentFile, name)
+            runCatching { if (direct.exists()) return direct.readText() }
+        }
         if (Build.VERSION.SDK_INT >= 29) {
-            return runSuspendCatching {
-                context.contentResolver.query(
-                    MediaStore.Downloads.EXTERNAL_CONTENT_URI,
-                    arrayOf(MediaStore.MediaColumns._ID),
-                    "${MediaStore.MediaColumns.DISPLAY_NAME}=? AND ${MediaStore.MediaColumns.RELATIVE_PATH} LIKE ?",
-                    arrayOf(name, "$RELATIVE_DIR/%"),
-                    null,
-                )?.use { cursor ->
-                    if (!cursor.moveToFirst()) return@use null
-                    val id = cursor.getLong(0)
-                    context.contentResolver.openInputStream(
-                        ContentUris.withAppendedId(MediaStore.Downloads.EXTERNAL_CONTENT_URI, id)
-                    )?.use { it.readBytes().decodeToString() }
-                }
-            }.getOrNull()
+            for (name in lyricFileNames(audio.name)) {
+                val read = runSuspendCatching {
+                    context.contentResolver.query(
+                        MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+                        arrayOf(MediaStore.MediaColumns._ID),
+                        "${MediaStore.MediaColumns.DISPLAY_NAME}=? AND ${MediaStore.MediaColumns.RELATIVE_PATH} LIKE ?",
+                        arrayOf(name, "$RELATIVE_DIR/%"),
+                        null,
+                    )?.use { cursor ->
+                        if (!cursor.moveToFirst()) return@use null
+                        val id = cursor.getLong(0)
+                        context.contentResolver.openInputStream(
+                            ContentUris.withAppendedId(MediaStore.Downloads.EXTERNAL_CONTENT_URI, id)
+                        )?.use { it.readBytes().decodeToString() }
+                    }
+                }.getOrNull()
+                if (read != null) return read
+            }
         }
         return null
     }
@@ -1015,24 +1100,25 @@ object TrackDownloads {
      */
     private fun writeLyricFile(context: Context, filePath: String, lines: List<SyncedLyricLine>) {
         if (filePath.isBlank()) return
-        val name = File(filePath).nameWithoutExtension + ".lrc"
+        val parent = File(filePath).parentFile
+        val names = lyricFileNames(File(filePath).name)
         val text = lines.joinToString("\n") { line -> line.toLrc() }
         if (text.isBlank()) return
         if (Build.VERSION.SDK_INT >= 29) {
-            // Any .lrc already sitting under the name goes first: MediaStore
-            // renames a collision instead of replacing it, and the player
-            // reads by name — a stale copy would win.
+            // Any lyrics file already sitting under either spelling goes
+            // first: MediaStore renames a collision instead of replacing it,
+            // and some devices append the text/plain suffix at insert — the
+            // player reads by either name, a stale copy must not win.
             runCatching {
                 context.contentResolver.delete(
                     MediaStore.Downloads.EXTERNAL_CONTENT_URI,
-                    "${MediaStore.MediaColumns.DATA}=?",
-                    arrayOf(File(filePath).parent + File.separator + name),
+                    "${MediaStore.MediaColumns.DATA}=? OR ${MediaStore.MediaColumns.DATA}=?",
+                    names.map { "${File(filePath).parent}${File.separator}$it" }.toTypedArray(),
                 )
             }
             runCatching {
                 val values = ContentValues().apply {
-                    put(MediaStore.Downloads.DISPLAY_NAME, name)
-                    put(MediaStore.Downloads.MIME_TYPE, "text/plain")
+                    put(MediaStore.Downloads.DISPLAY_NAME, names.first())
                     put(MediaStore.Downloads.RELATIVE_PATH, RELATIVE_DIR)
                     put(MediaStore.Downloads.IS_PENDING, 1)
                 }
@@ -1052,7 +1138,8 @@ object TrackDownloads {
             }
         } else {
             runCatching {
-                File(filePath).parentFile?.let { parent -> File(parent, name).writeText(text) }
+                names.forEach { File(parent, it).delete() }
+                File(parent, names.first()).writeText(text)
             }
         }
     }

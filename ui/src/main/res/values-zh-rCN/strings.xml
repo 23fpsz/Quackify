@@ -13,6 +13,7 @@
     <string name="queue">播放队列</string>
     <string name="queue_reordered">播放队列已重新排序</string>
     <string name="queue_cleared">播放队列已清空</string>
+    <string name="queue_add_failed">无法添加到播放队列</string>
     <string name="queue_clear_failed">无法清空播放队列</string>
     <string name="lyrics">歌词</string>
     <string name="transcript">文字稿</string>
@@ -540,6 +541,12 @@
     <string name="local_files_restored_count">已恢复 %1$d 个本地文件</string>
     <string name="local_files_restore_none">没有可恢复的本地文件</string>
     <string name="local_files_restore_permission">需要访问你的音乐才能找到已下载的文件</string>
+    <string name="local_files_rebuild">重建索引</string>
+    <string name="local_files_rebuild_desc">根据设备上实际存在的文件重建列表——不会删除任何内容，只是重置并重新读取索引，让它与本地文件的真实内容完全一致。</string>
+    <string name="local_files_rebuild_confirm">重建</string>
+    <string name="local_files_rebuilding">正在重建…</string>
+    <string name="local_files_rebuilt_count">已重建 %1$d 个本地文件</string>
+    <string name="local_files_rebuild_none">没有找到可重建的本地文件</string>
     <string name="file_name">文件名</string>
     <string name="file_location">位置</string>
     <string name="file_format">格式</string>
@@ -550,6 +557,8 @@
     <string name="local_file_deleted">本地文件已删除</string>
     <string name="local_file_delete_failed">无法删除本地文件</string>
     <string name="local_file_play_failed">无法播放此文件——它可能已丢失或访问权限被撤销。请尝试重新导入。</string>
+    <string name="local_file_missing">已丢失</string>
+    <string name="local_file_missing_desc">此文件已无法在设备上读取。请重新导入，或重新下载该曲目。</string>
     <string name="clear_unused_local_files">清除未使用的文件</string>
     <string name="clear_unused_local_files_message">清扫本地文件中不再被使用的内容——没有对应曲目的歌词文件、索引已不再登记的曲目和零字节残留文件。其他内容保持原样。</string>
     <string name="unused_files_cleared">已移除 %1$d 个未使用文件</string>

@@ -454,6 +454,17 @@ object YtMusicStreams {
 
     private val expiresAt = HashMap<String, Long>()
 
+    /**
+     * A resolve that refuses the warm lease outright: the download wire asks
+     * for this when a lease that probed fine still starved mid-file — its
+     * video is pinned to a handful of CDN edges, and only a fresh lease
+     * gets the chance to land on a different one.
+     */
+    suspend fun resolveFresh(context: Context, track: CommandTrack): YtStream? {
+        forget(track.uri)
+        return resolve(context, track)
+    }
+
     suspend fun resolve(context: Context, track: CommandTrack): YtStream? {
         cached(track.uri)?.let { warm ->
             // A url that served when it was warmed can be dead minutes later,

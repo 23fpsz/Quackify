@@ -13,6 +13,7 @@
     <string name="queue">Fila</string>
     <string name="queue_reordered">Fila reordenada</string>
     <string name="queue_cleared">Fila limpa</string>
+    <string name="queue_add_failed">Não foi possível adicionar à fila</string>
     <string name="queue_clear_failed">Não foi possível limpar a fila</string>
     <string name="lyrics">Letras</string>
     <string name="transcript">Transcrição</string>
@@ -542,6 +543,12 @@
     <string name="local_files_restored_count">%1$d arquivos locais restaurados</string>
     <string name="local_files_restore_none">Nenhum arquivo local para restaurar</string>
     <string name="local_files_restore_permission">É necessário acesso à sua música para encontrar os arquivos baixados</string>
+    <string name="local_files_rebuild">Reconstruir índice</string>
+    <string name="local_files_rebuild_desc">Reconstrói a lista a partir dos arquivos que realmente estão no dispositivo agora — nada é apagado, o índice simplesmente é reiniciado e relido, para corresponder exatamente ao que Arquivos locais realmente contém.</string>
+    <string name="local_files_rebuild_confirm">Reconstruir</string>
+    <string name="local_files_rebuilding">Reconstruindo…</string>
+    <string name="local_files_rebuilt_count">%1$d arquivos locais reconstruídos</string>
+    <string name="local_files_rebuild_none">Nenhum arquivo local encontrado para reconstruir</string>
     <string name="file_name">Nome do arquivo</string>
     <string name="file_location">Local</string>
     <string name="file_format">Formato</string>
@@ -552,6 +559,8 @@
     <string name="local_file_deleted">Arquivo local excluído</string>
     <string name="local_file_delete_failed">Não foi possível excluir o arquivo local</string>
     <string name="local_file_play_failed">Não foi possível reproduzir este arquivo — ele pode estar ausente ou com o acesso revogado. Tente importá-lo de novo.</string>
+    <string name="local_file_missing">Faltando</string>
+    <string name="local_file_missing_desc">Este arquivo não pode mais ser lido no dispositivo. Reimporte-o ou baixe a faixa novamente.</string>
     <string name="clear_unused_local_files">Excluir arquivos não usados</string>
     <string name="clear_unused_local_files_message">Varre de Arquivos locais o que ninguém mais usa: arquivos de letras sem faixa correspondente, faixas que o índice não reconhece mais e sobras de zero byte. Todo o resto fica como está.</string>
     <string name="unused_files_cleared">%1$d arquivos não usados removidos</string>
