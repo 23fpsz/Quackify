@@ -21,6 +21,8 @@ private const val GAPIS_HOST = "https://youtubei.googleapis.com/youtubei/v1"
 
 private const val SEARCH_SONGS = "EgWKAQIIAWoKEAkQChAFEAMQBA=="
 
+private const val SEARCH_VIDEOS = "EgWKAQIQAWoKEAkQChAFEAMQBA=="
+
 private const val WEB_REMIX_VERSION = "1.20250101.01.00"
 
 private const val MUSIC_ORIGIN = "https://music.youtube.com"
@@ -504,6 +506,23 @@ object YtMusicStreams {
             if (retitled.candidates.isNotEmpty()) visitor = retitled.visitorData
         }
         if (ranked.isEmpty()) {
+            // A music-video upload never files under the songs category, so a
+            // track that only exists as a video is written off as missing
+            // before the videos category is ever asked. It runs only once the
+            // songs rounds have failed, so a resolve that finds its song
+            // never pays for the extra search.
+            log.i("no song candidate for '${track.name}', asking the videos category")
+            val watched = search(track, videos = true)
+            ranked = officialRank(track, watched.candidates, videos = true)
+            if (watched.candidates.isNotEmpty()) visitor = watched.visitorData
+            if (ranked.isEmpty()) {
+                log.i("no official video candidate for '${track.name}', asking the title alone")
+                val retitled = search(track, withoutCredit = true, videos = true)
+                ranked = officialRank(track, retitled.candidates, videos = true)
+                if (retitled.candidates.isNotEmpty()) visitor = retitled.visitorData
+            }
+        }
+        if (ranked.isEmpty()) {
             log.w("no youtube music match for '${track.name.ifBlank { track.uri.takeLast(12) }}'")
             return null
         }
@@ -526,11 +545,15 @@ object YtMusicStreams {
      * scores refused: the search engine's ordering is not an endorsement,
      * and a refused row is how the wrong song ends up playing.
      */
-    private fun officialRank(track: CommandTrack, candidates: List<YtCandidate>): List<YtCandidate> {
+    private fun officialRank(
+        track: CommandTrack,
+        candidates: List<YtCandidate>,
+        videos: Boolean = false,
+    ): List<YtCandidate> {
         val wanted = TitleParts.of(track.name)
         val wantedArtists = artistNames(track.artists)
         return candidates.mapNotNull { candidate ->
-            if (!candidate.squareArt) return@mapNotNull null
+            if (!videos && !candidate.squareArt) return@mapNotNull null
             val have = TitleParts.of(candidate.title)
             if (have.core.isBlank() || wanted.core.isBlank()) return@mapNotNull null
             if (!titlesMatch(wanted, have)) return@mapNotNull null
@@ -817,7 +840,11 @@ object YtMusicStreams {
         log.i("ytm video matches cleared")
     }
 
-    private suspend fun search(track: CommandTrack, withoutCredit: Boolean = false): SearchMatch {
+    private suspend fun search(
+        track: CommandTrack,
+        withoutCredit: Boolean = false,
+        videos: Boolean = false,
+    ): SearchMatch {
         // The catalogue is asked in the words it files the track under: the
         // title with its packaging stripped but its bracketed identity and
         // its take markers kept, plus the whole credit. A raw title hands the
@@ -842,7 +869,7 @@ object YtMusicStreams {
                 ),
             )
             .put("query", query)
-            .put("params", SEARCH_SONGS)
+            .put("params", if (videos) SEARCH_VIDEOS else SEARCH_SONGS)
         val headers = mapOf(
             "Content-Type" to "application/json",
             "User-Agent" to Net.DESKTOP_UA,
@@ -865,7 +892,7 @@ object YtMusicStreams {
         val visitor = json.optJSONObject("responseContext")?.text("visitorData")
             ?.let { runSuspendCatching { java.net.URLDecoder.decode(it, "UTF-8") }.getOrNull() }
             .orEmpty()
-        log.i("search '${query.take(48)}' -> ${parsed.size} songs")
+        log.i("search '${query.take(48)}' -> ${parsed.size} ${if (videos) "videos" else "songs"}")
         return SearchMatch(parsed, visitor)
     }
 
