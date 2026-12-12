@@ -42,6 +42,7 @@ import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import com.quackify.backend.core.log.Logs
 import com.quackify.backend.player.loudness.GainProcessor
 import com.quackify.backend.player.loudness.LoudnessNormalizer
+import com.quackify.backend.player.loudness.LoudnessResolution
 import com.quackify.backend.core.net.Net
 import com.quackify.backend.core.store.AppPrefs
 import kotlinx.coroutines.CoroutineScope
@@ -783,7 +784,10 @@ internal class AudioEngine(
             loaded = true
             if (started) startProgress()
             applyVolume()
-            sessionGain?.resetGain()
+            // A local cut rides the normalizer like any other: the cache hit
+            // answers at once, a miss rides unity while the background
+            // window measures the file the engine is already playing.
+            normalize(Cut.Local(url, uri, trackDurationMs), trackDurationMs, sessionGain)
             log.i("audio engine ready on the local file at ${bounded}ms " +
                     "autoplay=$autoplay reused=${player !== live}"
             )
@@ -830,9 +834,20 @@ internal class AudioEngine(
         if (!added) return false
         if (uri.isNotBlank() && trackDurationMs > 0L) itemDurations[uri] = trackDurationMs
         if (heldForFade) {
+            // A local handover carries no server gain of its own, so the
+            // spare rides unity until the measurement of the local cut
+            // lands on whichever slot is serving the uri by then.
+            spareGainFactor = 1f
+            runOnMain { ensureSparePlayer() }
+            normalizeQueued(Cut.Local(url, uri, trackDurationMs), trackDurationMs, whileOn) { db ->
+                if (lastItemUri == uri) sessionGain?.setTargetDb(db) else spareGain?.setTargetDb(db)
+            }
             crossfadeEngine()?.hold(item, trackDurationMs, spec) { true }
             log.i("audio held next local '$uri' for a crossfade")
         } else {
+            normalizeQueued(Cut.Local(url, uri, trackDurationMs), trackDurationMs, whileOn) { db ->
+                if (lastItemUri == uri) sessionGain?.setTargetDb(db) else pendingGain = uri to db
+            }
             log.i("audio queued next local '$uri'")
         }
         return true
@@ -1019,11 +1034,11 @@ internal class AudioEngine(
      * measurement lands while the cut is still the one being played (or
      * the one waiting in the wings).
      */
-    private fun normalize(cut: Cut, durationMs: Long, slot: GainProcessor?) {
-        if (slot == null) return
+    private fun normalize(cut: Cut, durationMs: Long, slot: GainProcessor?): LoudnessResolution? {
+        if (slot == null) return null
         val uri = cut.uri
         armed = Triple(cut, durationMs, slot)
-        loudness.prepare(
+        return loudness.prepare(
             cut = cut,
             durationMs = durationMs,
             stillWanted = { lastItemUri == uri },
@@ -1040,10 +1055,10 @@ internal class AudioEngine(
      * target) re-reads the cache, which a measured track answers from in
      * the same frame.
      */
-    fun refreshNormalization() {
-        val (cut, duration, slot) = armed ?: return
-        if (lastItemUri != cut.uri) return
-        normalize(cut, duration, slot)
+    fun refreshNormalization(): LoudnessResolution? {
+        val (cut, duration, slot) = armed ?: return null
+        if (lastItemUri != cut.uri) return null
+        return normalize(cut, duration, slot)
     }
 
     /**

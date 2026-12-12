@@ -14,6 +14,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -27,6 +28,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -42,9 +44,16 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupPositionProvider
+import androidx.compose.ui.window.PopupProperties
 import com.quackify.compose.theme.EncoreAnimation
+import com.quackify.compose.theme.rememberBottomPadding
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
@@ -148,6 +157,72 @@ class QuackifyToastState {
 
 @Composable
 fun rememberQuackifyToastState(): QuackifyToastState = remember { QuackifyToastState() }
+
+/**
+ * The toast voice a modal sheet reads: a Material3 modal sheet is its own
+ * window, stacked over the activity, so a toast rendered in the main window
+ * sits behind it. A sheet that wants its toasts visible reads this local
+ * (provided by whoever owns the state) and hosts [SheetToastPopup], which
+ * rides the sheet's own window and draws above its surface.
+ */
+val LocalSheetToastState = compositionLocalOf<QuackifyToastState?> { null }
+
+/**
+ * The toast stack a sheet's own window shows: same rows, same order, laid
+ * out in a plain column so the popup window wraps the bars themselves and
+ * nothing underneath is left under an oversized, touch-eating overlay.
+ */
+@Composable
+fun SheetToastPopup(
+    state: QuackifyToastState,
+) {
+    if (state.entries.isEmpty()) return
+    val bottomPad = rememberBottomPadding()
+    val bottomPadPx = with(LocalDensity.current) { bottomPad.roundToPx() }
+    val position = remember(bottomPadPx) {
+        object : PopupPositionProvider {
+            override fun calculatePosition(
+                anchorBounds: IntRect,
+                windowSize: IntSize,
+                layoutDirection: LayoutDirection,
+                popupContentSize: IntSize,
+            ): IntOffset = IntOffset(
+                (windowSize.width - popupContentSize.width) / 2,
+                windowSize.height - popupContentSize.height - bottomPadPx,
+            )
+        }
+    }
+    Popup(
+        popupPositionProvider = position,
+        properties = PopupProperties(
+            focusable = false,
+            dismissOnBackPress = false,
+            dismissOnClickOutside = false,
+            usePlatformDefaultWidth = false,
+        ),
+    ) {
+        QuackifyToastStackHost(state = state)
+    }
+}
+
+@Composable
+private fun QuackifyToastStackHost(state: QuackifyToastState) {
+    val isLandscape =
+        LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+    Column(
+        modifier = if (isLandscape) Modifier.wrapContentWidth() else Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(TOAST_STACK_SPACING),
+        horizontalAlignment = if (isLandscape) Alignment.CenterHorizontally else Alignment.Start,
+    ) {
+        state.entries.reversed().forEach { entry ->
+            QuackifyToastRow(
+                entry = entry,
+                state = state,
+                isLandscape = isLandscape,
+            )
+        }
+    }
+}
 
 /**
  * Spotify-style toast stack: white bars with dark text floating above the

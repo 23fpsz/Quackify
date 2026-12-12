@@ -1017,6 +1017,8 @@
     <string name="loudness_target_balanced_detail">Сбалансированно для повседневного прослушивания</string>
     <string name="loudness_target_quiet_detail">Мягче — для спокойного прослушивания</string>
     <string name="loudness_target_very_quiet_detail">Тихо — для ночи</string>
+    <string name="loudness_target_applied">Целевая громкость применена</string>
+    <string name="loudness_target_pending">Целевая громкость будет применена после завершения анализа</string>
     <string name="add_to_local_playlist">Добавить в локальный плейлист</string>
     <string name="added_to_local_playlist">Добавлено в локальный плейлист</string>
     <string name="removed_from_local_playlist">Удалено из локального плейлиста</string>
