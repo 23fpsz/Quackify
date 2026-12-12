@@ -113,6 +113,7 @@ fun TrackOptionsSheet(
     if (!isOpen || track == null) return
 
     val isEpisode = track.uri.startsWith("spotify:episode:")
+    val hasSpotifyMeta = track.uri.startsWith("spotify:track:")
 
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false)
 
@@ -352,7 +353,7 @@ fun TrackOptionsSheet(
                 )
             }
 
-            if (!isEpisode) {
+            if (!isEpisode && hasSpotifyMeta) {
                 ContextMenuRowItem(
                     title = stringResource(R.string.go_to_album),
                     iconRes = R.drawable.encore_icon_album_24,
@@ -363,7 +364,7 @@ fun TrackOptionsSheet(
                 )
             }
 
-            if (!isEpisode) {
+            if (!isEpisode && hasSpotifyMeta) {
                 ContextMenuRowItem(
                     title = stringResource(R.string.go_to_artist),
                     iconRes = R.drawable.encore_icon_artist_24,
@@ -396,7 +397,7 @@ fun TrackOptionsSheet(
                 )
             }
 
-            if (onSongRadio != null && !isEpisode) {
+            if (onSongRadio != null && !isEpisode && hasSpotifyMeta) {
                 ContextMenuRowItem(
                     title = stringResource(R.string.go_to_song_radio),
                     iconRes = R.drawable.encore_icon_radio_24,
@@ -536,7 +537,7 @@ fun TrackOptionsSheet(
                 )
             }
 
-            if (!isEpisode) {
+            if (!isEpisode && hasSpotifyMeta) {
                 ContextMenuRowItem(
                     title = stringResource(R.string.view_song_credits),
                     iconRes = R.drawable.encore_icon_user_24,
