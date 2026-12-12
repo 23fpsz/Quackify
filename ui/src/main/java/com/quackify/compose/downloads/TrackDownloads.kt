@@ -111,6 +111,7 @@ object TrackDownloads {
         val bytes: Long,
         val downloadedAt: Long,
         val contentUri: String = "",
+        val durationMs: Long = 0L,
     ) {
         val imported: Boolean get() = contentUri.isNotBlank()
     }
@@ -222,6 +223,7 @@ object TrackDownloads {
                                 bytes = json.optLong("bytes"),
                                 downloadedAt = json.optLong("downloadedAt"),
                                 contentUri = json.optString("contentUri"),
+                                durationMs = json.optLong("durationMs"),
                             )
                         )
                     }
@@ -276,6 +278,7 @@ object TrackDownloads {
                     .put("bytes", entry.bytes)
                     .put("downloadedAt", entry.downloadedAt)
                     .put("contentUri", entry.contentUri)
+                    .put("durationMs", entry.durationMs)
             )
         }
         runSuspendCatching { File(context.filesDir, STORE).writeText(array.toString()) }
@@ -667,6 +670,7 @@ object TrackDownloads {
                 bytes = displayName?.second ?: 0L,
                 downloadedAt = System.currentTimeMillis(),
                 contentUri = pick.toString(),
+                durationMs = meta.third,
             )
             added++
         }
@@ -721,6 +725,7 @@ object TrackDownloads {
                                 filePath = path,
                                 bytes = moving.getLong(3),
                                 downloadedAt = moving.getLong(4) * 1000L,
+                                durationMs = meta.third,
                             )
                             restored++
                         }
@@ -784,6 +789,7 @@ object TrackDownloads {
                 filePath = file.absolutePath,
                 bytes = file.length(),
                 downloadedAt = file.lastModified(),
+                durationMs = meta.third,
             )
             restored++
         }
@@ -791,7 +797,7 @@ object TrackDownloads {
         return restored
     }
 
-    private fun readAudioMeta(context: Context, uri: Uri, displayName: String): Pair<String, String> {
+    private fun readAudioMeta(context: Context, uri: Uri, displayName: String): Triple<String, String, Long> {
         val retriever = MediaMetadataRetriever()
         val base = displayName.substringBeforeLast('.')
         return try {
@@ -802,14 +808,19 @@ object TrackDownloads {
             val artist = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ARTIST)?.trim()
                 ?: retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ALBUMARTIST)?.trim()
                 ?: ""
+            val durationMs = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)
+                ?.trim()
+                ?.toLongOrNull()
+                ?.takeIf { it > 0L }
+                ?: 0L
             if (artist.isNullOrBlank()) {
                 val parsed = parseArtistTitle(base)
-                if (parsed != null) return (taggedTitle ?: parsed.second) to parsed.first
+                if (parsed != null) return Triple(taggedTitle ?: parsed.second, parsed.first, durationMs)
             }
-            (taggedTitle ?: base) to artist.orEmpty()
+            Triple(taggedTitle ?: base, artist.orEmpty(), durationMs)
         } catch (error: Exception) {
             val parsed = parseArtistTitle(base)
-            if (parsed != null) parsed.second to parsed.first else base to ""
+            if (parsed != null) Triple(parsed.second, parsed.first, 0L) else Triple(base, "", 0L)
         } finally {
             runSuspendCatching { retriever.release() }
         }
@@ -985,6 +996,7 @@ object TrackDownloads {
                 filePath = settledPath ?: target.second,
                 bytes = received,
                 downloadedAt = System.currentTimeMillis(),
+                durationMs = track.durationMs,
             )
             persist(context)
             saveLyricsFor(context, track, settledPath ?: target.second)

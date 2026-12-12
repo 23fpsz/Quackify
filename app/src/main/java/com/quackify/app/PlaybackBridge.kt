@@ -4067,7 +4067,7 @@ class PlaybackBridge(private val context: Context) {
         }
         val duration = adoptDuration.takeIf { it > 0L }
             ?: row.durationMs.takeIf { it > 0L }
-            ?: progress.durationMs
+            ?: if (row.uri.startsWith("local:")) 0L else progress.durationMs
         val nextUris = decorated[row.uri]?.artistUris.orEmpty()
             .ifEmpty { state.artistUris.takeIf { state.trackUri == row.uri }.orEmpty() }
         state = state.copy(
@@ -4272,7 +4272,7 @@ class PlaybackBridge(private val context: Context) {
                 artist = entry.artist,
                 uri = entry.uri,
                 imageUrl = entry.imageUrl,
-                durationMs = 0L,
+                durationMs = entry.durationMs,
             )
         }
         state = state.copy(
@@ -4571,7 +4571,7 @@ class PlaybackBridge(private val context: Context) {
             albumTitle = "",
             albumUri = shown?.albumUri?.takeIf { it.isNotBlank() }.orEmpty(),
             durationMs = shown?.durationMs?.takeIf { it > 0L }
-                ?: progress.durationMs.takeIf { it > 0L } ?: 0L,
+                ?: if (uri.startsWith("local:")) 0L else progress.durationMs.takeIf { it > 0L } ?: 0L,
             explicit = shown?.isExplicit ?: false,
             creativeId = "",
             provider = provider,
