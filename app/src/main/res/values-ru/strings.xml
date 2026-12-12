@@ -28,4 +28,7 @@
     <string name="your_library_content_filter_artists">Исполнители</string>
     <string name="your_library_content_filter_podcasts">Подкасты</string>
     <string name="collection_liked_songs_title">Любимые треки</string>
+    <string name="couldnt_add_contributor">Не удалось добавить соавтора</string>
+    <string name="couldnt_remove_contributor">Не удалось удалить соавтора</string>
+    <string name="couldnt_remove_from_playlist">Не удалось удалить из плейлиста</string>
 </resources>

@@ -196,6 +196,8 @@
     <string name="page_failed_to_load">无法加载页面。请检查网络连接，或稍后重试。</string>
     <string name="couldnt_find_query">找不到“%1$s”</string>
     <string name="couldnt_open">无法打开%1$s</string>
+    <string name="couldnt_update_the_pin">无法更新置顶</string>
+    <string name="shuffle_fallback_notice">无法加载完整列表进行随机播放，因此将使用 Spotify 的随机播放顺序</string>
     <string name="nothing_here_yet">这里还没有内容</string>
     <string name="nothing_playing">没有正在播放的内容</string>
     <string name="next_in_queue">播放队列中的下一首</string>

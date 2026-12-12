@@ -729,10 +729,12 @@ internal fun MainActivity.ShellAppHostSection(
     loudnessTargetFeedback = bridge.loudnessTargetFeedback,
     licenceRateLimitedSignal = bridge.licenceRateLimitedSignal,
     lockedStreamFailedSignal = bridge.lockedStreamFailedSignal,
+    shuffleFallbackNoticeSignal = bridge.shuffleFallbackNoticeSignal,
     automixBenchmark = bridge.benchmarkResult,
     onAutomixBenchmarkDismissed = { bridge.consumeBenchmarkResult() },
     playAllBuildingSignal = playAllBuildingSignal,
     playAllEmptySignal = playAllEmptySignal,
+    pinUpdateFailedSignal = pinUpdateFailedSignal,
         nowPlayingArtistBio = nowPlayingArtist?.biography.orEmpty(),
         nowPlayingArtistLoading = nowPlayingArtistLoading,
         nowPlayingMonthlyListeners = nowPlayingArtist?.monthlyListeners

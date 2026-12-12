@@ -763,6 +763,8 @@
     <string name="selected_count">%1$d selezionati</string>
     <string name="couldnt_find_query">Impossibile trovare "%1$s"</string>
     <string name="couldnt_open">Impossibile aprire %1$s</string>
+    <string name="couldnt_update_the_pin">Impossibile aggiornare il pin</string>
+    <string name="shuffle_fallback_notice">Impossibile caricare l\'intera lista per la riproduzione casuale, quindi viene usato l\'ordine casuale di Spotify</string>
     <string name="back_to">Torna a %1$s</string>
     <string name="back_to_your_playlists">Torna alle tue playlist</string>
     <string name="item_count">%1$d elementi</string>

@@ -316,6 +316,7 @@ internal class ShellHosts(
         onHeartLongPress = { track -> actions.heartLongPress(track) },
         openAlbum = openAlbum,
         openArtist = openArtist,
+        openPlaylist = openPlaylist,
         openShow = openShow,
         shareEntity = shareEntity,
         copyTrackTitle = copyTrackTitle,

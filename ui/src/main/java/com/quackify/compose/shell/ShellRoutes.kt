@@ -350,8 +350,11 @@ internal fun ShellPlaylistRoute(
         playlistSuggestions = playlistSuggestions,
         onOpenSuggested = { title, uri, coverUrl ->
             // The open goes through the nav controller so it can carry the
-            // suggested-open mark the watchdog above reads.
-            env.navController.openPlaylist(context, title, uri, coverUrl, fromSuggestion = true)
+            // suggested-open mark the watchdog above reads; a miss falls
+            // back to the plain funnel so the failure still speaks.
+            if (!env.navController.openPlaylist(title, uri, coverUrl, fromSuggestion = true)) {
+                env.openPlaylist(title, uri, coverUrl)
+            }
         },
         recommendationsLoading = recommendationsLoading,
         onRefreshRecommendations = onRefreshRecommendations,
@@ -848,7 +851,7 @@ internal fun ShellAddTracksRoute(
         onSearchQueryChange = onSearchQueryChange,
         onOpenAlbum = { uri, title, artist -> env.openAlbum(title, artist, uri) },
         onOpenArtist = { uri, name -> env.openArtist(name, uri) },
-        onOpenPlaylist = { uri, title -> env.navController.openPlaylist(context, title, uri) },
+        onOpenPlaylist = { uri, title -> env.openPlaylist(title, uri, null) },
         onOpenShow = { uri -> env.navController.openShow(uri) },
         onOpenEpisode = { uri -> env.navController.openEpisode(uri) },
     )

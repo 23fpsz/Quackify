@@ -312,6 +312,9 @@ class MainActivity : ComponentActivity() {
     // counter becomes the in-app bar, the same one the bridge's signals feed.
     internal var playAllBuildingSignal by mutableStateOf(0)
     internal var playAllEmptySignal by mutableStateOf(0)
+    // A failed pin flip answers through the shell's toast, like the bridge's
+    // signals: the counter ticks and the shell's bar speaks.
+    internal var pinUpdateFailedSignal by mutableStateOf(0)
     internal var recentlyPlayed by mutableStateOf<List<RecentItem>>(emptyList())
     internal var profileDetail by mutableStateOf<UserProfile?>(null)
     internal var profileTop by mutableStateOf<ProfileTopContent?>(null)
@@ -1800,11 +1803,7 @@ class MainActivity : ComponentActivity() {
         val ok = Krespot.library.setPinned(applicationContext, uri, pinned)
         log.i("pin '$uri' -> $pinned ok=$ok")
         if (!ok) {
-            Toast.makeText(
-                applicationContext,
-                "Couldn't update the pin",
-                Toast.LENGTH_SHORT
-            ).show()
+            pinUpdateFailedSignal++
         }
     }
 
@@ -2117,7 +2116,7 @@ class MainActivity : ComponentActivity() {
     ) {
         val scope = rememberCoroutineScope()
         val playback = bridge.state
-        val contributors = rememberPlaylistContributorController(context, playlistUri)
+        val contributors = rememberPlaylistContributorController(context, playlistUri, toastState)
         val activity = remember { ActivityFeedController(context.applicationContext, scope) }
         val friendActivity = remember { FriendActivityFeedController(context.applicationContext, scope) }
         LaunchedEffect(activity.fetchTick) {

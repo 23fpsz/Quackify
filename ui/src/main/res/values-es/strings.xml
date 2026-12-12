@@ -763,6 +763,8 @@
     <string name="selected_count">%1$d seleccionadas</string>
     <string name="couldnt_find_query">No se encontró "%1$s"</string>
     <string name="couldnt_open">No se pudo abrir %1$s</string>
+    <string name="couldnt_update_the_pin">No se pudo actualizar el pin</string>
+    <string name="shuffle_fallback_notice">No se pudo cargar la lista completa para reproducir en aleatorio, así que se usa el orden aleatorio de Spotify</string>
     <string name="back_to">Volver a %1$s</string>
     <string name="back_to_your_playlists">Volver a tus playlists</string>
     <string name="item_count">%1$d elementos</string>

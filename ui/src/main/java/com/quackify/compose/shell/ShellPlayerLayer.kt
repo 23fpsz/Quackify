@@ -108,6 +108,7 @@ internal class ShellPlayerEnv(
     val onHeartLongPress: ((TrackItem) -> Unit)? = null,
     val openAlbum: (String, String, String) -> Unit,
     val openArtist: (String, String) -> Unit,
+    val openPlaylist: (String, String, String?) -> Unit = { _, _, _ -> },
     val openShow: (String) -> Unit,
     val shareEntity: (String) -> Unit,
     val copyTrackTitle: (String) -> Unit = {},
@@ -565,7 +566,7 @@ private fun NowPlayingScreenLayer(
                         normalizedUri.startsWith("spotify:show:") ->
                             env.openShow(normalizedUri)
                         else ->
-                            env.navController.openPlaylist(androidContext, ctxName, normalizedUri)
+                            env.openPlaylist(ctxName, normalizedUri, null)
                     }
                 }
             }

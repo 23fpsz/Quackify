@@ -788,6 +788,12 @@ class PlaybackBridge(private val context: Context) {
     var lockedStreamFailedSignal by mutableStateOf(0)
         private set
 
+    /** Bumped when a shuffle cannot download the context whole and keeps
+     * Spotify's own order instead, so the shell can toast why the button
+     * lit without the list moving. */
+    var shuffleFallbackNoticeSignal by mutableStateOf(0)
+        private set
+
     /** The armed benchmark's answer for this boot, shown as a sheet by the
      * shell and cleared once that sheet leaves. */
     var benchmarkResult by mutableStateOf<AutomixBenchmarkResult?>(null)
@@ -2668,11 +2674,7 @@ class PlaybackBridge(private val context: Context) {
             log.w("shuffle: '${context.takeLast(16)}' could not be loaded in full, Spotify's order follows each song")
             if (shuffleNoticeContext != context) {
                 shuffleNoticeContext = context
-                android.widget.Toast.makeText(
-                    this.context,
-                    "Couldn't load the whole list to shuffle, so Spotify's shuffle order is used",
-                    android.widget.Toast.LENGTH_LONG
-                ).show()
+                shuffleFallbackNoticeSignal++
             }
         }
         val rows = fullRows ?: if (chainContext == context && chainRows.size >= 2) {
