@@ -190,7 +190,7 @@ class PlaybackService : MediaBrowserServiceCompat() {
                     log.i("loudness refresh arrived to a dead player, leaving")
                     stopSelf(startId)
                 } else {
-                    bridge.refreshLoudness()
+                    bridge.refreshLoudness(intent.getBooleanExtra(EXTRA_LOUDNESS_REPORT, false))
                 }
             }
             ACTION_REFRESH_TRANSITION -> {
@@ -1390,6 +1390,10 @@ class PlaybackService : MediaBrowserServiceCompat() {
         /** Set from the settings screen (a different module), so the string
          *  is the contract: the ui sends the same literal. */
         const val ACTION_REFRESH_LOUDNESS = "com.quackify.app.REFRESH_LOUDNESS"
+        /** Set on the refresh intent by the target-loudness pick, so the
+         *  bridge answers with the feedback the shell toasts. Same contract
+         *  as the action above: the ui sends the same literal. */
+        const val EXTRA_LOUDNESS_REPORT = "com.quackify.app.LOUDNESS_REPORT"
         /** Same contract as the loudness one: the settings fire it when the
          *  automix or crossfade value moves under a live track. */
         const val ACTION_REFRESH_TRANSITION = "com.quackify.app.REFRESH_TRANSITION"

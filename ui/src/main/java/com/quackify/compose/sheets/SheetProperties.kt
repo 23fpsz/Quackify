@@ -15,6 +15,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.window.SecureFlagPolicy
+import com.quackify.compose.components.LocalSheetToastState
+import com.quackify.compose.components.SheetToastPopup
 import com.quackify.compose.screens.SyncDialogSystemBars
 
 /**
@@ -72,6 +74,12 @@ fun EncoreModalBottomSheet(
         properties = properties,
     ) {
         SyncDialogSystemBars()
+        // The sheet is its own window above the activity: without this, a
+        // toast fired underneath lands behind its surface and scrim. The
+        // popup rides the sheet's window instead, above both, pinned to the
+        // window's own bottom so the bars show wherever the sheet itself
+        // stands.
+        LocalSheetToastState.current?.let { sheetToast -> SheetToastPopup(sheetToast) }
         content()
     }
 }

@@ -67,6 +67,7 @@ import com.quackify.backend.model.SearchResults
 import com.quackify.backend.model.ShowDetail
 import com.quackify.backend.model.UserProfile
 import com.quackify.compose.R
+import com.quackify.compose.components.LocalSheetToastState
 import com.quackify.compose.components.QuackifyToastHost
 import com.quackify.compose.components.QuackifyToastState
 import com.quackify.compose.util.rememberIsOffline
@@ -290,6 +291,7 @@ fun EncoreAppShell(
     expandPlayerSignal: Int = 0,
     openLocalFilesSignal: Int = 0,
     queueEditResult: QueueEditResult = QueueEditResult(),
+    loudnessTargetFeedback: LoudnessTargetFeedback = LoudnessTargetFeedback(),
     licenceRateLimitedSignal: Int = 0,
     lockedStreamFailedSignal: Int = 0,
     automixBenchmark: com.quackify.backend.player.AutomixBenchmarkResult? = null,
@@ -1038,6 +1040,17 @@ fun EncoreAppShell(
         }
     }
 
+    val loudnessTargetAppliedLabel = stringResource(R.string.loudness_target_applied)
+    val loudnessTargetPendingLabel = stringResource(R.string.loudness_target_pending)
+    LaunchedEffect(loudnessTargetFeedback.id) {
+        if (loudnessTargetFeedback.id > 0) {
+            toast.show(
+                if (loudnessTargetFeedback.pending) loudnessTargetPendingLabel
+                else loudnessTargetAppliedLabel
+            )
+        }
+    }
+
     val noMusicVideoLabel = stringResource(R.string.no_music_video_for_this_track)
     LaunchedEffect(videoAutoExitSignal) {
         if (videoAutoExitSignal > 0) toast.show(noMusicVideoLabel)
@@ -1561,6 +1574,11 @@ fun EncoreAppShell(
             .fillMaxSize()
             .background(EncoreColors.PureBlack)
     ) {
-        this.rootContent()
+        // The sheets opened from this tree are their own windows; the local
+        // hands each of them the shell's toast so their popup layer can show
+        // a toast above the sheet instead of behind it.
+        CompositionLocalProvider(LocalSheetToastState provides toast) {
+            this@Box.rootContent()
+        }
     }
 }

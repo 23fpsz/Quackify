@@ -302,6 +302,14 @@ data class QueueEditResult(
     val kind: QueueEditKind = QueueEditKind.REMOVE,
 )
 
+/** One target-loudness pick's answer on the live player: whether the new
+ *  correction landed on the buffers at once or waits for the measurement
+ *  still running, bumped by its id so the shell toasts it once. */
+data class LoudnessTargetFeedback(
+    val id: Int = 0,
+    val pending: Boolean = false,
+)
+
 interface ComposePlayerListener {
     fun onPlayPause() {}
     fun onSkipNext() {}

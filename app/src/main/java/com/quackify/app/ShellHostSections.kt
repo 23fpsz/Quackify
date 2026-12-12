@@ -726,6 +726,7 @@ internal fun MainActivity.ShellAppHostSection(
     expandPlayerSignal = if (loggedIn) openPlayerSignal else 0,
     openLocalFilesSignal = if (loggedIn) openLocalFilesSignal else 0,
     queueEditResult = bridge.queueEditResult,
+    loudnessTargetFeedback = bridge.loudnessTargetFeedback,
     licenceRateLimitedSignal = bridge.licenceRateLimitedSignal,
     lockedStreamFailedSignal = bridge.lockedStreamFailedSignal,
     automixBenchmark = bridge.benchmarkResult,
