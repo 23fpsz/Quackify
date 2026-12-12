@@ -590,6 +590,21 @@ class MainActivity : ComponentActivity() {
                             log.i("home feed loaded facet='$homeFacet' sections=${feed.size} " +
                                     "chips=${homeChips.size} signal=$resumeSignal"
                             )
+                            // A first login's home answer arrives without homeChips
+                            // while the backend warms the brand-new session; the
+                            // chips only reach a later query, which before this
+                            // needed a full app restart to trigger.
+                            if (payload.sections.isNotEmpty() && homeChips.isEmpty()) {
+                                for (waitMs in longArrayOf(4_000L, 8_000L, 15_000L, 30_000L)) {
+                                    delay(waitMs)
+                                    val retry = HomeFeed.load(context, homeFacet)
+                                    if (retry.chips.isNotEmpty()) {
+                                        homeChips = retry.chips
+                                        log.i("home chips arrived on retry after ${waitMs}ms")
+                                        break
+                                    }
+                                }
+                            }
                         }
                         LaunchedEffect(resumeSignal) {
                             if (resumeSignal > 0) SilentTokenRefresh.maybeRefresh(context)
