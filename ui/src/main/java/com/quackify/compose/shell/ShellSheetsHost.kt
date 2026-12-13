@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.quackify.backend.api.ArtistBanStore
@@ -126,6 +127,38 @@ internal fun ShellSheetsHost(env: ShellSheetsEnv) {
     val flags = env.flags
     val local = env.local
     val currentTrackUri = playbackState?.trackUri.orEmpty()
+    val playbackPlaylist = local.trackOptionsPlaybackPlaylist
+        .takeIf { flags.isTrackOptionsOpen && flags.isTrackOptionsFromPlayer }.orEmpty()
+    val selectedTrackUri = local.trackForOptions?.uri.orEmpty()
+    val playbackRemovalTarget by produceState("", playbackPlaylist, selectedTrackUri, env.activeAccountId) {
+        value = ""
+        if (playbackPlaylist.isBlank() || selectedTrackUri.isBlank()) return@produceState
+        val detail = Krespot.collections.collection(env.context, playbackPlaylist, hydrateSaved = false)
+            ?: return@produceState
+        if (detail.uri != playbackPlaylist || !detail.editable) return@produceState
+        if (detail.tracks.any { it.uri == selectedTrackUri }) {
+            value = playbackPlaylist
+            return@produceState
+        }
+        var offset = detail.offset + detail.fetched
+        while (detail.fetched > 0 && offset < detail.total) {
+            val page = Krespot.collections.collectionMore(env.context, playbackPlaylist, offset)
+                ?: return@produceState
+            if (page.offset != offset || page.fetched <= 0) return@produceState
+            if (page.rows.any { it.uri == selectedTrackUri }) {
+                value = playbackPlaylist
+                return@produceState
+            }
+            offset += page.fetched
+        }
+    }
+    val removalPlaylist = when {
+        flags.isTrackOptionsFromPlayer -> playbackRemovalTarget.takeIf { it == playbackPlaylist }.orEmpty()
+        env.currentScreen == ShellScreen.PLAYLIST && active.playlistUri.startsWith("spotify:playlist:") &&
+            env.playlistDetail?.uri == active.playlistUri && env.playlistDetail?.editable == true &&
+            env.playlistTracks.orEmpty().any { it.uri == selectedTrackUri } -> active.playlistUri
+        else -> ""
+    }
     val artistBlockedMsg = stringResource(R.string.artist_blocked)
     val radioFailedMsg = stringResource(R.string.couldn_t_load_radio)
     val artistUnblockedMsg = stringResource(R.string.artist_unblocked)
@@ -665,10 +698,10 @@ internal fun ShellSheetsHost(env: ShellSheetsEnv) {
         onSleepTimerClick = if (flags.isTrackOptionsFromPlayer) {
             { flags.isSleepTimerOpen = true }
         } else null,
-        onRemoveTrackFromPlaylist = if (env.currentScreen == ShellScreen.PLAYLIST && active.playlistUri.startsWith("spotify:playlist:") && env.playlistDetail?.editable == true && active.playlistUri.isNotBlank()) {
+        onRemoveTrackFromPlaylist = if (removalPlaylist.isNotBlank() && selectedTrackUri.isNotBlank()) {
             {
-                val trackUri = local.trackForOptions?.uri.orEmpty()
-                val playlistUri = active.playlistUri
+                val trackUri = selectedTrackUri
+                val playlistUri = removalPlaylist
                 flags.isTrackOptionsOpen = false
                 if (trackUri.isNotBlank() && playlistUri.isNotBlank()) {
                     env.onRemoveTrackFromPlaylist?.invoke(playlistUri, trackUri)

@@ -514,6 +514,7 @@ internal class ShellLocalState {
     var repeatMode by mutableStateOf(RepeatMode.OFF)
     var device by mutableStateOf("")
     var trackForOptions by mutableStateOf<TrackItem?>(null)
+    var trackOptionsPlaybackPlaylist by mutableStateOf("")
     var trackTasteExcluded by mutableStateOf<Boolean?>(null)
     var trackOptionsPlays by mutableStateOf<Long?>(null)
     var artistOptionsName by mutableStateOf("")

@@ -141,6 +141,7 @@ internal class ShellActions(
     }
 
     fun openTrackOptions(track: TrackItem) {
+        local.trackOptionsPlaybackPlaylist = ""
         local.trackForOptions = track
         flags.isTrackOptionsFromPlayer = false
         flags.isTrackOptionsOpen = true

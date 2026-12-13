@@ -485,6 +485,8 @@ private fun NowPlayingScreenLayer(
                 artistUri = env.resolvedArtistUri,
                 artistUris = playbackState?.artistUris.orEmpty(),
             )
+            env.local.trackOptionsPlaybackPlaylist = playbackState?.contextUri.orEmpty()
+                .takeIf { it.startsWith("spotify:playlist:") }.orEmpty()
             env.flags.isTrackOptionsFromPlayer = true
             env.flags.isTrackOptionsOpen = true
         },
