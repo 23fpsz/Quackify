@@ -35,12 +35,13 @@ fun Modifier.encoreCardSurface(
     shape: Shape = RectangleShape,
     elevated: Boolean = false,
 ): Modifier = drawBehind {
+    val palette = ThemeOptions.activePalette
     val container = if (ThemeOptions.pureBlack) {
         EncoreColors.PureBlack
     } else if (elevated) {
-        EncoreColors.CardElevatedGray
+        palette.cardElevated
     } else {
-        EncoreColors.CardGray
+        palette.card
     }
     drawOutline(shape.createOutline(size, layoutDirection, this), container)
 }.pureBlackEdge(shape)
@@ -52,9 +53,14 @@ fun Modifier.encoreCardSurface(
  */
 fun Modifier.pureBlackEdge(shape: Shape = RectangleShape): Modifier = drawBehind {
     if (!ThemeOptions.pureBlack) return@drawBehind
+    val strokeTone = if (ThemeOptions.themePreset == AppThemePreset.DEFAULT) {
+        PureBlackStrokeTone
+    } else {
+        ThemeOptions.activePalette.divider.copy(alpha = 0.45f)
+    }
     drawOutline(
         shape.createOutline(size, layoutDirection, this),
-        PureBlackStrokeTone,
+        strokeTone,
         style = Stroke(PureBlackStrokeWidth.toPx()),
     )
 }

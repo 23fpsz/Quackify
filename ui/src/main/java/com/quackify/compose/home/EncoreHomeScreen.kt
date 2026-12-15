@@ -66,9 +66,11 @@ import com.quackify.compose.components.rememberSmoothColor
 import com.quackify.compose.playlist.ReorderHandleIcon
 import com.quackify.compose.playlist.ReorderableLazyListState
 import com.quackify.compose.playlist.rememberReorderableLazyListState
+import com.quackify.compose.theme.AppThemePreset
 import com.quackify.compose.theme.EncoreColors
 import com.quackify.compose.theme.EncoreAppTheme
 import com.quackify.compose.theme.EncoreTheme
+import com.quackify.compose.theme.ThemeOptions
 import com.quackify.compose.theme.rememberBottomPadding
 import com.quackify.compose.theme.encoreCardSurface
 import java.util.Calendar
@@ -261,8 +263,9 @@ fun EncoreHomeScreen(
 
     val tintSeed = quickItems.firstOrNull()?.coverColor
     val fallbackTint = EncoreColors.Background
-    val resolvedTint = remember(tintSeed, fallbackTint) {
-        if (tintSeed == null) {
+    val activePreset = ThemeOptions.themePreset
+    val resolvedTint = remember(tintSeed, fallbackTint, activePreset) {
+        if (tintSeed == null || activePreset != AppThemePreset.DEFAULT) {
             fallbackTint
         } else {
             Color(

@@ -101,6 +101,7 @@ class UpdateActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        com.quackify.compose.theme.ThemeOptions.load(applicationContext)
         val preview = intent?.action == TestUpdateAction
         val currentVersion = UpdateChecker.currentVersion(this).orEmpty()
         enableEdgeToEdge(
