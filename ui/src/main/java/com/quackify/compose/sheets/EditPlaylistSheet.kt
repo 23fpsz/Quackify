@@ -57,7 +57,6 @@ import com.quackify.compose.R
 import com.quackify.compose.components.EncoreArtworkImage
 import com.quackify.compose.theme.EncoreColors
 import com.quackify.compose.theme.encoreCardSurface
-import com.quackify.compose.theme.ThemeOptions
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -133,7 +132,7 @@ fun EditPlaylistSheet(
         onDismissRequest = onDismiss,
         properties = DarkSystemBarsSheet,
         sheetState = sheetState,
-        containerColor = if (ThemeOptions.pureBlack) EncoreColors.PureBlack else Color(0xFF1F1F1F),
+        containerColor = EncoreColors.Card,
         shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp),
         dragHandle = null,
         modifier = modifier

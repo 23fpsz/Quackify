@@ -49,12 +49,6 @@ import androidx.compose.ui.res.stringResource
 
 private const val NAV_BAR_TOP_ALPHA = 0.70f
 
-private val NAV_BAR_FADE = Brush.verticalGradient(
-    0.0f to EncoreColors.PureBlack.copy(alpha = NAV_BAR_TOP_ALPHA),
-    0.55f to EncoreColors.PureBlack.copy(alpha = 0.88f),
-    1.0f to EncoreColors.PureBlack
-)
-
 @Composable
 internal fun ShellBottomBar(
     title: String,
@@ -169,10 +163,19 @@ internal fun ShellBottomBar(
             )
         }
 
+        val barBase = EncoreColors.PlayerSurface
+        val navBarFade = remember(barBase) {
+            Brush.verticalGradient(
+                0.0f to barBase.copy(alpha = NAV_BAR_TOP_ALPHA),
+                0.55f to barBase.copy(alpha = 0.88f),
+                1.0f to barBase
+            )
+        }
+
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(NAV_BAR_FADE)
+                .background(navBarFade)
                 .animatedNavigationBarsPadding()
                 .height(56.dp),
             verticalAlignment = Alignment.CenterVertically

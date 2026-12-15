@@ -134,6 +134,7 @@ import com.quackify.compose.player.LYRICS_OFFSET_TENTHS_MIN
 import com.quackify.compose.player.TRANSLATION_DEVICE_LANGUAGE
 import com.quackify.compose.player.WordSyncEffect
 import com.quackify.compose.sheets.AppLanguageSheet
+import com.quackify.compose.sheets.AppThemeSheet
 import com.quackify.compose.sheets.ArtistBansSheet
 import com.quackify.compose.sheets.DarkSystemBarsSheet
 import com.quackify.compose.sheets.DeleteConfirmDialog
@@ -465,6 +466,7 @@ fun SettingsScreen(
     var lyricsProviderSheetOpen by remember { mutableStateOf(false) }
     var translationLanguageSheetOpen by remember { mutableStateOf(false) }
     var appLanguageSheetOpen by remember { mutableStateOf(false) }
+    var appThemeSheetOpen by remember { mutableStateOf(false) }
     var artistBansSheetOpen by remember { mutableStateOf(false) }
     var streamSources by remember { mutableStateOf(StreamSources.order(context)) }
     var streamSourcesLock by remember { mutableStateOf(StreamSources.locked(context)) }
@@ -1045,6 +1047,66 @@ fun SettingsScreen(
 
                     item {
                         SettingsSectionHeader(title = stringResource(R.string.display))
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(8.dp))
+                                .clickable { appThemeSheetOpen = true }
+                                .padding(vertical = 10.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f).padding(end = 16.dp)) {
+                                Text(
+                                    text = stringResource(R.string.app_theme),
+                                    style = EncoreTheme.typography.bodyMedium.copy(
+                                        fontWeight = FontWeight.Medium,
+                                        color = EncoreColors.TextPrimary
+                                    )
+                                )
+                                Spacer(modifier = Modifier.height(2.dp))
+                                Text(
+                                    text = stringResource(R.string.app_theme_subtitle),
+                                    style = EncoreTheme.typography.bodySmall.copy(color = EncoreColors.TextSecondary)
+                                )
+                            }
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(14.dp)
+                                        .clip(CircleShape)
+                                        .background(EncoreColors.Green)
+                                        .border(1.dp, Color.White.copy(alpha = 0.35f), CircleShape)
+                                )
+                                Text(
+                                    text = stringResource(ThemeOptions.themePreset.labelRes),
+                                    style = EncoreTheme.typography.bodySmallBold.copy(color = EncoreColors.Green)
+                                )
+                            }
+                        }
+                        if (appThemeSheetOpen) {
+                            AppThemeSheet(
+                                selectedPreset = ThemeOptions.themePreset,
+                                customHue = ThemeOptions.customHue,
+                                customSaturation = ThemeOptions.customSaturation,
+                                onPresetSelected = { preset ->
+                                    ThemeOptions.setThemePreset(context, preset)
+                                },
+                                onCustomHueChange = { hue ->
+                                    ThemeOptions.setCustomHue(context, hue)
+                                },
+                                onCustomSaturationChange = { saturation ->
+                                    ThemeOptions.setCustomSaturation(context, saturation)
+                                },
+                                onResetCustomTint = {
+                                    ThemeOptions.resetCustomTint(context)
+                                },
+                                onDismiss = { appThemeSheetOpen = false }
+                            )
+                        }
                         SettingsSystemBarsRow(
                             mode = currentSystemBarsMode,
                             onCycleMode = {

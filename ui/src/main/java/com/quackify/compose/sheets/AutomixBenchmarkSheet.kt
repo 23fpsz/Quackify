@@ -31,7 +31,6 @@ import com.quackify.backend.player.AutomixBenchmarkResult
 import com.quackify.compose.R
 import com.quackify.compose.theme.EncoreColors
 import com.quackify.compose.theme.EncoreTheme
-import com.quackify.compose.theme.ThemeOptions
 import java.util.Locale
 
 /**
@@ -53,7 +52,7 @@ fun AutomixBenchmarkSheet(
         onDismissRequest = onDismiss,
         properties = DarkSystemBarsSheet,
         sheetState = sheetState,
-        containerColor = if (ThemeOptions.pureBlack) EncoreColors.PureBlack else Color(0xFF242424),
+        containerColor = EncoreColors.Card,
         dragHandle = {
             Box(
                 modifier = Modifier

@@ -13,7 +13,6 @@ import com.quackify.compose.theme.EncoreColors
 import com.quackify.compose.theme.ThemeOptions
 import com.quackify.compose.theme.pureBlackEdge
 
-private val MenuContainer = Color(0xE6191919)
 private val MenuContainerBlack = Color(0xE6000000)
 
 @Composable
@@ -30,7 +29,7 @@ fun EncoreMenu(
         // screen behind it; the hairline keeps the menu's edge readable.
         modifier = modifier.pureBlackEdge(RoundedCornerShape(16.dp)),
         shape = RoundedCornerShape(16.dp),
-        containerColor = if (ThemeOptions.pureBlack) MenuContainerBlack else MenuContainer,
+        containerColor = if (ThemeOptions.pureBlack) MenuContainerBlack else EncoreColors.Surface.copy(alpha = 0.94f),
         content = content,
     )
 }
@@ -45,7 +44,7 @@ fun EncoreMenuItem(
         text = {
             Text(
                 text = label,
-                color = if (selected) EncoreColors.Green else Color.White,
+                color = if (selected) EncoreColors.Green else EncoreColors.TextPrimary,
             )
         },
         onClick = onClick,

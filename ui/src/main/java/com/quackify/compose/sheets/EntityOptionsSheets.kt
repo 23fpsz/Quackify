@@ -42,7 +42,6 @@ import com.quackify.compose.components.ShimmerBlock
 import com.quackify.compose.components.ShimmerHost
 import com.quackify.compose.theme.EncoreColors
 import com.quackify.compose.theme.EncoreTheme
-import com.quackify.compose.theme.ThemeOptions
 import androidx.compose.ui.res.stringResource
 
 /**
@@ -74,7 +73,7 @@ fun AlbumOptionsSheet(
         onDismissRequest = onDismiss,
         properties = BackNotDismissSheet,
         sheetState = sheetState,
-        containerColor = if (ThemeOptions.pureBlack) EncoreColors.PureBlack else Color(0xFF242424),
+        containerColor = EncoreColors.Card,
         dragHandle = {
             Box(
                 modifier = Modifier
@@ -234,7 +233,7 @@ fun ShowOptionsSheet(
         onDismissRequest = onDismiss,
         properties = BackNotDismissSheet,
         sheetState = sheetState,
-        containerColor = if (ThemeOptions.pureBlack) EncoreColors.PureBlack else Color(0xFF242424),
+        containerColor = EncoreColors.Card,
         dragHandle = {
             Box(
                 modifier = Modifier
@@ -348,7 +347,7 @@ fun ArtistOptionsSheet(
         onDismissRequest = onDismiss,
         properties = BackNotDismissSheet,
         sheetState = sheetState,
-        containerColor = if (ThemeOptions.pureBlack) EncoreColors.PureBlack else Color(0xFF242424),
+        containerColor = EncoreColors.Card,
         dragHandle = {
             Box(
                 modifier = Modifier

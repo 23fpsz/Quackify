@@ -33,7 +33,6 @@ import androidx.compose.ui.unit.sp
 import com.quackify.compose.R
 import com.quackify.compose.theme.EncoreColors
 import com.quackify.compose.theme.EncoreTheme
-import com.quackify.compose.theme.ThemeOptions
 import androidx.compose.ui.res.stringResource
 
 /**
@@ -71,7 +70,7 @@ fun FolderOptionsSheet(
         onDismissRequest = onDismiss,
         properties = DarkSystemBarsSheet,
         sheetState = sheetState,
-        containerColor = if (ThemeOptions.pureBlack) EncoreColors.PureBlack else Color(0xFF282828),
+        containerColor = EncoreColors.Card,
         dragHandle = {
             Box(
                 modifier = Modifier

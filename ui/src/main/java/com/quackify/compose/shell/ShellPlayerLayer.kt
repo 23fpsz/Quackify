@@ -20,6 +20,7 @@ import androidx.compose.ui.platform.LocalContext
 import com.quackify.backend.model.EpisodeComment
 import com.quackify.backend.model.ShowDetail
 import com.quackify.compose.theme.EncoreColors
+import com.quackify.compose.theme.ThemeOptions
 import com.quackify.compose.components.RepeatMode
 import com.quackify.compose.components.ShuffleMode
 import com.quackify.compose.player.LyricsOptions
@@ -138,6 +139,11 @@ internal fun BoxScope.ShellPlayerLayer(
         fallbackSeed = env.currentTrackTitle + env.currentArtist,
         defaultColor = Color(0xFF432371)
     )
+    LaunchedEffect(env.playerIdentity.trackLoaded, env.currentCoverUrl, nowPlayingDominantColor) {
+        ThemeOptions.updateDynamicSeed(
+            if (env.playerIdentity.trackLoaded) nowPlayingDominantColor else null
+        )
+    }
 
     val effectiveConnectedDevice = playbackState?.connectedDevice?.takeIf { it.isNotBlank() }
     val activeDevice = playbackState?.devices?.firstOrNull { it.active || it.id == playbackState.activeDeviceId }
@@ -324,6 +330,11 @@ private fun NowPlayingScreenLayer(
         fallbackSeed = env.currentTrackTitle + env.currentArtist,
         defaultColor = Color(0xFF432371)
     )
+    LaunchedEffect(env.playerIdentity.trackLoaded, env.currentCoverUrl, nowPlayingDominantColor) {
+        ThemeOptions.updateDynamicSeed(
+            if (env.playerIdentity.trackLoaded) nowPlayingDominantColor else null
+        )
+    }
     val bridgeContextLabel = playbackState?.queueContextLabel?.takeIf { it.isNotBlank() }
         ?: playbackState?.contextLabel?.takeIf { it.isNotBlank() }
         ?: ""
