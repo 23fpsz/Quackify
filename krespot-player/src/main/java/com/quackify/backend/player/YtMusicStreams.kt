@@ -46,6 +46,13 @@ private const val STREAM_CACHE = 8
 
 private const val URL_TTL_MS = 15 * 60_000L
 
+/**
+ * Where an unattested media url stops serving: the CDN hands out the first
+ * MiB to anyone and refuses every range past it, so a probe of the head alone
+ * passes a url that stalls the player one MiB in.
+ */
+private const val UNATTESTED_CAP = 1024L * 1024
+
 private const val CREDIT_EXACT = 40
 
 private const val CREDIT_SHARED = 15
@@ -975,11 +982,13 @@ object YtMusicStreams {
                 val base = format.text("url")
                 if (base.isBlank()) continue
                 // the device clients want their urls bare; the web family wants
-                // the session-bound token riding the query string
+                // the session-bound token riding the query string, so its bare
+                // url is only the last resort
                 val urls = ArrayList<String>()
-                urls.add(base)
+                if (!client.webFamily) urls.add(base)
                 if (sessionToken != null) urls.add(base.withPot(sessionToken))
                 if (contentToken != null && contentToken != sessionToken) urls.add(base.withPot(contentToken))
+                if (client.webFamily) urls.add(base)
                 var picked: String? = null
                 var seeded: Probe? = null
                 for (url in urls) {
@@ -1117,7 +1126,10 @@ object YtMusicStreams {
     /**
      * The serving check doubles as the stream seed: it pulls the first buffer
      * chunk and the total length out of the range reply, so playback starts
-     * off bytes already in hand instead of re-opening the url.
+     * off bytes already in hand instead of re-opening the url. A stream longer
+     * than the unattested cap also has to serve a range past it, the same
+     * checked read the stream buffer makes, or the url is refused here rather
+     * than one MiB into playback.
      */
     private suspend fun probe(url: String, headers: Map<String, String>): Probe? {
         val sample = Net.blob(
@@ -1129,6 +1141,13 @@ object YtMusicStreams {
             sample.header("content-range").substringAfter('/').trim().toLongOrNull()
         } else {
             sample.bytes.size.toLong()
+        }
+        if (total != null && total > UNATTESTED_CAP) {
+            val end = minOf(UNATTESTED_CAP + 1023, total - 1)
+            if (Net.range(url, UNATTESTED_CAP, end, total, headers, "ytm-probe-cap") == null) {
+                log.w("url serves the first MiB of ${total}B and refuses past it")
+                return null
+            }
         }
         return Probe(sample.bytes, total ?: 0L)
     }
